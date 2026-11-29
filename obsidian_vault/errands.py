@@ -306,17 +306,35 @@ class Errands:
     def start_scheduled(self, eid: str) -> dict:
         """Start one scheduled errand now (the scheduler calls this once it has found room). Raises
         ErrandError if it may not start; a browser that is not open leaves it waiting in the queue."""
+        return self._start_queued(eid, now=False)
+
+    def start_queued_now(self, eid: str) -> str:
+        """OWNER's EXECUTE NOW in the ledger: start a scheduled errand at once, skipping the budget, the
+        cap and the queue order, as if OWNER had picked "run now" when approving it. The same checks as
+        "run now" (start) apply: max_running, the browser for session errands; spend_usd and the
+        art-credit block are in the record and the run's prompt either way. Returns a line for OWNER."""
+        rec = self._start_queued(eid, now=True)
+        where = f" on branch {rec['branch']}" if rec.get("branch") else ""
+        return f"Errand started now{where}: {rec['title']}. Tally will hear the report when it is done."
+
+    def _start_queued(self, eid: str, now: bool) -> dict:
         with self.lock:
             rec = self.get(eid)
             if not rec or rec.get("status") != "scheduled":
                 raise ErrandError("that errand is not waiting in the queue")
             self._check(rec)
-            if self.running():
+            if now:  # the "run now" rule: up to max_running side by side
+                if len(self.running()) >= self.cfg.errand_max_running:
+                    raise ErrandError(f"{self.cfg.errand_max_running} errands are already running; start this "
+                                      "one when one finishes")
+            elif self.running():
                 raise ErrandError("another errand is running; scheduled errands go one at a time")
             if rec["kind"] == "session":
                 problem = self.browser_problem()
                 if problem:
                     raise ErrandError(problem)
+            if now:  # started "now": a restart marks it failed, like any run-now errand (close_interrupted)
+                rec.update(scheduled=False, started_now=True)
             rec["status"] = "running"
             try:
                 self._launch(rec)

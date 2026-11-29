@@ -119,6 +119,8 @@ def queue_view(cfg, errands: Errands, meter: Meter) -> dict:
             d["started"] = clock(float(r.get("started") or r.get("approved") or 0), tz)
         else:
             d["place"] = n
+            d["can_run_now"] = r.get("status") == "scheduled"  # the ledger's EXECUTE NOW button
+            d["confirm"] = run_now_confirm(cfg, errands, reading, est)
             if n == 1 and state.get("waiting") == r["id"] and state.get("reason"):
                 d["waiting"] = state["reason"]
             d["next_check"] = clock(float(nxt), tz) if nxt else ""
@@ -130,6 +132,24 @@ def queue_view(cfg, errands: Errands, meter: Meter) -> dict:
         "scheduled": [item(r, n) for n, r in enumerate(errands.scheduled(), 1)],
         "next_check": clock(float(nxt), tz) if nxt else "",
     }
+
+
+def run_now_confirm(cfg, errands: Errands, reading: dict, est: float) -> str:
+    """The one line EXECUTE NOW asks before it starts a queued errand: its projected cost, the block and
+    the day so far, and what is already running."""
+    if reading.get("readable"):
+        usage_part = (f"block ${reading['block_usd']:.2f} of ${reading['block_budget']:g}, "
+                      f"today ${reading['today_usd']:.2f} of ${reading['daily_cap']:g}")
+    else:
+        usage_part = "usage unknown"
+    line = f"Start now? Projected ~${est:.2f}; {usage_part}."
+    running, limit = len(errands.running()), int(getattr(cfg, "errand_max_running", 2))
+    if running >= limit:
+        line += (f" {running} errand{'s are' if running != 1 else ' is'} already running, the most at once, "
+                 "so it will refuse until one finishes.")
+    elif running:
+        line += f" {running} errand{'s are' if running != 1 else ' is'} already running; this one starts alongside."
+    return line
 
 
 def queue_status(cfg, errands: Errands, meter: Meter) -> str:

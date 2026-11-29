@@ -122,6 +122,13 @@ class Game:
         self.scheduler.poke()
         return msg
 
+    def run_queued_now(self, eid: str) -> str:
+        """EXECUTE NOW on a queued errand: start it at once through the run-now rules, and journal it."""
+        msg = self.errands.start_queued_now(eid)
+        rec = self.errands.get(eid) or {"id": eid}
+        self.ledger.note_started_now(rec)
+        return msg
+
     def queue_text(self) -> str:
         return self.cfg.fill(queue_status(self.cfg, self.errands, self.meter))
 
@@ -417,14 +424,18 @@ def make_handler(game: Game):
                 return self._json(result)
 
             if self.path.startswith("/api/queue/"):  # OWNER's priority: one place up or down
-                parts = self.path.split("/")  # ["", "api", "queue", id, "up" | "down"]
-                if len(parts) != 5 or parts[4] not in ("up", "down"):
+                parts = self.path.split("/")  # ["", "api", "queue", id, "up" | "down" | "now"]
+                if len(parts) != 5 or parts[4] not in ("up", "down", "now"):
                     return self._json({"error": "not found"}, HTTPStatus.NOT_FOUND)
+                msg = ""
                 try:
-                    game.errands.move(parts[3], parts[4])
+                    if parts[4] == "now":  # EXECUTE NOW: owner only, like the rest of /api/queue
+                        msg = game.run_queued_now(parts[3])
+                    else:
+                        game.errands.move(parts[3], parts[4])
                 except ErrandError as e:
                     return self._json({"ok": False, "error": str(e)}, HTTPStatus.CONFLICT)
-                return self._json({"ok": True, **queue_view(game.cfg, game.errands, game.meter)})
+                return self._json({"ok": True, "message": msg, **queue_view(game.cfg, game.errands, game.meter)})
 
             if self.path.startswith("/api/pending/"):
                 parts = self.path.split("/")  # ["", "api", "pending", id, action]
