@@ -118,7 +118,7 @@ class WiringTest(unittest.TestCase):
     def test_main_uses_the_seat_rules(self):
         main = (JS / "main.js").read_text(encoding="utf-8")
         self.assertIn('from "./seats.js"', main)
-        self.assertIn("const catSpot = () =>", main)
+        self.assertIn("const catSpot = (level = ctxLevel) =>", main)  # the cat holds a seat on the ground floor only
         settle = main[main.index("function settleTally("):main.index("function applyIntent(")]
         self.assertIn("catSpot()", settle)
         self.assertIn("freeSpots(restTiles(how, item), others)", settle)

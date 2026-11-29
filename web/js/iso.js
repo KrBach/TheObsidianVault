@@ -34,7 +34,7 @@ import { PALETTE, AMBIENT, AMBIENT_WARM, CREATURE_MIN, toRgb, roomLight } from "
 // Sprites are painted with their own shading, so they take the scene's light a little brighter.
 const SPRITE_GAIN = 1.6;
 // Flat things are drawn with the floor; only things that stand up are depth-sorted.
-const FLAT = new Set(["floor", "glint", "inlay", "door", "edge", "mat", "papers", "pool"]);
+const FLAT = new Set(["floor", "glint", "inlay", "door", "edge", "mat", "papers", "pool", "stairs"]);
 
 // ---------- colour helpers ----------
 
@@ -747,6 +747,17 @@ export class IsoRenderer {
         c.fillStyle = rgb(base, light, 0.9);
         this.diamond(sx, sy, TW * 0.8, TH * 0.8);
         c.fill();
+        break;
+      }
+
+      case "stairs": { // a flight in the floor: steps that darken going down, or lighten going up
+        const down = iso.dir !== "up";
+        for (let i = 0; i < 4; i++) {
+          const k = 0.9 - i * 0.18;
+          c.fillStyle = rgb(base, light, down ? 1 - i * 0.22 : 0.45 + i * 0.18);
+          this.diamond(sx, sy + (down ? i * 1.5 : -i * 1.5), TW * k, TH * k);
+          c.fill();
+        }
         break;
       }
 

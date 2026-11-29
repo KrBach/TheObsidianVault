@@ -160,6 +160,7 @@ TOOLS = [
 
 
 I = {"type": "integer"}
+LEVEL = {"type": "integer", "description": "Which level: 0 the ground floor (the default), -1 the cellar."}
 
 GAME_TOOLS = [
     {
@@ -215,8 +216,9 @@ GAME_TOOLS = [
     },
     {
         "name": "look_at_map",
-        "description": "The vault's map as text with x,y coordinates (x across, y down), its key, the named places and what you can place. Give a room id to see just that room.",
-        "inputSchema": _schema({"room": {**S, "description": "Optional room id, e.g. 'hearth', 'scriptorium'."}}, []),
+        "description": "The vault's map as text with x,y coordinates (x across, y down), its key, the named places, the stairs and what you can place. Each level is a map of its own: give a level to see it (0 is the ground floor, -1 the cellar), or a room id to see just that room on whichever level it is.",
+        "inputSchema": _schema({"room": {**S, "description": "Optional room id, e.g. 'hearth', 'scriptorium', 'cellar'."},
+                                "level": LEVEL}, []),
     },
     {
         "name": "place_furniture",
@@ -228,13 +230,13 @@ GAME_TOOLS = [
         "inputSchema": _schema({
             "item": {**S, "description": "One of: candle, brazier, papers, mat, pool, scribe_desk, map_table, graph_node, graph_edge, "
                                          "chair (back to the north-west), chair_ne (back to the north-east), bench, couch, table, hammock, bed, treadmill, cushion."},
-            "x": I, "y": I,
+            "x": I, "y": I, "level": LEVEL,
         }, ["item", "x", "y"]),
     },
     {
         "name": "clear_furniture",
         "description": "Remove a movable piece of furniture, leaving bare floor.",
-        "inputSchema": _schema({"x": I, "y": I}, ["x", "y"]),
+        "inputSchema": _schema({"x": I, "y": I, "level": LEVEL}, ["x", "y"]),
     },
     {
         "name": "name_place",
@@ -242,7 +244,7 @@ GAME_TOOLS = [
         "inputSchema": _schema({
             "id": {**S, "description": "Short id: letters, digits, - or _."},
             "name": {**S, "description": "Where it is, as a phrase, e.g. 'by the new reading candle'."},
-            "x": I, "y": I,
+            "x": I, "y": I, "level": LEVEL,
         }, ["id", "name", "x", "y"]),
     },
     {
@@ -289,13 +291,13 @@ def call_game(world: World, name: str, args: dict) -> str:
     if name == "wander":
         return world.set_intent("free")
     if name == "look_at_map":
-        return world.map_text(args.get("room", ""))
+        return world.map_text(args.get("room", ""), args.get("level"))
     if name == "place_furniture":
-        return world.place(args.get("item", ""), args.get("x"), args.get("y")) + " OWNER sees it when your reply ends."
+        return world.place(args.get("item", ""), args.get("x"), args.get("y"), args.get("level") or 0) + " OWNER sees it when your reply ends."
     if name == "clear_furniture":
-        return world.clear(args.get("x"), args.get("y")) + " OWNER sees it when your reply ends."
+        return world.clear(args.get("x"), args.get("y"), args.get("level") or 0) + " OWNER sees it when your reply ends."
     if name == "name_place":
-        return world.name_place(args.get("id", ""), args.get("name", ""), args.get("x"), args.get("y"))
+        return world.name_place(args.get("id", ""), args.get("name", ""), args.get("x"), args.get("y"), args.get("level") or 0)
     if name == "forget_place":
         return world.forget_place(args.get("id", ""))
     if name == "write_handoff":

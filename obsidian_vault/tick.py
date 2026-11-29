@@ -16,6 +16,7 @@ from datetime import datetime
 from . import atomic
 from .config import REPO_ROOT
 from .cat import ACTIONS as CAT_ACTIONS, Cat, CatError
+from .check_map import as_level, floor_views
 from .moves import MoveLog
 
 SKETCH_FILE = REPO_ROOT / "context" / "tally-tick.md"
@@ -51,18 +52,25 @@ def nearby(world: dict, x: int, y: int) -> list[str]:
     return seen
 
 
+def _lvl(v) -> int:
+    return as_level(v.get("level") if isinstance(v, dict) else None)
+
+
 def build_prompt(world: dict, payload: dict, memory: str = "", cat: str = "") -> str:
     tx, ty = _xy(payload.get("tally"), tuple(world.get("tally", (0, 0))))
     px, py = _xy(payload.get("player"), tuple(world.get("spawn", (0, 0))))
-    room, proom = _room(world, tx, ty), _room(world, px, py)
+    views = floor_views(world)
+    tl, pl = _lvl(payload.get("tally")), _lvl(payload.get("player"))
+    tfloor, pfloor = views.get(tl, world), views.get(pl, world)  # each level is a map of its own
+    room, proom = _room(tfloor, tx, ty), _room(pfloor, px, py)
     spots = world.get("spots", [])
-    here = next((s for s in spots if tuple(s["at"]) == (tx, ty)), None)
+    here = next((s for s in spots if tuple(s["at"]) == (tx, ty) and as_level(s.get("level")) == tl), None)
 
     lines = [f"You are at ({tx},{ty}) in {room['name'] if room else 'the vault'}"
              + (f", {here['name']}" if here else "") + "."]
     if room:
         lines.append(f"The room: {room['desc']}")
-    near = nearby(world, tx, ty)
+    near = nearby(tfloor, tx, ty)
     if near:
         lines.append("Near you: " + ", ".join(near) + ".")
     mins = payload.get("here_minutes")
@@ -75,8 +83,12 @@ def build_prompt(world: dict, payload: dict, memory: str = "", cat: str = "") ->
     if why:
         lines.append(f"Why: {why}")
     dist = max(abs(px - tx), abs(py - ty))
-    lines.append(f"OWNER is at ({px},{py}) in {proom['name'] if proom else 'the vault'}, "
-                 f"{dist} step(s) from you" + (" (same room)." if proom is room and room else "."))
+    if pl != tl:
+        lines.append(f"OWNER is in {proom['name'] if proom else 'the vault'}, on another level (" +
+                     ("upstairs" if pl > tl else "downstairs") + ").")
+    else:
+        lines.append(f"OWNER is at ({px},{py}) in {proom['name'] if proom else 'the vault'}, "
+                     f"{dist} step(s) from you" + (" (same room)." if proom is room and room else "."))
     if cat:
         lines.append(cat + ' You may tend it with "cat": "pet", "feed", "play" or "call" (pet, feed and play only '
                      'when it is right next to you); usually leave it alone.')
@@ -109,7 +121,7 @@ def build_prompt(world: dict, payload: dict, memory: str = "", cat: str = "") ->
         lines.append(thought)
     lines.append("")
     lines.append("Places you can go (id: where, room):")
-    rooms = {r["id"]: r["name"] for r in world.get("rooms", [])}
+    rooms = {r["id"]: r["name"] for v in views.values() for r in v.get("rooms", [])}
     for s in spots:
         lines.append(f"- {s['id']}: {s['name']}, {rooms.get(s['room'], s['room'])}")
     lines.append("")
@@ -136,7 +148,8 @@ def parse(reply: str, world: dict) -> dict:
     for step in then[:2]:
         if isinstance(step, dict) and str(step.get("go", "")).strip().lower() in spots:
             sp = spots[str(step["go"]).strip().lower()]
-            plan.append({"go": sp["id"], "at": sp["at"], "room": sp.get("room", ""), "name": sp["name"],
+            plan.append({"go": sp["id"], "at": sp["at"], "level": as_level(sp.get("level")), "room": sp.get("room", ""),
+                         "name": sp["name"],
                          "why": " ".join(str(step.get("why") or "").split())[:160]})
     rest = str(data.get("rest") or "").strip().lower()
     rest = rest if rest in ("sit", "lie", "walk") else ""
@@ -150,7 +163,8 @@ def parse(reply: str, world: dict) -> dict:
     if not spot:
         res = {"go": "stay", "at": None, "say": say, "why": why, "plan": plan, "rest": rest}
     else:
-        res = {"go": spot["id"], "at": spot["at"], "room": spot.get("room", ""), "name": spot["name"], "say": say,
+        res = {"go": spot["id"], "at": spot["at"], "level": as_level(spot.get("level")), "room": spot.get("room", ""),
+               "name": spot["name"], "say": say,
                "why": why, "plan": plan, "rest": rest}
     if think:
         res["think"] = think

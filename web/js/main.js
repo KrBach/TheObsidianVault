@@ -14,6 +14,7 @@ import { createAmbient } from "./ambient.js";
 import * as voice from "./voice.js";
 import * as settings from "./settings.js";
 import { taken, freeSpots, besideFree } from "./seats.js";
+import { GROUND, stairAt as stairOn, stairsToward, land } from "./levels.js";
 
 window.vaultStarted = true; // the scripts loaded; the door may still be closed
 
@@ -27,7 +28,7 @@ const bottom = document.getElementById("bottom");
 
 const state = {
   world: null,
-  // level: which floor of the vault (levels groundwork; everything is on level 0 for now)
+  // level: which floor of the vault (0 the ground floor, -1 the cellar); the stairs change it
   player: { kind: "player", x: 0, y: 0, level: 0, rx: 0, ry: 0 },
   tally: { kind: "tally", x: 0, y: 0, level: 0, rx: 0, ry: 0, alpha: 1, state: "idle", stateSince: 0 },
   path: [], // queued steps from a click
@@ -77,14 +78,77 @@ function logLine(who, cls) {
 
 // ---------- world ----------
 
-const tileAt = (x, y) => {
-  const { map, legend, tiles } = state.world;
+// ---------- levels ----------
+// Levels are separate maps (world.levels; the top-level map is the ground floor, level 0). Only the
+// owner's level is drawn: state.world.map, .rooms and .lighting are that level's (showLevel). tileAt and
+// roomAt read the level in ctxLevel unless given one; withLevel(n, fn) runs fn as if on level n, which is
+// how Tally's walking and resting work out their own level. Stepping onto stairs (world.stairs) takes
+// the owner and Tally to the landing on the other level. Vellum, the imp and Brass stay on the ground
+// floor for now: their scripts get a tileAt bound to level 0 and they are drawn only there.
+let ctxLevel = GROUND;
+const levelOf = (e) => e?.level || GROUND;
+function withLevel(n, fn) {
+  const was = ctxLevel;
+  ctxLevel = n || GROUND;
+  try { return fn(); } finally { ctxLevel = was; }
+}
+const floorOf = (n = ctxLevel) => state.world.floors?.[n] || state.world.floors?.[GROUND] || state.world;
+const stairAt = (x, y, level) => stairOn(state.world.stairs, x, y, level);
+
+// Every level's map, rooms and lighting, from the world the server sent (on boot and on a reload).
+function setFloors(fresh) {
+  const w = state.world;
+  w.stairs = fresh.stairs || [];
+  w.floors = { [GROUND]: { level: GROUND, name: "the ground floor", map: fresh.map, rooms: fresh.rooms || w.rooms, lighting: fresh.lighting || w.lighting } };
+  for (const lv of fresh.levels || []) {
+    w.floors[lv.level] = { level: lv.level, name: lv.name || `level ${lv.level}`, map: lv.map, rooms: lv.rooms || [], lighting: lv.lighting || w.floors[GROUND].lighting };
+  }
+}
+
+// Draw (and walk) level n: swap the shown map, rooms and lighting, and tell the renderers.
+function showLevel(n) {
+  const w = state.world, f = floorOf(n);
+  w.shown = f === w.floors[n] ? n : GROUND;
+  ctxLevel = w.shown;
+  w.map = f.map; w.rooms = f.rooms; w.lighting = f.lighting;
+  w.life = w.shown === GROUND ? state.life : null; // ripples and guttering candles are ground-floor life
+  labelShelves();
+  for (const r of Object.values(window.vault?.renderers || {})) {
+    if (r.findLights) r.lights = r.findLights();
+    r.lightGrid = null; r.order = null; r.cam = null; r.hover = null;
+  }
+}
+
+// Down (or up) the stairs: to the landing on the other level. For the owner the view goes with them.
+function takeStairs(e, flight) {
+  const up = land(e, flight) === "up";
+  if (e === state.player) {
+    state.path = []; state.onArrive = null;
+    if (state.talking) stopTalking(true);
+    showLevel(e.level);
+    log(`You go ${up ? "up" : "down"} the stairs.`, "action");
+    const room = roomAt(e.x, e.y);
+    if (room) {
+      const seen = (state.announced ||= {});
+      if (!seen[room.name]) { log(room.name, "room-name"); if (room.desc) log(room.desc); }
+      seen[room.name] = performance.now();
+    }
+    if (levelOf(state.tally) === e.level && state.tally.doing?.kind !== "follow") log(`Tally is here, ${tallyNow()}.`, "action");
+  } else if (e === state.tally) {
+    const p = state.player;
+    if (levelOf(p) === flight.level && roomAt(flight.at[0], flight.at[1], flight.level) === roomAt(p.x, p.y)) log(`Tally goes ${up ? "up" : "down"} the stairs.`, "action");
+    else if (levelOf(p) === e.level) log(`Tally comes ${up ? "up" : "down"} the stairs.`, "action");
+  }
+}
+
+const tileAt = (x, y, level = ctxLevel) => {
+  const { legend, tiles } = state.world, map = floorOf(level).map;
   const ch = map[y]?.[x];
   return ch === undefined ? null : { ch, id: legend[ch], def: tiles[legend[ch]] };
 };
 
-function roomAt(x, y) {
-  return state.world.rooms.find(({ rect: [rx, ry, w, h] }) => x >= rx && x < rx + w && y >= ry && y < ry + h);
+function roomAt(x, y, level = ctxLevel) {
+  return (floorOf(level).rooms || []).find(({ rect: [rx, ry, w, h] }) => x >= rx && x < rx + w && y >= ry && y < ry + h);
 }
 
 // Group neighbouring shelf cells into shelves and label them with the vault's theme folders.
@@ -156,9 +220,9 @@ async function refreshVaultRooms() {
     if (!stamp || stamp === state.world.vault_stamp) return;
     const fresh = await (await fetch("/api/world")).json();
     const w = state.world;
-    Object.assign(w, { map: fresh.map, vault_shelves: fresh.vault_shelves, graph: fresh.graph, vault_stamp: fresh.vault_stamp });
-    labelShelves();
-    for (const r of Object.values(window.vault?.renderers || {})) if (r.findLights) r.lights = r.findLights();
+    Object.assign(w, { vault_shelves: fresh.vault_shelves, graph: fresh.graph, vault_stamp: fresh.vault_stamp });
+    setFloors(fresh);
+    showLevel(w.shown || GROUND);
   } catch (_) { /* the server is down; the next check tries again */ }
 }
 setInterval(refreshVaultRooms, 60000);
@@ -197,7 +261,7 @@ function lookAround(room) {
   }
   const list = [...things.keys()].slice(0, 14);
   if (list.length) log(`You see ${list.length > 1 ? `${list.slice(0, -1).join(", ")} and ${list.at(-1)}` : list[0]}.`);
-  if (roomAt(state.tally.x, state.tally.y) === room) log(`Tally is here, ${tallyNow()}.`, "action");
+  if (levelOf(state.tally) === levelOf(state.player) && roomAt(state.tally.x, state.tally.y) === room) log(`Tally is here, ${tallyNow()}.`, "action");
 }
 
 // What Tally is doing, told to the owner (doingText() is the same, told to Tally).
@@ -205,9 +269,9 @@ function tallyNow() {
   const t = state.tally, d = t.doing || {};
   if (d.kind === "follow") return "walking with you";
   if (t.path?.length) return d.kind === "go" && d.name ? `on their way, ${d.name}` : "walking";
-  if (t.pose) return poseText(t);
-  if (t.x === state.world.tally[0] && t.y === state.world.tally[1]) return "at their desk in the Hearth";
-  const r = roomAt(t.x, t.y);
+  if (t.pose) return withLevel(levelOf(t), () => poseText(t));
+  if (levelOf(t) === GROUND && t.x === state.world.tally[0] && t.y === state.world.tally[1]) return "at their desk in the Hearth";
+  const r = roomAt(t.x, t.y, levelOf(t));
   return `standing in ${r ? r.name : "the vault"}`;
 }
 
@@ -219,9 +283,11 @@ function lookAtTally() {
 
 // ---------- walking ----------
 
+// The owner walks on the level shown (theirs); Tally is in the way only on the same level.
+const sameLevel = () => levelOf(state.tally) === levelOf(state.player);
 const walkable = (x, y) => {
-  const t = tileAt(x, y);
-  return !!(t && t.def && !t.def.solid) && !(x === state.tally.x && y === state.tally.y);
+  const t = tileAt(x, y, levelOf(state.player));
+  return !!(t && t.def && !t.def.solid) && !(sameLevel() && x === state.tally.x && y === state.tally.y);
 };
 
 const STEPS4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -267,7 +333,8 @@ const POSE_WORD = { sit: "sitting", lie: "lying", walk: "walking in place" };
 
 // Vellum where it holds a spot of its own (on a lap it shares the sitter's cell, which is not one).
 // Seats hold one at a time (seats.js): nobody settles on the cat, and the cat settles on nobody.
-const catSpot = () => { const c = state.denizens?.cat; return c && !c.lap ? c : null; };
+// The cat lives on the ground floor: on any other level it holds no seat.
+const catSpot = (level = ctxLevel) => { const c = state.denizens?.cat; return c && !c.lap && level === GROUND ? c : null; };
 
 function useAt(x, y) {
   const t = tileAt(x, y);
@@ -287,7 +354,7 @@ function poseOn(x, y, how) {
 }
 
 function restPlace(x, y) {
-  const spot = (state.world.spots || []).find((s) => s.at[0] === x && s.at[1] === y);
+  const spot = (state.world.spots || []).find((s) => s.at[0] === x && s.at[1] === y && (s.level || 0) === ctxLevel);
   const t = tileAt(x, y);
   const room = roomAt(x, y);
   if (t?.def?.use) return spot ? spot.name : `on a ${t.def.name} in ${room ? room.name : "the vault"}`;
@@ -300,7 +367,7 @@ function poseText(e) {
 
 // Tiles where a pose fits, optionally of one furniture kind ("floor" for bare floor).
 function restTiles(how, item = "") {
-  const out = [], map = state.world.map;
+  const out = [], map = floorOf().map;
   for (let y = 0; y < map.length; y++) for (let x = 0; x < map[y].length; x++) {
     const t = tileAt(x, y);
     if (!t?.def || !canPose(x, y, how)) continue;
@@ -326,7 +393,7 @@ function restKey(how) {
   const p = state.player;
   if (state.path.length) return;
   if (p.pose) { p.declined = `${p.x},${p.y}`; return setPose(p, null); }
-  const others = [state.tally, catSpot()];
+  const others = [sameLevel() ? state.tally : null, catSpot()];
   const catHere = taken(p.x, p.y, others);
   if (!catHere && canPose(p.x, p.y, how)) return setPose(p, how);
   const tile = tileAt(p.x, p.y);
@@ -347,7 +414,7 @@ function walkTo(x, y) {
   if (state.talking) stopTalking();
   const t = tileAt(x, y);
   if (!t || !t.def) return;
-  const isTally = (x === state.tally.x && y === state.tally.y) || t.id?.startsWith("desk");
+  const isTally = (sameLevel() && x === state.tally.x && y === state.tally.y) || (sameLevel() && t.id?.startsWith("desk"));
   state.goingToTally = isTally; // Tally waits for you instead of wandering off
   let goals, onArrive = null;
   if (isTally) {
@@ -394,9 +461,24 @@ const TALLY_STEP_MS = 380;
 const NOTICE_RANGE = 3;
 const SOFT_HOLD_MS = 20 * 60 * 1000; // a promise lapses after this if no tick comes to renew it
 
+// Tally walks on their own level; the owner is in the way only on the same level.
 function tallyFree(x, y) {
-  const t = tileAt(x, y);
-  return !!(t && t.def && !t.def.solid) && !(x === state.player.x && y === state.player.y);
+  const t = tileAt(x, y, levelOf(state.tally));
+  return !!(t && t.def && !t.def.solid) && !(sameLevel() && x === state.player.x && y === state.player.y);
+}
+
+// Tally's path to any of `goals` on `level`. On another level it is the path to the stairs that lead
+// there (one flight; the cellar is the only other level so far), and t.viaStairs says to take them on
+// arrival: stepTally then carries on toward t.goal on the new level. Stairs on the way to a goal on
+// the same level are walked over, not taken.
+function tallyRoute(goals, level = levelOf(state.tally)) {
+  const t = state.tally, here = levelOf(t);
+  t.viaStairs = false;
+  if (level === here) return bfs([t.x, t.y], goals, tallyFree);
+  const ways = stairsToward(state.world.stairs, here, level);
+  const path = ways.length ? bfs([t.x, t.y], ways.map((s) => s.at), tallyFree) : null;
+  if (path) t.viaStairs = true;
+  return path;
 }
 
 const DEFAULT_ROUND = "the game's default round (ticks are off, so this route is not your choice)";
@@ -421,20 +503,27 @@ function tallyHeld() {
 
 function tallyShouldStay() {
   const p = state.player, t = state.tally;
-  const close = Math.max(Math.abs(p.x - t.x), Math.abs(p.y - t.y)) <= NOTICE_RANGE;
+  const close = sameLevel() && Math.max(Math.abs(p.x - t.x), Math.abs(p.y - t.y)) <= NOTICE_RANGE;
   // A trip Tally chose goes ahead even with the owner close or still at the desk: Tally said so, and goes.
   if (t.doing?.kind === "go" && t.path?.length && !state.busy) return false;
   return state.busy || state.talking || close || (state.goingToTally && !!state.onArrive);
 }
 
 function stepTally(nx, ny) {
-  const t = state.tally;
-  const before = roomAt(t.x, t.y);
+  const t = state.tally, lv = levelOf(t);
+  const before = roomAt(t.x, t.y, lv);
   t.x = nx; t.y = ny;
-  const after = roomAt(nx, ny);
-  const mine = roomAt(state.player.x, state.player.y);
+  const after = roomAt(nx, ny, lv);
+  const mine = sameLevel() ? roomAt(state.player.x, state.player.y) : null;
   if (t.doing?.kind !== "follow" && after !== before && mine && (before === mine || after === mine)) {
     log(after === mine ? `Tally walks in.` : `Tally heads off toward ${roomOf(t.goal)?.name || "another room"}.`, "action");
+  }
+  const flight = t.viaStairs && stairAt(nx, ny, lv);
+  if (flight) {
+    t.viaStairs = false;
+    takeStairs(t, flight);
+    // on to where Tally was going, now on this level (following the owner re-plans on its own)
+    if (t.goal?.at && t.doing?.kind !== "follow") t.path = tallyRoute([t.goal.at], t.goal.level ?? levelOf(t)) || [];
   }
 }
 
@@ -451,7 +540,7 @@ function tallyTick() {
   if (t.path?.length) {
     const [nx, ny] = t.path[0];
     if (!tallyFree(nx, ny)) { // someone is in the way: re-plan next step
-      t.path = t.doing?.kind === "go" ? bfs([t.x, t.y], [t.goal.at], tallyFree) : null;
+      t.path = t.doing?.kind === "go" ? tallyRoute([t.goal.at], t.goal.level ?? levelOf(t)) : null;
       return;
     }
     t.path.shift();
@@ -467,7 +556,7 @@ function tallyTick() {
   // A small round Tally planned at the last tick: on to the next place once the dwell is over.
   if (t.plan?.length && now >= (t.waitUntil || 0) && !((t.doing?.firmUntil || 0) > now)) {
     const next = t.plan.shift();
-    if (sendTally(next.at, next.name, next.room, next.why || "the next stop on the round you planned", 0, true)) {
+    if (sendTally(next.at, next.name, next.room, next.why || "the next stop on the round you planned", 0, true, next.level ?? GROUND)) {
       if (t.path.length) log(`Tally moves on, ${next.name}.`, "action");
     }
     return;
@@ -477,9 +566,9 @@ function tallyTick() {
   const choices = posts.filter((p) => p !== t.post);
   // the desk is home: come back to it more often than anywhere else
   const goal = Math.random() < 0.4 && t.post !== posts[0] ? posts[0] : choices[Math.floor(Math.random() * choices.length)];
-  const path = bfs([t.x, t.y], [goal.at], tallyFree);
+  const path = tallyRoute([goal.at], GROUND); // the default round's posts are on the ground floor
   if (path === null) { t.waitUntil = now + 5000; return; }
-  t.goal = goal;
+  t.goal = { ...goal, level: GROUND };
   t.path = path;
   t.doing.why = DEFAULT_ROUND;
 }
@@ -488,23 +577,28 @@ function tallyTick() {
 function followStep() {
   const t = state.tally, p = state.player;
   if (state.busy) return;
-  if (Math.max(Math.abs(p.x - t.x), Math.abs(p.y - t.y)) <= 2) return;
+  if (sameLevel() && Math.max(Math.abs(p.x - t.x), Math.abs(p.y - t.y)) <= 2) return;
+  if (!sameLevel()) { // the owner took the stairs: after them
+    const path = tallyRoute([[p.x, p.y]], levelOf(p));
+    if (path?.length) stepTally(...path[0]);
+    return;
+  }
   const goals = [];
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
     if ((dx || dy) && tallyFree(p.x + dx, p.y + dy)) goals.push([p.x + dx, p.y + dy]);
   }
-  const path = bfs([t.x, t.y], goals, tallyFree);
+  const path = tallyRoute(goals);
   if (path?.length) stepTally(...path[0]);
 }
 
-// Send Tally to a place: from a reply's go_to, a tick, or the bell.
-function sendTally(at, name, room, why, firmMs = 0, keepPlan = false) {
+// Send Tally to a place, on any level: from a reply's go_to, a tick, or the bell.
+function sendTally(at, name, room, why, firmMs = 0, keepPlan = false, level = levelOf(state.tally)) {
   const t = state.tally;
   if (!keepPlan) t.plan = []; // a new choice replaces the rest of an old round
-  const path = bfs([t.x, t.y], [at], tallyFree);
+  const path = tallyRoute([at], level);
   if (path === null) { log(`Tally can't find a way ${name}.`, "action"); return false; }
   setDoing("go", why, { name, firmUntil: firmMs ? performance.now() + firmMs : 0 });
-  t.goal = { at, room, name, dwell: [60, 120] };
+  t.goal = { at, level, room, name, dwell: [60, 120] };
   t.path = path;
   t.arrivedAt = path.length ? 0 : performance.now();
   return true;
@@ -512,8 +606,21 @@ function sendTally(at, name, room, why, firmMs = 0, keepPlan = false) {
 
 // Tally sits, lies or walks in place: at a named place, on the nearest piece that suits, or on the floor.
 function settleTally(ev, firm = 0) {
+  const t = state.tally, how = ev.how || "sit";
+  if (ev.at && ev.level != null && ev.level !== levelOf(t)) { // a place on another level: go there, and settle on arrival
+    if (sendTally(ev.at, ev.name || "to settle", ev.room || "", ev.why, firm, false, ev.level)) {
+      t.wantPose = how;
+      log(`Tally heads for the stairs, ${ev.name || "to settle somewhere"}.`, "action");
+    }
+    return;
+  }
+  return withLevel(levelOf(t), () => settleHere(ev, firm));
+}
+
+// settleTally on Tally's own level (tileAt and roomAt read Tally's level here).
+function settleHere(ev, firm) {
   const t = state.tally, how = ev.how || "sit", item = ev.item || "";
-  const others = [state.player, catSpot()]; // a seat the owner or the cat is on is not free
+  const others = [sameLevel() ? state.player : null, catSpot()]; // a seat the owner or the cat is on is not free
   let goal = null;
   if (ev.at) {
     const [px, py] = ev.at;
@@ -527,7 +634,7 @@ function settleTally(ev, firm = 0) {
   } else if (item === "floor" || (!item && !restTiles(how).length)) {
     goal = [t.x, t.y];
   } else {
-    const path = bfs([t.x, t.y], freeSpots(restTiles(how, item), others), tallyFree);
+    const path = tallyRoute(freeSpots(restTiles(how, item), others));
     goal = path === null ? null : path.length ? path[path.length - 1] : [t.x, t.y];
   }
   if (!goal) { log("Tally looks about for somewhere to settle, and finds nothing free.", "action"); return; }
@@ -550,7 +657,7 @@ function applyIntent(ev) {
   const t = state.tally;
   const firm = (Number(ev.minutes) || 0) * 60000;
   if (ev.kind === "go" && ev.at) {
-    if (sendTally(ev.at, ev.name, ev.room, ev.why, firm) && t.path.length) log(`Tally sets off, ${ev.name}.`, "action");
+    if (sendTally(ev.at, ev.name, ev.room, ev.why, firm, false, ev.level ?? GROUND) && t.path.length) log(`Tally sets off, ${ev.name}.`, "action");
   } else if (ev.kind === "settle") {
     settleTally(ev, firm);
   } else if (ev.kind === "stay") {
@@ -757,15 +864,17 @@ function promiseText() {
 async function reloadWorld() {
   const fresh = await (await fetch("/api/world")).json();
   const w = state.world;
-  w.map = fresh.map; w.spots = fresh.spots; w.tally_posts = fresh.tally_posts;
+  w.spots = fresh.spots; w.tally_posts = fresh.tally_posts;
   w.vault_shelves = fresh.vault_shelves; w.graph = fresh.graph; w.vault_stamp = fresh.vault_stamp;
-  labelShelves();
-  for (const r of Object.values(window.vault?.renderers || {})) if (r.findLights) r.lights = r.findLights();
+  setFloors(fresh);
+  showLevel(w.shown || GROUND);
   for (const e of [state.player, state.tally]) {
-    if (tileAt(e.x, e.y)?.def?.solid) {
-      const spot = nearestFloor(e.x, e.y);
-      if (spot) [e.x, e.y] = spot;
-    }
+    withLevel(levelOf(e), () => {
+      if (tileAt(e.x, e.y)?.def?.solid) {
+        const spot = nearestFloor(e.x, e.y);
+        if (spot) [e.x, e.y] = spot;
+      }
+    });
   }
   log("Tally rearranges the vault a little.", "action");
 }
@@ -810,7 +919,7 @@ async function tallyChooses() {
     const r = await fetch("/api/tick", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        tally: { x: t.x, y: t.y }, player: { x: state.player.x, y: state.player.y },
+        tally: { x: t.x, y: t.y, level: levelOf(t) }, player: { x: state.player.x, y: state.player.y, level: levelOf(state.player) },
         here_minutes: (now - (t.arrivedAt || state.bootedAt || now)) / 60000,
         doing: doingText(), why: t.doing?.why || "",
         recent: state.lastSaid || "", recent_reply: state.lastReply || "",
@@ -824,7 +933,8 @@ async function tallyChooses() {
     state.ticking = false;
   }
   if (!res || state.busy || state.talking) return;
-  const mine = roomAt(state.player.x, state.player.y), theirs = roomAt(t.x, t.y);
+  const mine = roomAt(state.player.x, state.player.y), theirs = roomAt(t.x, t.y, levelOf(t));
+  const resLevel = res.level ?? GROUND;
   if (res.cat) catFromTally([res.cat]);
   if (res.thinking) window.dispatchEvent(new CustomEvent("vault:errands"));
   if (res.thinking) log(`Tally goes quiet for a moment, turning something over: ${res.thinking}. A runner sets off with the question; you will hear what came of it.`, "action");
@@ -847,13 +957,13 @@ async function tallyChooses() {
     if (plan.length) t.waitUntil = performance.now() + (60 + Math.random() * 60) * 1000;
     return;
   }
-  if (res.at[0] === t.x && res.at[1] === t.y) { setDoing("go", res.why, { name: res.name }); t.plan = plan; return; }
+  if (res.at[0] === t.x && res.at[1] === t.y && resLevel === levelOf(t)) { setDoing("go", res.why, { name: res.name }); t.plan = plan; return; }
   if (res.rest) {
-    settleTally({ how: res.rest, why: res.why || "", at: res.at, name: res.name });
+    settleTally({ how: res.rest, why: res.why || "", at: res.at, level: resLevel, name: res.name, room: res.room });
     t.plan = plan;
     return;
   }
-  if (sendTally(res.at, res.name, res.room, res.why || "") && !res.say) log(`Tally sets off, ${res.name}.`, "action");
+  if (sendTally(res.at, res.name, res.room, res.why || "", 0, false, resLevel) && !res.say) log(`Tally sets off, ${res.name}.`, "action");
   t.plan = plan;
 }
 
@@ -869,8 +979,8 @@ function tallySnapshot() {
     x: t.x, y: t.y, level: t.level || 0, pose: t.pose?.how || null,
     doing: { kind: d.kind || "round", why: d.why || "", name: d.name || "",
       firm_until: firmLeft > 0 ? Date.now() / 1000 + firmLeft / 1000 : 0 },
-    goal: d.kind === "go" && t.goal ? { at: t.goal.at, name: t.goal.name, room: t.goal.room } : null,
-    plan: (t.plan || []).map((p) => ({ at: p.at, name: p.name, room: p.room, why: p.why })),
+    goal: d.kind === "go" && t.goal ? { at: t.goal.at, level: t.goal.level ?? levelOf(t), name: t.goal.name, room: t.goal.room } : null,
+    plan: (t.plan || []).map((p) => ({ at: p.at, level: p.level ?? GROUND, name: p.name, room: p.room, why: p.why })),
   };
 }
 
@@ -889,9 +999,11 @@ function saveTally(beacon = false) {
 // Put Tally back where the last session left them. Returns true if there was somewhere to go back to.
 function restoreTally(saved) {
   const t = state.tally;
-  if (!saved || !tallyFree(saved.x, saved.y)) return false;
-  t.x = t.rx = saved.x; t.y = t.ry = saved.y;
+  if (!saved) return false;
+  const was = t.level;
   t.level = saved.level || 0; // saves from before levels have none: level 0
+  if (!state.world.floors[t.level] || !tallyFree(saved.x, saved.y)) { t.level = was; return false; }
+  t.x = t.rx = saved.x; t.y = t.ry = saved.y;
   const d = saved.doing || {};
   const firmLeft = d.firm_until ? d.firm_until * 1000 - Date.now() : 0;
   if (d.kind && d.kind !== "round" && d.kind !== "follow") { // walking with the owner ends when they leave
@@ -899,14 +1011,15 @@ function restoreTally(saved) {
   } else {
     setDoing("round", ticksOn() ? "you stayed where you were when the game last closed; you have not chosen anywhere new yet" : DEFAULT_ROUND);
   }
-  if (d.kind === "go" && saved.goal?.at && (saved.goal.at[0] !== t.x || saved.goal.at[1] !== t.y)) {
-    const path = bfs([t.x, t.y], [saved.goal.at], tallyFree);
-    if (path) { t.goal = { ...saved.goal, dwell: [60, 120] }; t.path = path; }
+  const goalLevel = saved.goal?.level ?? GROUND;
+  if (d.kind === "go" && saved.goal?.at && (saved.goal.at[0] !== t.x || saved.goal.at[1] !== t.y || goalLevel !== t.level)) {
+    const path = tallyRoute([saved.goal.at], goalLevel);
+    if (path) { t.goal = { ...saved.goal, level: goalLevel, dwell: [60, 120] }; t.path = path; }
   } else if (saved.goal?.at) {
-    t.goal = { ...saved.goal, dwell: [60, 120] };
+    t.goal = { ...saved.goal, level: goalLevel, dwell: [60, 120] };
   }
   t.plan = saved.plan || [];
-  if (saved.pose && canPose(t.x, t.y, saved.pose)) { setPose(t, saved.pose); t.lastAuto = `${t.x},${t.y}`; }
+  if (saved.pose && withLevel(t.level, () => canPose(t.x, t.y, saved.pose))) { withLevel(t.level, () => setPose(t, saved.pose)); t.lastAuto = `${t.x},${t.y}`; }
   else if (!saved.pose) t.declined = `${t.x},${t.y}`; // standing where a chair is, as they were
   return true;
 }
@@ -917,23 +1030,25 @@ function ringBell() {
   log("You ring the little bell. Its note runs off down the corridors.", "action");
   const goals = [];
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-    if ((dx || dy) && tallyFree(p.x + dx, p.y + dy)) goals.push([p.x + dx, p.y + dy]);
+    const free = withLevel(levelOf(p), () => tileAt(p.x + dx, p.y + dy)?.def && !tileAt(p.x + dx, p.y + dy).def.solid);
+    if ((dx || dy) && free && !(sameLevel() && t.x === p.x + dx && t.y === p.y + dy)) goals.push([p.x + dx, p.y + dy]);
   }
-  const path = bfs([t.x, t.y], goals, tallyFree);
+  const path = tallyRoute(goals, levelOf(p)); // from the cellar too: up the stairs first
   if (path === null) return log("Nothing answers. Tally can't find a way to you.", "action");
   setDoing("go", `${isGuest() ? "a guest" : "OWNER"} rang the bell for you`, { name: `near ${isGuest() ? "the guest" : "OWNER"}, who rang the bell` });
-  t.goal = { at: path.length ? path[path.length - 1] : [t.x, t.y], room: roomAt(p.x, p.y)?.id, name: "to the bell", dwell: [60, 120] };
+  const near = sameLevel() ? (path.length ? path[path.length - 1] : [t.x, t.y]) : goals[0];
+  t.goal = { at: near, level: levelOf(p), room: roomAt(p.x, p.y)?.id, name: "to the bell", dwell: [60, 120] };
   t.path = path;
-  if (roomAt(t.x, t.y) !== roomAt(p.x, p.y)) log("Somewhere in the vault, Tally looks up and starts walking.", "action");
+  if (!sameLevel() || roomAt(t.x, t.y) !== roomAt(p.x, p.y)) log("Somewhere in the vault, Tally looks up and starts walking.", "action");
 }
 
-const roomOf = (post) => post && state.world.rooms.find((r) => r.id === post.room);
+const roomOf = (post) => post && Object.values(state.world.floors || {}).flatMap((f) => f.rooms || []).find((r) => r.id === post.room);
 
 // ---------- actions ----------
 
 function move(dx, dy) {
   const nx = state.player.x + dx, ny = state.player.y + dy;
-  if (nx === state.tally.x && ny === state.tally.y) return startTalking();
+  if (sameLevel() && nx === state.tally.x && ny === state.tally.y) return startTalking();
   const t = tileAt(nx, ny);
   if (!t || !t.def) return;
   if (t.def.solid) {
@@ -945,6 +1060,8 @@ function move(dx, dy) {
   const before = roomAt(state.player.x, state.player.y);
   state.player.x = nx;
   state.player.y = ny;
+  const flight = stairAt(nx, ny, levelOf(state.player));
+  if (flight) return takeStairs(state.player, flight);
   const after = roomAt(nx, ny);
   if (after && after !== before) {
     // Say it once per visit, not every time you step back and forth across a doorway.
@@ -956,7 +1073,7 @@ function move(dx, dy) {
   }
   if (t.id === "papers" || t.id === "mat") log(describe(nx, ny));
   const [ex, ey] = state.world.exit || [];
-  if (nx === ex && ny === ey) atTheDoor(nx - dx, ny - dy); // the front door is in the outer wall: any step onto it is from inside
+  if (levelOf(state.player) === GROUND && nx === ex && ny === ey) atTheDoor(nx - dx, ny - dy); // the front door is in the outer wall: any step onto it is from inside
 }
 
 // Stepping onto the front door from inside: leave (quit, as the menu's button does) or step back onto the mat.
@@ -1205,7 +1322,7 @@ function ctxOptions(x, y) {
   const p = state.player, room = roomAt(x, y), opts = [];
   const here = p.x === x && p.y === y;
   let head;
-  const resident = state.denizens?.at(x, y);
+  const resident = levelOf(p) === GROUND ? state.denizens?.at(x, y) : null; // the residents are on the ground floor
   if (resident === "cat") {
     const n = state.denizens.name;
     const catOpts = [[`Look at ${n}`, () => withCat("look")], [`Pet ${n}`, () => withCat("pet")]];
@@ -1215,7 +1332,7 @@ function ctxOptions(x, y) {
   }
   if (resident === "imp") return { head: "an imp", opts: [["Look at the imp", () => state.denizens.lookAtImp()]] };
   if (resident === "brass") return { head: "Brass", opts: [["Talk to Brass", talkToBrass], ["Look at Brass", () => state.denizens.lookAtBrass()]] };
-  if (x === state.tally.x && y === state.tally.y) {
+  if (sameLevel() && x === state.tally.x && y === state.tally.y) {
     head = "Tally";
     opts.push(["Talk to Tally", () => walkTo(x, y)], ["Look at Tally", lookAtTally]);
   } else if (here) {
@@ -1224,7 +1341,7 @@ function ctxOptions(x, y) {
   } else {
     head = t.id.includes("shelf") ? describe(x, y) : t.def.name;
   }
-  const occupied = x === state.tally.x && y === state.tally.y;
+  const occupied = sameLevel() && x === state.tally.x && y === state.tally.y;
   if (!occupied && (t.def.desc || t.id.includes("shelf"))) opts.push([`Inspect ${theName(t)}`, () => log(describe(x, y))]);
   if (t.id === "bell") opts.push(["Ring the bell", () => walkTo(x, y)]);
   if (t.id === "notice_board") opts.push(["Read the notice board", () => walkTo(x, y)]);
@@ -1441,9 +1558,18 @@ async function boot() {
   }
   [state.player.x, state.player.y] = w.spawn;
   [state.tally.x, state.tally.y] = w.tally;
+  setFloors(w);
+  w.shown = GROUND;
   labelShelves();
+  // The cat, the imp and Brass live on the ground floor: their scripts see only that level's map.
+  const groundTile = (x, y) => tileAt(x, y, GROUND), groundRoom = (x, y) => roomAt(x, y, GROUND);
+  // and their world.map / world.rooms are the ground floor's, whichever level is shown (read live)
+  const groundWorld = Object.create(w, {
+    map: { get: () => w.floors[GROUND].map },
+    rooms: { get: () => w.floors[GROUND].rooms },
+  });
   // the cat and the errand imp: scripted here, no model calls
-  state.denizens = createDenizens(w, { tileAt, log, roomAt,
+  state.denizens = createDenizens(groundWorld, { tileAt: groundTile, log, roomAt: groundRoom,
     people: () => ({ player: state.player, tally: state.tally }), brassSeen, brassFetched });
   state.denizens.restore(w.cat_saved);
   if (!isGuest()) { // Brass follows the owner's code errands; a guest never sees him
@@ -1455,15 +1581,15 @@ async function boot() {
   setInterval(() => state.denizens.tick(!isGuest() && ledger.pendingCount() >= 4), 150);
   setInterval(() => saveCat(), 5000);
   // small life: pool ripples, a page the cat knocks loose, a candle that gutters (ambient.js; rates in world.ambient)
-  w.life = createAmbient(w, { tileAt, log, roomAt, cat: () => state.denizens.cat,
+  state.life = w.life = createAmbient(groundWorld, { tileAt: groundTile, log, roomAt: groundRoom, cat: () => state.denizens.cat,
     people: () => ({ player: state.player, tally: state.tally }) });
-  setInterval(() => w.life.tick(), 500);
+  setInterval(() => state.life.tick(), 500);
   setInterval(() => { // walking away from the cat, or the cat walking off, ends the dialogue
-    const c = state.denizens.cat, p = state.player;
-    if (state.withCat && !state.path.length && Math.max(Math.abs(c.x - p.x), Math.abs(c.y - p.y)) > 3) closeCat();
+    const c = state.denizens.cat, p = state.player, below = levelOf(p) !== GROUND; // ...and so do the stairs
+    if (state.withCat && !state.path.length && (below || Math.max(Math.abs(c.x - p.x), Math.abs(c.y - p.y)) > 3)) closeCat();
     const b = state.denizens.brass; // and walking away from Brass ends that talk
     if (state.talking && state.talkTo === "brass" && !state.busy && !state.path.length &&
-        (b.hidden || Math.max(Math.abs(b.x - p.x), Math.abs(b.y - p.y)) > 3)) stopTalking();
+        (below || b.hidden || Math.max(Math.abs(b.x - p.x), Math.abs(b.y - p.y)) > 3)) stopTalking();
   }, 500);
   window.addEventListener("vault:errand-out", (ev) => state.denizens.errandOut(ev.detail));
   window.addEventListener("vault:errand-back", (ev) => state.denizens.errandBack(ev.detail));
@@ -1490,12 +1616,12 @@ async function boot() {
   const cellAt = (ev) => {
     const r = canvas.getBoundingClientRect(), rd = renderers[state.view];
     const mx = ev.clientX - r.left, my = ev.clientY - r.top;
-    return rd.pickFigure?.(mx, my, [state.tally]) || rd.pickTall?.(mx, my) || rd.pick(mx, my);
+    return rd.pickFigure?.(mx, my, sameLevel() ? [state.tally] : []) || rd.pickTall?.(mx, my) || rd.pick(mx, my);
   };
   canvas.addEventListener("mousemove", (ev) => {
     const c = cellAt(ev);
     renderers[state.view].hover = c;
-    const isTally = c && c.x === state.tally.x && c.y === state.tally.y;
+    const isTally = c && sameLevel() && c.x === state.tally.x && c.y === state.tally.y;
     $("hover").textContent = fill(isTally ? "Tally" : (c && describe(c.x, c.y)) || "");
   });
   canvas.addEventListener("mouseleave", () => { renderers[state.view].hover = null; $("hover").textContent = ""; });
@@ -1593,9 +1719,9 @@ async function boot() {
       // a step clears a pose; stopping on furniture (or where a pose was asked for) takes one
       if (e.pose && e.poseAt !== `${e.x},${e.y}`) e.pose = null;
       const still = !e.moving && (e === state.player ? !state.path.length : !state.tally.path?.length && state.tally.doing?.kind !== "follow");
-      if (still && !e.pose) {
+      if (still && !e.pose) withLevel(levelOf(e), () => { // each on their own level's furniture
         const here = `${e.x},${e.y}`;
-        const others = [e === state.player ? state.tally : state.player, catSpot()];
+        const others = [sameLevel() ? (e === state.player ? state.tally : state.player) : null, catSpot()];
         if (taken(e.x, e.y, others)) {
           // the cat got to this seat first: settle on the floor beside it instead of on top of it
           const how = e.wantPose || tileAt(e.x, e.y)?.def?.use?.poses?.[0];
@@ -1608,7 +1734,7 @@ async function boot() {
           if (use && e.lastAuto !== here) { e.lastAuto = here; setPose(e, use.poses[0]); }
         }
         if (e.wantPose && !(e === state.player ? state.path : e.path)?.length) e.wantPose = null;
-      }
+      });
       if (e.moving) { e.declined = null; e.lastAuto = null; }
     }
     const residents = state.denizens.entities();
@@ -1619,7 +1745,9 @@ async function boot() {
     }
     requestAnimationFrame(frame); // first, so one bad frame cannot stop the loop
     try {
-      renderers[state.view].draw(w, [...residents, state.tally, state.player], t, state.player);
+      // only who is on the level shown: the residents live on the ground floor, Tally wherever they are
+      const shown = [...(levelOf(state.player) === GROUND ? residents : []), ...(sameLevel() ? [state.tally] : []), state.player];
+      renderers[state.view].draw(w, shown, t, state.player);
       if (state.talking) { (state.talkTo === "brass" ? portraits.brass : portraits.tally)?.draw(t); portraits.player.draw(t); }
       if (state.withCat) { portraits.cat?.draw(t); portraits.player.draw(t); }
     } catch (e) {

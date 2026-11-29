@@ -272,8 +272,12 @@ class Cat:
         me, there = _cell(at), _cell(state)
         if me is None or there is None:
             raise CatError(f"nobody knows where {self.name} is just now")
-        dist = steps(me, there)
         n = self.name
+        here = level_of(at.get("level")) if isinstance(at, dict) else 0
+        if here != level_of(state.get("level")):  # same x and y on another level is not next to it
+            return {"ok": False, "text": f"{n} is on another level of the vault; the cat keeps to the ground floor.",
+                    "effect": "none"}
+        dist = steps(me, there)
         if who == "tally" and dist > 1 and self._next_at_talk():
             # Tally was told, when OWNER's message came in, that the cat was right next to them. Positions saved
             # since can be a step off (the cat shifts, or a save lags), so that word counts: same rule, same moment.

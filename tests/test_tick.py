@@ -63,10 +63,12 @@ class TickTest(unittest.TestCase):
             self.assertIsNone(parse(reply, self.w)["at"])
 
     def test_spots_are_on_walkable_tiles(self):
+        from obsidian_vault.world import floor_of
         legend, tiles = self.w["legend"], self.w["tiles"]
         for s in self.w["spots"]:
             x, y = s["at"]
-            self.assertFalse(tiles[legend[self.w["map"][y][x]]].get("solid"), s["id"])
+            grid = floor_of(self.w, s.get("level", 0))["map"]  # each level is a map of its own
+            self.assertFalse(tiles[legend[grid[y][x]]].get("solid"), s["id"])
 
     def test_ticker_skips_while_talking_and_survives_errors(self):
         brain = FakeBrain('{"go": "maproom", "say": ""}')

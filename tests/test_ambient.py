@@ -83,7 +83,7 @@ class RatesTest(unittest.TestCase):
         main = (JS / "main.js").read_text(encoding="utf-8")
         self.assertIn('import { createAmbient } from "./ambient.js";', main)
         self.assertIn("w.life = createAmbient(", main)
-        self.assertIn("w.life.tick()", main)
+        self.assertIn("state.life.tick()", main)  # kept in state.life: w.life is cleared while another level is shown
         iso = (JS / "iso.js").read_text(encoding="utf-8")
         for call in ("life?.candleOut(x, y)", "life?.ripplesAt(x, y", "life?.loosePage()"):
             self.assertIn(call, iso)

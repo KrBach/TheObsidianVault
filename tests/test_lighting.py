@@ -88,8 +88,13 @@ class LightFollowsFurnitureTest(unittest.TestCase):
         main = (ROOT / "web" / "js" / "main.js").read_text(encoding="utf-8")
         body = main[main.index("async function reloadWorld"):]
         body = body[:body.index("\n}\n")]
-        self.assertIn("w.map = fresh.map", body)
-        self.assertIn("r.lights = r.findLights()", body)
+        # every level's map comes back (setFloors), and the shown one is drawn again with new lights (showLevel)
+        self.assertIn("setFloors(fresh)", body)
+        self.assertIn("showLevel(", body)
+        show = main[main.index("function showLevel("):]
+        show = show[:show.index("\n}\n")]
+        self.assertIn("w.map = f.map", show)
+        self.assertIn("r.lights = r.findLights()", show)
         iso = ISO_JS.read_text(encoding="utf-8")
         self.assertRegex(iso, r"findLights\(\) \{\s*const \{ map, legend \} = this\.world;")
 
