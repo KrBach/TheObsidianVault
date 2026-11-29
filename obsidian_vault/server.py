@@ -170,6 +170,10 @@ class Game:
 
 def make_handler(game: Game):
     class Handler(SimpleHTTPRequestHandler):
+        # the UI's pixel font (web/fonts/); older Pythons don't know these types
+        extensions_map = {**SimpleHTTPRequestHandler.extensions_map,
+                          ".ttf": "font/ttf", ".woff2": "font/woff2"}
+
         def __init__(self, *args, **kwargs):
             super().__init__(*args, directory=str(WEB_DIR), **kwargs)
 

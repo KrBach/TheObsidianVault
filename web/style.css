@@ -1,4 +1,23 @@
+/* The game's own pixel font, for headings and labels (web/fonts/README.md: source, licence, sizes). */
+@font-face {
+  font-family: "Vault Pixel";
+  src: url("fonts/vault-pixel.ttf") format("truetype");
+  font-display: swap;
+}
+
 :root {
+  /* the skin (see the end of this file): obsidian slabs, brass fittings, near-neon edges */
+  --obsidian: #050308;
+  --slab: #0d0916;
+  --slab-hi: #1c1430;
+  --edge: #3b2a5c;
+  --neon: #b98cff;
+  --neon-glow: rgba(185, 140, 255, 0.45);
+  --ink: #4da3ff;
+  --ember: #ff8a3d;
+  --brass: #d9a441;
+  --brass-dark: #5a3f17;
+  --pixel: "Vault Pixel", var(--font);
   --bg: #07050b;
   --panel: #0e0a16;
   --line: #2a1f3d;
@@ -204,3 +223,109 @@ main { display: flex; gap: 8px; min-height: 0; flex: 1 1 auto; }
 .char-fields input:focus, .char-fields select:focus { border-color: var(--accent); }
 #settings { width: min(560px, calc(100% - 24px)); left: 50%; right: auto; transform: translateX(-50%); }
 @media (max-width: 800px) { .char-body { flex-direction: column; } }
+
+/* ------------------------------------------------------------------------------------------------
+   The skin: windows as physical objects. Obsidian slabs with a black rim and a bevelled lip, brass
+   rivets in the corners, near-neon edges that glow on hover, raised buttons that press in. Inspired by
+   the window-as-object idea of 90s isometric RPGs, drawn in CSS only (no images). Colours, shadows and
+   fonts only: no display, position, size or border-width changes, so layout and [hidden] behave as
+   before. Pixel-font labels sit at 8px or 16px, the sizes the face is crisp at.
+   ------------------------------------------------------------------------------------------------ */
+
+/* Pixel-font labels and headings. Body text (the log, notes, diffs, inputs) keeps the monospace. */
+.title, .label, .review-head > span:first-child, #hud button, .portrait .name, #ctx .ctx-head,
+.ledger-item .kind, .board-item .kind {
+  font-family: var(--pixel);
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+  font-weight: normal;
+}
+.title { font-size: 16px; line-height: 20px; letter-spacing: 2px; color: var(--neon); text-shadow: 0 0 8px var(--neon-glow), 0 0 2px #000; }
+.label { font-size: 8px; line-height: 12px; letter-spacing: 1px; color: var(--brass); }
+.review-head > span:first-child { font-size: 16px; line-height: 20px; letter-spacing: 1px; color: var(--neon); text-shadow: 0 0 6px var(--neon-glow); }
+.portrait .name { font-size: 8px; line-height: 12px; letter-spacing: 1px; text-shadow: 0 0 4px #000; }
+#ctx .ctx-head { font-size: 8px; line-height: 12px; letter-spacing: 1px; color: var(--brass); }
+.ledger-item .kind, .board-item .kind { font-size: 8px; line-height: 12px; letter-spacing: 1px; }
+
+/* The header: a brass-and-obsidian lintel over the view. */
+header { border-bottom-color: var(--edge); box-shadow: 0 1px 0 #000, 0 2px 0 rgba(217, 164, 65, 0.18); }
+
+/* Slabs: the talk box, the windows over the map and the right-click menu. */
+#bottom, .pop, #board, #review, #ctx {
+  border-color: var(--edge);
+  background-image:
+    radial-gradient(circle at 5px 5px, var(--brass) 0 1.5px, var(--brass-dark) 2px, transparent 2.5px),
+    radial-gradient(circle at calc(100% - 5px) 5px, var(--brass) 0 1.5px, var(--brass-dark) 2px, transparent 2.5px),
+    radial-gradient(circle at 5px calc(100% - 5px), var(--brass) 0 1.5px, var(--brass-dark) 2px, transparent 2.5px),
+    radial-gradient(circle at calc(100% - 5px) calc(100% - 5px), var(--brass) 0 1.5px, var(--brass-dark) 2px, transparent 2.5px),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 45%);
+  box-shadow:
+    0 0 0 1px #000,
+    0 0 0 3px var(--slab-hi),
+    0 0 0 4px #000,
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.55),
+    0 0 16px rgba(185, 140, 255, 0.14),
+    0 8px 24px rgba(0, 0, 0, 0.8);
+}
+#bottom { background-color: var(--slab); }
+.pop, #board, #review { border-color: var(--neon); }
+#ctx { background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent 50%); }
+
+/* The view onto the map: a recessed window with a dark vignette at its edges. */
+#view { border-color: var(--edge); box-shadow: 0 0 0 1px #000, inset 0 0 0 1px #000, inset 0 0 48px rgba(0, 0, 0, 0.85); }
+
+/* Title strips: an engraved line under each window's heading. */
+.review-head { padding-bottom: 4px; border-bottom: 1px solid var(--edge); box-shadow: 0 1px 0 #000; }
+.pop-close, #board-close, #review-close { color: var(--brass); text-shadow: 0 0 4px #000; }
+.pop-close:hover, #board-close:hover, #review-close:hover { color: var(--ember); text-shadow: 0 0 8px rgba(255, 138, 61, 0.6); }
+
+/* Raised buttons that press in. */
+.menu-btn, .review-foot button, #cat-actions button, .queue-moves button, #hud button, .login-card,
+#mic, #enlarge {
+  background: linear-gradient(180deg, var(--slab-hi), #0f0a1a);
+  border-color: #000;
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.1), inset -1px -1px 0 rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(59, 42, 92, 0.7);
+}
+.menu-btn:hover, .review-foot button:hover:not(:disabled), #cat-actions button:hover, #cat-actions button:focus-visible,
+.queue-moves button:hover:not(:disabled), #hud button:hover, .login-card:hover, .login-card.chosen, #mic:hover, #enlarge:hover {
+  border-color: var(--neon);
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.12), inset -1px -1px 0 rgba(0, 0, 0, 0.6), 0 0 8px var(--neon-glow);
+}
+.menu-btn:active, .review-foot button:active:not(:disabled), #cat-actions button:active, .queue-moves button:active:not(:disabled),
+#hud button:active, .login-card:active, #mic:active, #enlarge:active {
+  background: linear-gradient(180deg, #0a0712, #150e24);
+  box-shadow: inset 1px 1px 0 rgba(0, 0, 0, 0.7), inset -1px -1px 0 rgba(255, 255, 255, 0.06);
+}
+.review-foot button.primary { border-color: var(--neon); color: var(--neon); text-shadow: 0 0 6px var(--neon-glow); }
+#hud button { font-size: 8px; line-height: 12px; letter-spacing: 1px; color: var(--text); }
+#mic.on { border-color: #ff6a5a; box-shadow: 0 0 8px rgba(255, 106, 90, 0.6); }
+
+/* Ledger slips and board notices: cards with an ember or ink edge, like pinned paper. */
+.ledger-item, .board-item {
+  background: linear-gradient(180deg, #160f24, #0e0918);
+  border-color: #000;
+  border-left-color: var(--ember);
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.05), 0 0 0 1px rgba(59, 42, 92, 0.6);
+}
+.board-item { border-left-color: var(--ink); }
+.ledger-item:hover, .board-item:hover { border-color: var(--neon); border-left-color: var(--ember); box-shadow: 0 0 8px var(--neon-glow); }
+.board-item:hover { border-left-color: var(--ink); }
+.ledger-item.stale { border-left-color: var(--warn); }
+
+/* Recessed wells: where you read and type. */
+#review-diff, #board-view { border-color: #000; box-shadow: inset 1px 1px 0 #000, inset 0 0 12px rgba(0, 0, 0, 0.8), 0 0 0 1px var(--edge); }
+#talk { border-top-color: var(--edge); background: linear-gradient(180deg, #06040a, #0a0712); box-shadow: inset 0 2px 4px #000; }
+.char-fields input, .char-fields select, #login-form input {
+  border-color: #000;
+  box-shadow: inset 1px 1px 0 #000, inset -1px -1px 0 rgba(255, 255, 255, 0.05), 0 0 0 1px var(--edge);
+}
+.char-fields input:focus, .char-fields select:focus, #login-form input:focus { border-color: var(--neon); box-shadow: inset 1px 1px 0 #000, 0 0 8px var(--neon-glow); }
+
+/* The right-click menu: a lit bar under the pointer. */
+#ctx button:hover, #ctx button:focus { background: linear-gradient(90deg, rgba(185, 140, 255, 0.22), rgba(185, 140, 255, 0.04)); color: var(--neon); }
+#log a, #board-view a { color: var(--ink); }
+#log a:hover, #board-view a:hover { color: var(--neon); }
+
+/* Scrollbars in the skin's colours (width unchanged). */
+#log, #ledger-list, #board-list, #board-view, #review-diff, .menu-body, .char-body { scrollbar-color: var(--edge) transparent; }
