@@ -84,9 +84,13 @@ function roomAt(x, y) {
 }
 
 // Group neighbouring shelf cells into shelves and label them with the vault's theme folders.
+// For the owner the server has already matched shelves to the real vault (vault_rooms.py):
+// Library shelves are theme folders, Archive stretches are the files in archive/.
 function labelShelves() {
-  const { map, shelves } = state.world;
+  const { map, shelves, vault_shelves: real } = state.world;
+  state.shelfAt = new Map();
   const seen = new Set();
+  if (real) for (const [key, i] of Object.entries(real.at)) { state.shelfAt.set(key, real.shelves[i]); seen.add(key); }
   const themes = shelves.filter((s) => !["archive", "templates"].includes(s.name) && !/output/i.test(s.name));
   const archive = shelves.find((s) => s.name === "archive");
   const outputs = shelves.find((s) => /output/i.test(s.name));
@@ -125,11 +129,35 @@ function describe(x, y) {
   if (t.id === "shelf" || t.id === "archive_shelf") {
     const s = state.shelfAt.get(`${x},${y}`);
     if (!s) return t.def.name;
-    return s.notes ? `${t.def.name}: ${s.label} (${s.notes} notes)` : `${t.def.name}: ${s.label}`;
+    const head = s.notes ? `${t.def.name}: ${s.label} (${s.notes} notes)` : s.kb ? `${t.def.name}: ${s.label} (${s.kb} KB)` : `${t.def.name}: ${s.label}`;
+    return s.list?.length ? `${head}. On it: ${listText(s.list)}.` : head;
+  }
+  if (t.id === "graph_node") {
+    const n = state.world.graph?.nodes?.[`${x},${y}`];
+    if (n) return `A note: ${n.name}.${n.links.length ? ` Linked with ${listText(n.links)}.` : " No links to the other notes here."}`;
   }
   const name = t.def.name[0].toUpperCase() + t.def.name.slice(1);
   return t.def.desc ? `${name}. ${t.def.desc}` : name;
 }
+
+const LIST_MAX = 25;
+const listText = (xs) => (xs.length > LIST_MAX ? `${xs.slice(0, LIST_MAX).join(", ")} and ${xs.length - LIST_MAX} more` : xs.join(", "));
+
+// The vault changed (a note added, a theme folder made): fetch the rooms again, quietly.
+// Checked every minute while the tab is visible; the stamp is a cheap fingerprint (vault_rooms.stamp).
+async function refreshVaultRooms() {
+  if (isGuest() || !state.world?.vault_stamp || document.hidden) return;
+  try {
+    const { stamp } = await (await fetch("/api/vault/stamp")).json();
+    if (!stamp || stamp === state.world.vault_stamp) return;
+    const fresh = await (await fetch("/api/world")).json();
+    const w = state.world;
+    Object.assign(w, { map: fresh.map, vault_shelves: fresh.vault_shelves, graph: fresh.graph, vault_stamp: fresh.vault_stamp });
+    labelShelves();
+    for (const r of Object.values(window.vault?.renderers || {})) if (r.findLights) r.lights = r.findLights();
+  } catch (_) { /* the server is down; the next check tries again */ }
+}
+setInterval(refreshVaultRooms, 60000);
 
 // Close enough to talk: next to Tally, or across the desk.
 const TALK_RANGE = 2;
@@ -714,6 +742,8 @@ async function reloadWorld() {
   const fresh = await (await fetch("/api/world")).json();
   const w = state.world;
   w.map = fresh.map; w.spots = fresh.spots; w.tally_posts = fresh.tally_posts;
+  w.vault_shelves = fresh.vault_shelves; w.graph = fresh.graph; w.vault_stamp = fresh.vault_stamp;
+  labelShelves();
   for (const r of Object.values(window.vault?.renderers || {})) if (r.findLights) r.lights = r.findLights();
   for (const e of [state.player, state.tally]) {
     if (tileAt(e.x, e.y)?.def?.solid) {
