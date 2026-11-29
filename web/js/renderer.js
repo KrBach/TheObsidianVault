@@ -100,7 +100,7 @@ export class GlyphRenderer {
         if (!id) { this.drawCell(x, y, { bg: "#000" }); continue; }
         const def = this.tiles[id];
         const opts = { glyph: def.glyph === null ? ch : undefined };
-        if (def.anim === "flicker") opts.alpha = 0.75 + 0.25 * GlyphRenderer.wobble(x, y, t, 9);
+        if (def.anim === "flicker") opts.alpha = world.life?.candleOut(x, y) ? 0.3 : 0.75 + 0.25 * GlyphRenderer.wobble(x, y, t, 9);
         if (def.anim === "pulse") opts.alpha = 0.7 + 0.3 * GlyphRenderer.wobble(x, y, t, 1.5);
         if (def.anim === "ripple") opts.glyph = GlyphRenderer.wobble(x, y, t, 1.2) > 0.6 ? "∽" : "≈";
         if (id === "shelf" && world.shelfColour) opts.fg = world.shelfColour(x, y);

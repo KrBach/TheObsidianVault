@@ -30,6 +30,7 @@ const WARM = new Set(["brazier", "fireplace", "fireplace_side"]);
 const SOFT = { cushion: 6, hammock: 4, couch: 2 }; // where it likes to sleep, and how much
 const LIFT = { desk: 17, map_table: 13, hammock: 10, couch: 6, cushion: 3 }; // how high it sits on each
 const CAT_STEP_MS = 520, IMP_STEP_MS = 190, BRASS_STEP_MS = 430, BOARD_PAUSE_MS = 5000;
+export const FLOURISH_MS = 1400; // the imp's hop and paper flutter at the notice board, once per report
 const HUNGRY_MS = 3 * 3600 * 1000;
 const S = 1000;
 
@@ -108,7 +109,8 @@ export function createDenizens(world, api) {
                 fondness: {}, fondnessText: "", hopText: "",
                 lap: null }; // "player" or "tally" while it sleeps on their lap (it shares their cell then)
   const guest = world.role && world.role !== "owner"; // a guest is not the one it knows
-  const imp = { kind: "imp", x: 0, y: 0, rx: 0, ry: 0, path: [], hidden: true, alpha: 0, job: null, nextStep: 0, carrying: false };
+  const imp = { kind: "imp", x: 0, y: 0, rx: 0, ry: 0, path: [], hidden: true, alpha: 0, job: null, nextStep: 0, carrying: false,
+                flourishAt: null, flourishMs: FLOURISH_MS };
   const out = [];  // errands the imp is out on
   const back = []; // reports waiting to be brought in
 
@@ -516,8 +518,16 @@ export function createDenizens(world, api) {
       return;
     }
     if (imp.job?.kind === "pin") {
-      log("The imp pins the report to the notice board, bows to nobody in particular, and leaves.", "action");
+      // a small flourish at the board (a hop, the paper fluttering up to the cork), then away
+      log("The imp hops, slaps the report onto the notice board with a flourish, bows to nobody in particular, and leaves.", "action");
       imp.carrying = false;
+      imp.flourishAt = t;
+      imp.job = { kind: "flourish", until: t + FLOURISH_MS };
+      return;
+    }
+    if (imp.job?.kind === "flourish") {
+      if (t < imp.job.until) return;
+      imp.flourishAt = null;
       imp.job = { kind: "leave" };
       imp.path = bfs([imp.x, imp.y], [exitIn()], open) || [];
       return;
