@@ -98,7 +98,8 @@ export function createDenizens(world, api) {
   const span = (a, b) => (a + Math.random() * (b - a)) * S;
 
   const start0 = pick(cellsWhere((x, y) => canSettle(x, y) && by(x, y, WARM))) || world.spawn;
-  const cat = { kind: "cat", x: start0[0], y: start0[1], rx: start0[0], ry: start0[1], path: [], pace: CAT_STEP_MS,
+  // level: which floor of the vault they are on. Everything is on level 0 for now (levels groundwork).
+  const cat = { kind: "cat", x: start0[0], y: start0[1], level: 0, rx: start0[0], ry: start0[1], path: [], pace: CAT_STEP_MS,
                 nextStep: 0, restUntil: now() + 15 * S, mood: "sleepy", sleeping: false, batting: false,
                 perch: null, lift: 0, onDesk: false, goal: null, follow: null, come: null, hunger: null,
                 purrUntil: 0, pounceUntil: 0, fedAt: clock(),
@@ -109,7 +110,7 @@ export function createDenizens(world, api) {
                 fondness: {}, fondnessText: "", hopText: "",
                 lap: null }; // "player" or "tally" while it sleeps on their lap (it shares their cell then)
   const guest = world.role && world.role !== "owner"; // a guest is not the one it knows
-  const imp = { kind: "imp", x: 0, y: 0, rx: 0, ry: 0, path: [], hidden: true, alpha: 0, job: null, nextStep: 0, carrying: false,
+  const imp = { kind: "imp", x: 0, y: 0, level: 0, rx: 0, ry: 0, path: [], hidden: true, alpha: 0, job: null, nextStep: 0, carrying: false,
                 flourishAt: null, flourishMs: FLOURISH_MS };
   const out = [];  // errands the imp is out on
   const back = []; // reports waiting to be brought in
@@ -426,7 +427,7 @@ export function createDenizens(world, api) {
   }
 
   function snapshot() {
-    return { x: cat.x, y: cat.y, mood: cat.mood, asleep: cat.sleeping, on: whereWord(),
+    return { x: cat.x, y: cat.y, level: cat.level || 0, mood: cat.mood, asleep: cat.sleeping, on: whereWord(),
              lap: cat.lap === "player" ? "owner" : cat.lap || "" };
   }
 
@@ -550,7 +551,7 @@ export function createDenizens(world, api) {
 
   // ---------- Brass, the Artificer ----------
 
-  const brass = { kind: "brass", x: 0, y: 0, rx: 0, ry: 0, path: [], hidden: true, alpha: 0, nextStep: 0,
+  const brass = { kind: "brass", x: 0, y: 0, level: 0, rx: 0, ry: 0, path: [], hidden: true, alpha: 0, nextStep: 0,
                   want: { present: false }, goal: null, arrived: false, pauseUntil: 0, tinker: false,
                   pinned: "", told: new Set(), wanderAt: null, restUntil: 0,
                   fetched: new Set(), fetchAsked: new Set() }; // errands the imp has fetched him for / been sent for

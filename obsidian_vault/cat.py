@@ -27,6 +27,7 @@ from pathlib import Path
 
 from . import atomic
 from .config import REPO_ROOT
+from .world import level_of
 
 HUNGRY_AFTER = 3 * 3600  # seconds after a meal until the cat is hungry again
 MOODS = ("sleepy", "curious", "hungry", "playful")
@@ -189,7 +190,7 @@ class Cat:
         elif mood == "hungry":
             mood = "sleepy"
         lap = data.get("lap") if data.get("lap") in FOND_OF and data.get("asleep") else ""
-        out = {"x": data.get("x"), "y": data.get("y"), "mood": mood, "asleep": bool(data.get("asleep")),
+        out = {"x": data.get("x"), "y": data.get("y"), "level": level_of(data.get("level")), "mood": mood, "asleep": bool(data.get("asleep")),
                "on": str(data.get("on") or "")[:40], "lap": lap, "fed_at": fed, "hungry": hungry,
                "hungry_in_minutes": 0 if hungry else round((fed + HUNGRY_AFTER - now) / 60), "name": self.name}
         if _cell(out) is None:
@@ -239,6 +240,7 @@ class Cat:
         data = self._load()
         data.setdefault("first_seen", self.clock())
         data["x"], data["y"] = cell
+        data["level"] = level_of(rec.get("level"))  # a report from before levels: level 0
         mood = str(rec.get("mood") or "")
         if mood in MOODS:
             data["mood"] = mood

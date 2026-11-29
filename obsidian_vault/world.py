@@ -14,11 +14,15 @@ picked up by the game when Tally's reply ends.
 
 Where Tally is right now (their cell, what they are doing and why, their pose, a plan) is saved
 by the game to <state_dir>/tally.json, so the next time the game opens Tally is where they were.
+
+Levels (groundwork): the map, every named place and every saved position carry a level number.
+Only level 0 exists; data saved before levels is read as level 0 (with_levels, level_of).
 """
 
 from __future__ import annotations
 
 import json
+import math
 import re
 import time
 from pathlib import Path
@@ -37,6 +41,30 @@ FLOORS = {"floor", "floor_glint"}
 POSES = ("sit", "lie", "walk")
 MAX_CHANGES = 400
 MAX_SPOTS = 30
+# Levels groundwork: the map, named places and where residents are each carry a level (a floor of
+# the vault). There is only level 0 so far; anything saved before levels existed is read as level 0.
+DEFAULT_LEVEL = 0
+
+
+def level_of(value) -> int:
+    """A level number from saved data: a whole number, or DEFAULT_LEVEL when missing or unreadable."""
+    if isinstance(value, bool):
+        return DEFAULT_LEVEL
+    try:
+        f = float(value)
+    except (TypeError, ValueError):
+        return DEFAULT_LEVEL
+    if not math.isfinite(f) or f != int(f):
+        return DEFAULT_LEVEL
+    return int(f)
+
+
+def with_levels(world: dict) -> dict:
+    """Fill in the level on the map and on every named place where it is missing (old data)."""
+    world["level"] = level_of(world.get("level"))
+    for s in world.get("spots", []):
+        s["level"] = level_of(s.get("level", world["level"]))
+    return world
 
 
 class WorldError(Exception):
@@ -93,7 +121,7 @@ class World:
         base_ids = {s["id"] for s in built}
         world["spots"] = built + [
             {**s, "mine": True} for s in ov["spots"] if s.get("id") not in base_ids]
-        return world
+        return with_levels(world)
 
     def version(self) -> float:
         try:
@@ -190,7 +218,8 @@ class World:
         if len(ov["spots"]) >= MAX_SPOTS:
             raise WorldError("too many named places; forget one first")
         room = self.room_at(world, x, y)
-        ov["spots"].append({"id": pid, "name": name, "at": [x, y], "room": room["id"] if room else ""})
+        ov["spots"].append({"id": pid, "name": name, "at": [x, y], "level": world["level"],
+                            "room": room["id"] if room else ""})
         self._commit(ov, f"name place {pid} at ({x},{y})")
         return f"'{pid}' ({name}) is now a place you can go, at ({x},{y})."
 
@@ -243,7 +272,7 @@ class World:
             s = next((s for s in world["spots"] if s["id"] == str(spot).strip().lower()), None)
             if not s:
                 raise WorldError(f"no place '{spot}'; places: {', '.join(s['id'] for s in world['spots'])}")
-            intent.update(spot=s["id"], at=s["at"], name=s["name"], room=s.get("room", ""))
+            intent.update(spot=s["id"], at=s["at"], level=s["level"], name=s["name"], room=s.get("room", ""))
             msg = f"You will walk to {s['name']} when this reply ends, and stay {until}."
         elif kind == "stay":
             msg = f"You will stay where you are {until}."
@@ -276,7 +305,7 @@ class World:
             s = next((s for s in world["spots"] if s["id"] == str(place).strip().lower()), None)
             if not s:
                 raise WorldError(f"no place '{place}'; places: {', '.join(s['id'] for s in world['spots'])}")
-            intent.update(spot=s["id"], at=s["at"], name=s["name"], room=s.get("room", ""))
+            intent.update(spot=s["id"], at=s["at"], level=s["level"], name=s["name"], room=s.get("room", ""))
             where = s["name"]
         what = {"sit": "sit", "lie": "lie down", "walk": "walk in place"}[how]
         on = f"on the floor {where}" if item == "floor" else (f"on a {world['tiles'][item]['name']}" if item else "on the nearest thing that suits, or the floor")
@@ -314,7 +343,7 @@ class World:
             raise WorldError("that is outside the vault")
         d = rec.get("doing") or {}
         kind = d.get("kind") if d.get("kind") in ("round", "go", "stay", "follow") else "round"
-        out = {"x": at[0], "y": at[1], "saved": time.time(),
+        out = {"x": at[0], "y": at[1], "level": level_of(rec.get("level")), "saved": time.time(),
                "doing": {"kind": kind, "why": txt(d.get("why"), 200), "name": txt(d.get("name"), 120),
                          "firm_until": float(d.get("firm_until") or 0)}}
         if rec.get("pose") in POSES:
@@ -330,5 +359,8 @@ class World:
         return out
 
     def tally(self) -> dict | None:
-        """Where Tally was when the game last saved, or None the first time."""
-        return _read_json(self.tally_file, None)
+        """Where Tally was when the game last saved, or None the first time. Old saves get level 0."""
+        data = _read_json(self.tally_file, None)
+        if isinstance(data, dict):
+            data["level"] = level_of(data.get("level"))
+        return data
