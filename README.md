@@ -143,6 +143,7 @@ Furniture says what you can do on it (`use` in [world/tiles.json](world/tiles.js
 
 - You: `x` to sit (where you stand, or the nearest seat), `z` to lie down; the same key again gets you up. Walking onto a chair or the couch sits you down.
 - Tally: `settle` (sit, lie or walk; an optional kind of furniture or `floor`; an optional place to go first), or `rest` in a tick. Each choice goes in Tally's moves journal like any other, and the game_state line says when either of you is sitting or lying somewhere.
+- A seat holds one at a time ([web/js/seats.js](web/js/seats.js)). If Vellum is on a cushion or chair, you and Tally take the nearest free piece, or the floor beside it; if you or Tally are on the cat's cushion, it picks another warm spot or waits beside you. The one exception is the cat asleep on a sitter's lap.
 - The poses are drawn as placeholders (the figure sinks onto the seat, turns on its side, or bobs on the belt) until there are sprites for them; the furniture is drawn in the same lit placeholder style as the writing desks and map table.
 
 ## Controls

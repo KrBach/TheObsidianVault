@@ -9,6 +9,7 @@ Run: python3 -m unittest discover -s tests
 from __future__ import annotations
 
 import json
+import re
 import sys
 import tempfile
 import unittest
@@ -190,6 +191,43 @@ class BrassMapTest(unittest.TestCase):
     def test_a_place_by_the_bell_is_refused(self):
         self.world["brass"] = {**self.world["brass"], "board": [24, 13]}  # the bell is at (24,12)
         self.assertTrue(any("Brass" in p for p in check(self.world, self.tiles)))
+
+
+class NarrationTest(unittest.TestCase):
+    """What the game says about Brass matches what he does: he works at the Outbox table during a code
+    errand and potters about between jobs. He used to wait at Tally's desk; no text may say so now."""
+
+    DESK_WAIT = re.compile(r"\b(wait|stand|sit|stay|linger)\w*\b[^.\"\n]{0,40}\bdesk\b|\bdesk\b[^.\"\n]{0,25}\bwait", re.I)
+
+    def brass_lines(self, text):
+        return [s for s in re.split(r"(?<=[.!?])\s+|\n", text) if "Brass" in s or "{NAME}" in s or " he " in s]
+
+    def test_stage_words_match_his_stations(self):
+        for st in ("fetching", "working", "reporting", "waiting", "closed"):
+            for line in Brass.phrases({"title": "T", "stage": st, "outcome": "done"}):
+                self.assertNotRegex(line, self.DESK_WAIT, st)
+        say, going = Brass.phrases({"title": "T", "stage": "working"})
+        self.assertIn("Outbox table", say)
+        self.assertIn("Outbox table", going)
+        self.assertEqual(Brass.phrases({"title": "T", "stage": "waiting"}), ("", ""))  # the old desk wait says nothing
+
+    def test_between_jobs_he_potters(self):
+        from types import SimpleNamespace
+        from obsidian_vault.brass import BrassTalk
+        talk = BrassTalk(SimpleNamespace(state_dir=tempfile.mkdtemp()), brain=None)
+        prompt = talk.prompt("hello", {"present": False}, [], lambda r, full=False: "")
+        self.assertIn("pottering about the vault", prompt)
+        self.assertNotRegex(prompt, self.DESK_WAIT)
+
+    def test_no_desk_wait_left_in_his_text(self):
+        files = ["obsidian_vault/brass.py", "web/js/denizens.js", "context/brass-talk.md", "context/the-vault-game.md",
+                 "world/tiles.json", "README.md"]
+        for name in files:
+            text = (ROOT / name).read_text(encoding="utf-8")
+            for line in self.brass_lines(text):
+                if "no longer waits" in line or "old game" in line:
+                    continue  # the note about dropping the old desk wait
+                self.assertNotRegex(line, self.DESK_WAIT, f"{name}: {line.strip()[:160]}")
 
 
 class BrassTalkTest(unittest.TestCase):

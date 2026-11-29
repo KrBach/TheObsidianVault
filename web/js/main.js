@@ -12,6 +12,7 @@ import { createDenizens } from "./denizens.js";
 import { createAmbient } from "./ambient.js";
 import * as voice from "./voice.js";
 import * as settings from "./settings.js";
+import { taken, freeSpots, besideFree } from "./seats.js";
 
 window.vaultStarted = true; // the scripts loaded; the door may still be closed
 
@@ -262,6 +263,10 @@ const neighbours = (x, y) => STEPS4.map(([dx, dy]) => [x + dx, y + dy]).filter((
 const FLOOR_REST = new Set(["floor", "floor_glint", "mat", "compass_rose", "papers"]);
 const POSE_WORD = { sit: "sitting", lie: "lying", walk: "walking in place" };
 
+// Vellum where it holds a spot of its own (on a lap it shares the sitter's cell, which is not one).
+// Seats hold one at a time (seats.js): nobody settles on the cat, and the cat settles on nobody.
+const catSpot = () => { const c = state.denizens?.cat; return c && !c.lap ? c : null; };
+
 function useAt(x, y) {
   const t = tileAt(x, y);
   return t?.def?.use ? t : null;
@@ -319,11 +324,16 @@ function restKey(how) {
   const p = state.player;
   if (state.path.length) return;
   if (p.pose) { p.declined = `${p.x},${p.y}`; return setPose(p, null); }
-  if (canPose(p.x, p.y, how)) return setPose(p, how);
+  const others = [state.tally, catSpot()];
+  const catHere = taken(p.x, p.y, others);
+  if (!catHere && canPose(p.x, p.y, how)) return setPose(p, how);
   const tile = tileAt(p.x, p.y);
-  if (tile?.def?.use && how === "sit" && tile.def.use.poses[0]) return setPose(p, tile.def.use.poses[0]);
-  const near = restTiles(how).filter(([x, y]) => !(x === state.tally.x && y === state.tally.y));
-  const path = findPath(near);
+  if (!catHere && tile?.def?.use && how === "sit" && tile.def.use.poses[0]) return setPose(p, tile.def.use.poses[0]);
+  let path = findPath(freeSpots(restTiles(how), others));
+  if ((path === null || path.length > 12) && catHere) { // the cat has this one: the floor beside it
+    const beside = besideFree([p.x, p.y], (x, y) => canPose(x, y, how) && walkable(x, y), others);
+    path = beside ? findPath([beside]) : null;
+  }
   if (path === null || path.length > 12) return log(how === "lie" ? "There is nowhere to lie down here." : "There is nowhere to sit here.");
   if (state.talking) stopTalking();
   p.wantPose = how;
@@ -501,18 +511,21 @@ function sendTally(at, name, room, why, firmMs = 0, keepPlan = false) {
 // Tally sits, lies or walks in place: at a named place, on the nearest piece that suits, or on the floor.
 function settleTally(ev, firm = 0) {
   const t = state.tally, how = ev.how || "sit", item = ev.item || "";
-  const notPlayer = ([x, y]) => !(x === state.player.x && y === state.player.y);
+  const others = [state.player, catSpot()]; // a seat the owner or the cat is on is not free
   let goal = null;
   if (ev.at) {
     const [px, py] = ev.at;
-    const near = restTiles(how, item).filter(notPlayer)
+    const near = freeSpots(restTiles(how, item), others)
       .filter(([x, y]) => Math.max(Math.abs(x - px), Math.abs(y - py)) <= 2)
       .sort((a, b) => Math.hypot(a[0] - px, a[1] - py) - Math.hypot(b[0] - px, b[1] - py));
-    goal = near[0] || (canPose(px, py, how) && item !== "floor" ? [px, py] : null) || (how !== "walk" ? [px, py] : null);
+    const there = taken(px, py, others)
+      ? besideFree([px, py], (x, y) => canPose(x, y, how) && tallyFree(x, y), others) // the floor beside it
+      : [px, py];
+    goal = near[0] || (there && canPose(...there, how) && item !== "floor" ? there : null) || (how !== "walk" ? there : null);
   } else if (item === "floor" || (!item && !restTiles(how).length)) {
     goal = [t.x, t.y];
   } else {
-    const path = bfs([t.x, t.y], restTiles(how, item).filter(notPlayer), tallyFree);
+    const path = bfs([t.x, t.y], freeSpots(restTiles(how, item), others), tallyFree);
     goal = path === null ? null : path.length ? path[path.length - 1] : [t.x, t.y];
   }
   if (!goal) { log("Tally looks about for somewhere to settle, and finds nothing free.", "action"); return; }
@@ -1564,12 +1577,19 @@ async function boot() {
       const still = !e.moving && (e === state.player ? !state.path.length : !state.tally.path?.length && state.tally.doing?.kind !== "follow");
       if (still && !e.pose) {
         const here = `${e.x},${e.y}`;
-        if (e.wantPose && canPose(e.x, e.y, e.wantPose)) { setPose(e, e.wantPose); e.wantPose = null; }
+        const others = [e === state.player ? state.tally : state.player, catSpot()];
+        if (taken(e.x, e.y, others)) {
+          // the cat got to this seat first: settle on the floor beside it instead of on top of it
+          const how = e.wantPose || tileAt(e.x, e.y)?.def?.use?.poses?.[0];
+          const ok = e === state.player ? walkable : tallyFree;
+          const beside = how && how !== "walk" && e.declined !== here && besideFree([e.x, e.y], (x, y) => canPose(x, y, how) && ok(x, y), others);
+          if (beside) { e.wantPose = how; if (e === state.player) state.path = [beside]; else { stepTally(...beside); setPose(e, how); e.wantPose = null; } }
+        } else if (e.wantPose && canPose(e.x, e.y, e.wantPose)) { setPose(e, e.wantPose); e.wantPose = null; }
         else if (e.declined !== here) {
           const use = tileAt(e.x, e.y)?.def?.use;
           if (use && e.lastAuto !== here) { e.lastAuto = here; setPose(e, use.poses[0]); }
         }
-        if (e.wantPose && !e.path?.length) e.wantPose = null;
+        if (e.wantPose && !(e === state.player ? state.path : e.path)?.length) e.wantPose = null;
       }
       if (e.moving) { e.declined = null; e.lastAuto = null; }
     }
