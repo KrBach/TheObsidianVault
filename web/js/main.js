@@ -1,5 +1,6 @@
 import { GlyphRenderer } from "./renderer.js";
 import { IsoRenderer } from "./iso.js";
+import { stepZoom } from "./view.js";
 import { Portrait } from "./portrait.js";
 import { talk, resetConversation } from "./talk.js";
 import { renderMarkdown } from "./markdown.js";
@@ -25,8 +26,9 @@ const bottom = document.getElementById("bottom");
 
 const state = {
   world: null,
-  player: { kind: "player", x: 0, y: 0, rx: 0, ry: 0 },
-  tally: { kind: "tally", x: 0, y: 0, rx: 0, ry: 0, alpha: 1, state: "idle", stateSince: 0 },
+  // level: which floor of the vault (levels groundwork; everything is on level 0 for now)
+  player: { kind: "player", x: 0, y: 0, level: 0, rx: 0, ry: 0 },
+  tally: { kind: "tally", x: 0, y: 0, level: 0, rx: 0, ry: 0, alpha: 1, state: "idle", stateSince: 0 },
   path: [], // queued steps from a click
   onArrive: null, // what to do when the path ends
   view: "iso",
@@ -851,7 +853,7 @@ function tallySnapshot() {
   const t = state.tally, d = t.doing || {};
   const firmLeft = (d.firmUntil || 0) - performance.now();
   return {
-    x: t.x, y: t.y, pose: t.pose?.how || null,
+    x: t.x, y: t.y, level: t.level || 0, pose: t.pose?.how || null,
     doing: { kind: d.kind || "round", why: d.why || "", name: d.name || "",
       firm_until: firmLeft > 0 ? Date.now() / 1000 + firmLeft / 1000 : 0 },
     goal: d.kind === "go" && t.goal ? { at: t.goal.at, name: t.goal.name, room: t.goal.room } : null,
@@ -876,6 +878,7 @@ function restoreTally(saved) {
   const t = state.tally;
   if (!saved || !tallyFree(saved.x, saved.y)) return false;
   t.x = t.rx = saved.x; t.y = t.ry = saved.y;
+  t.level = saved.level || 0; // saves from before levels have none: level 0
   const d = saved.doing || {};
   const firmLeft = d.firm_until ? d.firm_until * 1000 - Date.now() : 0;
   if (d.kind && d.kind !== "round" && d.kind !== "follow") { // walking with the owner ends when they leave
@@ -1364,6 +1367,8 @@ window.addEventListener("keydown", (e) => {
   if (e.key === "z") return restKey("lie");
   if (e.key === "b") return openBoard();
   if (e.key === "v") return setView(state.view === "iso" ? "ascii" : "iso");
+  if (e.key === "+" || e.key === "=") { e.preventDefault(); return zoomBy(1); }
+  if (e.key === "-" || e.key === "_") { e.preventDefault(); return zoomBy(-1); }
   const d = KEYS[e.key];
   if (d) {
     e.preventDefault();
@@ -1403,6 +1408,7 @@ $("m-voice").addEventListener("click", () => { voice.setSpeaking(!voice.speaking
 // ---------- boot ----------
 
 let setView = () => {};
+let zoomBy = () => {};
 
 async function boot() {
   const res = await fetch("/api/world");
@@ -1496,11 +1502,23 @@ async function boot() {
     const c = cellAt(ev);
     if (c) walkTo(c.x, c.y);
   });
+  // Zoom in whole steps (view.js): the wheel and +/-, remembered in this browser between sessions.
+  zoomBy = (dir) => {
+    if (state.view !== "iso") return;
+    const r = renderers.iso, z = r.setZoom(stepZoom(r.zoom, dir));
+    try { localStorage.setItem("vault-zoom", String(z)); } catch (_) { /* private mode */ }
+  };
+  let savedZoom = null;
+  try { savedZoom = localStorage.getItem("vault-zoom"); } catch (_) { /* private mode */ }
+  if (savedZoom) renderers.iso.setZoom(Number(savedZoom));
+  let wheelAt = 0; // a trackpad sends many small wheel events: one step per gesture tick
   canvas.addEventListener("wheel", (ev) => {
-    const r = renderers.iso;
     if (state.view !== "iso") return;
     ev.preventDefault();
-    r.zoom = Math.min(2, Math.max(0.5, r.zoom * (ev.deltaY < 0 ? 1.1 : 1 / 1.1)));
+    const now = performance.now();
+    if (now - wheelAt < 120 || !ev.deltaY) return;
+    wheelAt = now;
+    zoomBy(ev.deltaY < 0 ? 1 : -1);
   }, { passive: false });
   portraits = {
     tally: new Portrait($("portrait-tally"), w.creatures.tally),

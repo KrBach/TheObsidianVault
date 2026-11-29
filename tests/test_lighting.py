@@ -110,9 +110,11 @@ class LightFollowsFurnitureTest(unittest.TestCase):
 
 def run_renderer(before, after, at):
     """Load iso.js in osascript (no browser), point a renderer at each world and read back light values."""
+    # iso.js imports anim.js (stubbed here) and view.js (its geometry, inlined ahead of it)
+    view = re.sub(r"^export ", "", (ISO_JS.parent / "view.js").read_text(encoding="utf-8"), flags=re.M)
     src = ISO_JS.read_text(encoding="utf-8")
-    src = re.sub(r"^import .*$", "const frameOf = () => null, preload = () => {};", src, flags=re.M)
-    src = re.sub(r"^export ", "", src, flags=re.M)
+    src = re.sub(r"^import .*$", "", src, flags=re.M)
+    src = view + "\nconst frameOf = () => null, preload = () => {};\n" + re.sub(r"^export ", "", src, flags=re.M)
     x, y = at
     script = src + f"""
 const worlds = {{ before: {json.dumps(before)}, after: {json.dumps(after)} }};

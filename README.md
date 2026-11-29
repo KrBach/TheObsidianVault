@@ -155,7 +155,7 @@ Furniture says what you can do on it (`use` in [world/tiles.json](world/tiles.js
 | `t` or Enter | talk, when next to Tally |
 | Esc | step away from the desk; otherwise open the menu (settings, controls, status). `m` opens it too |
 | `v` | switch between the isometric and the ASCII view |
-| mouse wheel | zoom (isometric view) |
+| mouse wheel, `+` / `-` | zoom in whole steps, 1× to 4× (isometric view). The first time, the zoom suits the window (about one step per 960×540 of view); after that the browser remembers your choice |
 | `n` | start a new conversation (Tally writes a handoff first) |
 | Esc menu, "Quit the game" | asks first; Tally writes a handoff, then the game stops |
 | the front door | in the Entrance Hall, past the mat: "Leave the vault?" yes quits, no steps you back |
@@ -177,6 +177,9 @@ There are two views of the same map. The **isometric view** is the main one: moo
 Underneath both is an invisible tile grid. It handles walking, clicking, depth order and the map check. Art sits on top of it, so it doesn't have to fit the grid:
 
 - **Sprites of any size.** Give a tile or creature `"iso": {"sprite": "sprites/tally.png"}`. The sprite's anchor (by default its bottom centre, the feet) is placed on the tile. Set `anchor: [x, y]` (in pixels inside the image) to move that point, and `scale` to resize. A tall shelf or a big character just reaches higher up the screen. Things are drawn back to front by grid position, so you can walk behind them.
+- **Footprints.** Furniture that spans several cells sorts as one box, so a character behind one end of the desk is drawn behind the whole desk. Give each of its tiles the same `"iso": {"footprint": "<group>"}`: touching cells of the same group are one object (the desk and both its ends are all `"desk"`; the map table, shelf runs, the fireplace and its cheeks, couches and beds have groups too). No footprint means 1×1. Flat things (the pool, mats) are drawn with the floor and need none. The geometry lives in [web/js/view.js](web/js/view.js) and is tested in [tests/test_view.py](tests/test_view.py).
+- **Crisp zoom.** Zoom is whole steps only and drawn nearest-neighbour, with the view snapped to whole screen pixels, so one pixel of art is always a clean square at every zoom and screen density. There is no low-resolution mode.
+- **Levels (groundwork).** The map (`"level"` in [world/vault.json](world/vault.json)), each named place and each saved position (Tally, the cat; the owner, the imp and Brass in the browser) carry a level number, the floor of the vault they are on. Only level 0 exists so far and nothing shows it; saves from before levels read as level 0. Not to be confused with a room's light `level` under `lighting`.
 - **Painted backdrops.** Add `backdrops` to [world/vault.json](world/vault.json): `{"image": "backdrops/hearth.png", "cells": [18, 0, 17, 9], "at": [-320, -120]}`. Inside `cells`, tiles marked `painted` (floors, walls) aren't drawn, and the image shows instead. `at` is where the image's top-left corner goes, in pixels from the centre of tile 0,0. Props and characters stay separate sprites on top.
 - **Placeholders.** Until a sprite exists, the `iso` block draws a lit placeholder shape (`shape`, `h`, `f`, `color`). Anything with a `light` gives off light.
 - **Lighting.** Each room has its own base light in `lighting` in [world/vault.json](world/vault.json): `level` (1 is the old vault-wide dark; the Scriptorium is brightest, the Archive dimmest) and `warm` (0 cool violet, 1 firelight). On top, every tile whose `iso.light` is set glows over `radius` tiles with `strength`, fading with distance; `flicker: true` makes it waver gently (fire, braziers, candles). Light follows the map, so a candle or brazier Tally places or clears lights up or goes dark as soon as the map reloads. Characters never fall below a minimum light (`CREATURE_MIN` in [web/js/iso.js](web/js/iso.js)), so they stay readable in the dimmest room; `AMBIENT` and `AMBIENT_WARM` there set the cool and warm base colours. [tests/test_lighting.py](tests/test_lighting.py) checks the room table against the intended order.
@@ -229,5 +232,5 @@ The map itself is plain text in [world/vault.json](world/vault.json); its `legen
 obsidian_vault/   Python: config (the local settings file), persona loading, brains (Claude Code / API), web server
 context/          the game's context layer for Tally
 world/            map, rooms and tile definitions
-web/              the browser client: iso.js (isometric), renderer.js (ASCII), main.js (input, walking), talk.js
+web/              the browser client: iso.js (isometric), view.js (zoom, hit-testing, footprint sorting), renderer.js (ASCII), main.js (input, walking), talk.js
 ```
