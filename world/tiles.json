@@ -536,6 +536,7 @@
       "name": "cushion",
       "desc": "A fat floor cushion.",
       "iso": {
+        "sprite": "sprites/cushion.png",
         "shape": "cushion",
         "h": 3,
         "f": 0.45,
