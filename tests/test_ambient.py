@@ -237,7 +237,7 @@ class ScriptsTest(unittest.TestCase):
 
     def test_the_drawing_code_parses(self):
         """iso.js, renderer.js and main.js draw these events but need a browser to run: check they parse."""
-        for name in ("iso.js", "renderer.js", "main.js"):
+        for name in ("iso.js", "palette.js", "renderer.js", "main.js"):
             src = re.sub(r"^import .*$", "", (JS / name).read_text(encoding="utf-8"), flags=re.M)
             src = re.sub(r"^export ", "", src, flags=re.M)
             script = f"try {{ new Function({json.dumps(src)}); 'ok' }} catch (e) {{ String(e) }}"

@@ -25,12 +25,9 @@ import { frameOf, preload } from "./anim.js";
 export const TW = 64; // tile width on screen (diamond)
 export const TH = 32; // tile height on screen
 
-// Ambient light at room level 1 with no warmth: a cool, dim violet. A room's level and warmth
-// (world.lighting in world/vault.json) scale and tint it, so each room has its own base light.
-const AMBIENT = [0.2, 0.17, 0.27];
-const AMBIENT_WARM = [0.27, 0.19, 0.13]; // the same brightness, tinted toward firelight
-// Characters never sink below this light (per channel), so they stay readable in the dimmest room.
-const CREATURE_MIN = [0.5, 0.46, 0.52];
+// Colours and the base light (AMBIENT, AMBIENT_WARM, CREATURE_MIN) live in palette.js. A room's
+// level and warmth (world.lighting in world/vault.json) scale and tint the base light.
+import { PALETTE, AMBIENT, AMBIENT_WARM, CREATURE_MIN, toRgb, roomLight } from "./palette.js";
 // Sprites are painted with their own shading, so they take the scene's light a little brighter.
 const SPRITE_GAIN = 1.6;
 // Flat things are drawn with the floor; only things that stand up are depth-sorted.
@@ -38,10 +35,8 @@ const FLAT = new Set(["floor", "glint", "inlay", "door", "edge", "mat", "papers"
 
 // ---------- colour helpers ----------
 
-function hexToRgb(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
+// A hex value or a palette name (see palette.js) to [r, g, b].
+const hexToRgb = toRgb;
 
 function rgb(c, light = [1, 1, 1], k = 1) {
   const r = Math.min(255, c[0] * light[0] * k);
@@ -99,6 +94,7 @@ export class IsoRenderer {
     const lighting = world.lighting || {};
     const levels = lighting.rooms || {};
     const def = lighting.default || { level: 1, warm: 0 };
+    const presets = lighting.presets || {}; // e.g. a cellar: {"preset": "gloom"} on its room
     const rooms = world.rooms || [];
     const grid = [];
     for (let y = 0; y < map.length; y++) {
@@ -106,7 +102,7 @@ export class IsoRenderer {
       for (let x = 0; x < map[y].length; x++) {
         // the first room whose rect holds the tile, as the server's room_at does
         const r = rooms.find((q) => x >= q.rect[0] && x < q.rect[0] + q.rect[2] && y >= q.rect[1] && y < q.rect[1] + q.rect[3]);
-        const { level = 1, warm = 0 } = (r && levels[r.id]) || def;
+        const { level, warm } = roomLight((r && levels[r.id]) || def, presets);
         row.push(AMBIENT.map((v, i) => level * (v * (1 - warm) + AMBIENT_WARM[i] * warm)));
       }
       grid.push(row);
@@ -186,13 +182,18 @@ export class IsoRenderer {
     });
   }
 
+  // A colour field from tiles.json as a CSS colour: palette names resolve, hex passes through.
+  isoColour(c) {
+    return c && c[0] !== "#" ? PALETTE[c] || c : c;
+  }
+
   col(hex) {
     if (!this.colourCache.has(hex)) this.colourCache.set(hex, hexToRgb(hex));
     return this.colourCache.get(hex);
   }
 
   isoOf(id) {
-    return this.tiles[id]?.iso || { shape: "floor", color: "#1a1424" };
+    return this.tiles[id]?.iso || { shape: "floor", color: PALETTE.glass };
   }
 
   // Light sources come from the map: anything whose iso block has a `light`.
@@ -326,9 +327,13 @@ export class IsoRenderer {
     g.addColorStop(0, `rgba(${colour[0]},${colour[1]},${colour[2]},${a})`);
     g.addColorStop(1, `rgba(${colour[0]},${colour[1]},${colour[2]},0)`);
     c.fillStyle = g;
+    // added to what is underneath, so a light source reads brighter than its surroundings
+    const op = c.globalCompositeOperation;
+    c.globalCompositeOperation = "lighter";
     c.beginPath();
     c.arc(cx, cy, r, 0, Math.PI * 2);
     c.fill();
+    c.globalCompositeOperation = op;
   }
 
   // ---------- tiles ----------
@@ -347,7 +352,7 @@ export class IsoRenderer {
       return;
     }
     const n = hash(x, y);
-    const base = this.col(iso.floor || "#1d1628");
+    const base = this.col(iso.floor || PALETTE.glass);
     c.fillStyle = rgb(base, light, 0.85 + n * 0.3);
     this.diamond(sx, sy, TW + 1, TH + 1);
     c.fill();
@@ -361,7 +366,7 @@ export class IsoRenderer {
     const c = this.ctx;
     const iso = this.isoOf(id);
     const [sx, sy] = IsoRenderer.toScreen(x, y);
-    const base = this.col(iso.color || "#333");
+    const base = this.col(iso.color || PALETTE.iron);
     // part of a bigger object whose sprite is drawn on another tile (the ends of the desk)
     if (iso.hideWhenSprite && this.spriteFor(this.tiles[iso.hideWhenSprite] || {})) return;
     const sprite = this.spriteFor(this.tiles[id] || {});
@@ -369,7 +374,7 @@ export class IsoRenderer {
       this.drawSprite(sprite, iso, sx, sy, [sprite.naturalWidth / 2, sprite.naturalHeight - TH / 2], cut ? 0.3 : 1, light);
       if (iso.shape === "flame") {
         const flick = 0.8 + 0.2 * Math.sin(t * 13 + x) * Math.sin(t * 9 + y);
-        this.glow(sx, sy - (iso.glowAt ?? (iso.h || 14) + 6), 26 * flick, [255, 150, 60], 0.45);
+        this.glow(sx, sy - (iso.glowAt ?? (iso.h || 14) + 6), 30 * flick, this.col("emberGlow"), 0.5);
       }
       return;
     }
@@ -528,7 +533,7 @@ export class IsoRenderer {
       case "flame": {
         this.box(sx, sy, iso.f || 0.35, height, base, light);
         if (this.world.life?.candleOut(x, y)) { // guttered (ambient.js): a dark wick and a thin wisp of smoke
-          c.fillStyle = "rgba(30,24,22,0.95)";
+          c.fillStyle = PALETTE.soot;
           c.fillRect(sx - 1, sy - height - 4, 2, 4);
           c.strokeStyle = `rgba(150,140,140,${0.12 + 0.06 * Math.sin(t * 1.7 + x)})`;
           c.beginPath();
@@ -538,10 +543,14 @@ export class IsoRenderer {
           break;
         }
         const flick = 0.8 + 0.2 * Math.sin(t * 13 + x) * Math.sin(t * 9 + y);
-        this.glow(sx, sy - height - 6, 26 * flick, [255, 150, 60], 0.55);
-        c.fillStyle = `rgba(255,${190 + 40 * flick | 0},110,0.95)`;
+        this.glow(sx, sy - height - 6, 30 * flick, this.col("emberGlow"), 0.6);
+        c.fillStyle = PALETTE.emberHot; // the flame is not shaded by the room: it is the light
         c.beginPath();
         c.ellipse(sx, sy - height - 6, 4, 8 * flick, 0, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = PALETTE.emberCore;
+        c.beginPath();
+        c.ellipse(sx, sy - height - 4, 2, 4 * flick, 0, 0, Math.PI * 2);
         c.fill();
         break;
       }
@@ -552,7 +561,7 @@ export class IsoRenderer {
         this.diamond(sx, sy + 2, TW * 0.92, TH * 0.92);
         c.fill();
         const shine = 0.5 + 0.5 * Math.sin(t * 1.3 + x * 1.7 + y * 2.1);
-        c.strokeStyle = `rgba(140,180,255,${0.15 + 0.25 * shine})`;
+        c.strokeStyle = `rgba(108,180,255,${0.2 + 0.3 * shine})`; // inkBright
         c.beginPath();
         c.moveTo(sx - 14, sy + 2);
         c.quadraticCurveTo(sx, sy - 3 + shine * 4, sx + 14, sy + 2);
@@ -560,7 +569,7 @@ export class IsoRenderer {
         // now and then a slow ring spreads and fades (ambient.js)
         for (const r of this.world.life?.ripplesAt(x, y, t * 1000) || []) {
           const k = Math.sin(r.age * Math.PI) * (1 - r.age);
-          c.strokeStyle = `rgba(170,200,255,${(0.45 * k).toFixed(3)})`;
+          c.strokeStyle = `rgba(108,180,255,${(0.55 * k).toFixed(3)})`; // inkBright
           for (const s of [1, 0.55]) {
             const rad = (3 + r.age * 16) * s;
             c.beginPath(); c.ellipse(sx + r.ox, sy + 2 + r.oy, rad, rad / 2, 0, 0, Math.PI * 2); c.stroke();
@@ -605,12 +614,12 @@ export class IsoRenderer {
         // ("fire": true) an opening on the face toward the room with the fire in it.
         const H = cut ? Math.min(h, 12) : h;
         this.box(sx, sy, 1, H, base, light, alpha);
-        if (!cut) this.box(sx, sy - H + 1, 1.08, 4, this.col(iso.mantel || "#5a3c22"), light, alpha);
+        if (!cut) this.box(sx, sy - H + 1, 1.08, 4, this.col(iso.mantel || PALETTE.wood), light, alpha);
         if (iso.fire && !cut) {
           // the face toward the room runs from the left corner L to the bottom corner B
           const L = [sx - TW / 2, sy], B = [sx, sy + TH / 2];
           const at = (u, v) => [L[0] + (B[0] - L[0]) * u, L[1] + (B[1] - L[1]) * u - v];
-          c.fillStyle = "#0b0608";
+          c.fillStyle = PALETTE.soot;
           c.beginPath();
           c.moveTo(...at(0.2, 0)); c.lineTo(...at(0.8, 0)); c.lineTo(...at(0.8, 15));
           for (let i = 1; i < 8; i++) { const u = 0.8 - (0.6 * i) / 8; c.lineTo(...at(u, 15 + 5 * Math.sin((Math.PI * i) / 8))); }
@@ -621,7 +630,7 @@ export class IsoRenderer {
           for (let i = 0; i < 4; i++) {
             const u = 0.3 + i * 0.13, fl = 0.6 + 0.4 * Math.abs(Math.sin(t * (7 + i) + i * 1.7));
             const [fx, fy] = at(u, 1);
-            c.fillStyle = i % 2 ? "rgba(255,190,90,0.9)" : "rgba(255,120,40,0.9)";
+            c.fillStyle = i % 2 ? PALETTE.emberHot : PALETTE.ember;
             c.beginPath();
             c.moveTo(fx - 3, fy); c.quadraticCurveTo(fx - 1, fy - 8 * fl, fx + 0.5, fy - 13 * fl);
             c.quadraticCurveTo(fx + 2, fy - 6 * fl, fx + 3, fy);
@@ -629,7 +638,7 @@ export class IsoRenderer {
             c.fill();
           }
           const [gx, gy] = at(0.5, 6);
-          this.glow(gx, gy, 30 * (0.85 + 0.15 * Math.sin(t * 9)), [255, 140, 60], 0.45);
+          this.glow(gx, gy, 34 * (0.85 + 0.15 * Math.sin(t * 9)), this.col("emberGlow"), 0.55);
         }
         break;
       }
@@ -656,7 +665,7 @@ export class IsoRenderer {
         c.fillStyle = rgb(base, light, 0.9); // the frame
         quad(0, 1, low, top);
         c.fill();
-        c.fillStyle = rgb(this.col(iso.cork || "#8a6438"), light, 0.85); // the cork
+        c.fillStyle = rgb(this.col(iso.cork || PALETTE.brassDark), light, 0.85); // the cork
         quad(0.06, 0.94, low + 2, top - 2);
         c.fill();
         const pins = cut ? { count: 0 } : this.world.boardPapers?.() || { count: 0 };
@@ -674,7 +683,7 @@ export class IsoRenderer {
           c.stroke();
           const newest = i === n - 1 && pins.fresh;
           const [px, py] = at(u0 + 0.1, h1 - 1);
-          c.fillStyle = newest ? "#e04a3a" : rgb([180, 160, 120], light, 1);
+          c.fillStyle = newest ? PALETTE.pin : rgb([180, 160, 120], light, 1);
           c.beginPath(); c.arc(px, py, newest ? 1.8 : 1.2, 0, Math.PI * 2); c.fill();
           if (newest) this.glow(px, py, 7 + 2 * Math.sin(t * 3), [230, 80, 60], 0.35);
         }
@@ -806,7 +815,7 @@ export class IsoRenderer {
         c.beginPath(); c.arc(sx + 2.5 * face, y0 - 1.2, 1.4, 0, Math.PI * 2); c.fill();
       }
       // amber eyes
-      c.fillStyle = iso.eyes || "#e0a030";
+      c.fillStyle = this.isoColour(iso.eyes || "emberHot");
       const blink = Math.sin(t * 0.7 + e.rx * 3) > 0.97;
       if (!blink) { c.fillRect(hx - 1.8, hy - 0.8, 1.2, 1.2); c.fillRect(hx + 0.8, hy - 0.8, 1.2, 1.2); }
     }
@@ -834,7 +843,7 @@ export class IsoRenderer {
     c.fillStyle = rgb([200, 180, 150], light, 1);
     c.beginPath(); c.moveTo(sx - 3, y0 - 17); c.lineTo(sx - 4.5, y0 - 22); c.lineTo(sx - 1.5, y0 - 18); c.fill(); // horns
     c.beginPath(); c.moveTo(sx + 3, y0 - 17); c.lineTo(sx + 4.5, y0 - 22); c.lineTo(sx + 1.5, y0 - 18); c.fill();
-    c.fillStyle = "#ffcf60";
+    c.fillStyle = PALETTE.emberCore;
     c.fillRect(sx - 2, y0 - 16, 1.3, 1.3); c.fillRect(sx + 0.8, y0 - 16, 1.3, 1.3); // eyes
     if (e.carrying) {
       c.fillStyle = rgb([226, 216, 192], light, 1);
@@ -857,7 +866,7 @@ export class IsoRenderer {
   // pushed up on his forehead, a toolbox at his side. Tinkering, he bobs over his work and his hands move.
   drawBrass(e, sx, sy, t, light, iso) {
     const c = this.ctx, body = this.col(iso.color || "#6a4a2a"), apron = this.col(iso.apron || "#3a2616");
-    const metal = this.col(iso.metal || "#d8a848"), skin = [196, 150, 112];
+    const metal = this.col(iso.metal || PALETTE.brass), skin = [196, 150, 112];
     const bob = e.moving ? Math.abs(Math.sin(t * 12)) * 2 : e.tinker ? Math.abs(Math.sin(t * 5)) * 1.6 : Math.sin(t * 2) * 0.5;
     c.save();
     c.globalAlpha = Math.max(0, Math.min(1, e.alpha ?? 1));
@@ -967,7 +976,7 @@ export class IsoRenderer {
         const g = e.state === "thinking" ? 0.18 + 0.15 * Math.sin(t * 3) : 0.25;
         this.glow(sx, head + 10, 20, this.col(iso.glow), g);
       }
-      if (e.state === "thinking") this.thinkingMotes(sx, head - 4, t - (e.stateSince ?? t), this.col(iso.glow || "#ffffff"));
+      if (e.state === "thinking") this.thinkingMotes(sx, head - 4, t - (e.stateSince ?? t), this.col(iso.glow || "parchment"));
       return;
     }
 
@@ -1025,7 +1034,7 @@ export class IsoRenderer {
       const g = e.state === "thinking" ? 0.25 + 0.2 * Math.sin(t * 3) : e.state === "speaking" ? 0.4 : 0.25;
       this.glow(sx, top + 10, 18, this.col(iso.glow), g * (e.alpha ?? 1));
     }
-    if (e.state === "thinking") this.thinkingMotes(sx, top - 6, t - (e.stateSince ?? t), this.col(iso.glow || "#ffffff"));
+    if (e.state === "thinking") this.thinkingMotes(sx, top - 6, t - (e.stateSince ?? t), this.col(iso.glow || "parchment"));
     c.globalAlpha = 1;
   }
 
@@ -1056,7 +1065,7 @@ export class IsoRenderer {
     this.origin = [this.w / 2 - this.cam[0] * this.zoom, this.h / 2 - this.cam[1] * this.zoom + 20];
 
     c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    c.fillStyle = "#050308";
+    c.fillStyle = PALETTE.void;
     c.fillRect(0, 0, this.w, this.h);
     c.setTransform(this.dpr * this.zoom, 0, 0, this.dpr * this.zoom, this.dpr * this.origin[0], this.dpr * this.origin[1]);
     c.imageSmoothingEnabled = false; // pixel-art sprites stay crisp when zoomed
@@ -1141,7 +1150,7 @@ export class IsoRenderer {
     // 3. hover outline
     if (this.hover && map[this.hover.y]?.[this.hover.x]) {
       const [hx, hy] = IsoRenderer.toScreen(this.hover.x, this.hover.y);
-      c.strokeStyle = "rgba(255,224,102,0.6)";
+      c.strokeStyle = PALETTE.hover;
       c.lineWidth = 1.5;
       this.diamond(hx, hy, TW, TH);
       c.stroke();

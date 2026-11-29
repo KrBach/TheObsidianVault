@@ -15,7 +15,7 @@
       "iso": {
         "shape": "block",
         "h": 56,
-        "color": "#2a1d40",
+        "color": "stone",
         "painted": true
       }
     },
@@ -38,7 +38,7 @@
           "sprites/floor_v5.png"
         ],
         "shape": "floor",
-        "floor": "#1d1628",
+        "floor": "glass",
         "painted": true
       }
     },
@@ -52,8 +52,8 @@
       "iso": {
         "sprite": "sprites/floor_glint.png",
         "shape": "glint",
-        "floor": "#1d1628",
-        "color": "#8a5cff",
+        "floor": "glass",
+        "color": "violet",
         "painted": true
       }
     },
@@ -65,8 +65,8 @@
       "name": "doorway",
       "iso": {
         "shape": "door",
-        "floor": "#1d1628",
-        "color": "#4a3220",
+        "floor": "glass",
+        "color": "woodDark",
         "painted": true
       }
     },
@@ -96,8 +96,8 @@
         "shape": "box",
         "h": 30,
         "f": 0.85,
-        "color": "#2c3442",
-        "stripe": "#56627a"
+        "color": "#141a28",
+        "stripe": "#2a5ab8"
       }
     },
     "desk": {
@@ -112,7 +112,7 @@
         "shape": "box",
         "h": 16,
         "f": 0.9,
-        "color": "#5a3c22",
+        "color": "wood",
         "ledger": true
       }
     },
@@ -128,7 +128,7 @@
         "shape": "box",
         "h": 16,
         "f": 0.9,
-        "color": "#5a3c22",
+        "color": "wood",
         "hideWhenSprite": "desk"
       }
     },
@@ -143,7 +143,7 @@
         "shape": "box",
         "h": 18,
         "f": 0.6,
-        "color": "#5a3c22",
+        "color": "wood",
         "ledger": true
       }
     },
@@ -158,7 +158,7 @@
         "shape": "box",
         "h": 12,
         "f": 1,
-        "color": "#8a7650"
+        "color": "#5a3e1e"
       }
     },
     "brazier": {
@@ -173,11 +173,11 @@
         "shape": "flame",
         "h": 14,
         "f": 0.35,
-        "color": "#3a3036",
+        "color": "iron",
         "light": {
-          "color": "#ff9440",
+          "color": "emberGlow",
           "radius": 6.5,
-          "strength": 1.25,
+          "strength": 1.5,
           "flicker": true
         }
       },
@@ -193,18 +193,18 @@
       "anim": "ripple",
       "iso": {
         "shape": "pool",
-        "floor": "#1d1628",
-        "color": "#0c1838",
+        "floor": "glass",
+        "color": "inkDeep",
         "light": {
-          "color": "#3c64c8",
+          "color": "inkGlow",
           "radius": 2.5,
-          "strength": 0.35
+          "strength": 0.45
         }
       }
     },
     "graph_node": {
       "glyph": "●",
-      "fg": "#a77dff",
+      "fg": "#6cb4ff",
       "bg": "#0a0710",
       "solid": false,
       "name": "note",
@@ -212,26 +212,26 @@
       "anim": "pulse",
       "iso": {
         "shape": "orb",
-        "floor": "#1d1628",
-        "color": "#a77dff",
+        "floor": "glass",
+        "color": "inkBright",
         "light": {
-          "color": "#9a6cff",
+          "color": "inkGlow",
           "radius": 3,
-          "strength": 0.55
+          "strength": 0.65
         }
       }
     },
     "graph_edge": {
       "glyph": null,
-      "fg": "#4b3a78",
+      "fg": "#1e4a9a",
       "bg": "#0a0710",
       "solid": false,
       "name": "link",
       "desc": "A thin line of light between two notes.",
       "iso": {
         "shape": "edge",
-        "floor": "#1d1628",
-        "color": "#7a5ad0"
+        "floor": "glass",
+        "color": "ink"
       }
     },
     "mat": {
@@ -243,8 +243,8 @@
       "desc": "It says WELCOME in letters worn almost smooth.",
       "iso": {
         "shape": "mat",
-        "floor": "#1d1628",
-        "color": "#5a1e2a"
+        "floor": "glass",
+        "color": "wine"
       }
     },
     "papers": {
@@ -256,7 +256,7 @@
       "desc": "Digests and reviews Tally has written for you.",
       "iso": {
         "shape": "papers",
-        "floor": "#1d1628",
+        "floor": "glass",
         "color": "#d8d0c0"
       }
     },
@@ -272,11 +272,11 @@
         "shape": "flame",
         "h": 26,
         "f": 0.18,
-        "color": "#2a2428",
+        "color": "iron",
         "light": {
-          "color": "#ffb060",
+          "color": "candleGlow",
           "radius": 5,
-          "strength": 0.85,
+          "strength": 1.0,
           "flicker": true
         }
       },
@@ -292,9 +292,9 @@
       "iso": {
         "shape": "noticeboard",
         "h": 44,
-        "color": "#5a3c22",
-        "cork": "#8a6438",
-        "floor": "#1d1628"
+        "color": "wood",
+        "cork": "#6a4420",
+        "floor": "glass"
       }
     },
     "fireplace": {
@@ -309,13 +309,13 @@
       "iso": {
         "shape": "fireplace",
         "h": 34,
-        "color": "#262026",
-        "mantel": "#5a3c22",
+        "color": "stone",
+        "mantel": "wood",
         "fire": true,
         "light": {
-          "color": "#ff9440",
+          "color": "emberGlow",
           "radius": 8,
-          "strength": 1.05,
+          "strength": 1.35,
           "flicker": true
         }
       }
@@ -330,13 +330,13 @@
       "iso": {
         "shape": "fireplace",
         "h": 34,
-        "color": "#262026",
-        "mantel": "#5a3c22"
+        "color": "stone",
+        "mantel": "wood"
       }
     },
     "bell": {
       "glyph": "♪",
-      "fg": "#e0b860",
+      "fg": "#f0b43a",
       "bg": "#1a1220",
       "solid": true,
       "name": "the front desk bell",
@@ -345,11 +345,11 @@
         "shape": "box",
         "h": 12,
         "f": 0.35,
-        "color": "#6a4a2a",
+        "color": "brass",
         "light": {
-          "color": "#e0b050",
+          "color": "brassGlow",
           "radius": 1.6,
-          "strength": 0.35
+          "strength": 0.45
         }
       }
     },
@@ -363,8 +363,8 @@
       "iso": {
         "sprite": "sprites/compass_rose.png",
         "shape": "inlay",
-        "floor": "#1d1628",
-        "color": "#b08646"
+        "floor": "glass",
+        "color": "brass"
       }
     },
     "chair": {
@@ -380,8 +380,8 @@
         "back": 17,
         "f": 0.5,
         "backEdge": "nw",
-        "floor": "#1d1628",
-        "color": "#5a3c22"
+        "floor": "glass",
+        "color": "wood"
       },
       "use": {
         "poses": [
@@ -403,8 +403,8 @@
         "back": 17,
         "f": 0.5,
         "backEdge": "ne",
-        "floor": "#1d1628",
-        "color": "#5a3c22"
+        "floor": "glass",
+        "color": "wood"
       },
       "use": {
         "poses": [
@@ -425,7 +425,7 @@
         "h": 8,
         "back": 0,
         "f": 0.75,
-        "floor": "#1d1628",
+        "floor": "glass",
         "color": "#4a3020"
       },
       "use": {
@@ -450,8 +450,8 @@
         "f": 0.85,
         "backEdge": "nw",
         "arms": true,
-        "color": "#4a2238",
-        "floor": "#1d1628"
+        "color": "velvet",
+        "floor": "glass"
       },
       "use": {
         "poses": [
@@ -473,7 +473,7 @@
         "h": 12,
         "f": 0.9,
         "color": "#8a7a5a",
-        "floor": "#1d1628"
+        "floor": "glass"
       },
       "use": {
         "poses": [
@@ -496,7 +496,7 @@
         "f": 0.85,
         "color": "#3a3448",
         "pillow": "#c8c0b0",
-        "floor": "#1d1628"
+        "floor": "glass"
       },
       "use": {
         "poses": [
@@ -519,7 +519,7 @@
         "f": 0.8,
         "color": "#2a2830",
         "rail": "#6a6a78",
-        "floor": "#1d1628"
+        "floor": "glass"
       },
       "use": {
         "poses": [
@@ -541,7 +541,7 @@
         "h": 3,
         "f": 0.45,
         "color": "#6a3a2a",
-        "floor": "#1d1628"
+        "floor": "glass"
       },
       "use": {
         "poses": [
@@ -562,7 +562,7 @@
         "shape": "bowl",
         "f": 0.3,
         "color": "#8a5a3a",
-        "floor": "#1d1628"
+        "floor": "glass"
       }
     },
     "quill_toy": {
@@ -575,7 +575,7 @@
       "iso": {
         "shape": "quilltoy",
         "color": "#d8d0c0",
-        "floor": "#1d1628"
+        "floor": "glass"
       }
     },
     "table": {
@@ -589,8 +589,8 @@
         "shape": "box",
         "h": 13,
         "f": 0.6,
-        "color": "#5a3c22",
-        "floor": "#1d1628"
+        "color": "wood",
+        "floor": "glass"
       }
     }
   },
@@ -622,7 +622,7 @@
         "shape": "imp",
         "color": "#6a2a20",
         "light": {
-          "color": "#ff8a50",
+          "color": "#ff6a12",
           "radius": 1.8,
           "strength": 0.3
         }
@@ -637,9 +637,9 @@
         "shape": "brass",
         "color": "#6a4a2a",
         "apron": "#3a2616",
-        "metal": "#d8a848",
+        "metal": "#f0b43a",
         "light": {
-          "color": "#ffc870",
+          "color": "#ffc24a",
           "radius": 1.6,
           "strength": 0.25
         }

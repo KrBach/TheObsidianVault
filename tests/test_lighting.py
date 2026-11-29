@@ -17,6 +17,7 @@ from obsidian_vault.world import World
 
 ROOT = Path(__file__).resolve().parent.parent
 ISO_JS = ROOT / "web" / "js" / "iso.js"
+PALETTE_JS = ROOT / "web" / "js" / "palette.js"
 CANDLE = (30, 12)  # open floor in the Entrance Hall (also used by test_world)
 
 
@@ -108,10 +109,73 @@ class LightFollowsFurnitureTest(unittest.TestCase):
         self.assertTrue(all(v >= 0.45 for v in out["creature"]))
 
 
+COLOUR_KEYS = ("color", "floor", "stripe", "mantel", "cork", "pillow", "rail", "glow", "eyes", "paw", "tip", "metal", "apron", "skin")
+
+
+class PaletteTest(unittest.TestCase):
+    """Colours in an iso block may name a palette entry (web/js/palette.js) instead of a hex value."""
+
+    def palette_names(self):
+        src = PALETTE_JS.read_text(encoding="utf-8")
+        body = src[src.index("export const PALETTE = {"):]
+        body = body[:body.index("\n};")]
+        return set(re.findall(r"^\s+(\w+):", body, flags=re.M))
+
+    def test_every_named_colour_is_in_the_palette(self):
+        names = self.palette_names()
+        for accent in ("ember", "ink", "brass"):
+            self.assertIn(accent, names)
+        tiles = json.loads((ROOT / "world" / "tiles.json").read_text(encoding="utf-8"))
+        defs = {**tiles["tiles"], **tiles["creatures"]}
+        for tid, d in defs.items():
+            iso = d.get("iso", {})
+            values = [iso.get(k) for k in COLOUR_KEYS] + [iso.get("light", {}).get("color")]
+            for v in values:
+                if isinstance(v, str) and not v.startswith("#"):
+                    self.assertIn(v, names, f"{tid}: '{v}' is not in palette.js")
+
+    def test_creatures_keep_hex_colours(self):
+        # portrait.js reads a creature's iso.color and glow directly, so those stay hex
+        tiles = json.loads((ROOT / "world" / "tiles.json").read_text(encoding="utf-8"))
+        for cid, d in tiles["creatures"].items():
+            for k in ("color", "glow"):
+                v = d.get("iso", {}).get(k)
+                if v:
+                    self.assertTrue(v.startswith("#"), f"{cid}.iso.{k}")
+
+
+class PresetTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.world = World(Path(self.tmp.name) / "state").load()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_presets_run_from_bright_to_gloom(self):
+        p = self.world["lighting"]["presets"]
+        self.assertGreater(p["bright"]["level"], p["lit"]["level"])
+        self.assertGreater(p["lit"]["level"], p["dim"]["level"])
+        self.assertGreater(p["dim"]["level"], p["gloom"]["level"])
+        # a cellar is darker than the dimmest room upstairs
+        self.assertLess(p["gloom"]["level"], min(r["level"] for r in self.world["lighting"]["rooms"].values()))
+
+    @unittest.skipUnless(shutil.which("osascript"), "needs macOS's JavaScript runner")
+    def test_a_room_set_to_gloom_renders_darker(self):
+        plain = run_renderer(self.world, self.world, CANDLE)
+        gloomy = json.loads(json.dumps(self.world))
+        gloomy["lighting"]["rooms"]["archive"] = {"preset": "gloom"}
+        dark = run_renderer(gloomy, gloomy, CANDLE)
+        self.assertLess(dark["base"]["archive"], plain["base"]["archive"])
+        self.assertAlmostEqual(dark["base"]["scriptorium"], plain["base"]["scriptorium"], places=6)
+
+
 def run_renderer(before, after, at):
     """Load iso.js in osascript (no browser), point a renderer at each world and read back light values."""
     src = ISO_JS.read_text(encoding="utf-8")
-    src = re.sub(r"^import .*$", "const frameOf = () => null, preload = () => {};", src, flags=re.M)
+    src = re.sub(r"^import .*\./anim\.js.*$", "const frameOf = () => null, preload = () => {};", src, flags=re.M)
+    src = re.sub(r"^import .*\./palette\.js.*$", "", src, flags=re.M)  # palette.js is inlined below
+    src = PALETTE_JS.read_text(encoding="utf-8") + "\n" + src
     src = re.sub(r"^export ", "", src, flags=re.M)
     x, y = at
     script = src + f"""
