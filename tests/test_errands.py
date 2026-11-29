@@ -301,9 +301,70 @@ class ErrandTest(_Vault):
         allowed = ran["argv"][ran["argv"].index("--allowedTools") + 1]
         self.assertIn(f"Bash(git push -u origin errand/{r.id})", allowed)
         self.assertNotIn("Bash(git push:*)", allowed)
+        self.assertIn("Bash(git fetch:*)", allowed)
+        self.assertIn("Bash(gh pr create:*)", allowed)
+        self.assertIn("Bash(gh pr merge:*)", ran["argv"][ran["argv"].index("--disallowedTools") + 1])
         self.assertEqual(rec["commits"], [])
         self.assertEqual(subprocess.run(["git", "-C", str(repo), "branch", "--show-current"],
                                         capture_output=True, text=True).stdout.strip(), "main")
+
+
+def _rule_matches(rule: str, command: str) -> bool:
+    """A small model of Claude Code's Bash rules: `Bash(x:*)` matches x and x followed by arguments,
+    `Bash(x)` matches x exactly."""
+    if not (rule.startswith("Bash(") and rule.endswith(")")):
+        return False
+    body = rule[5:-1]
+    if body.endswith(":*"):
+        prefix = body[:-2]
+        return command == prefix or command.startswith(prefix + " ")
+    return command == body
+
+
+def _permitted(command: str, branch: str) -> bool:
+    from obsidian_vault.errands import CODE_DENIED, code_allowed
+    if any(_rule_matches(r, command) for r in CODE_DENIED):
+        return False  # a deny rule wins
+    return any(_rule_matches(r, command) for r in code_allowed(branch))
+
+
+class CodePermissionTest(unittest.TestCase):
+    """The release process (docs/release-process.md): what a code errand may and may not run."""
+    BRANCH = "errand/abc123"
+
+    def test_release_steps_are_allowed(self):
+        for command in ("git fetch", "git fetch origin", "git merge --ff-only origin/main", "git merge origin/main",
+                        "git merge-tree --write-tree HEAD origin/main", f"git push -u origin {self.BRANCH}",
+                        f"git push origin {self.BRANCH}",
+                        f"gh pr create --base main --head {self.BRANCH} --title T --body B",
+                        "git status", "git commit -m x", "python3 -m unittest discover -s tests"):
+            with self.subTest(command=command):
+                self.assertTrue(_permitted(command, self.BRANCH))
+
+    def test_dangerous_commands_stay_denied(self):
+        for command in ("git push origin main", "git push -u origin main", "git push origin HEAD:main",
+                        "git push", "git push origin", "git push -u origin errand/other",
+                        f"git push --force origin {self.BRANCH}", f"git push -f origin {self.BRANCH}",
+                        f"git push -u origin {self.BRANCH} --force", f"git push --force-with-lease origin {self.BRANCH}",
+                        f"git push --delete origin {self.BRANCH}", f"git push origin :{self.BRANCH}",
+                        f"git branch -d {self.BRANCH}", f"git branch -D {self.BRANCH}", "git rebase origin/main",
+                        "gh pr merge 12", "gh pr merge --squash 12", "gh api repos/x/y/merges"):
+            with self.subTest(command=command):
+                self.assertFalse(_permitted(command, self.BRANCH))
+
+    def test_denied_rules_are_passed_to_claude(self):
+        from obsidian_vault.errands import CODE_DENIED
+        for rule in ("Bash(git push --force:*)", "Bash(git push origin main:*)", "Bash(git branch -D:*)",
+                     "Bash(gh pr merge:*)"):
+            self.assertIn(rule, CODE_DENIED)
+        self.assertNotIn("Bash(git merge:*)", CODE_DENIED)  # merging origin/main in is part of the process
+
+    def test_prompt_points_to_the_release_process(self):
+        from obsidian_vault.errands import KIND_RULES
+        rules = KIND_RULES["code"]
+        for words in ("docs/release-process.md", "git fetch origin", "gh pr create", "start commit"):
+            self.assertIn(words, rules)
+        self.assertTrue((ROOT / "docs" / "release-process.md").is_file())
 
 
 class BoardTest(_Vault):
