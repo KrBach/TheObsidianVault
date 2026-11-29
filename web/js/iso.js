@@ -25,7 +25,12 @@ import { frameOf, preload } from "./anim.js";
 export const TW = 64; // tile width on screen (diamond)
 export const TH = 32; // tile height on screen
 
+// Ambient light at room level 1 with no warmth: a cool, dim violet. A room's level and warmth
+// (world.lighting in world/vault.json) scale and tint it, so each room has its own base light.
 const AMBIENT = [0.2, 0.17, 0.27];
+const AMBIENT_WARM = [0.27, 0.19, 0.13]; // the same brightness, tinted toward firelight
+// Characters never sink below this light (per channel), so they stay readable in the dimmest room.
+const CREATURE_MIN = [0.5, 0.46, 0.52];
 // Sprites are painted with their own shading, so they take the scene's light a little brighter.
 const SPRITE_GAIN = 1.6;
 // Flat things are drawn with the floor; only things that stand up are depth-sorted.
@@ -52,6 +57,16 @@ function hash(x, y) {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
 }
 
+function addLight(out, l, strength, x, y) {
+  const dx = l.x - x, dy = l.y - y, r = l.radius;
+  const d2 = dx * dx + dy * dy;
+  if (d2 > r * r) return;
+  const k = strength * (1 - Math.sqrt(d2) / r) ** 1.6;
+  out[0] += (l.rgb[0] / 255) * k;
+  out[1] += (l.rgb[1] / 255) * k;
+  out[2] += (l.rgb[2] / 255) * k;
+}
+
 // ---------- renderer ----------
 
 export class IsoRenderer {
@@ -74,6 +89,29 @@ export class IsoRenderer {
       return { ...b, img };
     });
     this.lights = this.findLights();
+    this.lightGrid = null; // reused every frame: one [r, g, b] per tile
+    this.creatureLight = [0, 0, 0];
+  }
+
+  // Base light per tile, from the room it is in. Rooms are fixed, so this is built once per map size.
+  ambientGrid(world = this.world) {
+    const { map } = world;
+    const lighting = world.lighting || {};
+    const levels = lighting.rooms || {};
+    const def = lighting.default || { level: 1, warm: 0 };
+    const rooms = world.rooms || [];
+    const grid = [];
+    for (let y = 0; y < map.length; y++) {
+      const row = [];
+      for (let x = 0; x < map[y].length; x++) {
+        // the first room whose rect holds the tile, as the server's room_at does
+        const r = rooms.find((q) => x >= q.rect[0] && x < q.rect[0] + q.rect[2] && y >= q.rect[1] && y < q.rect[1] + q.rect[3]);
+        const { level = 1, warm = 0 } = (r && levels[r.id]) || def;
+        row.push(AMBIENT.map((v, i) => level * (v * (1 - warm) + AMBIENT_WARM[i] * warm)));
+      }
+      grid.push(row);
+    }
+    return grid;
   }
 
   loadSprites() {
@@ -170,21 +208,27 @@ export class IsoRenderer {
     return lights;
   }
 
-  lightAt(x, y, t, extra) {
-    const out = [...AMBIENT];
-    const add = (l, flicker = 1) => {
-      const d = Math.hypot(l.x - x, l.y - y);
-      if (d > l.radius) return;
-      const k = l.strength * flicker * (1 - d / l.radius) ** 1.6;
-      out[0] += (l.rgb[0] / 255) * k;
-      out[1] += (l.rgb[1] / 255) * k;
-      out[2] += (l.rgb[2] / 255) * k;
-    };
+  // Flicker for every fixed light, worked out once per frame (not once per tile it reaches).
+  // Two slow sines per light, offset by its position so neighbouring flames do not pulse together.
+  flickerLights(t) {
     for (const l of this.lights) {
-      const flicker = l.flicker ? 0.85 + 0.15 * Math.sin(t * 11 + l.x * 3.1) * Math.sin(t * 7.3 + l.y) : 1;
-      add(l, flicker);
+      l.k = l.flicker ? l.strength * (0.88 + 0.12 * Math.sin(t * 9 + l.x * 3.1) * Math.sin(t * 5.7 + l.y * 1.7)) : l.strength;
     }
-    for (const l of extra) add(l);
+  }
+
+  // Light on tile (x, y): the room's base light plus each source in reach, brighter near it and
+  // fading with distance. Writes into `out` (an [r, g, b] array) so a frame allocates nothing.
+  lightAt(x, y, t, extra, out = [0, 0, 0], base = AMBIENT) {
+    out[0] = base[0]; out[1] = base[1]; out[2] = base[2];
+    for (const l of this.lights) addLight(out, l, l.k ?? l.strength, x, y);
+    for (const l of extra) addLight(out, l, l.strength, x, y);
+    return out;
+  }
+
+  // Light for a character: the tile's light, but never below CREATURE_MIN.
+  creatureLightFrom(light) {
+    const out = this.creatureLight;
+    for (let i = 0; i < 3; i++) out[i] = Math.max(light[i], CREATURE_MIN[i]);
     return out;
   }
 
@@ -1023,10 +1067,15 @@ export class IsoRenderer {
       return l ? { x: e.rx, y: e.ry, ...l, rgb: hexToRgb(l.color) } : null;
     }).filter(Boolean);
 
-    const light = [];
+    // The light grid and the room base light are built once and refilled each frame.
+    if (!this.lightGrid || this.lightGrid.length !== map.length || this.lightGrid[0]?.length !== map[0]?.length) {
+      this.roomBase = this.ambientGrid(world);
+      this.lightGrid = map.map((row) => Array.from({ length: row.length }, () => [0, 0, 0]));
+    }
+    this.flickerLights(t);
+    const light = this.lightGrid;
     for (let y = 0; y < map.length; y++) {
-      light.push([]);
-      for (let x = 0; x < map[y].length; x++) light[y].push(this.lightAt(x, y, t, extra));
+      for (let x = 0; x < map[y].length; x++) this.lightAt(x, y, t, extra, light[y][x], this.roomBase[y][x]);
     }
 
     // 0. painted backdrops, if any have been added
@@ -1079,7 +1128,7 @@ export class IsoRenderer {
     for (const it of items) {
       if (it.kind === "creature") {
         const lx = Math.round(it.e.rx), ly = Math.round(it.e.ry);
-        this.drawCreature(it.e, t, light[ly]?.[lx] || AMBIENT);
+        this.drawCreature(it.e, t, this.creatureLightFrom(light[ly]?.[lx] || AMBIENT));
         continue;
       }
       const iso = this.isoOf(it.id);

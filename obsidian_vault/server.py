@@ -18,6 +18,7 @@ from .errands import ErrandError, Errands
 from .config import REPO_ROOT, Config, load_config, short_path
 from .ledger import Ledger, LedgerError
 from .moves import MoveLog
+from . import vault_rooms
 from .persona import Persona, guest_shelves, load_guest_persona, load_persona, vault_shelves
 from .rotation import Rotation
 from .brass import Brass, BrassTalk
@@ -66,6 +67,8 @@ class Game:
         guest = role != "owner"
         world["shelves"] = guest_shelves(self.cfg) if guest else vault_shelves(self.cfg)
         world["role"] = role
+        if not guest:  # the real vault on the shelves and in the Graph Room; read-only (vault_rooms.py)
+            vault_rooms.apply(world, self.cfg.core_dir)
         world["names"] = self.names()
         cr = world.get("creatures", {})
         if "player" in cr:
@@ -219,7 +222,7 @@ def make_handler(game: Game):
 
         # Guests may walk around and talk to Tally; the owner's things stay theirs.
         OWNER_ONLY = ("/api/board", "/api/errands", "/api/pending", "/api/tally", "/api/character", "/api/settings",
-                      "/api/brass", "/api/queue", "/api/quit")
+                      "/api/brass", "/api/queue", "/api/quit", "/api/vault")
 
         def _gate(self) -> str | None:
             """The role for an /api/ call, or None after answering 401/403 for it."""
@@ -275,6 +278,8 @@ def make_handler(game: Game):
                                                for r in game.errands.all()[:20]]})
             if self.path == "/api/world":
                 return self._json(game.world(role))
+            if self.path == "/api/vault/stamp":  # owner only (OWNER_ONLY): has the vault changed since the rooms were drawn?
+                return self._json({"stamp": vault_rooms.stamp(game.cfg.core_dir)})
             if self.path == "/api/brass":  # owner only (OWNER_ONLY): Brass follows the owner's code errands
                 return self._json(game.brass_state())
             if self.path == "/api/character":
