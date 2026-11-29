@@ -155,6 +155,20 @@ function renderQueue(q) {
       });
       moves.append(b);
     }
+    // EXECUTE NOW: only on approved errands waiting here (the server sets can_run_now); it skips the
+    // budget, the cap and the order, with the same checks as "run now", after one line of confirmation.
+    if (r.can_run_now) {
+      const go = el("button", "queue-now", "EXECUTE NOW");
+      go.type = "button";
+      go.title = "Start this one at once, skipping the budget check and the queue order";
+      go.addEventListener("click", async () => {
+        if (!window.confirm(r.confirm)) return;
+        const res = await fetch(`/api/queue/${r.id}/now`, { method: "POST" }).then((x) => x.json()).catch(() => ({}));
+        if (res.ok) { renderQueue(res); onLog(res.message, "action"); }
+        else onLog(`The errand did not start: ${res.error || "no answer"}`, "err");
+      });
+      moves.append(go);
+    }
     row.append(text, moves);
     box.append(row);
   });

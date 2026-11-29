@@ -193,6 +193,86 @@ class SchedulerTest(_Queue):
         self.assertEqual(self.errands.get(big)["status"], "scheduled")
 
 
+class ExecuteNowTest(_Queue):
+    """The ledger's EXECUTE NOW button on a queued errand."""
+
+    def mark_running(self, eid: str) -> None:
+        rec = self.errands.get(eid)
+        rec["status"] = "running"  # as if it were under way
+        self.errands._save(rec)
+
+    def test_button_only_on_approved_waiting_errands(self):
+        running, waiting = self.queue("Running"), self.queue("Waiting")
+        self.mark_running(running)
+        done = self.ledger.propose_errand("research", "Done", BRIEF)
+        self.ledger.approve(done.id, "now")
+        self.wait(done.id)
+        self.ledger.propose_errand("research", "Not approved", BRIEF)
+        view = queue_view(self.cfg, self.errands, self.meter)
+        self.assertEqual([r["id"] for r in view["scheduled"]], [waiting])
+        self.assertTrue(view["scheduled"][0]["can_run_now"])
+        self.assertFalse(any(r.get("can_run_now") for r in view["running"]))
+        self.assertNotIn(done.id, [r["id"] for r in view["running"] + view["scheduled"]])
+        self.assertFalse(any(op.get("can_run_now") for op in self.ledger.pending()))  # proposals: no button
+
+    def test_confirm_then_start_skips_the_budget_and_records_the_cost(self):
+        eid = self.queue()
+        self.meter.block, self.meter.budget, self.meter.today, self.meter.cap = 15.99, 15.0, 15.99, 30.0
+        self.assertIsNone(self.sched.check()["started"])  # the queue itself would wait: no room
+        confirm = queue_view(self.cfg, self.errands, self.meter)["scheduled"][0]["confirm"]
+        self.assertEqual(confirm, "Start now? Projected ~$1.00; block $15.99 of $15, today $15.99 of $30.")
+        self.assertIn("Errand started now", self.errands.start_queued_now(eid))
+        self.ledger.note_started_now(self.errands.get(eid))
+        rec = self.wait(eid)
+        self.assertEqual(rec["status"], "done")
+        self.assertFalse(rec["scheduled"])
+        self.assertAlmostEqual(rec["est_usd"], 2.00)  # the same cost record as any run
+        journal = [json.loads(l) for l in self.ledger.journal.read_text().splitlines()]
+        self.assertEqual(journal[-1]["event"], "errand started")
+        self.assertEqual(journal[-1]["summary"], "Look at chess")
+
+    def test_the_rest_of_the_queue_keeps_its_order(self):
+        a = self.queue("A")
+        time.sleep(0.01)
+        b = self.queue("B")
+        time.sleep(0.01)
+        c = self.queue("C")
+        self.errands.start_queued_now(b)
+        self.assertEqual([r["id"] for r in self.errands.scheduled()], [a, c])
+        self.wait(b)
+
+    def test_already_running_starts_alongside_up_to_the_run_now_limit(self):
+        first, second, third = self.queue("First"), self.queue("Second"), self.queue("Third")
+        self.mark_running(first)
+        view = queue_view(self.cfg, self.errands, self.meter)
+        self.assertIn("1 errand is already running; this one starts alongside.", view["scheduled"][0]["confirm"])
+        self.errands.start_queued_now(second)  # max_running is 2, as for "run now"
+        self.wait(second)
+        self.mark_running(second)  # now two are under way
+        view = queue_view(self.cfg, self.errands, self.meter)
+        self.assertIn("already running, the most at once", view["scheduled"][0]["confirm"])
+        with self.assertRaises(ErrandError) as e:
+            self.errands.start_queued_now(third)
+        self.assertIn("already running", str(e.exception))
+        self.assertEqual(self.errands.get(third)["status"], "scheduled")  # still waiting, in its place
+
+    def test_only_a_queued_errand_can_be_started_this_way(self):
+        proposal = self.ledger.propose_errand("research", "Not approved", BRIEF)
+        with self.assertRaises(ErrandError):
+            self.errands.start_queued_now(proposal.id)
+        self.assertEqual(self.errands.all(), [])
+
+    def test_a_restart_marks_it_failed_like_run_now(self):
+        eid = self.queue()
+        self.errands.start_queued_now(eid)
+        self.wait(eid)
+        rec = self.errands.get(eid)
+        rec["status"] = "running"
+        self.errands._save(rec)
+        self.errands.close_interrupted()
+        self.assertEqual(self.errands.get(eid)["status"], "failed")
+
+
 class ProjectionTest(_Queue):
     def test_starting_guess_then_running_average(self):
         self.assertEqual(self.errands.projection("research"), (DEFAULT_PROJECTION["research"], 0))

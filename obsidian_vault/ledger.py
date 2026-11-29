@@ -331,6 +331,11 @@ class Ledger:
         f.unlink()
         return f"Written to {op['file']}. {self.size_report(for_tally=False)}"
 
+    def note_started_now(self, rec: dict) -> None:
+        """A queued errand OWNER started with EXECUTE NOW: the same journal line "run now" writes."""
+        self._log({"event": "errand started", "file": f"errand: {rec.get('kind', '')}",
+                   "summary": rec.get("title", ""), "from": "queue"})
+
     def reject(self, op_id: str) -> None:
         f, op = self._take(op_id)
         f.unlink()
