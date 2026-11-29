@@ -190,7 +190,8 @@ export function createDenizens(world, api) {
       spread(cellsWhere((x, y) => id(x, y) === "papers" && canSettle(x, y)), 3, { bat: true });
       spread(cellsWhere((x, y) => id(x, y) === "quill_toy" && canSettle(x, y)), 3, { bat: true });
     }
-    return list.filter((p) => p.perch || p.at[0] !== cat.x || p.at[1] !== cat.y);
+    // never a spot someone is on (a lap is chosen apart, in lapTarget): seats hold one at a time
+    return list.filter((p) => p.perch || ((p.at[0] !== cat.x || p.at[1] !== cat.y) && freeCell(p.at[0], p.at[1])));
   }
 
   function go(target, t, pace = CAT_STEP_MS) {
@@ -293,6 +294,16 @@ export function createDenizens(world, api) {
       [cat.x, cat.y] = g.at;
       cat.perch = id(cat.x, cat.y);
       cat.onDesk = !!g.desk;
+    } else if (!freeCell(cat.x, cat.y) && !cat.follow) {
+      // Tally or OWNER took its spot while it walked over: another warm spot, or it waits beside them
+      const alt = g.sleep && !g.retried ? weighted(places("sleepy")) : null;
+      if (alt && go({ ...alt, retried: true }, t)) return;
+      const off = around(cat.x, cat.y, (x, y) => canSettle(x, y) && freeCell(x, y))[0]
+        || around(cat.x, cat.y, (x, y) => open(x, y) && freeCell(x, y))[0];
+      if (off) [cat.x, cat.y] = off;
+      cat.lift = 0; cat.sleeping = false; cat.batting = false;
+      cat.restUntil = t + span(10, 25);
+      return;
     } else if (forbidden(cat.x, cat.y) && !cat.follow) {
       // never settle in or by a doorway, the bell or the mat: walk on to the nearest good place
       const next = bfs([cat.x, cat.y], cellsWhere(canSettle), open);
