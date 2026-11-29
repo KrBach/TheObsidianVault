@@ -65,6 +65,21 @@
   3
  ],
  "brass": {"door": [26, 14], "outbox": [42, 12], "board": [20, 12]},
+ "lighting": {
+  "_note": "Base light per room before any flame: level 1 is the old vault-wide ambient, warm 0..1 tints it toward firelight. Fires, braziers and candles add their own glow on top (iso.light in tiles.json).",
+  "default": {"level": 1.0, "warm": 0.0},
+  "rooms": {
+   "scriptorium": {"level": 1.7, "warm": 0.35},
+   "hearth": {"level": 1.5, "warm": 0.7},
+   "library": {"level": 1.2, "warm": 0.2},
+   "maproom": {"level": 1.2, "warm": 0.2},
+   "outbox": {"level": 1.15, "warm": 0.15},
+   "hall": {"level": 1.1, "warm": 0.2},
+   "graph": {"level": 0.9, "warm": 0.0},
+   "dormitory": {"level": 0.8, "warm": 0.6},
+   "archive": {"level": 0.6, "warm": 0.0}
+  }
+ },
  "rooms": [
   {
    "id": "library",
