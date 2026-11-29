@@ -483,6 +483,16 @@ export class IsoRenderer {
 
       case "flame": {
         this.box(sx, sy, iso.f || 0.35, height, base, light);
+        if (this.world.life?.candleOut(x, y)) { // guttered (ambient.js): a dark wick and a thin wisp of smoke
+          c.fillStyle = "rgba(30,24,22,0.95)";
+          c.fillRect(sx - 1, sy - height - 4, 2, 4);
+          c.strokeStyle = `rgba(150,140,140,${0.12 + 0.06 * Math.sin(t * 1.7 + x)})`;
+          c.beginPath();
+          c.moveTo(sx, sy - height - 4);
+          c.bezierCurveTo(sx + 3 * Math.sin(t * 0.9), sy - height - 10, sx - 3, sy - height - 14, sx + 2 * Math.sin(t * 0.7 + y), sy - height - 20);
+          c.stroke();
+          break;
+        }
         const flick = 0.8 + 0.2 * Math.sin(t * 13 + x) * Math.sin(t * 9 + y);
         this.glow(sx, sy - height - 6, 26 * flick, [255, 150, 60], 0.55);
         c.fillStyle = `rgba(255,${190 + 40 * flick | 0},110,0.95)`;
@@ -503,6 +513,15 @@ export class IsoRenderer {
         c.moveTo(sx - 14, sy + 2);
         c.quadraticCurveTo(sx, sy - 3 + shine * 4, sx + 14, sy + 2);
         c.stroke();
+        // now and then a slow ring spreads and fades (ambient.js)
+        for (const r of this.world.life?.ripplesAt(x, y, t * 1000) || []) {
+          const k = Math.sin(r.age * Math.PI) * (1 - r.age);
+          c.strokeStyle = `rgba(170,200,255,${(0.45 * k).toFixed(3)})`;
+          for (const s of [1, 0.55]) {
+            const rad = (3 + r.age * 16) * s;
+            c.beginPath(); c.ellipse(sx + r.ox, sy + 2 + r.oy, rad, rad / 2, 0, 0, Math.PI * 2); c.stroke();
+          }
+        }
         break;
       }
 
@@ -620,7 +639,9 @@ export class IsoRenderer {
       }
 
       case "papers": {
-        for (let i = 0; i < 3; i++) {
+        const loose = this.world.life?.loosePage();
+        const n = loose && loose.from[0] === x && loose.from[1] === y ? 2 : 3; // one is out on the floor
+        for (let i = 0; i < n; i++) {
           const ox = (hash(x + i, y) - 0.5) * 30, oy = (hash(x, y + i) - 0.5) * 12;
           c.save();
           c.translate(sx + ox, sy + oy);
@@ -753,7 +774,11 @@ export class IsoRenderer {
   // The errand imp: small, soot-coloured, horned, in a hurry; a rolled report when it brings one back.
   drawImp(e, sx, sy, t, light, iso) {
     const c = this.ctx, col = this.col(iso.color || "#6a2a20");
-    const hop = e.moving ? Math.abs(Math.sin(t * 20)) * 3 : Math.sin(t * 3) * 0.5;
+    // its flourish at the notice board (denizens.js): two quick hops while the report flutters up to the cork
+    const fl = e.flourishAt != null ? (t * 1000 - e.flourishAt) / (e.flourishMs || 1400) : -1;
+    const flourish = fl >= 0 && fl < 1;
+    const hop = flourish ? Math.abs(Math.sin(fl * Math.PI * 2)) * 6
+      : e.moving ? Math.abs(Math.sin(t * 20)) * 3 : Math.sin(t * 3) * 0.5;
     c.save();
     c.globalAlpha = Math.max(0, Math.min(1, e.alpha ?? 1));
     c.fillStyle = "rgba(0,0,0,0.35)";
@@ -770,6 +795,16 @@ export class IsoRenderer {
     if (e.carrying) {
       c.fillStyle = rgb([226, 216, 192], light, 1);
       c.save(); c.translate(sx + 5, y0 - 9); c.rotate(-0.6); c.fillRect(-1.5, -5, 3, 10); c.restore();
+    }
+    if (flourish) { // the report, unrolled, fluttering up and away from its paws
+      c.fillStyle = rgb([226, 216, 192], light, 1);
+      c.globalAlpha *= 1 - fl * 0.6;
+      c.save();
+      c.translate(sx + 4 + fl * 6, sy - 14 - fl * 14);
+      c.rotate(Math.sin(fl * 18) * 0.5);
+      c.scale(1, 0.6 + 0.4 * Math.abs(Math.cos(fl * 14)));
+      c.fillRect(-3, -4, 6, 8);
+      c.restore();
     }
     c.restore();
   }
@@ -1010,6 +1045,20 @@ export class IsoRenderer {
         this.drawFloor(x, y, sx, sy, iso, light[y][x], id);
         if (iso.shape !== "floor" && iso.shape !== "inlay" && FLAT.has(iso.shape)) this.drawTile(x, y, map[y][x], id, t, light[y][x], false);
       }
+    }
+
+    // 1b. a page the cat knocked off the pile, on the floor beside it (ambient.js); it blocks nobody
+    const loose = world.life?.loosePage();
+    if (loose) {
+      const [lx, ly] = loose.from, [psx, psy] = IsoRenderer.toScreen(loose.x, loose.y);
+      const lt = light[Math.round(loose.y)]?.[Math.round(loose.x)] || AMBIENT;
+      c.save();
+      c.translate(psx, psy - loose.lift);
+      c.rotate((hash(lx * 2, ly) - 0.5) * 1.5 + loose.spin);
+      c.scale(1, 0.5);
+      c.fillStyle = rgb(this.col(this.isoOf("papers").color || "#d8d0c0"), lt, 1);
+      c.fillRect(-6, -8, 12, 16);
+      c.restore();
     }
 
     // 2. everything that stands up, back to front

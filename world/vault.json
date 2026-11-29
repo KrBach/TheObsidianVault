@@ -65,6 +65,11 @@
   3
  ],
  "brass": {"door": [26, 14], "outbox": [42, 12], "board": [20, 12]},
+ "ambient": {
+  "ripple": {"min_s": 45, "max_s": 180, "life_s": 6, "max_at_once": 2},
+  "page": {"room": "outbox", "chance": 0.35, "cooldown_s": 300, "drift_s": 1.8, "settle_min_s": 180, "settle_max_s": 480},
+  "candle": {"check_s": 60, "chance": 0.1, "min_gap_s": 3600}
+ },
  "rooms": [
   {
    "id": "library",

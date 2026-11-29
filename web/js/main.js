@@ -9,6 +9,7 @@ import { login, logout } from "./login.js";
 import { names, setNames, fill, fillPage } from "./names.js";
 import * as character from "./character.js";
 import { createDenizens } from "./denizens.js";
+import { createAmbient } from "./ambient.js";
 import * as voice from "./voice.js";
 import * as settings from "./settings.js";
 
@@ -1404,6 +1405,10 @@ async function boot() {
   w.catBowlFull = () => Date.now() - state.denizens.cat.fedAt < 20 * 60 * 1000; // food in the bowl a while after a meal
   setInterval(() => state.denizens.tick(!isGuest() && ledger.pendingCount() >= 4), 150);
   setInterval(() => saveCat(), 5000);
+  // small life: pool ripples, a page the cat knocks loose, a candle that gutters (ambient.js; rates in world.ambient)
+  w.life = createAmbient(w, { tileAt, log, roomAt, cat: () => state.denizens.cat,
+    people: () => ({ player: state.player, tally: state.tally }) });
+  setInterval(() => w.life.tick(), 500);
   setInterval(() => { // walking away from the cat, or the cat walking off, ends the dialogue
     const c = state.denizens.cat, p = state.player;
     if (state.withCat && !state.path.length && Math.max(Math.abs(c.x - p.x), Math.abs(c.y - p.y)) > 3) closeCat();
