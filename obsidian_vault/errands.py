@@ -141,13 +141,48 @@ KIND_RULES = {
             "of the game that is running is elsewhere and must not be touched. Make the change, follow the "
             "README's conventions, run `python3 -m unittest discover -s tests`, and commit with a clear "
             "message. Keep personal paths and data out of the repo: they belong in the local config "
-            "(see config.py), and tests/test_pii.py fails if a tracked file holds one. Then push this branch only, with `git push -u origin {branch}`. Never push to main or "
-            "merge anything. If the push fails, say so; the commits stay on the branch.",
+            "(see config.py), and tests/test_pii.py fails if a tracked file holds one. Follow "
+            "docs/release-process.md. First run `git fetch origin`; if the fetch fails, stop and report "
+            "instead of building on a stale base. Bring the branch up to date with `git merge --ff-only "
+            "origin/main` before you start. When the work is done, `git merge origin/main` into this branch and "
+            "rerun the full tests; report a conflict instead of guessing at it. Then push this branch only, "
+            "with `git push -u origin {branch}`, and open its PR with `gh pr create --base main --head {branch}`. "
+            "Never push to main, merge into main, force-push or delete a branch. If the push or the PR fails, "
+            "say so; the commits stay on the branch. The report gives the PR link (or the branch), the start "
+            "commit, the cost against the target, and the test results.",
     "session": "Kind: session. You have OWNER's own Claude Code setup in the Private vault folder: OWNER's skills, "
                "connectors and the browser, and you may edit notes as a normal session would, following "
                "bootstrap.md and the notes skill (load the skill named in the brief first, if there is one). "
                "{spend}",
 }
+
+# What a code errand may run without a prompt (docs/release-process.md): read and commit, fetch and merge
+# origin/main into its own branch, push only that branch, and open its PR. Anything not listed is refused,
+# because nobody can answer a prompt; CODE_DENIED also names the dangerous ones explicitly, and a deny
+# rule wins over an allow rule.
+CODE_ALLOWED_BASE = [
+    "Read", "Glob", "Grep", "Edit", "Write",
+    "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)", "Bash(git show:*)",
+    "Bash(git add:*)", "Bash(git commit:*)",
+    "Bash(git fetch:*)", "Bash(git merge:*)", "Bash(git merge-tree:*)",
+    "Bash(gh pr create:*)",
+    "Bash(python3 -m unittest:*)", "Bash(python3 -m obsidian_vault.check_map:*)",
+    "Bash(ls:*)",
+]
+CODE_DENIED = [
+    "Bash(git push --force:*)", "Bash(git push -f:*)", "Bash(git push --force-with-lease:*)",
+    "Bash(git push --delete:*)", "Bash(git push -d:*)", "Bash(git push --mirror:*)",
+    "Bash(git push origin main:*)", "Bash(git push -u origin main:*)", "Bash(git push origin HEAD:main:*)",
+    "Bash(git branch -d:*)", "Bash(git branch -D:*)", "Bash(git branch --delete:*)",
+    "Bash(git rebase:*)",
+    "Bash(gh pr merge:*)",
+]
+
+
+def code_allowed(branch: str) -> list[str]:
+    """The allow list for a code errand on `branch`: the base list plus a push of that branch only (an
+    exact rule, so extra flags such as --force do not match it)."""
+    return CODE_ALLOWED_BASE + [f"Bash(git push -u origin {branch})", f"Bash(git push origin {branch})"]
 
 
 def _now() -> float:
@@ -438,14 +473,9 @@ class Errands:
             if cfg.work_dir and cfg.work_dir.is_dir():
                 cmd += ["--add-dir", str(cfg.work_dir)]
         elif kind == "code":
-            branch = rec["branch"]
-            allowed = ["Read", "Glob", "Grep", "Edit", "Write",
-                       "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)", "Bash(git show:*)",
-                       "Bash(git add:*)", "Bash(git commit:*)", f"Bash(git push -u origin {branch})",
-                       "Bash(python3 -m unittest:*)", "Bash(python3 -m obsidian_vault.check_map:*)",
-                       "Bash(ls:*)"]
-            cmd += ["--tools", "Read,Glob,Grep,Edit,Write,Bash", "--allowedTools", ",".join(allowed),
-                    "--disallowedTools", "Bash(git push --force:*),Bash(git push -f:*),Bash(git merge:*),Bash(git rebase:*)",
+            cmd += ["--tools", "Read,Glob,Grep,Edit,Write,Bash",
+                    "--allowedTools", ",".join(code_allowed(rec["branch"])),
+                    "--disallowedTools", ",".join(CODE_DENIED),
                     "--permission-mode", "acceptEdits", "--strict-mcp-config"]
         else:  # session: the owner's own setup
             browser = self.browser()
