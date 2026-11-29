@@ -23,7 +23,10 @@
   --line: #2a1f3d;
   --text: #cfc6e0;
   --dim: #7a6f8f;
-  --accent: #a77dff;
+  /* accents match web/js/palette.js: ink for notes and links, ember for fire, brass for fittings */
+  --accent: #6cb4ff;
+  --ember: #ff6a12;
+  --brass: #f0b43a;
   --tally: #5fe0d0;
   --you: #ffe066;
   --warn: #ff7a6a;
@@ -71,7 +74,7 @@ main { display: flex; gap: 8px; min-height: 0; flex: 1 1 auto; }
 /* Talking to Brass: his portrait takes Tally's place. */
 #bottom .portrait#portrait-brass, #bottom.with-brass .portrait#portrait-tally { display: none; }
 #bottom.with-brass .portrait#portrait-brass { display: flex; }
-#log .brass { color: #d8b070; }
+#log .brass { color: var(--brass); }
 #cat-actions { display: flex; flex-wrap: wrap; gap: 8px; border-top: 1px solid var(--line); padding: 6px 8px; }
 #cat-actions[hidden] { display: none; }
 #cat-actions button { background: transparent; color: var(--text); border: 1px solid var(--line); padding: 3px 10px; font: inherit; cursor: pointer; }

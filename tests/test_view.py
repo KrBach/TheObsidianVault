@@ -15,6 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 VIEW_JS = ROOT / "web" / "js" / "view.js"
 ISO_JS = ROOT / "web" / "js" / "iso.js"
+PALETTE_JS = ROOT / "web" / "js" / "palette.js"
 
 
 def module(path: Path) -> str:
@@ -27,7 +28,7 @@ def module(path: Path) -> str:
 def run_js(body: str, with_iso: bool = False):
     src = module(VIEW_JS)
     if with_iso:
-        src += "\nconst frameOf = () => null, preload = () => {};\n" + module(ISO_JS)
+        src += "\n" + module(PALETTE_JS) + "\nconst frameOf = () => null, preload = () => {};\n" + module(ISO_JS)
     script = src + "\n" + body
     with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as f:
         f.write(script)
