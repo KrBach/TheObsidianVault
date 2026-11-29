@@ -19,11 +19,14 @@
 // top-left corner at `at` (pixels, relative to the centre of tile 0,0 at zoom 1). Props and
 // creatures are still separate sprites on top, depth-sorted by their tile. The tile grid stays
 // underneath, invisible, for walking, clicking and the map check.
+//
+// Furniture that spans several cells names a group in `iso.footprint` (for example "desk" on the
+// desk and both its ends): touching cells of the same group sort as one box (view.js), so
+// characters walk behind and in front of the whole piece correctly. No footprint means 1x1.
+// Zoom is whole steps only (view.js ZOOMS), nearest-neighbour, so the art stays crisp.
 
 import { frameOf, preload } from "./anim.js";
-
-export const TW = 64; // tile width on screen (diamond)
-export const TH = 32; // tile height on screen
+import { TW, TH, toScreen, originFor, pickCell, toWorld, footprints, cellBox, depthOrder, placeAmong, defaultZoom, clampZoom } from "./view.js";
 
 // Colours and the base light (AMBIENT, AMBIENT_WARM, CREATURE_MIN) live in palette.js. A room's
 // level and warmth (world.lighting in world/vault.json) scale and tint the base light.
@@ -73,6 +76,7 @@ export class IsoRenderer {
     this.creatures = world.creatures;
     this.cam = null; // camera centre in world pixels
     this.zoom = 1;
+    this.zoomChosen = false; // until the owner zooms (or a saved zoom is set), it follows the window size
     this.hover = null;
     this.images = {};
     this.colourCache = new Map();
@@ -242,28 +246,31 @@ export class IsoRenderer {
     this.canvas.width = this.w * dpr;
     this.canvas.height = this.h * dpr;
     this.dpr = dpr;
+    if (!this.zoomChosen) this.zoom = defaultZoom(this.w, this.h);
+  }
+
+  // Whole-step zoom (1x, 2x, ...); a chosen zoom stays when the window is resized.
+  setZoom(z) {
+    this.zoom = clampZoom(z);
+    this.zoomChosen = true;
+    return this.zoom;
   }
 
   // grid -> world pixels (centre of the tile's diamond)
   static toScreen(x, y) {
-    return [(x - y) * (TW / 2), (x + y) * (TH / 2)];
+    return toScreen(x, y);
   }
 
-  // canvas pixel -> grid cell
+  // canvas pixel -> grid cell (correct at every zoom: the same origin and zoom the frame drew with)
   pick(mx, my) {
     if (!this.origin) return null;
-    const wx = (mx - this.origin[0]) / this.zoom;
-    const wy = (my - this.origin[1]) / this.zoom;
-    const gx = Math.round((wx / (TW / 2) + wy / (TH / 2)) / 2);
-    const gy = Math.round((wy / (TH / 2) - wx / (TW / 2)) / 2);
-    return { x: gx, y: gy };
+    return pickCell(mx, my, this.origin, this.zoom);
   }
 
   // A figure stands taller than its tile: a point on its body picks the figure's cell.
   pickFigure(mx, my, figures) {
     if (!this.origin) return null;
-    const wx = (mx - this.origin[0]) / this.zoom;
-    const wy = (my - this.origin[1]) / this.zoom;
+    const [wx, wy] = toWorld(mx, my, this.origin, this.zoom);
     for (const e of figures) {
       const [sx, sy] = IsoRenderer.toScreen(e.rx, e.ry);
       if (Math.abs(wx - sx) <= 9 && wy >= sy - 40 && wy <= sy + 4) return { x: e.x, y: e.y };
@@ -274,8 +281,7 @@ export class IsoRenderer {
   // The notice board stands up against the wall behind its tile: a point on the board picks its cell.
   pickTall(mx, my) {
     if (!this.origin) return null;
-    const wx = (mx - this.origin[0]) / this.zoom;
-    const wy = (my - this.origin[1]) / this.zoom;
+    const [wx, wy] = toWorld(mx, my, this.origin, this.zoom);
     const { map, legend } = this.world;
     this.tall ||= map.flatMap((row, y) => [...row].flatMap((ch, x) =>
       this.isoOf(legend[ch]).shape === "noticeboard" ? [{ x, y, h: this.isoOf(legend[ch]).h || 44 }] : []));
@@ -1051,6 +1057,31 @@ export class IsoRenderer {
     }
   }
 
+  // The standing tiles in back-to-front order, furniture grouped by footprint. The map only changes
+  // when furniture moves (a new map array then), so the order is worked out once per map.
+  standingOrder(map, legend) {
+    if (this.order && this.order.map === map) return this.order.items;
+    // flat things (the pool, mats) are drawn with the floor, under everything, so they need no footprint
+    const groups = footprints(map, legend, (id) => (id && !FLAT.has(this.isoOf(id).shape) ? this.isoOf(id).footprint : null));
+    const items = [], seen = new Set();
+    for (let y = 0; y < map.length; y++) {
+      for (let x = 0; x < map[y].length; x++) {
+        const id = legend[map[y][x]];
+        if (!id || FLAT.has(this.isoOf(id).shape)) continue;
+        const g = groups.get(`${x},${y}`);
+        if (g) {
+          if (seen.has(g)) continue;
+          seen.add(g);
+          items.push({ depth: g.x0 + g.y0, x: g.x0, kind: "tile", group: true, box: g, cells: g.cells });
+        } else {
+          items.push({ depth: x + y, x, kind: "tile", box: cellBox(x, y), cells: [[x, y]] });
+        }
+      }
+    }
+    this.order = { map, items: depthOrder(items) };
+    return this.order.items;
+  }
+
   // ---------- frame ----------
 
   draw(world, entities, t, player) {
@@ -1062,7 +1093,7 @@ export class IsoRenderer {
     if (!this.cam) this.cam = [px, py];
     this.cam[0] += (px - this.cam[0]) * 0.12;
     this.cam[1] += (py - this.cam[1]) * 0.12;
-    this.origin = [this.w / 2 - this.cam[0] * this.zoom, this.h / 2 - this.cam[1] * this.zoom + 20];
+    this.origin = originFor(this.w, this.h, this.cam, this.zoom, this.dpr);
 
     c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     c.fillStyle = PALETTE.void;
@@ -1119,19 +1150,16 @@ export class IsoRenderer {
       c.restore();
     }
 
-    // 2. everything that stands up, back to front
-    const items = [];
-    for (let y = 0; y < map.length; y++) {
-      for (let x = 0; x < map[y].length; x++) {
-        const id = legend[map[y][x]];
-        if (!id || FLAT.has(this.isoOf(id).shape)) continue;
-        if (this.isoOf(id).painted && this.paintedOver(x, y)) continue;
-        items.push({ depth: x + y, x, kind: "tile", y, ch: map[y][x], id });
-      }
-    }
+    // 2. everything that stands up, back to front: furniture by its whole footprint (view.js)
+    const items = [...this.standingOrder(map, legend)];
     // a cat on a lap shares the sitter's cell: draw it just after them, so it sits on them
-    for (const e of entities) items.push({ depth: e.rx + e.ry + 0.5 + (e.lap ? 0.01 : 0), x: e.rx, kind: "creature", e });
-    items.sort((a, b) => a.depth - b.depth || a.x - b.x);
+    for (const e of entities) {
+      const fig = { depth: e.rx + e.ry + 0.5 + (e.lap ? 0.01 : 0), x: e.rx, kind: "creature", e, figure: true, box: cellBox(e.rx, e.ry) };
+      let i = items.findIndex((o) => o.depth > fig.depth || (o.depth === fig.depth && o.x > fig.x));
+      if (i < 0) i = items.length;
+      items.splice(i, 0, fig);
+      placeAmong(items, fig);
+    }
 
     const pd = player.rx + player.ry, pc = player.rx - player.ry;
     for (const it of items) {
@@ -1140,11 +1168,15 @@ export class IsoRenderer {
         this.drawCreature(it.e, t, this.creatureLightFrom(light[ly]?.[lx] || AMBIENT));
         continue;
       }
-      const iso = this.isoOf(it.id);
-      // Tall things in front of the owner are cut down so they never disappear behind a wall.
-      const ahead = it.depth - pd;
-      const cut = (iso.h || 0) > 20 && ahead > 0 && ahead <= 7 && Math.abs(it.x - it.y - pc) <= 3 + ahead * 0.5;
-      this.drawTile(it.x, it.y, it.ch, it.id, t, light[it.y][it.x], cut);
+      for (const [x, y] of it.cells) {
+        const id = legend[map[y][x]];
+        const iso = this.isoOf(id);
+        if (iso.painted && this.paintedOver(x, y)) continue;
+        // Tall things in front of the owner are cut down so they never disappear behind a wall.
+        const ahead = x + y - pd;
+        const cut = (iso.h || 0) > 20 && ahead > 0 && ahead <= 7 && Math.abs(x - y - pc) <= 3 + ahead * 0.5;
+        this.drawTile(x, y, map[y][x], id, t, light[y][x], cut);
+      }
     }
 
     // 3. hover outline

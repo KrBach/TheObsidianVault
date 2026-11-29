@@ -143,6 +143,7 @@ Furniture says what you can do on it (`use` in [world/tiles.json](world/tiles.js
 
 - You: `x` to sit (where you stand, or the nearest seat), `z` to lie down; the same key again gets you up. Walking onto a chair or the couch sits you down.
 - Tally: `settle` (sit, lie or walk; an optional kind of furniture or `floor`; an optional place to go first), or `rest` in a tick. Each choice goes in Tally's moves journal like any other, and the game_state line says when either of you is sitting or lying somewhere.
+- A seat holds one at a time ([web/js/seats.js](web/js/seats.js)). If Vellum is on a cushion or chair, you and Tally take the nearest free piece, or the floor beside it; if you or Tally are on the cat's cushion, it picks another warm spot or waits beside you. The one exception is the cat asleep on a sitter's lap.
 - The poses are drawn as placeholders (the figure sinks onto the seat, turns on its side, or bobs on the belt) until there are sprites for them; the furniture is drawn in the same lit placeholder style as the writing desks and map table.
 
 ## Controls
@@ -155,7 +156,7 @@ Furniture says what you can do on it (`use` in [world/tiles.json](world/tiles.js
 | `t` or Enter | talk, when next to Tally |
 | Esc | step away from the desk; otherwise open the menu (settings, controls, status). `m` opens it too |
 | `v` | switch between the isometric and the ASCII view |
-| mouse wheel | zoom (isometric view) |
+| mouse wheel, `+` / `-` | zoom in whole steps, 1× to 4× (isometric view). The first time, the zoom suits the window (about one step per 960×540 of view); after that the browser remembers your choice |
 | `n` | start a new conversation (Tally writes a handoff first) |
 | Esc menu, "Quit the game" | asks first; Tally writes a handoff, then the game stops |
 | the front door | in the Entrance Hall, past the mat: "Leave the vault?" yes quits, no steps you back |
@@ -177,6 +178,9 @@ There are two views of the same map. The **isometric view** is the main one: moo
 Underneath both is an invisible tile grid. It handles walking, clicking, depth order and the map check. Art sits on top of it, so it doesn't have to fit the grid:
 
 - **Sprites of any size.** Give a tile or creature `"iso": {"sprite": "sprites/tally.png"}`. The sprite's anchor (by default its bottom centre, the feet) is placed on the tile. Set `anchor: [x, y]` (in pixels inside the image) to move that point, and `scale` to resize. A tall shelf or a big character just reaches higher up the screen. Things are drawn back to front by grid position, so you can walk behind them.
+- **Footprints.** Furniture that spans several cells sorts as one box, so a character behind one end of the desk is drawn behind the whole desk. Give each of its tiles the same `"iso": {"footprint": "<group>"}`: touching cells of the same group are one object (the desk and both its ends are all `"desk"`; the map table, shelf runs, the fireplace and its cheeks, couches and beds have groups too). No footprint means 1×1. Flat things (the pool, mats) are drawn with the floor and need none. The geometry lives in [web/js/view.js](web/js/view.js) and is tested in [tests/test_view.py](tests/test_view.py).
+- **Crisp zoom.** Zoom is whole steps only and drawn nearest-neighbour, with the view snapped to whole screen pixels, so one pixel of art is always a clean square at every zoom and screen density. There is no low-resolution mode.
+- **Levels (groundwork).** The map (`"level"` in [world/vault.json](world/vault.json)), each named place and each saved position (Tally, the cat; the owner, the imp and Brass in the browser) carry a level number, the floor of the vault they are on. Only level 0 exists so far and nothing shows it; saves from before levels read as level 0. Not to be confused with a room's light `level` under `lighting`.
 - **Painted backdrops.** Add `backdrops` to [world/vault.json](world/vault.json): `{"image": "backdrops/hearth.png", "cells": [18, 0, 17, 9], "at": [-320, -120]}`. Inside `cells`, tiles marked `painted` (floors, walls) aren't drawn, and the image shows instead. `at` is where the image's top-left corner goes, in pixels from the centre of tile 0,0. Props and characters stay separate sprites on top.
 - **Placeholders.** Until a sprite exists, the `iso` block draws a lit placeholder shape (`shape`, `h`, `f`, `color`). Anything with a `light` gives off light.
 - **Palette.** [web/js/palette.js](web/js/palette.js) holds the renderer's colours: obsidian near-black bases and three near-neon accent families, ember (fire, braziers, candles), ink (notes, links, the graph, the pool) and brass (the bell, Brass, fittings). Any colour in a tile's `iso` block may name a palette entry (`"color": "ember"`) instead of a hex value; creatures keep hex values, because the portraits read them directly. The UI takes the same accents as CSS variables in [web/style.css](web/style.css).
@@ -230,5 +234,5 @@ The map itself is plain text in [world/vault.json](world/vault.json); its `legen
 obsidian_vault/   Python: config (the local settings file), persona loading, brains (Claude Code / API), web server
 context/          the game's context layer for Tally
 world/            map, rooms and tile definitions
-web/              the browser client: iso.js (isometric), renderer.js (ASCII), main.js (input, walking), talk.js
+web/              the browser client: iso.js (isometric), view.js (zoom, hit-testing, footprint sorting), renderer.js (ASCII), main.js (input, walking), talk.js
 ```

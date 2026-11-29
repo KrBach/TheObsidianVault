@@ -78,6 +78,7 @@
       "name": "shelf",
       "iso": {
         "sprite": "sprites/bookshelf.png",
+        "footprint": "shelf",
         "shape": "box",
         "h": 46,
         "f": 0.85,
@@ -93,6 +94,7 @@
       "desc": "Old log entries, filed away. Cold memory, read on demand.",
       "iso": {
         "sprite": "sprites/archive_shelf.png",
+        "footprint": "archive_shelf",
         "shape": "box",
         "h": 30,
         "f": 0.85,
@@ -109,6 +111,7 @@
       "desc": "The ledger lies open. Neat columns, dated entries, a note in the margin about where the map ends.",
       "iso": {
         "sprite": "sprites/desk.png",
+        "footprint": "desk",
         "shape": "box",
         "h": 16,
         "f": 0.9,
@@ -125,6 +128,7 @@
       "desc": "The far end of the desk, stacked with loose pages waiting for the ledger.",
       "iso": {
         "_note": "the desk sprite is drawn on the middle tile; with no sprite these draw as the desk box",
+        "footprint": "desk",
         "shape": "box",
         "h": 16,
         "f": 0.9,
@@ -155,6 +159,7 @@
       "name": "the great map table",
       "desc": "One map covers the whole table: the vault's index and every theme index, with the links between notes drawn in thin ink.",
       "iso": {
+        "footprint": "map_table",
         "shape": "box",
         "h": 12,
         "f": 1,
@@ -307,6 +312,7 @@
       "desc": "A fireplace of dark stone set into the Hearth's north wall, with a plain mantel above. The room is named for it; the fire never quite goes out.",
       "lamp": true,
       "iso": {
+        "footprint": "fireplace",
         "shape": "fireplace",
         "h": 34,
         "color": "stone",
@@ -328,6 +334,7 @@
       "name": "fireplace",
       "desc": "The stone cheek of the fireplace, warm to the touch, with the mantel running across it.",
       "iso": {
+        "footprint": "fireplace",
         "shape": "fireplace",
         "h": 34,
         "color": "stone",
@@ -444,6 +451,7 @@
       "name": "couch",
       "desc": "A low couch with a worn velvet back, long enough to stretch out on.",
       "iso": {
+        "footprint": "couch",
         "shape": "chair",
         "h": 7,
         "back": 14,
@@ -491,6 +499,7 @@
       "name": "bed",
       "desc": "A narrow bed with a grey blanket.",
       "iso": {
+        "footprint": "bed",
         "shape": "bed",
         "h": 8,
         "f": 0.85,

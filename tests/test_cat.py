@@ -201,3 +201,41 @@ class TendAsToldTest(unittest.TestCase):
         res = cat.tend("tally", "pet", {"x": 29, "y": 2})
         self.assertFalse(res["ok"])
         self.assertIn("(27,4)", res["text"])
+
+
+class TendAdjacencyTest(unittest.TestCase):
+    """Regression for the tend_cat adjacency bug: "next to" is one step, diagonals counting as one (cat.steps),
+    two steps is refused, and call reaches across a room up to CALL_REACH steps."""
+
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp())
+        self.cat = Cat(self.dir, rng=lambda: 0.9, clock=Clock())
+        self.cat.save({"x": 10, "y": 5, "mood": "curious", "asleep": False})
+
+    def test_every_neighbour_counts_diagonals_included(self):
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                for action in ("pet", "play", "feed"):
+                    self.cat.save({"x": 10, "y": 5, "mood": "curious", "asleep": False})
+                    self.assertTrue(self.cat.tend("owner", action, [10 + dx, 5 + dy])["ok"], (action, dx, dy))
+
+    def test_two_steps_away_is_refused(self):
+        for at in ([12, 5], [8, 5], [10, 7], [10, 3], [12, 7], [8, 3], [12, 6], [9, 7]):
+            for action in ("pet", "play", "feed"):
+                res = self.cat.tend("owner", action, at)
+                self.assertFalse(res["ok"], (action, at))
+                self.assertEqual(res["effect"], "none")
+
+    def test_call_reaches_across_a_room_up_to_its_range(self):
+        from obsidian_vault.cat import CALL_REACH
+        self.assertTrue(self.cat.tend("owner", "call", [10 + CALL_REACH, 5])["ok"])
+        self.assertTrue(self.cat.tend("owner", "call", [10 + CALL_REACH, 5 + CALL_REACH])["ok"])  # diagonal, same steps
+        self.assertFalse(self.cat.tend("owner", "call", [10 + CALL_REACH + 1, 5])["ok"])
+
+    def test_tallys_tool_takes_a_diagonal_and_refuses_two_steps(self):
+        world = World(self.dir)
+        world.tally_file = self.dir / "tally.json"
+        world.tally_file.write_text(json.dumps({"x": 11, "y": 6}))
+        self.assertIn("OWNER sees it", call_game(world, "tend_cat", {"action": "pet"}))
+        world.tally_file.write_text(json.dumps({"x": 12, "y": 7}))
+        self.assertIn("next to", call_game(world, "tend_cat", {"action": "pet"}))
