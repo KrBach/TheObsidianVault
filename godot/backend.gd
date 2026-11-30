@@ -184,6 +184,88 @@ func get_world() -> Dictionary:
 	return await request("GET", "/api/world")
 
 
+## One line to Tally (POST /api/talk, docs/api.md). Tally's reply streams in as events, each passed to
+## on_event as it arrives: {"type": "delta", "text"}, "action", "intent", "cat", "world", "error",
+## "done". A line starting with ">" goes to the cat's parser and comes back as one {"type": "parser",
+## "reply", …} event. Ends with a "done" event in every case (an "error" first when it failed).
+func talk(text: String, where: String, extra: Dictionary, on_event: Callable) -> void:
+	if not offline.is_empty():  # tests and scenarios: a fixed, short reply
+		on_event.call({"type": "delta", "text": "(offline) Tally nods."})
+		on_event.call({"type": "done"})
+		return
+	if port == 0:
+		on_event.call({"type": "error", "text": "Not connected to the vault's server."})
+		on_event.call({"type": "done"})
+		return
+	var http := HTTPClient.new()
+	var err := http.connect_to_host("127.0.0.1", port)
+	while err == OK and http.get_status() in [HTTPClient.STATUS_CONNECTING, HTTPClient.STATUS_RESOLVING]:
+		http.poll()
+		await get_tree().process_frame
+	if err != OK or http.get_status() != HTTPClient.STATUS_CONNECTED:
+		on_event.call({"type": "error", "text": "Could not reach the vault's server."})
+		on_event.call({"type": "done"})
+		return
+	var body := JSON.stringify(extra.merged({"text": text, "where": where}))
+	http.request(HTTPClient.METHOD_POST, "/api/talk", PackedStringArray(["%s: %s" % [TOKEN_HEADER, token], "Content-Type: application/json"]), body)
+	while http.get_status() == HTTPClient.STATUS_REQUESTING:
+		http.poll()
+		await get_tree().process_frame
+	var stream := SseReader.new()
+	var raw := PackedByteArray()
+	var is_stream := "text/event-stream" in str(http.get_response_headers_as_dictionary().get("Content-Type", ""))
+	var status := http.get_response_code()
+	var done := false
+	while http.get_status() == HTTPClient.STATUS_BODY:
+		http.poll()
+		var chunk := http.read_response_body_chunk()
+		if chunk.is_empty():
+			await get_tree().process_frame
+			continue
+		if not is_stream:
+			raw.append_array(chunk)
+			continue
+		for ev in stream.feed(chunk):
+			done = done or ev.get("type") == "done"
+			on_event.call(ev)
+	http.close()
+	if not is_stream:  # the parser's answer, or an error
+		var parsed = JSON.parse_string(raw.get_string_from_utf8())
+		if status == 200 and parsed is Dictionary:
+			on_event.call(parsed.merged({"type": "parser"}))
+		else:
+			on_event.call({"type": "error", "text": str(parsed.get("error", "The server said %d." % status)) if parsed is Dictionary else "The server said %d." % status})
+	if not done:
+		on_event.call({"type": "done"})
+
+
+## Server-sent events: `data: <json>` lines, events separated by a blank line. Feed it bytes as they
+## arrive; it returns the whole events so far and keeps any partial one for the next feed.
+class SseReader:
+	var _buf := PackedByteArray()  # bytes, not text: a chunk can end inside a character
+
+	func feed(bytes: PackedByteArray) -> Array:
+		_buf.append_array(bytes)
+		var events := []
+		var cut := _find_blank_line()
+		while cut >= 0:
+			var block := _buf.slice(0, cut).get_string_from_utf8()
+			_buf = _buf.slice(cut + 2)
+			for line in block.split("\n"):
+				if line.begins_with("data: "):
+					var ev = JSON.parse_string(line.substr(6))
+					if ev is Dictionary:
+						events.append(ev)
+			cut = _find_blank_line()
+		return events
+
+	func _find_blank_line() -> int:
+		for i in range(_buf.size() - 1):
+			if _buf[i] == 10 and _buf[i + 1] == 10:
+				return i
+		return -1
+
+
 func _set_state(s: String, msg: String) -> void:
 	state = s
 	message = msg

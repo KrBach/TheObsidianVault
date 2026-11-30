@@ -70,7 +70,10 @@ def unit(godot: str) -> tuple[bool, list[str]]:
     # a script error anywhere fails the run, even one the runner could not count as a test
     ok = (code == 0 and any(l.startswith("TESTS ") for l in lines)
           and not any(l.startswith(("FAIL ", "SCRIPT ERROR", "ERROR")) for l in lines))
-    return ok, [l for l in lines if not l.startswith("PASS ")] or [out.strip()[-800:]]
+    shown = list(dict.fromkeys(l for l in lines if not l.startswith("PASS ")))  # each distinct line once
+    if len(shown) > 25:
+        shown = shown[:25] + [f"… and {len(shown) - 25} more lines"]
+    return ok, shown or [out.strip()[-800:]]
 
 
 def smoke(godot: str) -> tuple[bool, list[str]]:
