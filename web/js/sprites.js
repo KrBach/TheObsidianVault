@@ -24,14 +24,30 @@ export function glowName(id) {
   return `${id}_glow.png`;
 }
 
-// tile id -> path, for every tile that has a file in the listing.
+// Variety: <tile id>_v1.png up to _v9.png beside <tile id>.png. Each cell picks one by its position,
+// so it never changes; the plain file stays BASE_WEIGHT times as common as each variant.
+export const MAX_VARIANTS = 9;
+export const BASE_WEIGHT = 3;
+
+// The plan key (and file stem) of a tile's n-th variety file.
+export function variantName(id, n) {
+  return `${id}_v${n}`;
+}
+
+// tile id -> path, for every tile that has a file in the listing (and its _v1.._v9 files, when the
+// plain file is there).
 export function assetPlan(tiles, files) {
   const have = new Set(files || []);
   const plan = {};
   const ids = Object.keys(tiles || {});
   if (ids.includes("wall")) ids.push(...WALL_VARIANTS); // wall_left.png and so on (see above)
   for (const id of ids) {
-    if (have.has(assetName(id))) plan[id] = ASSET_DIR + assetName(id);
+    if (!have.has(assetName(id))) continue;
+    plan[id] = ASSET_DIR + assetName(id);
+    for (let n = 1; n <= MAX_VARIANTS; n++) {
+      const v = variantName(id, n);
+      if (have.has(assetName(v))) plan[v] = ASSET_DIR + assetName(v);
+    }
   }
   return plan;
 }

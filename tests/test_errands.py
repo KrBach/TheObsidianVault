@@ -206,6 +206,7 @@ class ErrandTest(_Vault):
         self.assertNotIn(SAFARI_SERVER, self._allowed(cmd))
         prompt = cmd[cmd.index("--append-system-prompt") + 1]
         self.assertIn("mcp__pixellab__", prompt)
+        self.assertIn("docs/pixellab.md", prompt)
         self.assertIn("$1.50", prompt)
 
     def test_code_errand_with_a_spend_but_no_pixellab_says_so(self):
