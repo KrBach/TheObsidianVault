@@ -1,8 +1,20 @@
 # Godot client: the plan
 
 Agreed with OWNER on 2026-11-30. Goal: a Godot client for its engine features (lighting, particles,
-animation, window modes, gamepad), on top of the existing Python server, which stays. Run as code
-errands, one at a time, in this order. Each one: one branch, one PR, do not merge.
+animation, window modes, gamepad), on top of the existing Python server, which stays. Worked through
+in an interactive Claude Code session, in chunks across usage windows; smaller follow-ups can be code
+errands. One step (or a clean half of one) per branch and PR; OWNER merges.
+
+## Progress
+
+Update this at the end of every chunk, so a fresh session can resume from the repo alone.
+
+- **Done:** step 1, the contract (branch `godot/1-contract`): `docs/api.md`, `GET /api/health` with
+  `API_VERSION`, `python3 -m obsidian_vault.api_examples` → `tests/api_examples/`,
+  `tests/test_api_contract.py`.
+- **Next:** step 2, the Godot shell. Godot 4.7.2 is installed (`/opt/homebrew/bin/godot`).
+- **Open questions:** how Godot reads `/api/talk`'s event stream (HTTPClient polling the body in
+  chunks is the likely way; check in step 2 or when the talk box is built).
 
 ## Principles
 
@@ -26,8 +38,8 @@ errands, one at a time, in this order. Each one: one branch, one PR, do not merg
   not, and which ones are the client reporting to the server.
 - `GET /api/health`: `{ "ok": true, "api_version": 1 }`. Bump the version whenever an endpoint
   changes shape.
-- `scripts/api_examples.py`: runs the server on a small test world and saves real responses to
-  `tests/api_examples/*.json`. Python tests check the server still matches them in shape.
+- `python3 -m obsidian_vault.api_examples`: runs the server on a small test world and saves real
+  responses to `tests/api_examples/*.json`. Python tests check the server still matches them in shape.
 - Report: the endpoint list, anything that looked inconsistent.
 
 ## Errand 2: the Godot shell (no world drawn yet)

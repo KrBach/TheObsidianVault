@@ -1,0 +1,10 @@
+{
+ "body": {
+  "error": "log in first"
+ },
+ "method": "GET",
+ "path": "/api/world",
+ "request": null,
+ "role": null,
+ "status": 401
+}

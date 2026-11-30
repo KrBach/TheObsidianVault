@@ -1,0 +1,121 @@
+# The game's HTTP API
+
+What the game's server (`obsidian_vault/server.py`) answers, for any client: the browser client in
+`web/` today, the Godot client next ([godot-plan.md](godot-plan.md)).
+
+API version: **1** (`API_VERSION` in server.py; `GET /api/health` reports it).
+
+**Examples:** `tests/api_examples/*.json` holds a real request and answer for every endpoint that needs
+no model, recorded from a temporary test vault by `python3 -m obsidian_vault.api_examples`.
+`tests/test_api_contract.py` fails when the server's answers change shape, or when an endpoint is
+served but missing here.
+
+**When you change an endpoint:** update this file, run `python3 -m obsidian_vault.api_examples`, and
+raise `API_VERSION` if a client would notice (a key renamed or removed, a type changed, a new
+required field). Adding an optional key is not a new version.
+
+## Basics
+
+- **Where:** `http://<host>:<port>/` from the settings file (`[server]`, default `127.0.0.1:8765`).
+  Anything not under `/api/` is a static file from `web/`.
+- **Format:** JSON in, JSON out, `Content-Type: application/json`. POST bodies are JSON objects (at
+  most 6 MB); a body that is not an object is `400 {"error": "bad request"}`.
+- **Errors:** `{"error": "<text>"}`, or `{"ok": false, "error": "<text>"}` on the POSTs that report
+  `ok`. 400 bad input, 401 not logged in, 403 owner only, 404 unknown, 409 conflict (ledger, queue),
+  413 too large, 502 a model call failed.
+- **Login:** a session cookie (`HttpOnly`, `SameSite=Strict`) set by `POST /api/login`. Every `/api/`
+  call except `health` and `login` needs it. Two roles: `owner` and `guest`.
+- **Owner only** (403 for a guest): every path starting with `/api/board`, `/api/errands`,
+  `/api/pending`, `/api/tally`, `/api/character`, `/api/settings`, `/api/brass`, `/api/queue`,
+  `/api/quit`, `/api/vault`.
+- **No push channel:** the client polls (`/api/world`, `/api/brass`, `/api/pending`, `/api/board`,
+  `/api/vault/stamp`). Only `/api/talk` streams.
+
+## Without a login
+
+| Endpoint | Answer |
+| --- | --- |
+| `GET /api/health` | `{"ok": true, "server": "the-obsidian-vault", "api_version": 1}`. Check `api_version` before anything else. |
+| `GET /api/login` | `{"role": "owner" \| "guest" \| null, "has_password": bool, "names": {owner, companion, owner_portrait}}` |
+| `POST /api/login` | Body `{"role": "owner", "password": "…", "new_password": bool}` (`new_password` true sets the first password) or `{"role": "guest"}`. `{"ok": true, "role"}` and the cookie; 401 `{"ok": false, "error"}`. |
+| `POST /api/logout` | `{"ok": true}`, cookie cleared. |
+| `GET /portrait/owner` | The owner's uploaded portrait (PNG, JPEG or WebP); 404 without one. |
+
+## The world
+
+| Endpoint | Answer |
+| --- | --- |
+| `GET /api/world` | Everything to draw and run the vault: `map`, `legend`, `tiles`, `creatures`, `rooms`, `places`, `levels`, `stairs`, `lighting`, `ambient`, `shelves`, `assets` (drop-in sprite files), `names`, `role`, `status` (brain, writes mode, tick minutes, errands on), and where things were left: `cat_saved`, `tally_saved`, `brass_saved`. The owner's copy also has the vault rooms (`graph`, `vault_shelves`); a guest's leaves out Tally's reasons. See `world_owner.json`, `world_guest.json`. |
+| `GET /api/vault/stamp` | `{"stamp": "…"}`. Changes when the vault does; fetch the world again then. |
+
+## Talking
+
+`POST /api/talk`. Body `{"text": "…", "where": "<one line of game state, at most 1000 chars>",
+"cat": <cat snapshot>, "tally": <Tally snapshot>}`. A line starting with `>` goes to the scripted parser
+instead (as `/api/cat/parse`) and comes back as one JSON object with `"parser": true` and `"reply"`.
+
+Otherwise the answer is a **stream** (`text/event-stream`): lines `data: <json>` separated by a blank
+line, until the connection closes. Events, by `type`:
+
+| `type` | Fields | Meaning |
+| --- | --- | --- |
+| `delta` | `text` | More of Tally's reply; append it. |
+| `action` | `text` | Something Tally does (a tool, closing a conversation), shown as an action line. |
+| `intent` | `kind`, `name`, `why`, `room`, `how`, `item`, … | Tally decided where to go or what to do; move her. |
+| `cat` | `events` | Tally tended the cat. |
+| `world` | | Tally changed the room; fetch `/api/world` again. |
+| `error` | `text` | The turn failed; show the text. |
+| `done` | | The turn finished. |
+
+Other types may appear; ignore what you do not know.
+
+| Endpoint | Answer |
+| --- | --- |
+| `POST /api/reset` | Close Tally's conversation and start a fresh one (owner: with a handoff; guest: just fresh). `{"ok": true, …}` |
+| `POST /api/brass/talk` | Owner only. `{"text"}` → `{"ok": true, "reply"}`, one small model call; 502 if it fails. A `>` line goes to the parser, as above. |
+
+## The cat (Vellum)
+
+| Endpoint | Answer |
+| --- | --- |
+| `POST /api/cat/parse` | `{"text": "> …", "at": [x, y], "cat": <snapshot>}` → `{"ok", "verb", "text", "effect", "model": false, "cat"}`. Scripted, never a model. |
+| `POST /api/cat/<action>` | `<action>` is `pet`, `feed`, `play` or `call`. `{"at": [x, y], "cat": <snapshot>}` → the result and `"cat"`. 400 when too far away. |
+
+## The client reporting to the server
+
+The few places where the client tells the server what happened on screen. Keep this list short: it is
+where the two sides can disagree.
+
+| Endpoint | When |
+| --- | --- |
+| `POST /api/tally` | Owner only. Where Tally is and what she is doing (`x`, `y`, `level`, `doing: {kind, why, name, firm_until}`, `pose`, `goal`), so she is there after a restart. |
+| `POST /api/cat` | The cat's snapshot (position, mood), owner's game only; a guest's is skipped. |
+| `POST /api/brass/seen` | `{"errand"}`: Brass's walk to the notice board has been shown. Answers Brass's state. |
+| `POST /api/brass/fetched` | `{"errand"}`: the imp reached Brass. Answers Brass's state. |
+| `POST /api/activity` | `{}`: the owner did something; the idle timer starts again. |
+| `POST /api/tick` | Owner only in effect. The game state (`tally`, `player`, `here_minutes`, `doing`, `why`, `recent`, `recent_reply`, `cat`); a small model answers `{"go", "at", "say", …}` with where Tally goes next. `{"skipped": "off"}` when check-ins are off. |
+| `POST /api/quit` | Owner only. `{"cue": "quit" \| "door"}`: close the conversation, answer, then the server stops. |
+
+## Ledger, errands and the board (owner only)
+
+| Endpoint | Answer |
+| --- | --- |
+| `GET /api/pending` | `{"mode", "pending": [changes and errands waiting, errands with "estimate"], "size"}` |
+| `POST /api/pending/<id>/approve` | `{"when": "now" \| "room"}` → `{"ok", "message"}`; 409 on a ledger error. |
+| `POST /api/pending/<id>/reject` | `{"ok", "message"}` |
+| `GET /api/queue` | `{"running", "scheduled", "next_check", "usage", "text"}` |
+| `POST /api/queue/<id>/up`, `/down`, `/now` | Move a queued errand, or start it now. The queue again, with `"message"`; 409 when not possible. |
+| `GET /api/errands` | `{"errands": [{id, kind, title, status}]}`, the last 20. |
+| `GET /api/board` | `{"items": [{id, title, kind, where, updated}]}`; the queue's own paper first when errands are on. |
+| `GET /api/board/report/<id>` | One errand's report: `id, kind, title, brief, status, result, branch, commits, cost_usd, est_usd, tokens, approved, finished, cost_line`. |
+| `GET /api/board/file/<id>` | A file pinned to the board, as itself (Markdown, HTML in a sandbox, images). |
+| `GET /api/brass` | Where Brass should be: `{"present", "name", …}` |
+
+## The owner's settings
+
+| Endpoint | Answer |
+| --- | --- |
+| `GET /api/character` | `{owner, companion, owner_portrait, timezone, uploaded}` |
+| `POST /api/character` | Names, time zone, portrait upload, password change (`old_password`, `new_password`). `{"ok", …names, timezone}`; 400 on bad input. |
+| `GET /api/settings` | The settings window's view: vault folders and options. Holds the owner's own paths, so it has no stored example. |
+| `POST /api/settings` | Save them. `{"ok", "changed", …}`; 400 on bad input. |

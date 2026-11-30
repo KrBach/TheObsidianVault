@@ -31,6 +31,9 @@ from .vellum import VellumParser, tile_at
 from .world import World, WorldError
 
 WEB_DIR = REPO_ROOT / "web"
+# The shape of the /api/ endpoints (docs/api.md). Raise it whenever an endpoint changes what it takes
+# or returns, and regenerate tests/api_examples/ (scripts/api_examples.py). Clients check it at start.
+API_VERSION = 1
 
 
 class Game:
@@ -249,6 +252,8 @@ def make_handler(game: Game):
             return role
 
         def do_GET(self):
+            if self.path == "/api/health":  # before any login: is this the game's server, and which API?
+                return self._json({"ok": True, "server": "the-obsidian-vault", "api_version": API_VERSION})
             if self.path == "/api/login":
                 return self._json({"role": self._role(), "has_password": game.auth.has_password(), "names": game.names()})
             if self.path.split("?")[0] == "/" + character.PORTRAIT_URL:

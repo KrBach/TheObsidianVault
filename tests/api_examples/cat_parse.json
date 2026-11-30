@@ -1,0 +1,51 @@
+{
+ "body": {
+  "cat": {
+   "affinity": {
+    "owner": 0.15,
+    "tally": 0.15
+   },
+   "asleep": false,
+   "fed_at": 1796058219.1071732,
+   "fondness": {
+    "owner": "keeps a polite distance from",
+    "tally": "keeps a polite distance from"
+   },
+   "fondness_text": "Vellum keeps a polite distance from you, and keeps a polite distance from OWNER.",
+   "hop_down_text": "Vellum hops down, offended.",
+   "hungry": false,
+   "hungry_in_minutes": 180,
+   "lap": "",
+   "lap_odds": {
+    "owner": 0.0,
+    "tally": 0.0
+   },
+   "level": 0,
+   "mood": "sleepy",
+   "name": "Vellum",
+   "on": "",
+   "stay_odds": {
+    "owner": 0.0,
+    "tally": 0.0
+   },
+   "x": null,
+   "y": null
+  },
+  "effect": "none",
+  "model": false,
+  "ok": false,
+  "text": "Vellum is too far away to hear you. Or is choosing not to.",
+  "verb": "look"
+ },
+ "method": "POST",
+ "path": "/api/cat/parse",
+ "request": {
+  "at": [
+   20,
+   5
+  ],
+  "text": "> look"
+ },
+ "role": "owner",
+ "status": 200
+}
