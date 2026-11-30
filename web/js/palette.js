@@ -77,3 +77,9 @@ export function roomLight(row, presets = {}) {
   const { level = 1, warm = 0 } = { ...((row && presets[row.preset]) || {}), ...(row || {}) };
   return { level, warm };
 }
+
+// The base light [r, g, b] for a room's { level, warm }: AMBIENT scaled by level, tinted toward
+// AMBIENT_WARM by warm. Flames add to it (iso.js lightAt).
+export function baseLight({ level = 1, warm = 0 } = {}) {
+  return AMBIENT.map((v, i) => level * (v * (1 - warm) + AMBIENT_WARM[i] * warm));
+}

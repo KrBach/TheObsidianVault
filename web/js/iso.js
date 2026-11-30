@@ -30,7 +30,13 @@ import { TW, TH, toScreen, originFor, pickCell, toWorld, footprints, cellBox, de
 
 // Colours and the base light (AMBIENT, AMBIENT_WARM, CREATURE_MIN) live in palette.js. A room's
 // level and warmth (world.lighting in world/vault.json) scale and tint the base light.
-import { PALETTE, AMBIENT, AMBIENT_WARM, CREATURE_MIN, toRgb, roomLight } from "./palette.js";
+import { PALETTE, AMBIENT, CREATURE_MIN, toRgb, roomLight, baseLight } from "./palette.js";
+// Drop-in sprites from web/assets/ (docs/tile-spec.md): a PNG named after a tile id wins over the
+// tile's iso.sprite and its placeholder, and is lit like every other sprite (shade()).
+import { AssetSprites, assetPlan } from "./sprites.js";
+// Asset sprites follow the spec only: default anchor, scale 1, whatever the tile's iso block says
+// about the sprite it had before.
+const ASSET_ISO = {};
 // Sprites are painted with their own shading, so they take the scene's light a little brighter.
 const SPRITE_GAIN = 1.6;
 // Flat things are drawn with the floor; only things that stand up are depth-sorted.
@@ -82,6 +88,9 @@ export class IsoRenderer {
     this.colourCache = new Map();
     this.shadeCache = new Map();
     this.loadSprites();
+    this.tileIds = new Map(Object.entries(this.tiles).map(([id, d]) => [d, id]));
+    this.assets = new AssetSprites(assetPlan(this.tiles, world.assets));
+    this.noAssets = false; // the test room turns this on to draw the current art for comparison
     this.backdrops = (world.backdrops || []).map((b) => {
       const img = new Image();
       img.src = b.image;
@@ -106,8 +115,7 @@ export class IsoRenderer {
       for (let x = 0; x < map[y].length; x++) {
         // the first room whose rect holds the tile, as the server's room_at does
         const r = rooms.find((q) => x >= q.rect[0] && x < q.rect[0] + q.rect[2] && y >= q.rect[1] && y < q.rect[1] + q.rect[3]);
-        const { level, warm } = roomLight((r && levels[r.id]) || def, presets);
-        row.push(AMBIENT.map((v, i) => level * (v * (1 - warm) + AMBIENT_WARM[i] * warm)));
+        row.push(baseLight(roomLight((r && levels[r.id]) || def, presets)));
       }
       grid.push(row);
     }
@@ -131,13 +139,22 @@ export class IsoRenderer {
   // One of the tile's `iso.variants` (or its sprite), picked by position so it never changes.
   // Repeat a path in the list to make it more common.
   variantFor(def, x, y) {
+    const asset = this.assetFor(def);
+    if (asset) return asset;
     const list = def.iso?.variants;
     if (!list?.length) return this.spriteFor(def);
     const img = this.images[list[Math.floor(hash(x, y) * list.length) % list.length]];
     return img && img.complete && img.naturalWidth ? img : this.spriteFor(def);
   }
 
+  // A loaded drop-in sprite from web/assets/ for this tile definition, or null.
+  assetFor(def) {
+    return this.noAssets ? null : this.assets.get(this.tileIds.get(def));
+  }
+
   spriteFor(def) {
+    const asset = this.assetFor(def);
+    if (asset) return asset;
     const img = def.iso?.sprite && this.images[def.iso.sprite];
     return img && img.complete && img.naturalWidth ? img : null;
   }
@@ -176,6 +193,40 @@ export class IsoRenderer {
     o.drawImage(img, x0, y0, w, h, 0, 0, w, h);
     this.shadeCache.set(key, out);
     return out;
+  }
+
+  // ---------- test room (main.js) ----------
+
+  // The lights the test room compares: the world's gloom and bright presets, and gloom with the
+  // first fire in the map one tile away.
+  sampleLights(world = this.world) {
+    const presets = world.lighting?.presets || {};
+    const dark = baseLight(roomLight({ preset: "gloom" }, { gloom: { level: 0.3 }, ...presets }));
+    const bright = baseLight(roomLight({ preset: "bright" }, { bright: { level: 1.9, warm: 0.3 }, ...presets }));
+    const fire = [...dark];
+    const src = this.lights.find((l) => l.flicker) || this.lights[0];
+    if (src) addLight(fire, { ...src, x: 1, y: 0 }, src.strength, 0, 0);
+    return [["dark", dark], ["bright", bright], ["dark, by a fire", fire]];
+  }
+
+  // Draw one tile on its own into ctx, its tile centre at (cx, cy) in canvas pixels, at a whole
+  // zoom, under the given light: with drop-in sprites (asset true) or as the game draws it without.
+  drawSample(ctx, id, light, zoom, cx, cy, asset, t = 0) {
+    const keep = this.ctx, keepNo = this.noAssets;
+    this.ctx = ctx;
+    this.noAssets = !asset;
+    ctx.save();
+    ctx.setTransform(zoom, 0, 0, zoom, cx, cy);
+    ctx.imageSmoothingEnabled = false;
+    try {
+      const iso = this.isoOf(id);
+      if (iso.shape !== "block") this.drawFloor(0, 0, 0, 0, iso, light, id);
+      if (iso.shape !== "floor" && iso.shape !== "inlay") this.drawTile(0, 0, "", id, t, light, false);
+    } finally {
+      ctx.restore();
+      this.ctx = keep;
+      this.noAssets = keepNo;
+    }
   }
 
   // True when a loaded painted backdrop covers this tile.
@@ -375,9 +426,10 @@ export class IsoRenderer {
     const base = this.col(iso.color || PALETTE.iron);
     // part of a bigger object whose sprite is drawn on another tile (the ends of the desk)
     if (iso.hideWhenSprite && this.spriteFor(this.tiles[iso.hideWhenSprite] || {})) return;
-    const sprite = this.spriteFor(this.tiles[id] || {});
+    const asset = this.assetFor(this.tiles[id]);
+    const sprite = asset || this.spriteFor(this.tiles[id] || {});
     if (sprite) {
-      this.drawSprite(sprite, iso, sx, sy, [sprite.naturalWidth / 2, sprite.naturalHeight - TH / 2], cut ? 0.3 : 1, light);
+      this.drawSprite(sprite, asset ? ASSET_ISO : iso, sx, sy, [sprite.naturalWidth / 2, sprite.naturalHeight - TH / 2], cut ? 0.3 : 1, light);
       if (iso.shape === "flame") {
         const flick = 0.8 + 0.2 * Math.sin(t * 13 + x) * Math.sin(t * 9 + y);
         this.glow(sx, sy - (iso.glowAt ?? (iso.h || 14) + 6), 30 * flick, this.col("emberGlow"), 0.5);
