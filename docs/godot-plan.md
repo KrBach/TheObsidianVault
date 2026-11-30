@@ -24,10 +24,16 @@ Update this at the end of every chunk, so a fresh session can resume from the re
   hash bit for bit), `world_view.gd` (floors with drop-in variety, flat things, standing things back to
   front; drop-in sprites and `iso.sprite` from web/; other tiles as shaded placeholder boxes). The main
   screen shows the world once the server is ready; Esc opens the menu. Scenario `world`.
-- **Next:** step 5, lighting: per-room base light (`lighting` in the world, palette.js `baseLight`),
-  flames, light following furniture, `_glow.png` masks, the vignette. Then residents (Tally, Vellum,
-  the imp, Brass, the player) and walls cut down in front of the player.
-- **Not yet:** the browser's hand-drawn shapes (chairs, bed, fireplace, notice board, pool, door…),
+  Step 5, lighting (branch `godot/5-light`, on step 4): `godot/world/lighting.gd` (room base light
+  with presets, light sources from `iso.light`, flicker, sprite gain and cap; checked against values
+  from the real palette.js), per-cell light in `world_view.gd`, `_glow.png` self-lit pixels, flame
+  glows (additive layer), the owner's lantern at the spawn point, the vignette. `godot_check.py` now
+  fails any part whose run printed a script error, with the error.
+- **Next:** residents: the owner (walking, camera follow, lantern moves), Tally, Vellum, the imp and
+  Brass (web/js/denizens.js, iso.js drawCreature), walls cut down in front of the owner.
+- **Not yet:** flame glows are drawn last, so one can show on a wall standing in front of it (the
+  browser draws each in back-to-front order); fixing it needs the world split into layers. The
+  browser's hand-drawn shapes (chairs, bed, fireplace, notice board, pool, door…),
   wall variants (no wall art exists yet), levels other than the ground floor, the hover outline.
 - **Open questions:** how Godot reads `/api/talk`'s event stream (HTTPClient polling the body in
   chunks; `read_response_body_chunk` exists in 4.7). Windows has no single-instance lock yet
