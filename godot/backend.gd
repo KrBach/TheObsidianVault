@@ -180,6 +180,20 @@ func request(method: String, path: String, body = null) -> Dictionary:
 	return {"status": int(result[1]), "body": parsed if parsed != null else {"raw": text}}
 
 
+## A file the server serves as itself (the owner's uploaded portrait): its bytes, or empty.
+func get_bytes(path: String) -> PackedByteArray:
+	if not offline.is_empty() or port == 0:
+		return PackedByteArray()
+	var http := HTTPRequest.new()
+	add_child(http)
+	if http.request("http://127.0.0.1:%d%s" % [port, path], PackedStringArray(["%s: %s" % [TOKEN_HEADER, token]])) != OK:
+		http.queue_free()
+		return PackedByteArray()
+	var result: Array = await http.request_completed
+	http.queue_free()
+	return result[3] if int(result[1]) == 200 else PackedByteArray()
+
+
 func get_world() -> Dictionary:
 	return await request("GET", "/api/world")
 
