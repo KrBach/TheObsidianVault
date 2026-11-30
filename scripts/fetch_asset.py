@@ -4,7 +4,8 @@
 Usage: python3 scripts/fetch_asset.py <url> <dest> [--force] [--expect WxH]
 
 - The URL must be https on api.pixellab.ai, in the forms the PixelLab MCP tools return:
-  /mcp/{images,objects,characters,tilesets,isometric-tile}/<id>/{download,image,spritesheet}, with at most the query
+  /mcp/<kind>/<id>/download for any kind (lowercase letters and hyphens, e.g. tiles-pro), or
+  /mcp/{images,objects,characters,tilesets,isometric-tile}/<id>/{image,spritesheet}, with at most the query
   keys `inline` and `layout`. Redirects are not followed (a CDN redirect fails; add ?inline=true).
 - <dest> must resolve, symlinks included, to a .png file under web/assets/. An existing file is kept
   unless --force is given.
@@ -33,7 +34,9 @@ ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "web" / "assets"
 
 ALLOWED_HOST = "api.pixellab.ai"
-PATH_RE = re.compile(r"^/mcp/(images|objects|characters|tilesets|isometric-tile)/[A-Za-z0-9-]{1,64}/(download|image|spritesheet)$")
+# Any MCP kind's /download (kind: lowercase letters joined by single hyphens), plus the older image forms.
+DOWNLOAD_RE = re.compile(r"^/mcp/[a-z]+(?:-[a-z]+)*/[A-Za-z0-9](?:[A-Za-z0-9-]{0,62}[A-Za-z0-9])?/download$")
+IMAGE_RE = re.compile(r"^/mcp/(images|objects|characters|tilesets|isometric-tile)/[A-Za-z0-9-]{1,64}/(image|spritesheet)$")
 QUERY_KEYS = {"inline", "layout"}
 MAX_BYTES = 20 * 1024 * 1024
 TIMEOUT = 60
@@ -61,7 +64,7 @@ def check_url(url: str) -> str:
         raise Refused(EXIT_URL, "refused URL: no credentials or custom port allowed")
     if (parts.hostname or "").lower() != ALLOWED_HOST:
         raise Refused(EXIT_URL, f"refused URL: host must be {ALLOWED_HOST}, got {parts.hostname!r}")
-    if not PATH_RE.match(parts.path):
+    if not (DOWNLOAD_RE.match(parts.path) or IMAGE_RE.match(parts.path)):
         raise Refused(EXIT_URL, f"refused URL: path {parts.path!r} is not a PixelLab MCP image download")
     keys = {k for k, _ in urllib.parse.parse_qsl(parts.query, keep_blank_values=True)}
     if keys - QUERY_KEYS:
