@@ -33,7 +33,7 @@ PROJECT = ROOT / "godot"
 KNOWN_GOOD = PROJECT / "tests" / "scenarios"
 OUT = PROJECT / ".check"
 EXAMPLES = ROOT / "tests" / "api_examples"
-SCENARIOS = ["world"]  # the main scene, offline ("world"); add a name here and a known-good picture (--update) for each new scenario
+SCENARIOS = ["world", "talk"]  # the main scene, offline ("world"); add a name here and a known-good picture (--update) for each new scenario
 SIZE = "960x540"
 TIMEOUT = 120
 
@@ -70,7 +70,10 @@ def unit(godot: str) -> tuple[bool, list[str]]:
     # a script error anywhere fails the run, even one the runner could not count as a test
     ok = (code == 0 and any(l.startswith("TESTS ") for l in lines)
           and not any(l.startswith(("FAIL ", "SCRIPT ERROR", "ERROR")) for l in lines))
-    return ok, [l for l in lines if not l.startswith("PASS ")] or [out.strip()[-800:]]
+    shown = list(dict.fromkeys(l for l in lines if not l.startswith("PASS ")))  # each distinct line once
+    if len(shown) > 25:
+        shown = shown[:25] + [f"… and {len(shown) - 25} more lines"]
+    return ok, shown or [out.strip()[-800:]]
 
 
 def smoke(godot: str) -> tuple[bool, list[str]]:
@@ -82,11 +85,17 @@ def smoke(godot: str) -> tuple[bool, list[str]]:
         (vault / "bootstrap.md").write_text("# Bootstrap\n", encoding="utf-8")
         (base / "config.toml").write_text("", encoding="utf-8")
         env = {**os.environ, "VAULT_CONFIG": str(base / "config.toml"), "VAULT_STATE_DIR": str(base / "state"),
-               "TALLY_CORE_DIR": str(vault), "TALLY_BRAIN": "claude-code", "CLAUDE_PATH": ""}
+               "TALLY_CORE_DIR": str(vault), "TALLY_BRAIN": "claude-code",
+               # a claude that does not exist: Tally answers with an error, never a model call
+               # (an empty CLAUDE_PATH would make the server look for the real one)
+               "CLAUDE_PATH": "/nonexistent/claude"}
         code, out = run([godot, "--headless", "--path", str(PROJECT), "--", "--smoke"], env)
     line = next((l for l in out.splitlines() if l.startswith("SMOKE ")), out.strip()[-800:])
+    # a line to Tally streams back through the real server; with no Claude here it is an error, then done
+    talk = next((l for l in out.splitlines() if l.startswith("SMOKE talk")), "SMOKE talk: no line")
     errors = script_errors(out)
-    return code == 0 and line.startswith("SMOKE ready") and not errors, [line] + errors[:5]
+    ok = code == 0 and line.startswith("SMOKE ready") and talk.split()[2:] == ["error", "done"] and not errors
+    return ok, [line, talk] + errors[:5]
 
 
 def scenarios(godot: str, update: bool) -> tuple[bool, list[str]]:

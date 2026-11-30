@@ -184,6 +184,131 @@ func get_world() -> Dictionary:
 	return await request("GET", "/api/world")
 
 
+## One line to Tally (POST /api/talk, docs/api.md). Tally's reply streams in as events, each passed to
+## on_event as it arrives: {"type": "delta", "text"}, "action", "intent", "cat", "world", "error",
+## "done". A line starting with ">" goes to the cat's parser and comes back as one {"type": "parser",
+## "reply", …} event. Ends with a "done" event in every case (an "error" first when it failed).
+func talk(text: String, where: String, extra: Dictionary, on_event: Callable) -> void:
+	if not offline.is_empty():  # tests and scenarios: a fixed, short reply
+		on_event.call({"type": "delta", "text": "(offline) Tally nods."})
+		on_event.call({"type": "done"})
+		return
+	if port == 0:
+		on_event.call({"type": "error", "text": "Not connected to the vault's server."})
+		on_event.call({"type": "done"})
+		return
+	# A plain TCP connection: the server streams over HTTP/1.0 and ends the reply by closing the
+	# connection, without a length, which HTTPClient does not read (it reports no body at all).
+	var tcp := StreamPeerTCP.new()
+	var err := tcp.connect_to_host("127.0.0.1", port)
+	while err == OK and tcp.get_status() == StreamPeerTCP.STATUS_CONNECTING:
+		tcp.poll()
+		await get_tree().process_frame
+	if err != OK or tcp.get_status() != StreamPeerTCP.STATUS_CONNECTED:
+		on_event.call({"type": "error", "text": "Could not reach the vault's server."})
+		on_event.call({"type": "done"})
+		return
+	var payload := JSON.stringify(extra.merged({"text": text, "where": where})).to_utf8_buffer()
+	var head := "POST /api/talk HTTP/1.0\r\nHost: 127.0.0.1\r\n%s: %s\r\nContent-Type: application/json\r\nContent-Length: %d\r\n\r\n" % [TOKEN_HEADER, token, payload.size()]
+	tcp.put_data(head.to_utf8_buffer())
+	tcp.put_data(payload)
+	var reply := TalkReply.new()
+	var done := false
+	while true:
+		tcp.poll()
+		var n := tcp.get_available_bytes()
+		if n > 0:
+			var got: Array = tcp.get_partial_data(n)
+			for ev in reply.feed(got[1]):
+				done = done or ev.get("type") == "done"
+				on_event.call(ev)
+		elif tcp.get_status() != StreamPeerTCP.STATUS_CONNECTED:
+			break
+		else:
+			await get_tree().process_frame
+	tcp.disconnect_from_host()
+	for ev in reply.finish():
+		done = done or ev.get("type") == "done"
+		on_event.call(ev)
+	if not done:
+		on_event.call({"type": "done"})
+
+
+## The raw HTTP reply to /api/talk, as it arrives: the status line and headers first, then either an
+## event stream (passed through SseReader) or one JSON body (the parser's answer, or an error), which
+## finish() turns into an event once the connection has closed.
+class TalkReply:
+	var status := 0
+	var is_stream := false
+	var _head := PackedByteArray()
+	var _body := PackedByteArray()
+	var _in_body := false
+	var _sse := SseReader.new()
+
+	func feed(bytes: PackedByteArray) -> Array:
+		if _in_body:
+			return _sse.feed(bytes) if is_stream else _keep(bytes)
+		_head.append_array(bytes)
+		var cut := -1
+		for i in range(_head.size() - 3):
+			if _head[i] == 13 and _head[i + 1] == 10 and _head[i + 2] == 13 and _head[i + 3] == 10:
+				cut = i
+				break
+		if cut < 0:
+			return []
+		var lines := _head.slice(0, cut).get_string_from_utf8().split("\r\n")
+		var first := lines[0].split(" ")
+		status = int(first[1]) if first.size() > 1 else 0
+		for line in lines:
+			if line.to_lower().begins_with("content-type:") and "text/event-stream" in line:
+				is_stream = true
+		_in_body = true
+		var rest := _head.slice(cut + 4)
+		return _sse.feed(rest) if is_stream else _keep(rest)
+
+	func _keep(bytes: PackedByteArray) -> Array:
+		_body.append_array(bytes)
+		return []
+
+	func finish() -> Array:
+		if is_stream:
+			return []
+		if status == 0:
+			return [{"type": "error", "text": "The vault's server closed the connection without an answer."}]
+		var parsed = JSON.parse_string(_body.get_string_from_utf8())
+		if status == 200 and parsed is Dictionary:
+			return [parsed.merged({"type": "parser"})]
+		var msg: String = str(parsed.get("error", "")) if parsed is Dictionary else ""
+		return [{"type": "error", "text": msg if msg != "" else "The server said %d." % status}]
+
+
+## Server-sent events: `data: <json>` lines, events separated by a blank line. Feed it bytes as they
+## arrive; it returns the whole events so far and keeps any partial one for the next feed.
+class SseReader:
+	var _buf := PackedByteArray()  # bytes, not text: a chunk can end inside a character
+
+	func feed(bytes: PackedByteArray) -> Array:
+		_buf.append_array(bytes)
+		var events := []
+		var cut := _find_blank_line()
+		while cut >= 0:
+			var block := _buf.slice(0, cut).get_string_from_utf8()
+			_buf = _buf.slice(cut + 2)
+			for line in block.split("\n"):
+				if line.begins_with("data: "):
+					var ev = JSON.parse_string(line.substr(6))
+					if ev is Dictionary:
+						events.append(ev)
+			cut = _find_blank_line()
+		return events
+
+	func _find_blank_line() -> int:
+		for i in range(_buf.size() - 1):
+			if _buf[i] == 10 and _buf[i + 1] == 10:
+				return i
+		return -1
+
+
 func _set_state(s: String, msg: String) -> void:
 	state = s
 	message = msg

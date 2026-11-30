@@ -9,6 +9,7 @@ const View := preload("res://world/view.gd")
 const Lighting := preload("res://world/lighting.gd")
 const Walking := preload("res://world/walking.gd")
 const CAMERA_RATE := 0.12  # the camera eases toward the owner, per 60th of a second (iso.js)
+const TALK_RANGE := 2  # how near Tally the owner must be to talk (main.js)
 
 var _menu: Control
 var _status: Label
@@ -16,6 +17,11 @@ var _mode: OptionButton
 var _retry: Button
 var _world: Node2D
 var _camera: Camera2D
+var _log: RichTextLabel
+var _input: LineEdit
+var _talking := false
+var _busy := false
+var _reply_from := -1  # where Tally's reply starts in the log's text, while it streams
 
 
 func _ready() -> void:
@@ -24,8 +30,9 @@ func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color("#030206"))  # the void outside the map (PALETTE.void)
 
 	add_child(_vignette())
-	var layer := CanvasLayer.new()  # the menu above the world and the vignette
-	layer.layer = 2
+	add_child(_talk_box())
+	var layer := CanvasLayer.new()  # the menu above everything
+	layer.layer = 3
 	add_child(layer)
 	_menu = CenterContainer.new()
 	_menu.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -78,10 +85,18 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel") and _talking:
+		stop_talking()
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("ui_cancel") and _world:
 		_menu.visible = not _menu.visible
 		return
 	if _world == null or _menu.visible:
+		return
+	if event is InputEventKey and event.pressed and event.keycode in [KEY_T, KEY_ENTER]:
+		start_talking()
+		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and event.pressed and Walking.KEYS.has(event.keycode):
 		var d: Vector2i = Walking.KEYS[event.keycode]
@@ -97,11 +112,16 @@ func _process(delta: float) -> void:
 		return
 	var p: Dictionary = _world.player
 	var target := View.to_screen(p["rx"], p["ry"]) - Vector2(0, 20)  # the owner a little below the middle
-	_camera.position = Vector2(Walking.ease(_camera.position.x, target.x, CAMERA_RATE, delta),
-			Walking.ease(_camera.position.y, target.y, CAMERA_RATE, delta))
-	if not _world.extra_lights.is_empty():  # the lantern goes where the owner goes
-		_world.extra_lights[0]["x"] = p["rx"]
-		_world.extra_lights[0]["y"] = p["ry"]
+	if GameSettings.testing:
+		_camera.position = target  # test runs: no easing, so the picture is the same every time
+	else:
+		_camera.position = Vector2(Walking.ease(_camera.position.x, target.x, CAMERA_RATE, delta),
+				Walking.ease(_camera.position.y, target.y, CAMERA_RATE, delta))
+	_world.extra_lights[0]["x"] = p["rx"]  # the lantern goes where the owner goes
+	_world.extra_lights[0]["y"] = p["ry"]
+	if _world.extra_lights.size() > 1:
+		_world.extra_lights[1]["x"] = _world.tally["rx"]
+		_world.extra_lights[1]["y"] = _world.tally["ry"]
 
 
 func _on_state(state: String, message: String) -> void:
@@ -109,6 +129,10 @@ func _on_state(state: String, message: String) -> void:
 	_retry.visible = state == "failed"
 	if "--smoke" in OS.get_cmdline_user_args() and state in ["ready", "failed"]:
 		print("SMOKE %s %s" % [state, message.replace("\n", " ")])
+		if state == "ready":  # one line to Tally through the real stream; the events' types, in order
+			var types := []
+			await Backend.talk("Hello from the smoke run.", "", {}, func(ev): types.append(str(ev.get("type"))))
+			print("SMOKE talk %s" % " ".join(types))
 		get_tree().quit(0 if state == "ready" else 1)
 		return
 	if state == "ready" and _world == null:
@@ -127,14 +151,24 @@ func _load_world() -> void:
 	var spawn := Vector2i(_world.spawn_cell())
 	_world.place_player(spawn)
 	# the owner carries a small lantern (moved with them in _process)
-	var lantern = res["body"].get("creatures", {}).get("player", {}).get("iso", {}).get("light")
-	if lantern is Dictionary:
-		_world.extra_lights = [Lighting.make_light(spawn.x, spawn.y, lantern)]
+	var creatures: Dictionary = res["body"].get("creatures", {})
+	var lantern = creatures.get("player", {}).get("iso", {}).get("light")
+	_world.extra_lights = [Lighting.make_light(spawn.x, spawn.y, lantern if lantern is Dictionary else {})]
+	var glow = creatures.get("tally", {}).get("iso", {}).get("light")  # Tally's faint glow
+	if glow is Dictionary:
+		_world.extra_lights.append(Lighting.make_light(_world.tally["rx"], _world.tally["ry"], glow))
 	_camera = Camera2D.new()
 	_camera.position = View.to_screen(spawn.x, spawn.y) - Vector2(0, 20)
 	_world.add_child(_camera)
 	_camera.make_current()
 	_menu.visible = false
+	var room: Dictionary = _world.room_at(spawn.x, spawn.y)
+	say("[b]%s[/b]" % room.get("name", "The vault"))
+	say("[color=#8a8098]Walk with the arrow keys or by clicking. T talks to Tally when you are near. Esc opens the menu.[/color]")
+	if GameSettings.arg("scenario") == "talk":  # stand beside Tally and say hello (scripts/godot_check.py)
+		_world.place_player(talk_spots()[0])
+		start_talking()
+		await send("Hello, Tally.")
 
 
 ## The edges of the view darken, as the browser's vignette: clear in the middle, 75% black at the rim.
@@ -156,3 +190,137 @@ func _vignette() -> CanvasLayer:
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(rect)
 	return layer
+
+
+# ---------- talking ----------
+
+## The log and the talk line, bottom left, above the world.
+func _talk_box() -> CanvasLayer:
+	var layer := CanvasLayer.new()
+	layer.layer = 2
+	var panel := PanelContainer.new()
+	panel.anchor_top = 1.0
+	panel.anchor_bottom = 1.0
+	panel.offset_left = 12
+	panel.offset_top = -190
+	panel.offset_right = 560
+	panel.offset_bottom = -12
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.03, 0.02, 0.05, 0.78)
+	style.set_content_margin_all(8)
+	panel.add_theme_stylebox_override("panel", style)
+	layer.add_child(panel)
+	var box := VBoxContainer.new()
+	panel.add_child(box)
+	_log = RichTextLabel.new()
+	_log.bbcode_enabled = true
+	_log.scroll_following = true
+	_log.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_log.add_theme_font_size_override("normal_font_size", 13)
+	_log.add_theme_font_size_override("bold_font_size", 13)
+	_log.add_theme_font_size_override("italics_font_size", 13)
+	box.add_child(_log)
+	_input = LineEdit.new()
+	_input.placeholder_text = "Say something to Tally (Enter to send, Esc to step away)"
+	_input.visible = false
+	_input.text_submitted.connect(func(t): send(t))
+	box.add_child(_input)
+	return layer
+
+
+## One line in the log (BBCode).
+func say(line: String) -> void:
+	_log.append_text(line + "\n")
+
+
+func _fill(text: String) -> String:
+	var names: Dictionary = _world.world.get("names", {}) if _world else {}
+	return text.replace("OWNER", str(names.get("owner", "OWNER")))
+
+
+func start_talking() -> void:
+	if _world == null:
+		return
+	var p: Dictionary = _world.player
+	var t: Dictionary = _world.tally
+	if maxi(absi(p["x"] - t["x"]), absi(p["y"] - t["y"])) > TALK_RANGE:
+		var room: Dictionary = _world.room_at(t["x"], t["y"])
+		say("Tally is in %s. Walk up to Tally first." % room.get("name", "the vault"))
+		return
+	if not _talking:
+		say("[i]Tally looks up from the ledger.[/i]")
+	_talking = true
+	_input.visible = true
+	_input.grab_focus()
+
+
+## Free cells within talking range of Tally, nearest first (main.js talkSpots).
+func talk_spots() -> Array:
+	var t := Vector2i(_world.tally["x"], _world.tally["y"])
+	var spots := []
+	for dy in range(-TALK_RANGE, TALK_RANGE + 1):
+		for dx in range(-TALK_RANGE, TALK_RANGE + 1):
+			var c := t + Vector2i(dx, dy)
+			if c != t and Walking.walkable(_world.world, c.x, c.y):
+				spots.append(c)
+	spots.sort_custom(func(a, b): return (a - t).length_squared() < (b - t).length_squared() or ((a - t).length_squared() == (b - t).length_squared() and (a.y < b.y or (a.y == b.y and a.x < b.x))))
+	return spots
+
+
+func stop_talking() -> void:
+	_talking = false
+	_input.visible = false
+	_input.release_focus()
+
+
+## Send a line to Tally and show the reply as it streams in.
+func send(text: String) -> void:
+	text = text.strip_edges()
+	if text == "" or _busy:
+		return
+	_input.clear()
+	_busy = true
+	_input.editable = false
+	say("[color=#b08a3a]You:[/color] %s" % _escape(text))
+	_log.append_text("[color=#3ff5df]Tally:[/color] ")
+	_reply_from = -1
+	await Backend.talk(text, _where(), {"tally": {"x": _world.tally["x"], "y": _world.tally["y"]}}, _on_talk_event)
+	_log.append_text("\n")
+	_busy = false
+	_input.editable = true
+	if _talking:
+		_input.grab_focus()
+
+
+func _on_talk_event(ev: Dictionary) -> void:
+	match str(ev.get("type", "")):
+		"delta":
+			_log.append_text(_escape(str(ev.get("text", ""))))
+		"action":
+			_log.append_text("\n[i]%s[/i]\n" % _escape(str(ev.get("text", ""))))
+		"error":
+			_log.append_text("\n[color=#ff6a6a]%s[/color]" % _escape(str(ev.get("text", ""))))
+		"parser":
+			_log.append_text(_escape(str(ev.get("reply", ev.get("text", "")))))
+		"world":  # Tally changed the room: draw it again
+			var res := await Backend.get_world()
+			if res["status"] == 200:
+				var keep := Vector2i(_world.player["x"], _world.player["y"])
+				_world.set_world(res["body"], Backend.repo_root().path_join("web"))
+				_world.place_player(keep)
+
+
+## Where everyone is, for Tally (the browser's game-state line, shortened for now).
+func _where() -> String:
+	var p: Dictionary = _world.player
+	var t: Dictionary = _world.tally
+	var room: Dictionary = _world.room_at(p["x"], p["y"])
+	var t_room: Dictionary = _world.room_at(t["x"], t["y"])
+	var desk: Array = _world.world.get("tally", [])
+	var at_desk: bool = desk.size() == 2 and t["x"] == desk[0] and t["y"] == desk[1]
+	var you := "at your desk in the Hearth" if at_desk else "in %s" % t_room.get("name", "the vault")
+	return _fill("OWNER is standing in %s, next to you. You are %s, at (%d,%d)." % [room.get("name", "the vault"), you, t["x"], t["y"]])
+
+
+static func _escape(text: String) -> String:
+	return text.replace("[", "[lb]")
