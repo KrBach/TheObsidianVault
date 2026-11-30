@@ -1,0 +1,14 @@
+{
+ "body": {
+  "next_check": "",
+  "running": [],
+  "scheduled": [],
+  "text": "Usage: block 20% of budget ($1.18 of $6), resets 23:00; today $36.83 of $12. This is an estimate from API prices, not the plan's accounting.\nRunning: nothing.\nScheduled: nothing.\nScheduled errands start on their own, one at a time, when the projected cost fits the block budget and the daily cap. Only Owner approves, reorders or starts them.",
+  "usage": "Usage: block 20% of budget ($1.18 of $6), resets 23:00; today $36.83 of $12. This is an estimate from API prices, not the plan's accounting."
+ },
+ "method": "GET",
+ "path": "/api/queue",
+ "request": null,
+ "role": "owner",
+ "status": 200
+}

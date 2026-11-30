@@ -1,0 +1,12 @@
+{
+ "body": {
+  "mode": "review",
+  "pending": [],
+  "size": "Warm files (bootstrap.md + soul.md) are now 0.0 KB; the guide is about 35 KB."
+ },
+ "method": "GET",
+ "path": "/api/pending",
+ "request": null,
+ "role": "owner",
+ "status": 200
+}

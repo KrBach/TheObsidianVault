@@ -1,0 +1,10 @@
+{
+ "body": {
+  "ok": true
+ },
+ "method": "POST",
+ "path": "/api/activity",
+ "request": {},
+ "role": "owner",
+ "status": 200
+}

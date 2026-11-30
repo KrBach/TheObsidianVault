@@ -1,0 +1,18 @@
+{
+ "body": {
+  "items": [
+   {
+    "id": "queue",
+    "kind": "queue",
+    "title": "Errand queue",
+    "updated": 0,
+    "where": "0 running \u00b7 0 scheduled"
+   }
+  ]
+ },
+ "method": "GET",
+ "path": "/api/board",
+ "request": null,
+ "role": "owner",
+ "status": 200
+}

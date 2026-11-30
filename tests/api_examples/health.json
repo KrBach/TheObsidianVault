@@ -1,0 +1,12 @@
+{
+ "body": {
+  "api_version": 1,
+  "ok": true,
+  "server": "the-obsidian-vault"
+ },
+ "method": "GET",
+ "path": "/api/health",
+ "request": null,
+ "role": null,
+ "status": 200
+}

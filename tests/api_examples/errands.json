@@ -1,0 +1,10 @@
+{
+ "body": {
+  "errands": []
+ },
+ "method": "GET",
+ "path": "/api/errands",
+ "request": null,
+ "role": "owner",
+ "status": 200
+}

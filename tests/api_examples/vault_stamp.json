@@ -1,0 +1,10 @@
+{
+ "body": {
+  "stamp": "4fa71070f84b01ba"
+ },
+ "method": "GET",
+ "path": "/api/vault/stamp",
+ "request": null,
+ "role": "owner",
+ "status": 200
+}

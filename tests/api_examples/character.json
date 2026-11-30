@@ -1,0 +1,14 @@
+{
+ "body": {
+  "companion": "Tally",
+  "owner": "Owner",
+  "owner_portrait": "",
+  "timezone": "",
+  "uploaded": false
+ },
+ "method": "GET",
+ "path": "/api/character",
+ "request": null,
+ "role": "owner",
+ "status": 200
+}

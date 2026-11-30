@@ -1,0 +1,1498 @@
+{
+ "body": {
+  "_about": "Every tile and creature has a name. Two views draw them. ASCII view: `glyph` in `fg` on `bg`; optional `sprite` ([col,row] on `sprites.sheet`, or an image path). Isometric view: the `iso` block (shape, h, f, color, light, painted) draws a lit placeholder; set `iso.sprite` to an image of any size and it replaces the placeholder (`iso.variants`: a list of images, one picked per tile by position; repeat one to make it more common), anchored at `iso.anchor` (default: bottom centre) on the tile, scaled by `iso.scale`. See web/js/iso.js for details. Talk-box portraits: `creatures.<name>.portrait.image` (any size, fitted to the frame), optional `videos` per state (`thinking`, `speaking`: lists of muted looping clips that take turns), `pixelated` for pixel art, and `frame` colour; a placeholder bust is drawn until an image is set. Animations: `iso.states` and `portrait.states` take a slot per state (`thinking` while Tally works on a reply, `speaking` while the words arrive), each with `frames` (a list of images) or `sheet` + `frame` [w, h] + `count`, and `fps`; see web/js/anim.js. Empty slots fall back to the placeholder animation.",
+  "_levels_note": "Levels are separate maps, not stacked. The top-level map is the ground floor (level 0); each entry in 'levels' is a floor of its own with its map, rooms and lighting, sharing the legend. 'stairs' links a stairs tile on one level to the cell you land on in another; every flight needs a way back. Named places say their level in 'spots' (no level: the ground floor). Brass, the cat and the imp stay on the ground floor for now.",
+  "ambient": {
+   "candle": {
+    "chance": 0.1,
+    "check_s": 60,
+    "min_gap_s": 3600
+   },
+   "page": {
+    "chance": 0.35,
+    "cooldown_s": 300,
+    "drift_s": 1.8,
+    "room": "outbox",
+    "settle_max_s": 480,
+    "settle_min_s": 180
+   },
+   "ripple": {
+    "life_s": 6,
+    "max_at_once": 2,
+    "max_s": 180,
+    "min_s": 45
+   }
+  },
+  "assets": [
+   "floor.png",
+   "floor_glint.png",
+   "floor_glint_glow.png",
+   "floor_v1.png"
+  ],
+  "brass": {
+   "board": [
+    20,
+    12
+   ],
+   "door": [
+    26,
+    14
+   ],
+   "outbox": [
+    42,
+    12
+   ]
+  },
+  "brass_saved": {
+   "name": "Brass",
+   "present": false
+  },
+  "cat_saved": {
+   "affinity": {
+    "owner": 0.15,
+    "tally": 0.15
+   },
+   "asleep": false,
+   "fed_at": 1796058218.968501,
+   "fondness": {
+    "owner": "keeps a polite distance from",
+    "tally": "keeps a polite distance from"
+   },
+   "fondness_text": "Vellum keeps a polite distance from you, and keeps a polite distance from OWNER.",
+   "hop_down_text": "Vellum hops down, offended.",
+   "hungry": false,
+   "hungry_in_minutes": 180,
+   "lap": "",
+   "lap_odds": {
+    "owner": 0.0,
+    "tally": 0.0
+   },
+   "level": 0,
+   "mood": "sleepy",
+   "name": "Vellum",
+   "on": "",
+   "stay_odds": {
+    "owner": 0.0,
+    "tally": 0.0
+   },
+   "x": null,
+   "y": null
+  },
+  "creatures": {
+   "brass": {
+    "desc": "Brass, the Artificer, the vault's game-maker: a stocky clockmaker in a leather apron, brass goggles pushed up on his forehead, a toolbox in one hand. (A stand-in figure until he has his own sprite.)",
+    "fg": "#d8a848",
+    "glyph": "\u03b2",
+    "iso": {
+     "apron": "#3a2616",
+     "color": "#6a4a2a",
+     "light": {
+      "color": "#ffc24a",
+      "radius": 1.6,
+      "strength": 0.25
+     },
+     "metal": "#f0b43a",
+     "shape": "brass"
+    },
+    "name": "Brass"
+   },
+   "cat": {
+    "call": "Vellum",
+    "desc": "Vellum, the vault cat: a small slate-grey shorthair with amber eyes, one white forepaw and a black tail tip, as if dipped in the inkwell. Named after the skin books were written on, which suits a cat that sleeps on pages.",
+    "fg": "#9aa4b0",
+    "glyph": "c",
+    "iso": {
+     "color": "#4a525c",
+     "eyes": "#e0a030",
+     "paw": "#e8e2d6",
+     "shape": "cat",
+     "tip": "#141218"
+    },
+    "name": "Vellum",
+    "portrait": {
+     "frame": "#c08a40",
+     "image": "portraits/vellum.jpg"
+    }
+   },
+   "imp": {
+    "desc": "The vault's errand runner.",
+    "fg": "#e06a3a",
+    "glyph": "i",
+    "iso": {
+     "color": "#6a2a20",
+     "light": {
+      "color": "#ff6a12",
+      "radius": 1.8,
+      "strength": 0.3
+     },
+     "shape": "imp"
+    },
+    "name": "an imp"
+   },
+   "player": {
+    "fg": "#ffe066",
+    "glyph": "@",
+    "iso": {
+     "color": "#b08a3a",
+     "light": {
+      "color": "#ffd9a0",
+      "radius": 4.5,
+      "strength": 0.55
+     },
+     "ring": "#7ee08a"
+    },
+    "name": "Owner",
+    "portrait": {
+     "frame": "#d9b060"
+    }
+   },
+   "tally": {
+    "desc": "Tally, keeper of the ledger. A careful cartographer's apprentice.",
+    "fg": "#5fe0d0",
+    "glyph": "\u03c4",
+    "iso": {
+     "color": "#2f8f86",
+     "glow": "#5fe0d0",
+     "hood": true,
+     "light": {
+      "color": "#5fe0d0",
+      "radius": 2.5,
+      "strength": 0.35
+     },
+     "sprite": "sprites/tally_v2.png",
+     "states": {
+      "speaking": {
+       "fps": 8,
+       "frames": []
+      },
+      "thinking": {
+       "fps": 8,
+       "frames": []
+      }
+     }
+    },
+    "name": "Tally",
+    "portrait": {
+     "frame": "#5fe0d0",
+     "image": "portraits/tally.jpg",
+     "states": {
+      "speaking": {
+       "fps": 8,
+       "frames": []
+      },
+      "thinking": {
+       "fps": 8,
+       "frames": []
+      }
+     },
+     "videos": {
+      "speaking": [
+       "portraits/tally-talk-1.mp4",
+       "portraits/tally-talk-2.mp4"
+      ],
+      "thinking": [
+       "portraits/tally-think-1.mp4",
+       "portraits/tally-think-2.mp4",
+       "portraits/tally-think-3.mp4"
+      ]
+     }
+    }
+   }
+  },
+  "exit": [
+   26,
+   14
+  ],
+  "graph": {
+   "edges": [],
+   "nodes": {}
+  },
+  "legend": {
+   "#": "wall",
+   "%": "papers",
+   "*": "brazier",
+   "+": "door",
+   ",": "floor_glint",
+   "-": "graph_edge",
+   ".": "floor",
+   "/": "graph_edge",
+   "<": "stairs_up",
+   "=": "mat",
+   ">": "stairs_down",
+   "A": "archive_shelf",
+   "B": "bell",
+   "C": "compass_rose",
+   "F": "fireplace",
+   "H": "chair_ne",
+   "M": "map_table",
+   "N": "notice_board",
+   "P": "column",
+   "R": "table",
+   "S": "shelf",
+   "T": "floor",
+   "W": "treadmill",
+   "Y": "hammock",
+   "\\": "graph_edge",
+   "b": "bench",
+   "c": "couch",
+   "d": "desk",
+   "e": "desk_side",
+   "f": "fireplace_side",
+   "h": "chair",
+   "i": "candle",
+   "o": "graph_node",
+   "q": "quill_toy",
+   "u": "cushion",
+   "v": "cat_bowl",
+   "w": "scribe_desk",
+   "z": "bed",
+   "|": "graph_edge",
+   "~": "pool"
+  },
+  "level": 0,
+  "levels": [
+   {
+    "level": -1,
+    "lighting": {
+     "default": {
+      "level": 1.0,
+      "warm": 0.0
+     },
+     "presets": {
+      "gloom": {
+       "level": 0.3,
+       "warm": 0.0
+      }
+     },
+     "rooms": {
+      "cellar": {
+       "preset": "gloom"
+      }
+     }
+    },
+    "map": [
+     "#############",
+     "#<.....,...%#",
+     "#...........#",
+     "#..b....R...#",
+     "#......,....#",
+     "#i.........i#",
+     "#############"
+    ],
+    "name": "The Cellar",
+    "rooms": [
+     {
+      "desc": "A low, cold room under the Archive, down a narrow flight from its south-west corner. Two candles, a bench and a table, and a few loose pages nobody has filed. It is very quiet down here.",
+      "id": "cellar",
+      "name": "The Cellar",
+      "rect": [
+       0,
+       0,
+       13,
+       7
+      ]
+     }
+    ]
+   }
+  ],
+  "lighting": {
+   "_note": "Base light per room before any flame: level 1 is the base ambient (AMBIENT in web/js/palette.js), warm 0..1 tints it toward firelight, white 0..1 swaps the cool violet ambient for neutral white first (AMBIENT_WHITE): 'bright' shows sprites at about their drawn colour, 'gloom' keeps the blue-black shadows. Bright when bright, dark when dark: keep the levels apart, not bunched in the middle. A room may name a preset instead ({\"preset\": \"gloom\"}); keys it sets itself win. Fires, braziers and candles add their own glow on top (iso.light in tiles.json).",
+   "default": {
+    "level": 1.0,
+    "warm": 0.0
+   },
+   "presets": {
+    "bright": {
+     "level": 2.05,
+     "warm": 0.1,
+     "white": 1.0
+    },
+    "dim": {
+     "level": 0.7,
+     "warm": 0.0
+    },
+    "gloom": {
+     "level": 0.3,
+     "warm": 0.0
+    },
+    "lit": {
+     "level": 1.6,
+     "warm": 0.15,
+     "white": 0.7
+    }
+   },
+   "rooms": {
+    "archive": {
+     "level": 0.45,
+     "warm": 0.0
+    },
+    "dormitory": {
+     "level": 0.6,
+     "warm": 0.6
+    },
+    "graph": {
+     "level": 0.75,
+     "warm": 0.0
+    },
+    "hall": {
+     "level": 1.2,
+     "warm": 0.2
+    },
+    "hearth": {
+     "level": 1.7,
+     "warm": 0.7
+    },
+    "library": {
+     "level": 1.3,
+     "warm": 0.2
+    },
+    "maproom": {
+     "level": 1.3,
+     "warm": 0.2
+    },
+    "outbox": {
+     "level": 1.25,
+     "warm": 0.15
+    },
+    "scriptorium": {
+     "level": 2.0,
+     "warm": 0.35
+    }
+   }
+  },
+  "map": [
+   "###################################################################################",
+   "#,..,....,....,...#~~~..ufFfv..,...#.....,.....,..#..,i.....i...,.i.#i.....i.....i#",
+   "#.SSSSS....SSSSS..#~~~...,....q....#..o---o....Y..#..w..w..w..w..w..#.z..z..z..z..#",
+   "#........i........#...h...T........#..|....\\......+.....h...........+.............#",
+   "#.SSSSS....SSSSS..#.c....ede.....,.#..o.....o--o..#..w..w..w..w..w..#.z..z..z..z..#",
+   "#.......Hi........+................+...\\...|...|..#i.....i.....i..i.#.............#",
+   "#.SSSSS..R.SSSSS..#...,............#....o--o...o..#..SSSS.....SSSS..#..h.......H..#",
+   "#,....,....,...,..#...........,....#..,......,....#.....,...........#i....R......i#",
+   "#########+#########*..............*#######+################+#########.............#",
+   "#.................#####.......#####...............#..i...........i..#..c.......b..#",
+   "#.AAAAAAAAAAAAAA..+...*.......*...+....%.....%....#.i..MMMMMMMMM..i.#i...........i#",
+   "#........i........#...............#......%..i.....+....MMMMMMMMM....#.............#",
+   "#.AAAAAAAAAAAAAA..#N....B.........#..%.......%..%.#..,..h..C..H..,..#.z..z..z..z..#",
+   "#>....,....,....,.#...b...=.......#.,....,....,...#..i...........i..#.............#",
+   "##########################+########################################################"
+  ],
+  "name": "The Obsidian Vault",
+  "names": {
+   "companion": "Tally",
+   "owner": "Owner",
+   "owner_portrait": ""
+  },
+  "role": "owner",
+  "rooms": [
+   {
+    "desc": "Shelves cut into the black glass. Each one is a theme folder of the vault.",
+    "id": "library",
+    "name": "The Library",
+    "rect": [
+     0,
+     0,
+     18,
+     8
+    ]
+   },
+   {
+    "desc": "Tally's desk faces the way in, with the ledger open, and a stone fireplace burns in the north wall behind it, with the cat's bowl on one side and its cushion on the other. A brazier on either side of the entrance, and a still pool in the far corner that reflects nothing quite right.",
+    "id": "hearth",
+    "name": "The Hearth",
+    "rect": [
+     18,
+     0,
+     17,
+     9
+    ]
+   },
+   {
+    "desc": "Notes hang in the dark as points of light, joined by thin lines where one links to another.",
+    "id": "graph",
+    "name": "The Graph Room",
+    "rect": [
+     35,
+     0,
+     16,
+     8
+    ]
+   },
+   {
+    "desc": "Cold memory. Long low shelves of old log entries. Tally only comes here when something calls for it.",
+    "id": "archive",
+    "name": "The Archive",
+    "rect": [
+     0,
+     8,
+     18,
+     7
+    ]
+   },
+   {
+    "desc": "The way in. The door behind you leads back out.",
+    "id": "hall",
+    "name": "The Entrance Hall",
+    "rect": [
+     18,
+     9,
+     16,
+     6
+    ]
+   },
+   {
+    "desc": "Loose pages Tally has written for you: digests, reviews, simulations.",
+    "id": "outbox",
+    "name": "The Outbox",
+    "rect": [
+     34,
+     8,
+     17,
+     7
+    ]
+   },
+   {
+    "desc": "Slanted desks in rows, each with a candle. Finished notes, digests and reviews are written up here before they go to the Outbox.",
+    "id": "scriptorium",
+    "name": "The Scriptorium",
+    "rect": [
+     50,
+     0,
+     19,
+     9
+    ]
+   },
+   {
+    "desc": "A great table covered in one map: the vault's index and every theme index, with the links drawn in between.",
+    "id": "maproom",
+    "name": "The Map Room",
+    "rect": [
+     50,
+     8,
+     19,
+     7
+    ]
+   },
+   {
+    "desc": "The east wing, through the Scriptorium: plain beds in rows for the vault's residents, a reading table and a few candles. Most beds are still made up and waiting for hires; Brass has claimed the one nearest the door.",
+    "id": "dormitory",
+    "name": "The Dormitory",
+    "rect": [
+     68,
+     0,
+     15,
+     15
+    ]
+   }
+  ],
+  "shelves": [
+   {
+    "name": "health",
+    "notes": 1
+   }
+  ],
+  "spawn": [
+   26,
+   13
+  ],
+  "spots": [
+   {
+    "at": [
+     26,
+     3
+    ],
+    "id": "desk",
+    "level": 0,
+    "name": "at your desk, with the ledger",
+    "room": "hearth"
+   },
+   {
+    "at": [
+     22,
+     2
+    ],
+    "id": "pool",
+    "level": 0,
+    "name": "by the still pool",
+    "room": "hearth"
+   },
+   {
+    "at": [
+     20,
+     8
+    ],
+    "id": "brazier",
+    "level": 0,
+    "name": "by the west brazier, at the Hearth's entrance",
+    "room": "hearth"
+   },
+   {
+    "at": [
+     9,
+     4
+    ],
+    "id": "library",
+    "level": 0,
+    "name": "among the theme shelves",
+    "room": "library"
+   },
+   {
+    "at": [
+     6,
+     11
+    ],
+    "id": "archive",
+    "level": 0,
+    "name": "along the archive shelves",
+    "room": "archive"
+   },
+   {
+    "at": [
+     41,
+     4
+    ],
+    "id": "graph",
+    "level": 0,
+    "name": "among the hanging notes of the graph",
+    "room": "graph"
+   },
+   {
+    "at": [
+     40,
+     11
+    ],
+    "id": "outbox",
+    "level": 0,
+    "name": "sorting the loose pages in the Outbox",
+    "room": "outbox"
+   },
+   {
+    "at": [
+     56,
+     3
+    ],
+    "id": "scriptorium",
+    "level": 0,
+    "name": "in a chair at a writing desk in the Scriptorium",
+    "room": "scriptorium"
+   },
+   {
+    "at": [
+     58,
+     12
+    ],
+    "id": "maproom",
+    "level": 0,
+    "name": "at the great map table",
+    "room": "maproom"
+   },
+   {
+    "at": [
+     26,
+     12
+    ],
+    "id": "door",
+    "level": 0,
+    "name": "by the way in, watching the door",
+    "room": "hall"
+   },
+   {
+    "at": [
+     22,
+     3
+    ],
+    "id": "pool_chair",
+    "level": 0,
+    "name": "in the chair by the still pool",
+    "room": "hearth"
+   },
+   {
+    "at": [
+     8,
+     5
+    ],
+    "id": "reading_chair",
+    "level": 0,
+    "name": "in the reading chair by the Library candle",
+    "room": "library"
+   },
+   {
+    "at": [
+     56,
+     12
+    ],
+    "id": "maptable_chair",
+    "level": 0,
+    "name": "in a chair at the map table",
+    "room": "maproom"
+   },
+   {
+    "at": [
+     22,
+     13
+    ],
+    "id": "hall_bench",
+    "level": 0,
+    "name": "on the bench in the Entrance Hall",
+    "room": "hall"
+   },
+   {
+    "at": [
+     20,
+     4
+    ],
+    "id": "couch",
+    "level": 0,
+    "name": "on the couch by the still pool",
+    "room": "hearth"
+   },
+   {
+    "at": [
+     47,
+     2
+    ],
+    "id": "hammock",
+    "level": 0,
+    "name": "in the hammock under the hanging notes",
+    "room": "graph"
+   },
+   {
+    "at": [
+     70,
+     2
+    ],
+    "id": "dormitory",
+    "level": 0,
+    "name": "on a bed in the Dormitory",
+    "room": "dormitory"
+   },
+   {
+    "at": [
+     6,
+     2
+    ],
+    "id": "cellar",
+    "level": -1,
+    "name": "down in the cellar, under the Archive",
+    "room": "cellar"
+   }
+  ],
+  "sprites": {
+   "cell": 16,
+   "sheet": null
+  },
+  "stairs": [
+   {
+    "at": [
+     1,
+     13
+    ],
+    "level": 0,
+    "to": [
+     2,
+     1
+    ],
+    "to_level": -1
+   },
+   {
+    "at": [
+     1,
+     1
+    ],
+    "level": -1,
+    "to": [
+     2,
+     13
+    ],
+    "to_level": 0
+   }
+  ],
+  "status": {
+   "brain": "claude-code",
+   "core_loaded": [
+    "bootstrap.md",
+    "soul.md"
+   ],
+   "core_missing": [],
+   "errands": true,
+   "tick_minutes": 6.0,
+   "writes": "review"
+  },
+  "tally": [
+   26,
+   3
+  ],
+  "tally_posts": [
+   {
+    "at": [
+     26,
+     3
+    ],
+    "dwell": [
+     60,
+     150
+    ],
+    "room": "hearth"
+   },
+   {
+    "at": [
+     9,
+     4
+    ],
+    "dwell": [
+     20,
+     45
+    ],
+    "room": "library"
+   },
+   {
+    "at": [
+     56,
+     3
+    ],
+    "dwell": [
+     30,
+     70
+    ],
+    "room": "scriptorium"
+   },
+   {
+    "at": [
+     58,
+     12
+    ],
+    "dwell": [
+     25,
+     60
+    ],
+    "room": "maproom"
+   }
+  ],
+  "tally_saved": null,
+  "tiles": {
+   "archive_shelf": {
+    "bg": "#10141c",
+    "desc": "Old log entries, filed away. Cold memory, read on demand.",
+    "fg": "#5a6a80",
+    "glyph": "\u2261",
+    "iso": {
+     "color": "#141a28",
+     "f": 0.85,
+     "footprint": "archive_shelf",
+     "h": 30,
+     "shape": "box",
+     "sprite": "sprites/archive_shelf.png",
+     "stripe": "#2a5ab8"
+    },
+    "name": "archive shelf",
+    "solid": true
+   },
+   "bed": {
+    "bg": "#0a0710",
+    "desc": "A narrow bed with a grey blanket.",
+    "fg": "#8a84a0",
+    "glyph": "\u039e",
+    "iso": {
+     "color": "#3a3448",
+     "f": 0.85,
+     "floor": "glass",
+     "footprint": "bed",
+     "h": 8,
+     "pillow": "#c8c0b0",
+     "shape": "bed"
+    },
+    "name": "bed",
+    "solid": false,
+    "use": {
+     "h": 8,
+     "poses": [
+      "lie",
+      "sit"
+     ]
+    }
+   },
+   "bell": {
+    "bg": "#1a1220",
+    "desc": "A small brass bell on a stand. Click it to ring for Tally, wherever they are in the vault.",
+    "fg": "#f0b43a",
+    "glyph": "\u266a",
+    "iso": {
+     "color": "brass",
+     "f": 0.35,
+     "h": 12,
+     "light": {
+      "color": "brassGlow",
+      "radius": 1.6,
+      "strength": 0.45
+     },
+     "shape": "box"
+    },
+    "name": "the front desk bell",
+    "solid": true
+   },
+   "bench": {
+    "bg": "#0a0710",
+    "desc": "A low bench of dark wood, for waiting.",
+    "fg": "#a07a4a",
+    "glyph": "\u25ac",
+    "iso": {
+     "back": 0,
+     "color": "#4a3020",
+     "f": 0.75,
+     "floor": "glass",
+     "h": 8,
+     "shape": "chair"
+    },
+    "name": "bench",
+    "solid": false,
+    "use": {
+     "h": 8,
+     "poses": [
+      "sit",
+      "lie"
+     ]
+    }
+   },
+   "brazier": {
+    "anim": "flicker",
+    "bg": "#1a0f0a",
+    "fg": "#ff9a3c",
+    "glyph": "\u263c",
+    "iso": {
+     "color": "iron",
+     "f": 0.35,
+     "h": 14,
+     "light": {
+      "color": "emberGlow",
+      "flicker": true,
+      "radius": 6.5,
+      "strength": 1.5
+     },
+     "shape": "flame",
+     "sprite": "sprites/brazier.png"
+    },
+    "lamp": true,
+    "name": "brazier",
+    "solid": true
+   },
+   "candle": {
+    "anim": "flicker",
+    "bg": "#0a0710",
+    "desc": "A tall candle on an iron stand, for reading by. You can step around it.",
+    "fg": "#ffcf70",
+    "glyph": "\u00a1",
+    "iso": {
+     "color": "iron",
+     "f": 0.18,
+     "h": 26,
+     "light": {
+      "color": "candleGlow",
+      "flicker": true,
+      "radius": 5,
+      "strength": 1.0
+     },
+     "shape": "flame"
+    },
+    "lamp": true,
+    "name": "reading candle",
+    "solid": false
+   },
+   "cat_bowl": {
+    "bg": "#0a0710",
+    "desc": "A shallow clay bowl by the fireplace, for the cat. It is empty more often than the cat thinks it should be.",
+    "fg": "#c0b8a8",
+    "glyph": "u",
+    "iso": {
+     "color": "#8a5a3a",
+     "f": 0.3,
+     "floor": "glass",
+     "shape": "bowl"
+    },
+    "name": "cat bowl",
+    "solid": false
+   },
+   "chair": {
+    "bg": "#0a0710",
+    "desc": "A plain wooden chair.",
+    "fg": "#a07a4a",
+    "glyph": "h",
+    "iso": {
+     "back": 17,
+     "backEdge": "nw",
+     "color": "wood",
+     "f": 0.5,
+     "floor": "glass",
+     "h": 9,
+     "shape": "chair"
+    },
+    "name": "chair",
+    "solid": false,
+    "use": {
+     "h": 9,
+     "poses": [
+      "sit"
+     ]
+    }
+   },
+   "chair_ne": {
+    "bg": "#0a0710",
+    "desc": "A plain wooden chair.",
+    "fg": "#a07a4a",
+    "glyph": "h",
+    "iso": {
+     "back": 17,
+     "backEdge": "ne",
+     "color": "wood",
+     "f": 0.5,
+     "floor": "glass",
+     "h": 9,
+     "shape": "chair"
+    },
+    "name": "chair",
+    "solid": false,
+    "use": {
+     "h": 9,
+     "poses": [
+      "sit"
+     ]
+    }
+   },
+   "column": {
+    "bg": "#120b1c",
+    "desc": "A free-standing column of the same dark stone as the walls, with a squared base and capital.",
+    "fg": "#8a7fa8",
+    "glyph": "\u2016",
+    "iso": {
+     "color": "#2a2038",
+     "f": 0.45,
+     "h": 56,
+     "shape": "column"
+    },
+    "name": "stone column",
+    "solid": true
+   },
+   "compass_rose": {
+    "bg": "#0a0710",
+    "desc": "A brass compass rose set into the glass floor before the map table, north toward the Scriptorium. Tally asked for it.",
+    "fg": "#d8b070",
+    "glyph": "\u2726",
+    "iso": {
+     "color": "brass",
+     "floor": "glass",
+     "shape": "inlay",
+     "sprite": "sprites/compass_rose.png"
+    },
+    "name": "compass rose",
+    "solid": false
+   },
+   "couch": {
+    "bg": "#0a0710",
+    "desc": "A low couch with a worn velvet back, long enough to stretch out on.",
+    "fg": "#9a5a7a",
+    "glyph": "\u2229",
+    "iso": {
+     "arms": true,
+     "back": 14,
+     "backEdge": "nw",
+     "color": "velvet",
+     "f": 0.85,
+     "floor": "glass",
+     "footprint": "couch",
+     "h": 7,
+     "shape": "chair"
+    },
+    "name": "couch",
+    "solid": false,
+    "use": {
+     "h": 7,
+     "poses": [
+      "sit",
+      "lie"
+     ]
+    }
+   },
+   "cushion": {
+    "bg": "#0a0710",
+    "desc": "A fat floor cushion.",
+    "fg": "#b06a4a",
+    "glyph": "o",
+    "iso": {
+     "color": "#6a3a2a",
+     "f": 0.45,
+     "floor": "glass",
+     "h": 3,
+     "shape": "cushion",
+     "sprite": "sprites/cushion.png"
+    },
+    "name": "cushion",
+    "solid": false,
+    "use": {
+     "h": 3,
+     "poses": [
+      "sit",
+      "lie"
+     ]
+    }
+   },
+   "desk": {
+    "bg": "#1a1220",
+    "desc": "The ledger lies open. Neat columns, dated entries, a note in the margin about where the map ends.",
+    "fg": "#c9a86a",
+    "glyph": "\u03c0",
+    "iso": {
+     "color": "wood",
+     "f": 0.9,
+     "footprint": "desk",
+     "h": 16,
+     "ledger": true,
+     "shape": "box",
+     "sprite": "sprites/desk.png"
+    },
+    "name": "Tally's desk",
+    "solid": true
+   },
+   "desk_side": {
+    "bg": "#1a1220",
+    "desc": "The far end of the desk, stacked with loose pages waiting for the ledger.",
+    "fg": "#c9a86a",
+    "glyph": "\u03c0",
+    "iso": {
+     "_note": "the desk sprite is drawn on the middle tile; with no sprite these draw as the desk box",
+     "color": "wood",
+     "f": 0.9,
+     "footprint": "desk",
+     "h": 16,
+     "hideWhenSprite": "desk",
+     "shape": "box"
+    },
+    "name": "Tally's desk",
+    "solid": true
+   },
+   "door": {
+    "bg": "#0a0710",
+    "fg": "#8a6a3a",
+    "glyph": "\u2592",
+    "iso": {
+     "color": "woodDark",
+     "floor": "glass",
+     "painted": true,
+     "shape": "door"
+    },
+    "name": "doorway",
+    "solid": false
+   },
+   "fireplace": {
+    "anim": "flicker",
+    "bg": "#1a0f0a",
+    "desc": "A fireplace of dark stone set into the Hearth's north wall, with a plain mantel above. The room is named for it; the fire never quite goes out.",
+    "fg": "#ff9a3c",
+    "glyph": "\u25d8",
+    "iso": {
+     "color": "stone",
+     "fire": true,
+     "footprint": "fireplace",
+     "h": 34,
+     "light": {
+      "color": "emberGlow",
+      "flicker": true,
+      "radius": 8,
+      "strength": 1.35
+     },
+     "mantel": "wood",
+     "shape": "fireplace"
+    },
+    "lamp": true,
+    "name": "fireplace",
+    "solid": true
+   },
+   "fireplace_side": {
+    "bg": "#1a0f0a",
+    "desc": "The stone cheek of the fireplace, warm to the touch, with the mantel running across it.",
+    "fg": "#5a4a50",
+    "glyph": "\u2588",
+    "iso": {
+     "color": "stone",
+     "footprint": "fireplace",
+     "h": 34,
+     "mantel": "wood",
+     "shape": "fireplace"
+    },
+    "name": "fireplace",
+    "solid": true
+   },
+   "floor": {
+    "bg": "#0a0710",
+    "fg": "#2c2340",
+    "glyph": "\u00b7",
+    "iso": {
+     "floor": "glass",
+     "painted": true,
+     "shape": "floor",
+     "sprite": "sprites/floor.png",
+     "variants": [
+      "sprites/floor.png",
+      "sprites/floor_v1.png",
+      "sprites/floor_v2.png",
+      "sprites/floor_v2.png",
+      "sprites/floor_v3.png",
+      "sprites/floor_v4.png",
+      "sprites/floor_v4.png",
+      "sprites/floor_v5.png"
+     ]
+    },
+    "name": "floor",
+    "solid": false
+   },
+   "floor_glint": {
+    "bg": "#0a0710",
+    "desc": "A fleck of violet light in the glass floor.",
+    "fg": "#6b4fa0",
+    "glyph": "\u2219",
+    "iso": {
+     "color": "violet",
+     "floor": "glass",
+     "painted": true,
+     "shape": "glint",
+     "sprite": "sprites/floor_glint.png"
+    },
+    "name": "floor",
+    "solid": false
+   },
+   "graph_edge": {
+    "bg": "#0a0710",
+    "desc": "A thin line of light between two notes.",
+    "fg": "#1e4a9a",
+    "glyph": null,
+    "iso": {
+     "color": "ink",
+     "floor": "glass",
+     "shape": "edge"
+    },
+    "name": "link",
+    "solid": false
+   },
+   "graph_node": {
+    "anim": "pulse",
+    "bg": "#0a0710",
+    "desc": "A point of light hanging at head height. Somewhere, a note links here.",
+    "fg": "#6cb4ff",
+    "glyph": "\u25cf",
+    "iso": {
+     "color": "inkBright",
+     "floor": "glass",
+     "light": {
+      "color": "inkGlow",
+      "radius": 3,
+      "strength": 0.65
+     },
+     "shape": "orb"
+    },
+    "name": "note",
+    "solid": false
+   },
+   "hammock": {
+    "bg": "#0a0710",
+    "desc": "A canvas hammock slung between two posts.",
+    "fg": "#c0a878",
+    "glyph": ")",
+    "iso": {
+     "color": "#8a7a5a",
+     "f": 0.9,
+     "floor": "glass",
+     "h": 12,
+     "shape": "hammock"
+    },
+    "name": "hammock",
+    "solid": false,
+    "use": {
+     "h": 12,
+     "poses": [
+      "lie",
+      "sit"
+     ]
+    }
+   },
+   "map_table": {
+    "bg": "#2a2014",
+    "desc": "One map covers the whole table: the vault's index and every theme index, with the links between notes drawn in thin ink.",
+    "fg": "#d9c08a",
+    "glyph": "\u2592",
+    "iso": {
+     "color": "#5a3e1e",
+     "f": 1,
+     "footprint": "map_table",
+     "h": 12,
+     "shape": "box"
+    },
+    "name": "the great map table",
+    "solid": true
+   },
+   "mat": {
+    "bg": "#0a0710",
+    "desc": "It says WELCOME in letters worn almost smooth.",
+    "fg": "#8a3a4a",
+    "glyph": "\u2550",
+    "iso": {
+     "color": "wine",
+     "floor": "glass",
+     "shape": "mat"
+    },
+    "name": "welcome mat",
+    "solid": false
+   },
+   "notice_board": {
+    "bg": "#1a1220",
+    "desc": "A cork board on two posts, against the wall by the way in. Errand reports, pages from 'Claude outputs' and links Tally pins go up here.",
+    "fg": "#c8a070",
+    "glyph": "\u25a4",
+    "iso": {
+     "color": "wood",
+     "cork": "#6a4420",
+     "floor": "glass",
+     "h": 44,
+     "shape": "noticeboard"
+    },
+    "name": "notice board",
+    "solid": true
+   },
+   "papers": {
+    "bg": "#0a0710",
+    "desc": "Digests and reviews Tally has written for you.",
+    "fg": "#d8d0c0",
+    "glyph": "\u00b6",
+    "iso": {
+     "color": "#d8d0c0",
+     "floor": "glass",
+     "shape": "papers"
+    },
+    "name": "loose pages",
+    "solid": false
+   },
+   "pool": {
+    "anim": "ripple",
+    "bg": "#060a18",
+    "desc": "Your reflection, in obsidian. It seems to be taking notes.",
+    "fg": "#4a7ac0",
+    "glyph": "\u2248",
+    "iso": {
+     "color": "inkDeep",
+     "floor": "glass",
+     "light": {
+      "color": "inkGlow",
+      "radius": 2.5,
+      "strength": 0.45
+     },
+     "shape": "pool"
+    },
+    "name": "still pool",
+    "solid": true
+   },
+   "quill_toy": {
+    "bg": "#0a0710",
+    "desc": "An old quill tied to a length of string, for playing with the cat. Right-click the cat to use it.",
+    "fg": "#d8d0c0",
+    "glyph": "~",
+    "iso": {
+     "color": "#d8d0c0",
+     "floor": "glass",
+     "shape": "quilltoy"
+    },
+    "name": "quill on a string",
+    "solid": false
+   },
+   "scribe_desk": {
+    "bg": "#1a1220",
+    "desc": "A tilted desk with a fresh page pinned to it, an inkwell and a candle stub. Finished notes are written up here.",
+    "fg": "#b08a5a",
+    "glyph": "\u2565",
+    "iso": {
+     "color": "wood",
+     "f": 0.6,
+     "h": 18,
+     "ledger": true,
+     "shape": "box"
+    },
+    "name": "slanted writing desk",
+    "solid": true
+   },
+   "shelf": {
+    "bg": "#1a1220",
+    "fg": "#b08a5a",
+    "glyph": "\u2261",
+    "iso": {
+     "color": "#4a3020",
+     "f": 0.85,
+     "footprint": "shelf",
+     "h": 46,
+     "shape": "box",
+     "sprite": "sprites/bookshelf.png"
+    },
+    "name": "shelf",
+    "solid": true
+   },
+   "stairs_down": {
+    "bg": "#05030a",
+    "desc": "A narrow flight of steps cut into the glass, going down into the dark. Step onto them to go down.",
+    "fg": "#9a8ab8",
+    "glyph": ">",
+    "iso": {
+     "color": "stone",
+     "dir": "down",
+     "floor": "glass",
+     "shape": "stairs"
+    },
+    "name": "stairs down",
+    "solid": false
+   },
+   "stairs_up": {
+    "bg": "#0a0710",
+    "desc": "The steps back up, with a little light from above. Step onto them to go up.",
+    "fg": "#9a8ab8",
+    "glyph": "<",
+    "iso": {
+     "color": "stone",
+     "dir": "up",
+     "floor": "glass",
+     "shape": "stairs"
+    },
+    "name": "stairs up",
+    "solid": false
+   },
+   "table": {
+    "bg": "#0a0710",
+    "desc": "A small reading table.",
+    "fg": "#a07a4a",
+    "glyph": "\u2565",
+    "iso": {
+     "color": "wood",
+     "f": 0.6,
+     "floor": "glass",
+     "h": 13,
+     "shape": "box"
+    },
+    "name": "table",
+    "solid": true
+   },
+   "treadmill": {
+    "bg": "#0a0710",
+    "desc": "A walking belt with a rail to hold. You can walk a long way and stay where you are.",
+    "fg": "#7a7a88",
+    "glyph": "\u0428",
+    "iso": {
+     "color": "#2a2830",
+     "f": 0.8,
+     "floor": "glass",
+     "h": 4,
+     "rail": "#6a6a78",
+     "shape": "treadmill"
+    },
+    "name": "treadmill",
+    "solid": false,
+    "use": {
+     "h": 4,
+     "poses": [
+      "walk"
+     ]
+    }
+   },
+   "wall": {
+    "bg": "#120b1c",
+    "desc": "Black volcanic glass, smooth and faintly warm.",
+    "fg": "#3b2a55",
+    "glyph": "\u2593",
+    "iso": {
+     "color": "stone",
+     "h": 56,
+     "painted": true,
+     "shape": "block"
+    },
+    "name": "obsidian wall",
+    "solid": true
+   }
+  },
+  "vault_shelves": {
+   "at": {
+    "11,2": 1,
+    "11,4": 3,
+    "11,6": 5,
+    "12,2": 1,
+    "12,4": 3,
+    "12,6": 5,
+    "13,2": 1,
+    "13,4": 3,
+    "13,6": 5,
+    "14,2": 1,
+    "14,4": 3,
+    "14,6": 5,
+    "15,2": 1,
+    "15,4": 3,
+    "15,6": 5,
+    "2,2": 0,
+    "2,4": 2,
+    "2,6": 4,
+    "3,2": 0,
+    "3,4": 2,
+    "3,6": 4,
+    "4,2": 0,
+    "4,4": 2,
+    "4,6": 4,
+    "5,2": 0,
+    "5,4": 2,
+    "5,6": 4,
+    "6,2": 0,
+    "6,4": 2,
+    "6,6": 4
+   },
+   "shelves": [
+    {
+     "colour": "#4a3a3a",
+     "label": "an empty shelf",
+     "list": [],
+     "notes": 0,
+     "room": "library"
+    },
+    {
+     "colour": "#4a3a3a",
+     "label": "an empty shelf",
+     "list": [],
+     "notes": 0,
+     "room": "library"
+    },
+    {
+     "colour": "#4a3a3a",
+     "label": "an empty shelf",
+     "list": [],
+     "notes": 0,
+     "room": "library"
+    },
+    {
+     "colour": "#4a3a3a",
+     "label": "an empty shelf",
+     "list": [],
+     "notes": 0,
+     "room": "library"
+    },
+    {
+     "colour": "#4a3a3a",
+     "label": "an empty shelf",
+     "list": [],
+     "notes": 0,
+     "room": "library"
+    },
+    {
+     "colour": "#4a3a3a",
+     "label": "an empty shelf",
+     "list": [],
+     "notes": 0,
+     "room": "library"
+    }
+   ]
+  },
+  "vault_stamp": "4fa71070f84b01ba"
+ },
+ "method": "GET",
+ "path": "/api/world",
+ "request": null,
+ "role": "owner",
+ "status": 200
+}
