@@ -247,7 +247,7 @@ class Ledger:
               "summary": _one_line(reason, "reason")}
         return self._submit(op, direct_ok=False)
 
-    def propose_errand(self, kind: str, title: str, brief: str, spend_usd: float = 0) -> Result:
+    def propose_errand(self, kind: str, title: str, brief: str, spend_usd: float = 0, stop_usd: float = 0) -> Result:
         from .errands import KINDS  # late import: errands imports persona, which imports config
         if not self.cfg.errands:
             raise LedgerError("errands are switched off ([errands] enabled = false in config.toml)")
@@ -264,8 +264,14 @@ class Ledger:
             spend = max(0.0, float(spend_usd or 0))
         except (TypeError, ValueError):
             raise LedgerError("spend_usd must be a number")
+        try:
+            stop = max(0.0, float(stop_usd or 0))
+        except (TypeError, ValueError):
+            raise LedgerError("stop_usd must be a number")
         op = {"kind": "errand", "file": f"errand: {kind}", "errand_kind": kind, "title": title,
               "brief": brief, "spend_usd": spend, "summary": title}
+        if stop:
+            op["stop_usd"] = stop
         return self._submit(op, direct_ok=False)
 
     # ---------- queue ----------
@@ -346,8 +352,13 @@ class Ledger:
     def preview(self, op: dict) -> tuple[str, str]:
         """(current text, text after the change). Raises LedgerError if it no longer applies."""
         if op["kind"] == "errand":
+            from .errands import ceiling_for
             spend = f"May spend up to ${op['spend_usd']:.2f} of your art credits.\n" if op.get("spend_usd") else ""
-            return "", f"Errand ({op['errand_kind']}): {op['title']}\n{spend}\n{op['brief']}\n"
+            stop = ceiling_for(op, self.cfg.errand_stop_usd)
+            own = op.get("stop_usd")
+            ceiling = (f"Stops at ${stop:.2f} ({'its own ceiling' if own else 'the default ceiling'}).\n" if stop
+                       else "No spend ceiling.\n")
+            return "", f"Errand ({op['errand_kind']}): {op['title']}\n{spend}{ceiling}\n{op['brief']}\n"
         p = self.own(op["file"]) if op["file"] in OWN_FILES else self.resolve(op["file"], note=True)
         if op["kind"] == "create":
             if p.exists():

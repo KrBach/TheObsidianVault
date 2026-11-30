@@ -26,6 +26,9 @@ from obsidian_vault.errands import Errands  # noqa: E402
 # Plays both runs: the errand (it changes the data file, as a data check would) and the publish run.
 FAKE_CLAUDE = """#!/usr/bin/env python3
 import json, os, sys
+if "--help" in sys.argv:  # the errand runner asks which spend-stop flags exist; not a run
+    print("Usage: claude [options]")
+    sys.exit(0)
 prompt = sys.stdin.read()
 log = os.environ["FAKE_LOG"]
 calls = json.load(open(log)) if os.path.exists(log) else []

@@ -28,10 +28,11 @@ import json
 import subprocess
 import threading
 import time
+import uuid
 from pathlib import Path
 
 from . import atomic
-from .config import BROWSER_APPS, Config, short_path
+from .config import BROWSER_APPS, Config, errand_env, find_gh, short_path
 from .persona import load_core
 from . import dashboards, usage
 
@@ -56,6 +57,16 @@ DASHBOARD_RULES = ("The game itself builds and publishes these dashboards from t
                    "with no model, so keep only the data file up to date. Do not write, regenerate or publish the "
                    "page yourself, and do not say in the report that it could not be published: the game adds a "
                    "line about it.\n{list}")
+
+# The spend stop. An errand cannot see its own cost, so the game enforces a ceiling: with Claude Code's
+# own budget flag for print runs when the installed CLI lists it in --help, else by watching the run's
+# session in Claude Code's logs (the same count the usage meter uses) and stopping it at the ceiling.
+BUDGET_FLAG = "--max-budget-usd"
+SESSION_FLAG = "--session-id"
+WATCH_SECONDS = 15.0  # how often the watcher reads the run's cost
+STOPPED = "STOPPED AT CEILING:"
+CEILING_RULE = ("The game stops this run once it has cost about ${stop:.2f} at API prices. Commit working steps "
+                "as you go, so a stop keeps them.")
 
 RESUMED = ("This errand was cut off by a restart once and has been started again. For a code errand the branch "
            "may already hold commits from the first try: look at them first and keep what is sound.")
@@ -189,6 +200,38 @@ def _now() -> float:
     return time.time()
 
 
+def ceiling_for(op: dict, default: float) -> float:
+    """The dollar ceiling for an errand: its own stop_usd when that is a positive number, else the
+    default from settings ([errands] stop_usd). 0 means no ceiling."""
+    try:
+        own = float(op.get("stop_usd") or 0)
+    except (TypeError, ValueError):
+        own = 0.0
+    return own if own > 0 else max(0.0, float(default or 0))
+
+
+def over_ceiling(spent: float | None, ceiling: float) -> bool:
+    """Whether a run that has cost `spent` so far must be stopped. No ceiling, or no count yet: no."""
+    return ceiling > 0 and spent is not None and spent >= ceiling
+
+
+_FLAGS: dict[str, set[str]] = {}
+
+
+def cli_flags(claude: str) -> set[str]:
+    """Which of the spend-stop flags the installed Claude Code CLI lists in its --help (checked once per
+    path, at run time, so an older or newer CLI is not assumed to have them)."""
+    if claude not in _FLAGS:
+        try:
+            out = subprocess.run([claude, "--help"], capture_output=True, text=True, timeout=20,
+                                 stdin=subprocess.DEVNULL)
+            text = (out.stdout or "") + (out.stderr or "")
+        except (OSError, subprocess.SubprocessError):
+            text = ""
+        _FLAGS[claude] = {f for f in (BUDGET_FLAG, SESSION_FLAG) if f in text}
+    return _FLAGS[claude]
+
+
 class ErrandError(Exception):
     pass
 
@@ -284,9 +327,10 @@ class Errands:
         per-model totals), else from Claude Code's logs for its session."""
         found = usage.tokens_from_result(data) if isinstance(data, dict) else None
         tokens = found[0] if found else None
-        if tokens is None and isinstance(data, dict) and data.get("session_id"):
+        session = (data.get("session_id") if isinstance(data, dict) else None) or rec.get("session")
+        if tokens is None and session:  # e.g. a run the ceiling stopped, which printed no JSON
             tokens = usage.session_tokens(Path(self.cfg.usage_logs_dir or usage.default_logs_dir()),
-                                          str(data["session_id"]), since=float(rec.get("started") or 0) - 60)
+                                          str(session), since=float(rec.get("started") or 0) - 60)
         if tokens is None:
             return
         rec["tokens"] = {k: int(tokens.get(k, 0)) for k in ("input", "output", "cache_read", "cache_write")}
@@ -306,7 +350,8 @@ class Errands:
 
     def _new_record(self, op: dict, kind: str, status: str) -> dict:
         return {"id": op["id"], "kind": kind, "title": op.get("title", ""), "brief": op.get("brief", ""),
-                "spend_usd": float(op.get("spend_usd") or 0), "status": status, "approved": _now(),
+                "spend_usd": float(op.get("spend_usd") or 0),
+                "stop_usd": ceiling_for(op, self.cfg.errand_stop_usd), "status": status, "approved": _now(),
                 "self_started": bool(op.get("self_started")),
                 "log": str(self.dir / f"{op['id']}.log")}
 
@@ -474,6 +519,8 @@ class Errands:
                 listing = "\n".join(f"- {d.name}: data file {d.data_rel} in the vault folder"
                                      + (f", published to {d.artifact}" if d.artifact else "") for d in boards)
                 rules += "\n\n" + DASHBOARD_RULES.format(list=listing)
+        if self.ceiling(rec) > 0:
+            rules += "\n\n" + CEILING_RULE.format(stop=self.ceiling(rec))
         if rec.get("interrupted"):
             rules += "\n\n" + RESUMED
         return (self.cfg.fill("# Shared core\n\nThese files are Tally's identity, shared by every use case.\n\n")
@@ -514,7 +561,31 @@ class Errands:
         model = self.model_for(kind)
         if model:
             cmd += ["--model", model]
+        cmd += self._ceiling_args(rec)
         return cmd
+
+    def ceiling(self, rec: dict) -> float:
+        """The run's dollar ceiling (0: none). Records from before stop_usd get the default."""
+        return ceiling_for(rec, self.cfg.errand_stop_usd)
+
+    def _ceiling_args(self, rec: dict) -> list[str]:
+        """How the ceiling is enforced, recorded in rec["ceiling_by"]: "flag" (the CLI's own budget flag),
+        "watch" (the game reads the session's cost from the logs and stops it), or "none" (no ceiling,
+        or a CLI with neither flag, so only the timeout applies)."""
+        stop = self.ceiling(rec)
+        if stop <= 0:
+            rec["ceiling_by"] = "none"
+            return []
+        flags = cli_flags(self.cfg.claude_path or "claude")
+        if BUDGET_FLAG in flags:
+            rec["ceiling_by"] = "flag"
+            return [BUDGET_FLAG, f"{stop:.2f}"]
+        if SESSION_FLAG in flags:
+            rec["ceiling_by"] = "watch"
+            rec["session"] = str(uuid.uuid4())  # new for every run, a rerun included
+            return [SESSION_FLAG, rec["session"]]
+        rec["ceiling_by"] = "none"
+        return []
 
     def model_for(self, kind: str) -> str:
         """The model an errand of this kind runs on: [errands] <kind>_model, else [errands] model, else
@@ -523,13 +594,58 @@ class Errands:
 
     # ---------- running ----------
 
+    def env(self) -> dict:
+        """The environment for an errand run: the game's own, with gh's folder on PATH (found at run time)."""
+        return errand_env(find_gh(self.cfg.errand_gh_path))
+
+    def spent(self, rec: dict) -> float | None:
+        """What the run has cost so far by Claude Code's logs for its session (the usage meter's count),
+        or None when nothing is logged yet."""
+        tokens = usage.session_tokens(Path(self.cfg.usage_logs_dir or usage.default_logs_dir()),
+                                      str(rec.get("session") or ""), since=float(rec.get("started") or 0) - 60)
+        return None if tokens is None else float(tokens.get("usd", 0))
+
+    def _watch(self, rec: dict, cmd: list[str], cwd: str, prompt: str, timeout: float):
+        """Run `cmd` to the end and return (stdout, stderr, exit code, cost when stopped or None). With
+        rec["ceiling_by"] == "watch", read the run's cost every WATCH_SECONDS and stop it (SIGTERM, then
+        kill) once it reaches the ceiling; its commits stay where they are. Raises TimeoutExpired."""
+        proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                text=True, encoding="utf-8", cwd=cwd, env=self.env())
+        deadline = time.monotonic() + timeout
+        watching = rec.get("ceiling_by") == "watch"
+        stop = self.ceiling(rec)
+        first = True
+        while True:
+            left = deadline - time.monotonic()
+            wait = min(WATCH_SECONDS, left) if watching else left
+            try:
+                out, err = proc.communicate(input=prompt if first else None, timeout=max(0.01, wait))
+                return out, err, proc.returncode, None
+            except subprocess.TimeoutExpired:
+                first = False
+                if time.monotonic() >= deadline:
+                    proc.kill()
+                    out, _ = proc.communicate()
+                    raise subprocess.TimeoutExpired(cmd, timeout, output=out)
+                try:
+                    cost = self.spent(rec)
+                except Exception:  # noqa: BLE001 - an unreadable log never kills a run
+                    cost = None
+                if over_ceiling(cost, stop):
+                    proc.terminate()
+                    try:
+                        out, err = proc.communicate(timeout=30)
+                    except subprocess.TimeoutExpired:
+                        proc.kill()
+                        out, err = proc.communicate()
+                    return out, err, proc.returncode, cost
+
     def _run(self, rec: dict, cmd: list[str], cwd: str) -> None:
         prompt = f"Errand: {rec['title']}\n\n{rec['brief']}"
         timeout = max(60.0, self.cfg.errand_timeout_minutes * 60)
+        stopped_at = None  # the cost the watcher saw when it stopped the run
         try:
-            proc = subprocess.run(cmd, input=prompt, capture_output=True, text=True, encoding="utf-8",
-                                  cwd=cwd, timeout=timeout)
-            out, err, code = proc.stdout, proc.stderr, proc.returncode
+            out, err, code, stopped_at = self._watch(rec, cmd, cwd, prompt, timeout)
         except subprocess.TimeoutExpired as e:
             out = e.stdout if isinstance(e.stdout, str) else ""
             err, code = f"timed out after {timeout / 60:g} minutes", -1
@@ -556,6 +672,15 @@ class Errands:
         if result.lstrip().startswith(BROWSER_MISSING):  # the run had no browser and stopped, as told
             failed = True
             rec["browser_missing"] = True
+        budget_hit = isinstance(data, dict) and "budget" in str(data.get("subtype") or "")
+        if stopped_at is not None or budget_hit:  # the ceiling stopped it: say so first, keep what it wrote
+            failed = True
+            rec["stopped_at_ceiling"] = True
+            seen = rec.get("est_usd") if stopped_at is None else stopped_at
+            line = (f"{STOPPED} the game stopped this run at its ${self.ceiling(rec):.2f} ceiling"
+                    + (f" (about ${float(seen):.2f} spent by then)" if isinstance(seen, (int, float)) else "")
+                    + ", so it did not finish. Anything it committed stays on its branch.")
+            result = line + (f"\n\nWhat the run said before it stopped:\n{result}" if result.strip() else "")
         if failed and not result:
             result = (err or "").strip()[-1500:] or f"claude exited with code {code}"
         if rec["kind"] != "code" and not failed:
@@ -614,6 +739,8 @@ class Errands:
             head += f" Commits: {len(rec['commits'])}."
         if self.cost_line(rec):
             head += f" Cost: {self.cost_line(rec)}."
+        if self.ceiling(rec) > 0:
+            head += f" Ceiling: ${self.ceiling(rec):.2f}" + (" (stopped there)." if rec.get("stopped_at_ceiling") else ".")
         if rec.get("status") == "scheduled" and rec.get("interrupted"):
             head += f"\n{rec.get('result') or REQUEUED}"
         if rec.get("status") in ("done", "failed"):
