@@ -15,7 +15,7 @@
   "#.AAAAAAAAAAAAAA..+...*.......*...+....%.....%....#.i..MMMMMMMMM..i.#i...........i#",
   "#........i........#...............#......%..i.....+....MMMMMMMMM....#.............#",
   "#.AAAAAAAAAAAAAA..#N....B.........#..%.......%..%.#..,..h..C..H..,..#.z..z..z..z..#",
-  "#,....,....,....,.#...b...=.......#.,....,....,...#..i...........i..#.............#",
+  "#>....,....,....,.#...b...=.......#.,....,....,...#..i...........i..#.............#",
   "##########################+########################################################"
  ],
  "legend": {
@@ -51,8 +51,38 @@
   "z": "bed",
   "W": "treadmill",
   "u": "cushion", "N": "notice_board", "F": "fireplace", "f": "fireplace_side",
-  "v": "cat_bowl", "q": "quill_toy"
+  "v": "cat_bowl", "q": "quill_toy",
+  ">": "stairs_down", "<": "stairs_up"
  },
+ "_levels_note": "Levels are separate maps, not stacked. The top-level map is the ground floor (level 0); each entry in 'levels' is a floor of its own with its map, rooms and lighting, sharing the legend. 'stairs' links a stairs tile on one level to the cell you land on in another; every flight needs a way back. Named places say their level in 'spots' (no level: the ground floor). Brass, the cat and the imp stay on the ground floor for now.",
+ "stairs": [
+  {"at": [1, 13], "level": 0, "to": [2, 1], "to_level": -1},
+  {"at": [1, 1], "level": -1, "to": [2, 13], "to_level": 0}
+ ],
+ "levels": [
+  {
+   "level": -1,
+   "name": "The Cellar",
+   "map": [
+    "#############",
+    "#<.....,...%#",
+    "#...........#",
+    "#..b....R...#",
+    "#......,....#",
+    "#i.........i#",
+    "#############"
+   ],
+   "rooms": [
+    {"id": "cellar", "name": "The Cellar", "rect": [0, 0, 13, 7],
+     "desc": "A low, cold room under the Archive, down a narrow flight from its south-west corner. Two candles, a bench and a table, and a few loose pages nobody has filed. It is very quiet down here."}
+   ],
+   "lighting": {
+    "default": {"level": 1.0, "warm": 0.0},
+    "presets": {"gloom": {"level": 0.3, "warm": 0.0}},
+    "rooms": {"cellar": {"preset": "gloom"}}
+   }
+  }
+ ],
  "spawn": [
   26,
   13
@@ -384,6 +414,13 @@
    "name": "on a bed in the Dormitory",
    "at": [70, 2],
    "room": "dormitory"
+  },
+  {
+   "id": "cellar",
+   "name": "down in the cellar, under the Archive",
+   "at": [6, 2],
+   "level": -1,
+   "room": "cellar"
   }
  ]
 }

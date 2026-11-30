@@ -587,6 +587,34 @@
         "floor": "glass"
       }
     },
+    "stairs_down": {
+      "glyph": ">",
+      "fg": "#9a8ab8",
+      "bg": "#05030a",
+      "solid": false,
+      "name": "stairs down",
+      "desc": "A narrow flight of steps cut into the glass, going down into the dark. Step onto them to go down.",
+      "iso": {
+        "shape": "stairs",
+        "dir": "down",
+        "floor": "glass",
+        "color": "stone"
+      }
+    },
+    "stairs_up": {
+      "glyph": "<",
+      "fg": "#9a8ab8",
+      "bg": "#0a0710",
+      "solid": false,
+      "name": "stairs up",
+      "desc": "The steps back up, with a little light from above. Step onto them to go up.",
+      "iso": {
+        "shape": "stairs",
+        "dir": "up",
+        "floor": "glass",
+        "color": "stone"
+      }
+    },
     "table": {
       "glyph": "╥",
       "fg": "#a07a4a",
