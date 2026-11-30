@@ -34,8 +34,9 @@ outside it is transparent padding, so the anchor stays at (32, height − 16).
 - **Floor tiles** (`floor`, `floor_glint`, and flat things: `door`, `mat`, `papers`, `pool`,
   `graph_edge`, `compass_rose`, `stairs_down`, `stairs_up`): **64 × 32**, the diamond filled edge to
   edge, corners transparent, no padding. A floor file replaces every floor variant.
-- **Wall pieces** (`wall`): **64 × 88** (56 + 32). There is one wall tile id; the same image is used
-  wherever a wall cell is. Walls between the owner and the camera are drawn at 30% opacity.
+- **Wall pieces** (`wall` and its variants): **64 × 88** (56 + 32), every variant the same size and
+  anchor. There is one wall tile id in the map, but the file can differ by orientation; see "Wall
+  variants" below. Walls between the owner and the camera are drawn at 30% opacity.
 - **Furniture** (height `h` → canvas 64 × (h + 32), object footprint `f`):
   - `shelf` h 46, f 0.85 → 64 × 78; `archive_shelf` h 30, f 0.85 → 64 × 62 (one file per cell; a run
     of shelves repeats it)
@@ -53,6 +54,54 @@ outside it is transparent padding, so the anchor stays at (32, height − 16).
   one file per cell, so for now a big piece is cut into one-cell pieces that tile together.
 - Characters (`tally`, `cat`, `imp`, `brass`, `player`) are not covered by drop-in files yet; they use
   `iso.sprite` in tiles.json as before.
+
+## Wall variants
+
+The renderer works out each wall cell's variant from its four neighbours (`wallVariant` in
+`web/js/sprites.js`); the map stays one `#` per wall. A neighbour that is a wall or a door joins the
+wall, so a door is a gap in a wall line, never its end. Grid directions on screen: N (y − 1) up-right,
+E (x + 1) down-right, S (y + 1) down-left, W (x − 1) up-left.
+
+| File | Neighbours | What it is |
+| --- | --- | --- |
+| `wall_right.png` | E and W | a run along x, like a room's back-right wall (`\` on screen) |
+| `wall_left.png` | N and S | a run along y, like a room's back-left wall (`/` on screen) |
+| `wall_right_door.png`, `wall_left_door.png` | as above, one of the two is a door | the jamb beside a door (the door may be on either end) |
+| `wall_corner_inner.png` | S and E | top of the screen: a room's back corner, seen from inside |
+| `wall_corner_outer.png` | N and W | bottom of the screen: the corner pointing at the camera |
+| `wall_corner_left.png` | N and E | the left corner of a room on screen |
+| `wall_corner_right.png` | S and W | the right corner of a room on screen |
+| `wall_end.png` | one | the end of a wall line |
+| `wall_pillar.png` | none | a wall standing alone |
+| `wall_tee_ne.png`, `_se`, `_sw`, `_nw` | three | a T; the name is the screen direction of its stem (the arm opposite the missing one) |
+| `wall_cross.png` | four | a crossing |
+
+A 5 × 5 room, walls all round and a door at (0, 2), as the screen shows it (each letter is one wall
+cell, where the renderer puts it):
+
+```
+          i                 i = wall_corner_inner   (0,0)
+        D   R               R = wall_right          (E–W runs: upper right and lower left)
+      +       R             L = wall_left           (N–S runs: lower right; upper left has the door)
+    D   room    R           D = wall_left_door      (0,1) and (0,3), beside the door
+  l               r         + = door                (0,2)
+    R           L           l = wall_corner_left    (0,4)
+      R       L             r = wall_corner_right   (4,0)
+        R   L               o = wall_corner_outer   (4,4)
+          o
+```
+
+As before, any wall between the owner and the camera is drawn at 30% opacity, whatever its variant.
+
+**Fallback**, per cell: the variant's own file, then for a jamb its plain run (`wall_left_door` →
+`wall_left`), then `wall.png`, then the code-drawn wall. So `wall.png` alone still covers every wall,
+and variants can be added one at a time.
+
+**In the shipped maps** (counted by the tests): the ground floor has wall_right 196, wall_left 52,
+wall_left_door 12, wall_right_door 8, wall_tee_ne 4, wall_tee_sw 4, wall_corner_left 2,
+wall_corner_right 2, wall_end 2 (beside the braziers in the Hearth's walls), wall_tee_se 2,
+wall_tee_nw 2, wall_corner_inner 1, wall_corner_outer 1, wall_cross 1. The cellar: wall_right 22,
+wall_left 10, and one of each corner. No pillar is used yet.
 
 ## Light: draw neutral
 
@@ -81,10 +130,12 @@ alpha works but softens at zoom. The game keeps the file's alpha when it lights 
 
 - Folder: **`web/assets/`**.
 - Name: the **tile id** from world/tiles.json, then `.png`: `wall.png`, `floor.png`, `shelf.png`,
-  `brazier.png`. Lower case letters, digits and `_` only; other names are ignored.
+  `brazier.png`, or a wall variant name from "Wall variants" (`wall_left.png`). Lower case letters,
+  digits and `_` only; other names are ignored.
 - The server lists the folder when the page loads the world, so a new file shows after a reload.
   No file: the tile keeps its current art. A file that fails to load: the tile keeps its current art
   and the browser console shows one warning.
-- Judge a file in the test room: **F9**, or **Test room** in the Esc menu.
+- Judge a file in the test room: **F9**, or **Test room** in the Esc menu. The wall variants are in its
+  list too; one without a file says which file it falls back to.
 
 Related: [web/assets/README.md](../web/assets/README.md), [release-process.md](release-process.md)
