@@ -13,6 +13,7 @@ config/features=PackedStringArray("4.7")
 
 GameSettings="*res://game_settings.gd"
 Backend="*res://backend.gd"
+Scenario="*res://scenario.gd"
 
 [display]
 

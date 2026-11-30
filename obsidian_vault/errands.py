@@ -166,7 +166,8 @@ KIND_RULES = {
     "code": "Kind: code. You are in your own git worktree of The Obsidian Vault on the branch {branch}; the copy "
             "of the game that is running is elsewhere and must not be touched. Make the change, follow the "
             "README's conventions, run `python3 -m unittest discover -s tests`, and commit with a clear "
-            "message. Keep personal paths and data out of the repo: they belong in the local config "
+            "message. If you touched godot/, also run `python3 scripts/godot_check.py` and look at the "
+            "pictures it names (Read shows them); never --update a known-good picture you have not looked at. Keep personal paths and data out of the repo: they belong in the local config "
             "(see config.py), and tests/test_pii.py fails if a tracked file holds one. Follow "
             "docs/release-process.md. First run `git fetch origin`; if the fetch fails, stop and report "
             "instead of building on a stale base. Bring the branch up to date with `git merge --ff-only "
@@ -196,6 +197,7 @@ CODE_ALLOWED_BASE = [
     "Bash(ls:*)",
     # The one way to save a PixelLab image: https from api.pixellab.ai only, into web/assets/ only.
     "Bash(python3 scripts/fetch_asset.py:*)",
+    "Bash(python3 scripts/godot_check.py:*)",  # the Godot client's tests and pictures (godot/README.md)
 ]
 CODE_DENIED = [
     "Bash(git push --force:*)", "Bash(git push -f:*)", "Bash(git push --force-with-lease:*)",

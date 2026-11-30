@@ -29,8 +29,24 @@ client in `web/` keeps working until this one does everything.
 | The game's folder | the folder above `godot/`, or `VAULT_REPO` |
 | The server's own settings | as always: your settings file, or `VAULT_CONFIG`, `VAULT_STATE_DIR`, `TALLY_CORE_DIR` |
 
-## Check it without a window
+## Checking it
 
-`godot --headless --path godot -- --smoke` starts the server, checks it, prints `SMOKE ready …` or
-`SMOKE failed …`, and quits (exit 0 or 1). Point the `VAULT_*` variables at a temporary folder to keep
-your own game state out of it.
+**`python3 scripts/godot_check.py`** runs everything and ends with `GODOT CHECK ok` or `failed`. Code
+errands may run it (and not Godot itself).
+
+1. **unit:** the tests in `godot/tests/test_*.gd`, headless, with a small runner of our own
+   (`tests/run_tests.gd`; no add-on). A test script extends `res://tests/test_case.gd` and records
+   failures with `check()` and `eq()`.
+2. **smoke:** the client starts the real server on a temporary vault and state folder, checks it, quits.
+3. **scenarios:** each scenario is drawn in a real window (a small window flashes up; headless Godot
+   draws nothing), **offline**: the `Backend` answers from `tests/api_examples/`, so the picture is the
+   same every time. Saved to `godot/.check/<name>.png` and compared pixel for pixel with the known-good
+   `godot/tests/scenarios/<name>.png`. After a deliberate change, look at the new picture, then
+   `--update`. A new scenario: a scene `godot/scenarios/<name>.tscn` and its name in `SCENARIOS` in the
+   script.
+
+Options: `--only unit|smoke|scenarios`, `--no-window` (skip the pictures), `--update`.
+
+By hand: `godot --headless --path godot -s res://tests/run_tests.gd -- --no-server` (tests),
+`godot --headless --path godot -- --smoke`, and
+`godot --path godot --resolution 960x540 -- --offline <repo>/tests/api_examples --scenario shell --shot out.png`.

@@ -1,2 +1,3 @@
-# Godot editor caches
+# Godot editor caches, and scripts/godot_check.py pictures
 .godot/
+.check/
