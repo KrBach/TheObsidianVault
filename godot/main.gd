@@ -12,6 +12,8 @@ const CAMERA_RATE := 0.12  # the camera eases toward the owner, per 60th of a se
 const TALK_RANGE := 2  # how near Tally the owner must be to talk (main.js)
 const TallyMind := preload("res://world/tally_mind.gd")
 const PortraitCard := preload("res://ui/portrait_card.gd")
+const Ledger := preload("res://ui/ledger.gd")
+const LEDGER_POLL := 20.0  # seconds between looks at what waits in the ledger
 const SHOW_FOR := 12.0  # seconds the dialogue stays up after a look or an inspect
 const Menu := preload("res://world/context_menu.gd")
 const SAVE_EVERY := 5.0  # seconds between saves of Tally's place, when it changed
@@ -34,6 +36,11 @@ var _left: VBoxContainer  # PortraitCard
 var _right: VBoxContainer  # PortraitCard: OWNER
 var _hide_at := 0.0
 var _tally_card := {}  # name, colour, image, clips: how Tally's card is shown
+var _ledger: PanelContainer  # ui/ledger.gd, over the map while open
+var _ledger_layer: CanvasLayer
+var _ledger_flag: Button  # top right: how many entries wait
+var _waiting := 0
+var _ledger_acc := 0.0
 var _ctx: PanelContainer  # the right-click menu (a panel in the UI, not a popup window)
 var _ctx_opts := []
 var _talk_on_arrival := false  # "Talk to Tally" from afar: open the talk line once beside them
@@ -139,6 +146,16 @@ func _touched() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _ledger_layer and _ledger_layer.visible and event.is_action_pressed("ui_cancel"):
+		_ledger_layer.visible = false
+		get_viewport().set_input_as_handled()
+		return
+	if _ledger_layer and _ledger_layer.visible:
+		return  # the ledger is open: the map waits
+	if _world and not _talking and event is InputEventKey and event.pressed and event.keycode == KEY_P:
+		open_ledger()
+		get_viewport().set_input_as_handled()
+		return
 	if _ctx and _ctx.visible and (event.is_action_pressed("ui_cancel") or (event is InputEventMouseButton and event.pressed)):
 		_ctx.visible = false  # a click elsewhere, or Esc, closes the menu
 		get_viewport().set_input_as_handled()
@@ -180,6 +197,10 @@ func _process(delta: float) -> void:
 		_camera.position = Vector2(Walking.ease(_camera.position.x, target.x, CAMERA_RATE, delta),
 				Walking.ease(_camera.position.y, target.y, CAMERA_RATE, delta))
 	_tally_life(delta)
+	_ledger_acc += delta
+	if _ledger_acc >= LEDGER_POLL and not GameSettings.testing:
+		_ledger_acc = 0.0
+		_check_ledger(false)
 	if _dialog.visible and not _talking and not _busy and not GameSettings.testing and Time.get_ticks_msec() / 1000.0 > _hide_at:
 		_dialog.visible = false
 	if _talk_on_arrival and _world.player["path"].is_empty() and not _world.player["moving"]:
@@ -232,12 +253,20 @@ func _load_world() -> void:
 	_menu.visible = false
 	_start_mind(res["body"])
 	_setup_cards(res["body"])
+	_setup_ledger()
 	var room: Dictionary = _world.room_at(spawn.x, spawn.y)
 	say("[color=#f0b43a]%s[/color]" % room.get("name", "The vault"))
 	say("[color=#8a8098]Walk with the arrow keys or by clicking. T talks to Tally when you are near. Esc opens the menu.[/color]")
 	if GameSettings.arg("scenario") == "menu":  # the right-click menu open on Tally
 		_world.place_player(talk_spots()[0])
 		open_menu(Vector2i(_world.tally["x"], _world.tally["y"]), Vector2(560, 180))
+	if GameSettings.arg("scenario") == "ledger":
+		open_ledger()
+	if GameSettings.arg("scenario") == "ledger_entry":
+		open_ledger()
+		await get_tree().process_frame
+		await _ledger.refresh()
+		_ledger._show_entry(_ledger.items[0]["id"])
 	if GameSettings.arg("scenario") == "talk":  # stand beside Tally and say hello (scripts/godot_check.py)
 		_world.place_player(talk_spots()[0])
 		start_talking()
@@ -413,6 +442,7 @@ func send(text: String) -> void:
 	await Backend.talk(text, _where(), {"tally": {"x": _world.tally["x"], "y": _world.tally["y"]}}, _on_talk_event)
 	_log.append_text("\n")
 	_left.set_state("idle")
+	_check_ledger(true)  # Tally may have set something on the desk
 	_busy = false
 	_line.editable = true
 	if _talking:
@@ -630,3 +660,61 @@ static func _image(web: String, rel: String) -> Image:
 	if rel == "" or not FileAccess.file_exists(web.path_join(rel)):
 		return null
 	return Image.load_from_file(web.path_join(rel))
+
+
+# ---------- the ledger ----------
+
+func _setup_ledger() -> void:
+	var hud := CanvasLayer.new()
+	hud.layer = 3
+	add_child(hud)
+	_ledger_flag = Button.new()
+	_ledger_flag.theme = game_theme()
+	_ledger_flag.anchor_left = 1.0
+	_ledger_flag.anchor_right = 1.0
+	_ledger_flag.offset_left = -150
+	_ledger_flag.offset_right = -10
+	_ledger_flag.offset_top = 10
+	_ledger_flag.offset_bottom = 38
+	_ledger_flag.pressed.connect(open_ledger)
+	hud.add_child(_ledger_flag)
+	_ledger_layer = CanvasLayer.new()
+	_ledger_layer.layer = 5
+	_ledger_layer.visible = false
+	add_child(_ledger_layer)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_ledger_layer.add_child(center)
+	_ledger = Ledger.new()
+	_ledger.theme = game_theme()
+	_ledger.closed.connect(func(): _ledger_layer.visible = false)
+	_ledger.logged.connect(func(t: String): say("[color=#a89a78]%s[/color]" % _escape(t)))
+	_ledger.count_changed.connect(_set_waiting)
+	center.add_child(_ledger)
+	_set_waiting(0)
+	_check_ledger(false)
+
+
+## Open the ledger over the map (P, or the flag at the top right).
+func open_ledger() -> void:
+	if _ledger_layer == null:
+		return
+	_ledger_layer.visible = true
+	_ledger.refresh()
+
+
+func _set_waiting(n: int) -> void:
+	_waiting = n
+	_ledger_flag.text = "Ledger (P)" if n == 0 else "Ledger: %d waiting" % n
+	_ledger_flag.add_theme_color_override("font_color", Color("#f0b43a") if n > 0 else Color("#8a8098"))
+
+
+## How much waits; after a reply, say so when Tally set something new on the desk.
+func _check_ledger(after_reply: bool) -> void:
+	var res := await Backend.request("GET", "/api/pending")
+	if res["status"] != 200:
+		return
+	var n: int = res["body"].get("pending", []).size()
+	if after_reply and n > _waiting:
+		say("[color=#a89a78]Tally sets %s on the desk for you to look at (P opens the ledger).[/color]" % ("a page" if n - _waiting == 1 else "some pages"))
+	_set_waiting(n)

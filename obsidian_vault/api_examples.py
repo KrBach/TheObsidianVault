@@ -59,11 +59,19 @@ class ExampleServer:
         (vault / "soul.md").write_text("# Soul\n", encoding="utf-8")
         (vault / "bootstrap.md").write_text("# Bootstrap\n", encoding="utf-8")
         (vault / "health" / "note.md").write_text("A note.\n", encoding="utf-8")
+        (base / "logs").mkdir()
+        # usage_logs_dir: an empty folder, so the usage meter never reads this computer's own Claude
+        # Code logs into the examples (they are committed)
         cfg = Config(core_dir=vault, state_dir=base / "state", claude_path="", writes_folders=["health"],
-                     config_path=base / "config.toml")
+                     config_path=base / "config.toml", usage_logs_dir=base / "logs")
         self.base = base
         self.game = Game(cfg)
         self.game.auth.set_password(self.PASSWORD)
+        # something waiting in the ledger, so clients can show it: a new note and an errand
+        self.game.ledger.propose_note("health/sleep.md", "# Sleep\n\nIn bed by eleven on weeknights.\n",
+                                      "A note for the sleep habit OWNER mentioned.")
+        self.game.ledger.propose_errand("research", "Compare two reading lamps",
+                                        "Find two warm reading lamps under 80 euros and compare them.")
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(self.game))
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.url = f"http://127.0.0.1:{self.server.server_port}"
