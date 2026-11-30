@@ -186,6 +186,10 @@ class Config:
     errand_timeout_minutes: float = 45.0
     errand_max_running: int = 2
     errand_model: str = ""
+    # The ceiling in dollars (API prices) at which the game stops an errand run, when the errand names
+    # none itself (its stop_usd); 0 = no ceiling.
+    errand_stop_usd: float = 5.0
+    errand_gh_path: str = ""  # [errands] gh_path: where the GitHub CLI is, if not found on its own
     # A model per errand kind ([errands] research_model / code_model / session_model); "" = errand_model.
     errand_kind_models: dict = field(default_factory=dict)
     # The core files an errand's system prompt carries ([errands] core_files); empty = the same as
@@ -248,6 +252,46 @@ def find_claude(explicit: str = "") -> str:
         if p.is_file() and os.access(p, os.X_OK):
             return str(p)
     return ""
+
+
+# Where the GitHub CLI is often installed when `gh` is not on the PATH the game was started with (a
+# game started from the Dock or a launch agent gets a short PATH without Homebrew's folder).
+GH_CANDIDATES = [
+    "/opt/homebrew/bin/gh",
+    "/usr/local/bin/gh",
+    "~/.local/bin/gh",
+    "/usr/bin/gh",
+]
+
+
+def find_gh(explicit: str = "") -> str:
+    """Path to the GitHub CLI, resolved at run time: [errands] gh_path if set, else `gh` on the PATH,
+    else a usual install folder. "" if it cannot be found."""
+    if explicit:
+        p = Path(os.path.expanduser(explicit))
+        return str(p) if p.is_file() else ""
+    found = shutil.which("gh")
+    if found:
+        return found
+    for c in GH_CANDIDATES:
+        p = Path(os.path.expanduser(c))
+        if p.is_file() and os.access(p, os.X_OK):
+            return str(p)
+    return ""
+
+
+def errand_env(gh: str, base: dict | None = None) -> dict:
+    """The environment an errand run gets: `base` (this process's by default), with the folder holding
+    `gh` (a path from find_gh) put first on PATH when it is not there yet, so a code errand can call plain
+    `gh pr create`, which is what its permission rule matches, instead of a full path that would need a
+    prompt."""
+    env = dict(os.environ if base is None else base)
+    if gh:
+        folder = str(Path(gh).parent)
+        parts = [p for p in env.get("PATH", "").split(os.pathsep) if p]
+        if folder not in parts:
+            env["PATH"] = os.pathsep.join([folder] + parts)
+    return env
 
 
 def _expand(p: str) -> Path:
@@ -319,6 +363,12 @@ def load_config(path: Path | None = None) -> Config:
     cfg.errand_timeout_minutes = float(errands.get("timeout_minutes", 45))
     cfg.errand_max_running = int(errands.get("max_running", 2))
     cfg.errand_model = str(errands.get("model", ""))
+    try:
+        cfg.errand_stop_usd = max(0.0, float(errands.get("stop_usd", 5.0)))
+    except (TypeError, ValueError):
+        notes.append("note: errands.stop_usd is not a number; using 5.")
+        cfg.errand_stop_usd = 5.0
+    cfg.errand_gh_path = str(errands.get("gh_path", "")).strip()
     if errands.get("repo"):
         cfg.errand_repo = _expand(errands["repo"])
     if errands.get("worktrees"):

@@ -108,6 +108,11 @@ port = 8765
 enabled = true
 timeout_minutes = 45
 max_running = 2
+# The game stops an errand run once it has cost this many dollars (API prices), unless the errand names
+# its own ceiling (stop_usd). 0 = no ceiling.
+stop_usd = 5.0
+# Where the GitHub CLI is, if a code errand cannot find `gh` on its own (empty = look it up at run time).
+# gh_path = ""
 # Leave empty for your Claude Code default model.
 model = ""
 # A model per kind, when one kind needs less (or more) than the rest; empty = model above. Most of what

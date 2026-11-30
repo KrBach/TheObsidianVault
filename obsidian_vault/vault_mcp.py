@@ -116,6 +116,7 @@ TOOLS = [
             "title": {**S, "description": "A few words, shown in the ledger."},
             "brief": {**S, "description": "The whole task for an unattended session: goal, what done looks like, where to look, limits, and what to report."},
             "spend_usd": {**N, "description": "Only if OWNER agreed to spend art credits: the most it may spend, in dollars. Otherwise leave it out."},
+            "stop_usd": {**N, "description": "The dollar ceiling (API prices) at which the game stops the run, e.g. the brief's stop point. Leave it out for the default."},
         }, ["kind", "title", "brief"]),
     },
     {
@@ -329,7 +330,7 @@ def call(ledger: Ledger, name: str, args: dict) -> str:
         r = ledger.propose_note(args.get("path", ""), args.get("content", ""), args.get("reason", ""))
     elif name == "propose_errand":
         r = ledger.propose_errand(args.get("kind", ""), args.get("title", ""), args.get("brief", ""),
-                                  args.get("spend_usd") or 0)
+                                  args.get("spend_usd") or 0, args.get("stop_usd") or 0)
     elif name == "list_errands":
         recs = Errands(ledger.cfg).all()[:15]
         return "\n".join(Errands(ledger.cfg).summary(r).split("\n")[0] for r in recs) or "No errands yet."

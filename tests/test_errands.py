@@ -24,10 +24,19 @@ from obsidian_vault.errands import BROWSER_MISSING, CHROME_SERVER, COST_TOOLS, S
 from obsidian_vault.ledger import Ledger, LedgerError  # noqa: E402
 
 FAKE_CLAUDE = """#!/usr/bin/env python3
-import json, os, sys
+import json, os, sys, time
+if "--help" in sys.argv:
+    print(os.environ.get("FAKE_HELP", "Usage: claude [options]"))
+    sys.exit(0)
 prompt = sys.stdin.read()
 with open(os.environ["FAKE_ARGS"], "w") as f:
-    json.dump({"argv": sys.argv[1:], "cwd": os.getcwd(), "prompt": prompt}, f)
+    json.dump({"argv": sys.argv[1:], "cwd": os.getcwd(), "prompt": prompt, "path": os.environ.get("PATH", "")}, f)
+if os.environ.get("FAKE_SLEEP"):
+    time.sleep(float(os.environ["FAKE_SLEEP"]))
+if os.environ.get("FAKE_BUDGET"):
+    print(json.dumps({"is_error": True, "subtype": "error_max_budget_usd", "result": "",
+                      "total_cost_usd": 3.1, "num_turns": 9}))
+    sys.exit(1)
 if os.environ.get("FAKE_FAIL"):
     print(json.dumps({"is_error": True, "result": "it broke"}))
     sys.exit(1)
@@ -59,7 +68,8 @@ class _Vault(unittest.TestCase):
         self.base = base
 
     def tearDown(self):
-        os.environ.pop("FAKE_FAIL", None)
+        for k in ("FAKE_FAIL", "FAKE_SLEEP", "FAKE_BUDGET", "FAKE_HELP"):
+            os.environ.pop(k, None)
         self.tmp.cleanup()
 
     def cfg(self, **kw) -> Config:
@@ -365,6 +375,172 @@ class CodePermissionTest(unittest.TestCase):
         for words in ("docs/release-process.md", "git fetch origin", "gh pr create", "start commit"):
             self.assertIn(words, rules)
         self.assertTrue((ROOT / "docs" / "release-process.md").is_file())
+
+    def test_gh_is_allowed_by_name_only(self):
+        # The rule matches plain `gh`, which is why the run's PATH must hold gh's folder (GhPathTest).
+        self.assertTrue(_permitted(f"gh pr create --base main --head {self.BRANCH}", self.BRANCH))
+        self.assertFalse(_permitted(f"/somewhere/bin/gh pr create --base main --head {self.BRANCH}", self.BRANCH))
+
+
+class GhPathTest(_Vault):
+    """Errand runs get gh's folder on PATH, resolved at run time, so `gh pr create` is found."""
+
+    def _gh(self) -> Path:
+        folder = self.base / "ghbin"
+        folder.mkdir()
+        gh = folder / "gh"
+        gh.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+        gh.chmod(0o755)
+        return gh
+
+    def test_gh_folder_is_put_first_on_path_once(self):
+        from obsidian_vault.config import errand_env
+        gh = self._gh()
+        env = errand_env(str(gh), base={"PATH": "/usr/bin:/bin"})
+        self.assertEqual(env["PATH"].split(os.pathsep), [str(gh.parent), "/usr/bin", "/bin"])
+        again = errand_env(str(gh), base=env)
+        self.assertEqual(again["PATH"], env["PATH"])  # already there: not added twice
+        self.assertEqual(errand_env("", base={"PATH": "/usr/bin"})["PATH"], "/usr/bin")  # no gh: unchanged
+
+    def test_find_gh_uses_the_configured_path_then_the_path(self):
+        from obsidian_vault.config import find_gh
+        gh = self._gh()
+        self.assertEqual(find_gh(str(gh)), str(gh))
+        self.assertEqual(find_gh(str(self.base / "missing" / "gh")), "")
+        old = os.environ.get("PATH", "")
+        os.environ["PATH"] = os.pathsep.join([str(gh.parent), old])
+        try:
+            self.assertEqual(Path(find_gh()).resolve(), gh.resolve())
+        finally:
+            os.environ["PATH"] = old
+
+    def test_errand_run_gets_gh_on_its_path(self):
+        gh = self._gh()
+        cfg = self.cfg()
+        cfg.errand_gh_path = str(gh)
+        errands = Errands(cfg)
+        led = Ledger(cfg, on_errand=errands.start)
+        r = led.propose_errand("research", "x", BRIEF)
+        led.approve(r.id)
+        self.wait(errands, r.id)
+        ran = json.loads(self.args.read_text())
+        self.assertEqual(ran["path"].split(os.pathsep)[0], str(gh.parent))
+
+
+class CeilingTest(_Vault):
+    """The spend stop: a ceiling per errand (stop_usd, else the default), enforced by the game."""
+
+    def setUp(self):
+        super().setUp()
+        from obsidian_vault import errands as mod
+        self.mod = mod
+        self.old_watch = mod.WATCH_SECONDS
+        mod._FLAGS.pop(str(self.claude), None)
+
+    def tearDown(self):
+        self.mod.WATCH_SECONDS = self.old_watch
+        self.mod._FLAGS.pop(str(self.claude), None)
+        super().tearDown()
+
+    def test_ceiling_comes_from_the_errand_else_the_default(self):
+        from obsidian_vault.errands import ceiling_for, over_ceiling
+        self.assertEqual(ceiling_for({"stop_usd": 2.5}, 5.0), 2.5)
+        self.assertEqual(ceiling_for({}, 5.0), 5.0)
+        self.assertEqual(ceiling_for({"stop_usd": 0}, 5.0), 5.0)
+        self.assertEqual(ceiling_for({"stop_usd": "junk"}, 5.0), 5.0)
+        self.assertEqual(ceiling_for({}, 0), 0)
+        self.assertTrue(over_ceiling(2.5, 2.5))
+        self.assertFalse(over_ceiling(2.49, 2.5))
+        self.assertFalse(over_ceiling(None, 2.5))  # nothing logged yet
+        self.assertFalse(over_ceiling(99.0, 0))  # no ceiling
+
+    def test_ledger_entry_shows_the_ceiling(self):
+        cfg = self.cfg()
+        led = Ledger(cfg)
+        led.propose_errand("code", "own", BRIEF, stop_usd=2.5)
+        led.propose_errand("code", "default", BRIEF)
+        diffs = {op["title"]: op["diff"] for op in led.pending()}
+        self.assertIn("Stops at $2.50 (its own ceiling)", diffs["own"])
+        self.assertIn("Stops at $5.00 (the default ceiling)", diffs["default"])
+        with self.assertRaises(LedgerError):
+            led.propose_errand("code", "x", BRIEF, stop_usd="lots")
+
+    def test_budget_flag_is_used_when_the_cli_lists_it(self):
+        os.environ["FAKE_HELP"] = "  --max-budget-usd <amount>  Maximum dollar amount\n  --session-id <uuid>"
+        rec = {"id": "c1", "kind": "research", "title": "t", "brief": BRIEF, "spend_usd": 0, "stop_usd": 2.5}
+        cmd = Errands(self.cfg()).command(rec)
+        self.assertEqual(cmd[cmd.index("--max-budget-usd") + 1], "2.50")
+        self.assertNotIn("--session-id", cmd)
+        self.assertEqual(rec["ceiling_by"], "flag")
+        self.assertIn("$2.50", cmd[cmd.index("--append-system-prompt") + 1])
+
+    def test_watcher_is_used_without_the_flag(self):
+        os.environ["FAKE_HELP"] = "  --session-id <uuid>"
+        rec = {"id": "c2", "kind": "research", "title": "t", "brief": BRIEF, "spend_usd": 0}
+        cmd = Errands(self.cfg()).command(rec)
+        self.assertNotIn("--max-budget-usd", cmd)
+        self.assertEqual(cmd[cmd.index("--session-id") + 1], rec["session"])
+        self.assertEqual(rec["ceiling_by"], "watch")
+
+    def test_no_ceiling_without_either_flag_or_when_switched_off(self):
+        rec = {"id": "c3", "kind": "research", "title": "t", "brief": BRIEF, "spend_usd": 0}
+        cmd = Errands(self.cfg()).command(rec)
+        self.assertEqual(rec["ceiling_by"], "none")
+        self.assertNotIn("--max-budget-usd", cmd)
+        os.environ["FAKE_HELP"] = "--max-budget-usd"
+        self.mod._FLAGS.clear()
+        cfg = self.cfg()
+        cfg.errand_stop_usd = 0
+        cmd = Errands(cfg).command(dict(rec))
+        self.assertNotIn("--max-budget-usd", cmd)
+
+    def test_watcher_stops_the_run_at_the_ceiling(self):
+        os.environ["FAKE_HELP"] = "--session-id"
+        os.environ["FAKE_SLEEP"] = "20"
+        self.mod.WATCH_SECONDS = 0.05
+        cfg = self.cfg()
+        errands = Errands(cfg)
+        errands.spent = lambda rec: 3.0  # what the logs would say
+        led = Ledger(cfg, on_errand=errands.start)
+        r = led.propose_errand("research", "long", BRIEF, stop_usd=2.5)
+        started = time.monotonic()
+        led.approve(r.id)
+        rec = self.wait(errands, r.id)
+        self.assertLess(time.monotonic() - started, 10)  # it did not sleep the full 20 seconds
+        self.assertEqual(rec["status"], "failed")
+        self.assertTrue(rec["stopped_at_ceiling"])
+        self.assertTrue(rec["result"].startswith(self.mod.STOPPED))
+        self.assertIn("$2.50 ceiling", rec["result"])
+        self.assertIn("about $3.00 spent", rec["result"])
+        self.assertIn("Ceiling: $2.50 (stopped there).", errands.summary(rec))
+
+    def test_watcher_leaves_a_run_under_the_ceiling_alone(self):
+        os.environ["FAKE_HELP"] = "--session-id"
+        os.environ["FAKE_SLEEP"] = "0.3"
+        self.mod.WATCH_SECONDS = 0.05
+        cfg = self.cfg()
+        errands = Errands(cfg)
+        errands.spent = lambda rec: 1.0
+        led = Ledger(cfg, on_errand=errands.start)
+        r = led.propose_errand("research", "short", BRIEF, stop_usd=2.5)
+        led.approve(r.id)
+        rec = self.wait(errands, r.id)
+        self.assertEqual(rec["status"], "done")
+        self.assertFalse(rec.get("stopped_at_ceiling"))
+        self.assertIn("Did the thing", rec["result"])
+
+    def test_cli_budget_stop_is_reported_as_stopped(self):
+        os.environ["FAKE_HELP"] = "--max-budget-usd"
+        os.environ["FAKE_BUDGET"] = "1"
+        cfg = self.cfg()
+        errands = Errands(cfg)
+        led = Ledger(cfg, on_errand=errands.start)
+        r = led.propose_errand("research", "x", BRIEF, stop_usd=3.0)
+        led.approve(r.id)
+        rec = self.wait(errands, r.id)
+        self.assertEqual(rec["status"], "failed")
+        self.assertTrue(rec["result"].startswith(self.mod.STOPPED))
+        self.assertIn("$3.00 ceiling", rec["result"])
 
 
 class BoardTest(_Vault):
