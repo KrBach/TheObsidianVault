@@ -84,9 +84,36 @@ def load_core(cfg: Config, files: list[str] | None = None) -> tuple[str, list[st
     return ("\n\n".join(parts) if parts else cfg.fill(FALLBACK_CORE)), loaded, missing
 
 
+GODOT_PLAN = Path(__file__).resolve().parent.parent / "docs" / "godot-plan.md"
+GODOT_MARKER = "<!-- GODOT_PROGRESS -->"
+
+
+def godot_progress(plan: Path = GODOT_PLAN) -> str:
+    """The plain-words part of docs/godot-plan.md's "## Progress" section (above its "### Details"),
+    so Tally knows where the Godot rebuild stands; it updates itself whenever the plan does. "" when
+    there is none."""
+    try:
+        text = plan.read_text(encoding="utf-8")
+    except OSError:
+        return ""
+    start = text.find("\n## Progress")
+    if start < 0:
+        return ""
+    body = text[text.index("\n", start + 1) + 1:]
+    end = body.find("\n## ")
+    body = body if end < 0 else body[:end]
+    details = body.find("\n### Details")
+    body = body if details < 0 else body[:details]
+    # the first paragraph is the note to whoever updates the log, not news for Tally
+    lines = body.strip().split("\n\n", 1)
+    return (lines[1] if len(lines) == 2 and lines[0].startswith("Update this") else body).strip()
+
+
 def load_persona(cfg: Config) -> Persona:
     core, loaded, missing = load_core(cfg)
     context = cfg.context_file.read_text(encoding="utf-8") if cfg.context_file.is_file() else ""
+    if GODOT_MARKER in context:
+        context = context.replace(GODOT_MARKER, godot_progress() or "(no progress log found)")
 
     if cfg.work_dir and cfg.work_dir.is_dir():
         work = (

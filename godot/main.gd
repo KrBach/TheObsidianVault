@@ -319,7 +319,7 @@ func _where() -> String:
 	var desk: Array = _world.world.get("tally", [])
 	var at_desk: bool = desk.size() == 2 and t["x"] == desk[0] and t["y"] == desk[1]
 	var you := "at your desk in the Hearth" if at_desk else "in %s" % t_room.get("name", "the vault")
-	return _fill("OWNER is standing in %s, next to you. You are %s, at (%d,%d)." % [room.get("name", "the vault"), you, t["x"], t["y"]])
+	return _fill("OWNER is in the new Godot client (being built; see your context). OWNER is standing in %s, next to you. You are %s, at (%d,%d)." % [room.get("name", "the vault"), you, t["x"], t["y"]])
 
 
 static func _escape(text: String) -> String:
