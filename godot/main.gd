@@ -7,6 +7,8 @@ extends Control
 const WorldView := preload("res://world/world_view.gd")
 const View := preload("res://world/view.gd")
 const Lighting := preload("res://world/lighting.gd")
+const Walking := preload("res://world/walking.gd")
+const CAMERA_RATE := 0.12  # the camera eases toward the owner, per 60th of a second (iso.js)
 
 var _menu: Control
 var _status: Label
@@ -78,6 +80,28 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel") and _world:
 		_menu.visible = not _menu.visible
+		return
+	if _world == null or _menu.visible:
+		return
+	if event is InputEventKey and event.pressed and Walking.KEYS.has(event.keycode):
+		var d: Vector2i = Walking.KEYS[event.keycode]
+		_world.step(d.x, d.y)
+		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		_world.walk_to(_world.cell_at(_world.get_local_mouse_position()))
+		get_viewport().set_input_as_handled()
+
+
+func _process(delta: float) -> void:
+	if _world == null:
+		return
+	var p: Dictionary = _world.player
+	var target := View.to_screen(p["rx"], p["ry"]) - Vector2(0, 20)  # the owner a little below the middle
+	_camera.position = Vector2(Walking.ease(_camera.position.x, target.x, CAMERA_RATE, delta),
+			Walking.ease(_camera.position.y, target.y, CAMERA_RATE, delta))
+	if not _world.extra_lights.is_empty():  # the lantern goes where the owner goes
+		_world.extra_lights[0]["x"] = p["rx"]
+		_world.extra_lights[0]["y"] = p["ry"]
 
 
 func _on_state(state: String, message: String) -> void:
@@ -100,12 +124,14 @@ func _load_world() -> void:
 	add_child(_world)
 	move_child(_world, 0)  # below the menu
 	_world.set_world(res["body"], Backend.repo_root().path_join("web"))
-	# the owner carries a small lantern; it stays at the spawn point until the owner can walk
+	var spawn := Vector2i(_world.spawn_cell())
+	_world.place_player(spawn)
+	# the owner carries a small lantern (moved with them in _process)
 	var lantern = res["body"].get("creatures", {}).get("player", {}).get("iso", {}).get("light")
 	if lantern is Dictionary:
-		_world.extra_lights = [Lighting.make_light(_world.spawn_cell().x, _world.spawn_cell().y, lantern)]
+		_world.extra_lights = [Lighting.make_light(spawn.x, spawn.y, lantern)]
 	_camera = Camera2D.new()
-	_camera.position = View.to_screen(_world.spawn_cell().x, _world.spawn_cell().y)
+	_camera.position = View.to_screen(spawn.x, spawn.y) - Vector2(0, 20)
 	_world.add_child(_camera)
 	_camera.make_current()
 	_menu.visible = false

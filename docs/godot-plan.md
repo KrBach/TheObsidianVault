@@ -29,8 +29,12 @@ Update this at the end of every chunk, so a fresh session can resume from the re
   from the real palette.js), per-cell light in `world_view.gd`, `_glow.png` self-lit pixels, flame
   glows (additive layer), the owner's lantern at the spawn point, the vignette. `godot_check.py` now
   fails any part whose run printed a script error, with the error.
-- **Next:** residents: the owner (walking, camera follow, lantern moves), Tally, Vellum, the imp and
-  Brass (web/js/denizens.js, iso.js drawCreature), walls cut down in front of the owner.
+  Owner (branch `godot/6-owner`, on step 5): `godot/world/walking.gd` (walkable, shortest path, the
+  browser's key map, frame-rate-free easing), the owner drawn among the furniture in depth order
+  (the browser's placeholder figure and ring), keys and click-to-walk (beside furniture when it is
+  solid), the camera easing after them, the lantern following, tall things in front faded and cut down.
+- **Next:** the other residents: Tally (sprite `sprites/tally_v2.png`, `tally_saved`, rounds and
+  intents), Vellum, the imp and Brass (web/js/denizens.js, iso.js drawCat/drawImp/drawBrass).
 - **Not yet:** flame glows are drawn last, so one can show on a wall standing in front of it (the
   browser draws each in back-to-front order); fixing it needs the world split into layers. The
   browser's hand-drawn shapes (chairs, bed, fireplace, notice board, pool, door…),
