@@ -230,14 +230,14 @@ func talk(text: String, where: String, extra: Dictionary, on_event: Callable) ->
 	var done := false
 	while true:
 		tcp.poll()
+		if tcp.get_status() != StreamPeerTCP.STATUS_CONNECTED:
+			break  # the server closed the connection: the reply is complete (asking for bytes now is an error)
 		var n := tcp.get_available_bytes()
 		if n > 0:
 			var got: Array = tcp.get_partial_data(n)
 			for ev in reply.feed(got[1]):
 				done = done or ev.get("type") == "done"
 				on_event.call(ev)
-		elif tcp.get_status() != StreamPeerTCP.STATUS_CONNECTED:
-			break
 		else:
 			await get_tree().process_frame
 	tcp.disconnect_from_host()
