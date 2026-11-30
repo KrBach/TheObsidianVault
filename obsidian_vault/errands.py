@@ -81,6 +81,11 @@ COST_TOOLS = [f"{prefix}{tool}"
                   (("mcp__Spriteforge__", "mcp__spriteforge__", "mcp__claude_ai_Spriteforge__", "mcp__claude_ai_SpriteForge__"), _SPRITEFORGE),
                   (("mcp__recraft__", "mcp__Recraft__", "mcp__claude_ai_Recraft__", "mcp__claude_ai_recraft__"), _RECRAFT))
               for prefix in prefixes for tool in tools]
+# PixelLab: most of its many tools spend credits, so a run without an approved limit gets none of them.
+PIXELLAB = "pixellab"  # its name under mcpServers in OWNER's ~/.claude.json
+PIXELLAB_SERVER = f"mcp__{PIXELLAB}"
+COST_TOOLS += [PIXELLAB_SERVER]
+CLAUDE_JSON = Path.home() / ".claude.json"
 
 # The browser a session errand can have. A `claude -p` run the game starts is not inside the Claude
 # desktop app, so the app's built-in browser (mcp__Claude_Browser__*, or mcp__remote-devices__... from
@@ -196,6 +201,16 @@ def code_allowed(branch: str) -> list[str]:
     return CODE_ALLOWED_BASE + [f"Bash(git push -u origin {branch})", f"Bash(git push origin {branch})"]
 
 
+def user_mcp_server(claude_json: Path, name: str) -> dict | None:
+    """OWNER's own (user-scope) MCP server `name` from ~/.claude.json, or None when it is not set up there."""
+    try:
+        servers = json.loads(Path(claude_json).read_text(encoding="utf-8")).get("mcpServers") or {}
+    except (OSError, ValueError, AttributeError):
+        return None
+    server = servers.get(name)
+    return server if isinstance(server, dict) else None
+
+
 def _now() -> float:
     return time.time()
 
@@ -240,6 +255,7 @@ class Errands:
     def __init__(self, cfg: Config, on_finish=None):
         self.cfg = cfg
         self.dir = cfg.state_dir / "errands"
+        self.claude_json = CLAUDE_JSON
         self.lock = threading.Lock()
         self.on_finish = on_finish  # called after a run ends (the scheduler looks for room then)
 
@@ -502,6 +518,23 @@ class Errands:
         return self.cfg.fill(f"{app} is not open, and session errands use the browser through {tool}. "
                              f"Open {app} with {how}, then approve the errand again.")
 
+    def art_server(self, rec: dict) -> dict | None:
+        """PixelLab's server config for a code errand with an approved spend, else None. Code errands
+        otherwise get no MCP servers at all (--strict-mcp-config)."""
+        if rec["kind"] != "code" or rec.get("spend_usd", 0) <= 0:
+            return None
+        return user_mcp_server(self.claude_json, PIXELLAB)
+
+    def _mcp_config(self, rec: dict, server: dict) -> Path:
+        """Write the run's MCP config (PixelLab only) next to its record, readable by OWNER only: it can
+        hold an API key. _run deletes it when the run ends."""
+        path = self.dir / f"{rec['id']}.mcp.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.touch(mode=0o600, exist_ok=True)
+        path.chmod(0o600)
+        path.write_text(json.dumps({"mcpServers": {PIXELLAB: server}}), encoding="utf-8")
+        return path
+
     def system_prompt(self, rec: dict) -> str:
         core, _, _ = load_core(self.cfg, self.cfg.errand_core_files or None)
         if rec["spend_usd"] > 0:
@@ -511,6 +544,14 @@ class Errands:
             spend = ("Tools that spend OWNER's art credits are blocked. If the errand needs one, get a quote, "
                      "put it in the report and stop, so OWNER can approve the spend as a new errand.")
         rules = KIND_RULES[rec["kind"]].format(branch=rec.get("branch", ""), spend=spend)
+        if rec["kind"] == "code" and rec.get("spend_usd", 0) > 0:
+            if self.art_server(rec):
+                rules += ("\n\nPixelLab's tools (mcp__pixellab__*) are available in this run, and no other MCP "
+                          "server. " + spend + " Save what you generate into the repo and commit it.")
+            else:
+                rules += ("\n\nOWNER approved an art spend, but no PixelLab server is set up in OWNER's "
+                          "~/.claude.json, so this run has no art tools. If the errand needs them, stop and "
+                          "report that instead of drawing a substitute.")
         if rec["kind"] == "session":
             rules += "\n\n" + BROWSER_RULES[self.browser()] + "\n\n" + LEAN_RULES
         if rec["kind"] != "code":
@@ -538,8 +579,13 @@ class Errands:
             if cfg.work_dir and cfg.work_dir.is_dir():
                 cmd += ["--add-dir", str(cfg.work_dir)]
         elif kind == "code":
+            allowed = code_allowed(rec["branch"])
+            server = self.art_server(rec)
+            if server:  # an approved art spend: PixelLab, and still no other MCP server
+                allowed = allowed + [PIXELLAB_SERVER]
+                cmd += ["--mcp-config", str(self._mcp_config(rec, server))]
             cmd += ["--tools", "Read,Glob,Grep,Edit,Write,Bash",
-                    "--allowedTools", ",".join(code_allowed(rec["branch"])),
+                    "--allowedTools", ",".join(allowed),
                     "--disallowedTools", ",".join(CODE_DENIED),
                     "--permission-mode", "acceptEdits", "--strict-mcp-config"]
         else:  # session: the owner's own setup
@@ -651,6 +697,7 @@ class Errands:
             err, code = f"timed out after {timeout / 60:g} minutes", -1
         except OSError as e:
             out, err, code = "", str(e), -1
+        (self.dir / f"{rec['id']}.mcp.json").unlink(missing_ok=True)  # it can hold an API key
         try:
             Path(rec["log"]).write_text(f"$ exit {code}\n--- stdout\n{out}\n--- stderr\n{err}\n", encoding="utf-8")
         except OSError:
