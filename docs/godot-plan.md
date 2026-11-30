@@ -16,7 +16,7 @@ and free of technical detail.
   last saved them, and OWNER can talk to Tally (T near Tally); the reply appears as it is written.
 - **Not there yet:** Tally does not walk about or go where they decide. Vellum, the imp and Brass are
   missing. Most furniture is still plain boxes (the fireplace, the door, the bell). No ledger, notice
-  board or character screen; other floors are not drawn; the talk box and its lettering are temporary.
+  board or character screen; other floors are not drawn; the talk box is still simple.
 - **Next:** Tally's own life (walking, going where they decide, check-ins), then the other residents,
   the ledger and the notice board.
 
@@ -62,6 +62,9 @@ and free of technical detail.
   wall in front of it makes no sense (the layering issue above); the door and the bell show as plain
   boxes ("what is this?"); the fireplace is gone (a placeholder box); the talk box text is too big and
   its font not immersive (use the game's Vault Pixel font and the browser's look).
+- **Lettering** (branch `godot/9-font`): Alagard by Hewett Tsoi (free, credit requested:
+  CREDITS.md, godot/fonts/README.md), loaded from the file at 16 px with no smoothing, as the game's
+  theme; the talk box restyled as a framed slab. OWNER's note on the font is done.
 - **Tally knows** (branch `godot/8-tally-knows`): the plain words above go into Tally's game context
   (`<!-- GODOT_PROGRESS -->` in context/the-vault-game.md, filled by persona.py at start), and the
   Godot client's game-state line says OWNER is in it.

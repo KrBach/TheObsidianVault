@@ -24,9 +24,24 @@ var _busy := false
 var _reply_from := -1  # where Tally's reply starts in the log's text, while it streams
 
 
+## The game's lettering: Alagard by Hewett Tsoi (godot/fonts/README.md, CREDITS.md), a 16 px bitmap
+## font, so 16 px with no smoothing. Loaded from the file, so it needs no import step.
+static func game_theme() -> Theme:
+	var font := FontFile.new()
+	font.load_dynamic_font(ProjectSettings.globalize_path("res://fonts/alagard.ttf"))
+	font.antialiasing = TextServer.FONT_ANTIALIASING_NONE
+	font.hinting = TextServer.HINTING_NONE
+	font.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
+	var theme := Theme.new()
+	theme.default_font = font
+	theme.default_font_size = 16
+	return theme
+
+
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	theme = game_theme()
 	RenderingServer.set_default_clear_color(Color("#030206"))  # the void outside the map (PALETTE.void)
 
 	add_child(_vignette())
@@ -38,6 +53,7 @@ func _ready() -> void:
 	_menu.set_anchors_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(_menu)
 	var panel := PanelContainer.new()
+	panel.theme = game_theme()
 	_menu.add_child(panel)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 12)
@@ -45,7 +61,7 @@ func _ready() -> void:
 
 	var title := Label.new()
 	title.text = "The Obsidian Vault"
-	title.add_theme_font_size_override("font_size", 24)
+	title.add_theme_font_size_override("font_size", 32)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
 
@@ -163,7 +179,7 @@ func _load_world() -> void:
 	_camera.make_current()
 	_menu.visible = false
 	var room: Dictionary = _world.room_at(spawn.x, spawn.y)
-	say("[b]%s[/b]" % room.get("name", "The vault"))
+	say("[color=#f0b43a]%s[/color]" % room.get("name", "The vault"))
 	say("[color=#8a8098]Walk with the arrow keys or by clicking. T talks to Tally when you are near. Esc opens the menu.[/color]")
 	if GameSettings.arg("scenario") == "talk":  # stand beside Tally and say hello (scripts/godot_check.py)
 		_world.place_player(talk_spots()[0])
@@ -199,14 +215,17 @@ func _talk_box() -> CanvasLayer:
 	var layer := CanvasLayer.new()
 	layer.layer = 2
 	var panel := PanelContainer.new()
+	panel.theme = game_theme()  # a CanvasLayer does not pass the main screen's theme down
 	panel.anchor_top = 1.0
 	panel.anchor_bottom = 1.0
-	panel.offset_left = 12
-	panel.offset_top = -190
-	panel.offset_right = 560
-	panel.offset_bottom = -12
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.03, 0.02, 0.05, 0.78)
+	panel.offset_left = 10
+	panel.offset_top = -170
+	panel.offset_right = 470
+	panel.offset_bottom = -10
+	var style := StyleBoxFlat.new()  # an obsidian slab with a dark rim (the browser's skin, simplified)
+	style.bg_color = Color(0.02, 0.015, 0.035, 0.86)
+	style.border_color = Color("#2a2038")
+	style.set_border_width_all(2)
 	style.set_content_margin_all(8)
 	panel.add_theme_stylebox_override("panel", style)
 	layer.add_child(panel)
@@ -216,12 +235,20 @@ func _talk_box() -> CanvasLayer:
 	_log.bbcode_enabled = true
 	_log.scroll_following = true
 	_log.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_log.add_theme_font_size_override("normal_font_size", 13)
-	_log.add_theme_font_size_override("bold_font_size", 13)
-	_log.add_theme_font_size_override("italics_font_size", 13)
+	for kind in ["normal", "bold", "italics", "bold_italics"]:  # Alagard has one face: colour marks the rest
+		_log.add_theme_font_override(kind + "_font", panel.theme.default_font)
+		_log.add_theme_font_size_override(kind + "_font_size", 16)
+	_log.add_theme_color_override("default_color", Color("#d8cfc0"))
 	box.add_child(_log)
 	_input = LineEdit.new()
-	_input.placeholder_text = "Say something to Tally (Enter to send, Esc to step away)"
+	_input.placeholder_text = "Say something to Tally (Enter, Esc to step away)"
+	var field := StyleBoxFlat.new()
+	field.bg_color = Color(0.0, 0.0, 0.0, 0.5)
+	field.border_color = Color("#5a4a70")
+	field.set_border_width_all(1)
+	field.set_content_margin_all(4)
+	_input.add_theme_stylebox_override("normal", field)
+	_input.add_theme_stylebox_override("focus", field)
 	_input.visible = false
 	_input.text_submitted.connect(func(t): send(t))
 	box.add_child(_input)
@@ -248,7 +275,7 @@ func start_talking() -> void:
 		say("Tally is in %s. Walk up to Tally first." % room.get("name", "the vault"))
 		return
 	if not _talking:
-		say("[i]Tally looks up from the ledger.[/i]")
+		say("[color=#a89a78]Tally looks up from the ledger.[/color]")
 	_talking = true
 	_input.visible = true
 	_input.grab_focus()
@@ -297,7 +324,7 @@ func _on_talk_event(ev: Dictionary) -> void:
 		"delta":
 			_log.append_text(_escape(str(ev.get("text", ""))))
 		"action":
-			_log.append_text("\n[i]%s[/i]\n" % _escape(str(ev.get("text", ""))))
+			_log.append_text("\n[color=#a89a78]%s[/color]\n" % _escape(str(ev.get("text", ""))))
 		"error":
 			_log.append_text("\n[color=#ff6a6a]%s[/color]" % _escape(str(ev.get("text", ""))))
 		"parser":
