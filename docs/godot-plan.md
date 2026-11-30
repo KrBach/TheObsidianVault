@@ -15,7 +15,8 @@ and free of technical detail.
   firelight, OWNER's lantern). OWNER walks with the keys or by clicking. OWNER can talk to Tally (T
   near Tally); the reply appears as it is written. Tally lives as in the browser: the check-ins and
   your replies' choices (go, stay, follow) move you, the game keeps your place, and with check-ins off
-  you walk the default round. OWNER's and your portraits sit beside the talk box.
+  you walk the default round. OWNER's and your portraits sit beside the talk box. Right-clicking a
+  spot opens a menu (talk to you, look, inspect, walk there, look around); the pointer is a gauntlet.
 - **Not there yet:** sitting and lying down (a "settle" only walks to the spot), stairs and the cellar,
   the portraits' moving clips, Vellum, the imp and Brass. Most furniture is still plain boxes
   (the fireplace, the door, the bell). No ledger, notice board or character screen.
@@ -64,6 +65,13 @@ and free of technical detail.
   boxes ("what is this?"); the fireplace is gone (a placeholder box); the talk box text is too big and
   its font not immersive (use the game's Vault Pixel font and the browser's look). The portraits
   beside the talk box are missing (web/js/portrait.js).
+- **Menu and cursor** (branch `godot/12-menu-cursor`): `godot/world/context_menu.gd`, a port of
+  ctxOptions/describe (Tally, inspect, bell, board, desk, walk, look around), shown as a panel in the
+  UI (a PopupMenu is its own window and closes without focus, so it never showed in scenario pictures);
+  "Talk to Tally" from afar walks over and opens the talk line. `godot/cursor.gd`: an original pixel
+  gauntlet (godot/cursors/, drawn for the game; OWNER asked for a hand like Baldur's Gate II, whose
+  own cursors are that game's art), pressed while a mouse button is down, scaled in whole steps.
+  Scenario `menu`. Not yet: the bell's ring, the board, residents and poses in the menu.
 - **Portraits** (branch `godot/11-portraits`): `godot/ui/portraits.gd`: the owner and Tally beside
   the talk box from `creatures.*.portrait` (image under web/, or the uploaded one via
   `Backend.get_bytes("/portrait/owner")`), framed in their colour, the browser's painted bust without
