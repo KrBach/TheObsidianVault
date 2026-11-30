@@ -90,3 +90,14 @@ func test_tally_stands_at_their_desk_and_in_the_way() -> void:
 	var end = v.player["path"][-1] if not v.player["path"].is_empty() else Vector2i(v.player["x"], v.player["y"])
 	eq(absi(end.x - 26) + absi(end.y - 3), 1, "ends next to Tally")
 	v.free()
+
+
+func test_tallys_portrait_clips_load_as_sprite_sheets() -> void:
+	var Card = load("res://ui/portrait_card.gd")
+	var clip: Dictionary = Card.load_clip(ProjectSettings.globalize_path("res://portraits/tally-talk-1.jpg"),
+			ProjectSettings.globalize_path("res://portraits/tally-talk-1.json"))
+	check(not clip.is_empty(), "the sheet and its notes load")
+	eq(clip["frame"], Vector2(192, 240))
+	var rows := int(ceil(clip["count"] / float(clip["cols"])))
+	eq(clip["texture"].get_size(), Vector2(192 * clip["cols"], 240 * rows), "the sheet holds every frame")
+	eq(Card.load_clip("/nonexistent.jpg", "/nonexistent.json"), {}, "a missing clip is skipped")

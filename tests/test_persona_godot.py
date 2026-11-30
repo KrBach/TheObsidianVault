@@ -45,3 +45,20 @@ class GodotProgressTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ReadGamePlanToolTest(unittest.TestCase):
+    def test_the_tool_is_listed_allowed_and_returns_the_plan(self):
+        from obsidian_vault import vault_mcp
+        from obsidian_vault.brains import GAME_TOOLS
+        self.assertIn("mcp__vault__read_game_plan", GAME_TOOLS)
+        tools = [t["name"] for t in vault_mcp.TOOLS + vault_mcp.GAME_TOOLS]  # the game's own tools
+        self.assertIn("read_game_plan", tools)
+        text = vault_mcp.call_game(None, "read_game_plan", {})
+        self.assertIn("## Progress", text)
+        self.assertIn("## Principles", text)
+
+    def test_the_context_points_at_the_tool_not_a_file(self):
+        context = (Path(__file__).resolve().parents[1] / "context" / "the-vault-game.md").read_text(encoding="utf-8")
+        self.assertIn("read_game_plan", context)
+        self.assertNotIn("The plan is docs/godot-plan.md", context)

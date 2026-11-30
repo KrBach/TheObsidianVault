@@ -15,12 +15,14 @@ and free of technical detail.
   firelight, OWNER's lantern). OWNER walks with the keys or by clicking. OWNER can talk to Tally (T
   near Tally); the reply appears as it is written. Tally lives as in the browser: the check-ins and
   your replies' choices (go, stay, follow) move you, the game keeps your place, and with check-ins off
-  you walk the default round. OWNER's and your portraits sit beside the talk box. Right-clicking a
-  spot opens a menu (talk to you, look, inspect, walk there, look around); the pointer is a gauntlet.
-- **Not there yet:** sitting and lying down (a "settle" only walks to the spot), stairs and the cellar,
-  the portraits' moving clips, Vellum, the imp and Brass. Most furniture is still plain boxes
+  you walk the default round. The dialogue appears only while OWNER talks or looks at something: the
+  one OWNER deals with on the left (your portrait and moving clips, or the thing's picture), OWNER on
+  the right. Right-clicking a spot opens a menu (talk to you, look, inspect, walk there, look around);
+  the pointer is a gauntlet.
+- **Not there yet:** the ledger and the rest of the interface (there is almost none yet), sitting and
+  lying down (a "settle" only walks to the spot), stairs and the cellar, Vellum, the imp and Brass. Most furniture is still plain boxes
   (the fireplace, the door, the bell). No ledger, notice board or character screen.
-- **Next:** the other residents (Vellum, the imp, Brass), then the ledger and the notice board.
+- **Next:** the ledger, then the notice board and the menus; then Vellum, the imp and Brass.
 
 ### Details
 
@@ -65,6 +67,17 @@ and free of technical detail.
   boxes ("what is this?"); the fireplace is gone (a placeholder box); the talk box text is too big and
   its font not immersive (use the game's Vault Pixel font and the browser's look). The portraits
   beside the talk box are missing (web/js/portrait.js).
+- **OWNER's second look** (branch `godot/13-feedback`): the dialogue shows only while talking or
+  interacting (12 s after a look or inspect), as [the other | dialogue | OWNER], the left card keeping
+  its place when empty; log text selectable and copyable; the cursor sized by the screen's pixel
+  density, not the window (it was enormous in fullscreen); the talk stream stops reading once the
+  server closes (no more socket errors); portrait bytes recognised by their first bytes (no PNG errors
+  for a JPEG); the cursor released at exit (no leaked texture). Portrait clips: Homebrew's ffmpeg has
+  no Theora encoder, so `scripts/convert_portraits.py` turns each MP4 into a JPEG sprite sheet
+  (godot/portraits/, 15 fps, 192x240) that `ui/portrait_card.gd` plays. Tally: a `read_game_plan`
+  tool (they cannot open the repository; the context pointed at a file they could not read). Test
+  runner note: a runtime error inside a test ends it without a recorded failure, so the runner counts
+  it as passed; godot_check still fails the run on the printed script error.
 - **Menu and cursor** (branch `godot/12-menu-cursor`): `godot/world/context_menu.gd`, a port of
   ctxOptions/describe (Tally, inspect, bell, board, desk, walk, look around), shown as a panel in the
   UI (a PopupMenu is its own window and closes without focus, so it never showed in scenario pictures);

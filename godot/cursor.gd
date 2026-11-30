@@ -18,6 +18,10 @@ func _ready() -> void:
 	_refresh()
 
 
+func _exit_tree() -> void:
+	Input.set_custom_mouse_cursor(null)  # hand the textures back before the renderer goes
+
+
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
 		var down: bool = event.pressed or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
@@ -26,9 +30,10 @@ func _input(event: InputEvent) -> void:
 			_apply()
 
 
-## The window's whole-step scale, so one art pixel is a square of screen pixels.
+## The screen's own pixel density (2 on a Retina screen), not the window's scale: the pointer stays
+## the same size whether the window is small or fullscreen, like a game's cursor should.
 func _refresh() -> void:
-	var k := maxi(1, int(get_viewport().get_final_transform().x.x * DisplayServer.screen_get_scale()))
+	var k := maxi(1, int(round(DisplayServer.screen_get_scale())))
 	if k == _scale:
 		return
 	_scale = k

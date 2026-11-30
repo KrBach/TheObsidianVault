@@ -11,7 +11,8 @@ const Walking := preload("res://world/walking.gd")
 const CAMERA_RATE := 0.12  # the camera eases toward the owner, per 60th of a second (iso.js)
 const TALK_RANGE := 2  # how near Tally the owner must be to talk (main.js)
 const TallyMind := preload("res://world/tally_mind.gd")
-const Portraits := preload("res://ui/portraits.gd")
+const PortraitCard := preload("res://ui/portrait_card.gd")
+const SHOW_FOR := 12.0  # seconds the dialogue stays up after a look or an inspect
 const Menu := preload("res://world/context_menu.gd")
 const SAVE_EVERY := 5.0  # seconds between saves of Tally's place, when it changed
 const IDLE_STOP_MS := 30 * 60 * 1000  # no check-ins after this long without input
@@ -28,7 +29,11 @@ var _talking := false
 var _busy := false
 var _reply_from := -1  # where Tally's reply starts in the log's text, while it streams
 var _mind: RefCounted  # Tally's own movement (world/tally_mind.gd)
-var _portraits: HBoxContainer
+var _dialog: Control  # [who or what you deal with] [the dialogue] [you]: only up while interacting
+var _left: VBoxContainer  # PortraitCard
+var _right: VBoxContainer  # PortraitCard: OWNER
+var _hide_at := 0.0
+var _tally_card := {}  # name, colour, image, clips: how Tally's card is shown
 var _ctx: PanelContainer  # the right-click menu (a panel in the UI, not a popup window)
 var _ctx_opts := []
 var _talk_on_arrival := false  # "Talk to Tally" from afar: open the talk line once beside them
@@ -175,6 +180,8 @@ func _process(delta: float) -> void:
 		_camera.position = Vector2(Walking.ease(_camera.position.x, target.x, CAMERA_RATE, delta),
 				Walking.ease(_camera.position.y, target.y, CAMERA_RATE, delta))
 	_tally_life(delta)
+	if _dialog.visible and not _talking and not _busy and not GameSettings.testing and Time.get_ticks_msec() / 1000.0 > _hide_at:
+		_dialog.visible = false
 	if _talk_on_arrival and _world.player["path"].is_empty() and not _world.player["moving"]:
 		_talk_on_arrival = false
 		start_talking()
@@ -224,7 +231,7 @@ func _load_world() -> void:
 	_camera.make_current()
 	_menu.visible = false
 	_start_mind(res["body"])
-	_portraits.setup(res["body"], Backend.repo_root().path_join("web"), Backend.get_bytes)
+	_setup_cards(res["body"])
 	var room: Dictionary = _world.room_at(spawn.x, spawn.y)
 	say("[color=#f0b43a]%s[/color]" % room.get("name", "The vault"))
 	say("[color=#8a8098]Walk with the arrow keys or by clicking. T talks to Tally when you are near. Esc opens the menu.[/color]")
@@ -264,26 +271,43 @@ func _vignette() -> CanvasLayer:
 func _talk_box() -> CanvasLayer:
 	var layer := CanvasLayer.new()
 	layer.layer = 2
+	# one row along the bottom, centred: the other's portrait, the dialogue, OWNER's portrait
+	_dialog = HBoxContainer.new()
+	_dialog.theme = game_theme()  # a CanvasLayer does not pass the main screen's theme down
+	_dialog.anchor_left = 0.5
+	_dialog.anchor_right = 0.5
+	_dialog.anchor_top = 1.0
+	_dialog.anchor_bottom = 1.0
+	_dialog.offset_left = -360
+	_dialog.offset_right = 360
+	_dialog.offset_top = -158
+	_dialog.offset_bottom = -8
+	_dialog.alignment = BoxContainer.ALIGNMENT_CENTER
+	_dialog.add_theme_constant_override("separation", 8)
+	_dialog.visible = false
+	layer.add_child(_dialog)
+	_left = PortraitCard.new()
+	_dialog.add_child(_left)
 	var panel := PanelContainer.new()
-	panel.theme = game_theme()  # a CanvasLayer does not pass the main screen's theme down
-	panel.anchor_top = 1.0
-	panel.anchor_bottom = 1.0
-	panel.offset_left = 10
-	panel.offset_top = -170
-	panel.offset_right = 470
-	panel.offset_bottom = -10
+	panel.theme = _dialog.theme
+	panel.custom_minimum_size = Vector2(460, 0)
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var style := StyleBoxFlat.new()  # an obsidian slab with a dark rim (the browser's skin, simplified)
 	style.bg_color = Color(0.02, 0.015, 0.035, 0.86)
 	style.border_color = Color("#2a2038")
 	style.set_border_width_all(2)
 	style.set_content_margin_all(8)
 	panel.add_theme_stylebox_override("panel", style)
-	layer.add_child(panel)
+	_dialog.add_child(panel)
+	_right = PortraitCard.new()
+	_dialog.add_child(_right)
 	var box := VBoxContainer.new()
 	panel.add_child(box)
 	_log = RichTextLabel.new()
 	_log.bbcode_enabled = true
 	_log.scroll_following = true
+	_log.selection_enabled = true  # select with the mouse, copy with Cmd+C
+	_log.context_menu_enabled = true
 	_log.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for kind in ["normal", "bold", "italics", "bold_italics"]:  # Alagard has one face: colour marks the rest
 		_log.add_theme_font_override(kind + "_font", panel.theme.default_font)
@@ -302,20 +326,30 @@ func _talk_box() -> CanvasLayer:
 	_line.visible = false
 	_line.text_submitted.connect(func(t): send(t))
 	box.add_child(_line)
-	_portraits = Portraits.new()  # OWNER and Tally, beside the talk box
-	_portraits.theme = panel.theme
-	_portraits.anchor_top = 1.0
-	_portraits.anchor_bottom = 1.0
-	_portraits.offset_left = 480
-	_portraits.offset_top = -158
-	_portraits.offset_bottom = -10
-	layer.add_child(_portraits)
 	return layer
 
 
 ## One line in the log (BBCode).
 func say(line: String) -> void:
 	_log.append_text(line + "\n")
+	if not _talking:  # a look, an inspect, a note from the game: up for a while
+		_show_dialog(null)
+
+
+## Bring the dialogue up with `who` on the left: "tally", {name, sprite} for a thing, or null to keep
+## the left card as it is (hidden if nothing was there).
+func _show_dialog(who) -> void:
+	if who is String and who == "tally":
+		_left.show_person(_tally_card.get("name", "Tally"), _tally_card.get("colour", Color("#5fe0d0")),
+				_tally_card.get("image"), _tally_card.get("clips", {}))
+		_left.modulate.a = 1.0
+	elif who is Dictionary:
+		_left.show_thing(who.get("name", ""), who.get("sprite"))
+		_left.modulate.a = 1.0
+	elif who == null and not _dialog.visible:
+		_left.modulate.a = 0.0  # nobody there: keep the place, so the dialogue does not shift
+	_dialog.visible = true
+	_hide_at = Time.get_ticks_msec() / 1000.0 + SHOW_FOR
 
 
 func _fill(text: String) -> String:
@@ -335,7 +369,8 @@ func start_talking() -> void:
 	if not _talking:
 		say("[color=#a89a78]Tally looks up from the ledger.[/color]")
 	_talking = true
-	_portraits.set_state("player", "speaking")
+	_show_dialog("tally")
+	_right.set_state("speaking")
 	_line.visible = true
 	_line.grab_focus()
 
@@ -355,7 +390,8 @@ func talk_spots() -> Array:
 
 func stop_talking() -> void:
 	_talking = false
-	_portraits.set_state("player", "idle")
+	_right.set_state("idle")
+	_hide_at = Time.get_ticks_msec() / 1000.0 + 3.0  # the last words stay up a moment
 	_line.visible = false
 	_line.release_focus()
 
@@ -373,10 +409,10 @@ func send(text: String) -> void:
 	say("[color=#b08a3a]You:[/color] %s" % _escape(text))
 	_log.append_text("[color=#3ff5df]Tally:[/color] ")
 	_reply_from = -1
-	_portraits.set_state("tally", "thinking")
+	_left.set_state("thinking")
 	await Backend.talk(text, _where(), {"tally": {"x": _world.tally["x"], "y": _world.tally["y"]}}, _on_talk_event)
 	_log.append_text("\n")
-	_portraits.set_state("tally", "idle")
+	_left.set_state("idle")
 	_busy = false
 	_line.editable = true
 	if _talking:
@@ -386,7 +422,7 @@ func send(text: String) -> void:
 func _on_talk_event(ev: Dictionary) -> void:
 	match str(ev.get("type", "")):
 		"delta":
-			_portraits.set_state("tally", "speaking")
+			_left.set_state("speaking")
 			_last_reply += str(ev.get("text", ""))
 			_log.append_text(_escape(str(ev.get("text", ""))))
 		"intent":  # Tally said where they will be: go, stay, follow…
@@ -543,8 +579,54 @@ func _on_menu(i: int) -> void:
 			if not _world.walk_to(cell):
 				say("You can't find a way there.")
 		"inspect":
+			var id: String = _world.id_at(cell.x, cell.y)
+			_show_dialog({"name": str(_world.world.get("tiles", {}).get(id, {}).get("name", id)), "sprite": _world.sprite_for(id)[0]})
 			say(_escape(Menu.describe(_world, cell)))
 		"look_tally":
+			_show_dialog("tally")
 			say(_escape(_fill("Tally: the vault's archivist, in a plain dark coat, ink on their fingers, the ledger under one arm. Tally is %s." % (_mind.doing_text() if _mind else "here"))))
 		"look_room":
 			say(_escape(Menu.look_around(_world, cell)))
+
+
+# ---------- portraits ----------
+
+## Who is who in the dialogue: Tally's picture and clips, and OWNER's (from the server if uploaded).
+func _setup_cards(w: Dictionary) -> void:
+	var web := Backend.repo_root().path_join("web")
+	var creatures: Dictionary = w.get("creatures", {})
+	var names: Dictionary = w.get("names", {})
+	var t: Dictionary = creatures.get("tally", {})
+	var tp: Dictionary = t.get("portrait", {}) if t.get("portrait") is Dictionary else {}
+	var clips := {}
+	var videos: Dictionary = tp.get("videos", {}) if tp.get("videos") is Dictionary else {}
+	for state in videos:
+		# Godot plays no MP4: each clip is a sprite sheet in godot/portraits/ (scripts/convert_portraits.py)
+		var list := []
+		for v in videos[state]:
+			var stem: String = str(v).get_file().get_basename()
+			var clip := PortraitCard.load_clip(ProjectSettings.globalize_path("res://portraits/%s.jpg" % stem),
+					ProjectSettings.globalize_path("res://portraits/%s.json" % stem))
+			if not clip.is_empty():
+				list.append(clip)
+		clips[state] = list
+	_tally_card = {"name": str(t.get("name", names.get("companion", "Tally"))), "colour": Color(str(tp.get("frame", "#5fe0d0"))),
+			"image": _image(web, str(tp.get("image", ""))), "clips": clips}
+	var pl: Dictionary = creatures.get("player", {})
+	var pp: Dictionary = pl.get("portrait", {}) if pl.get("portrait") is Dictionary else {}
+	_right.show_person(str(pl.get("name", names.get("owner", "You"))), Color(str(pp.get("frame", "#d9b060"))))
+	var mine := str(pp.get("image", ""))
+	if mine.begins_with("portrait/"):  # uploaded: the server serves it
+		var img := PortraitCard.image_from_bytes(await Backend.get_bytes("/" + mine))
+		if img:
+			_right.set_image(img)
+	elif mine != "":
+		var img := _image(web, mine)
+		if img:
+			_right.set_image(img)
+
+
+static func _image(web: String, rel: String) -> Image:
+	if rel == "" or not FileAccess.file_exists(web.path_join(rel)):
+		return null
+	return Image.load_from_file(web.path_join(rel))

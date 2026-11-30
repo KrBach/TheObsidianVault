@@ -222,6 +222,11 @@ GAME_TOOLS = [
                                 "level": LEVEL}, []),
     },
     {
+        "name": "read_game_plan",
+        "description": "Read-only: the plan for rebuilding the game's client in Godot (docs/godot-plan.md in the game's repository): what is done, what is next, what is not there yet, and the reasons. Use it when OWNER asks about the Godot version or mentions something odd in it.",
+        "inputSchema": _schema({}, []),
+    },
+    {
         "name": "place_furniture",
         "description": (
             "Put a piece of furniture on a floor tile, or swap one for another. The vault is yours to arrange. "
@@ -294,6 +299,9 @@ def call_game(world: World, name: str, args: dict) -> str:
         return world.set_intent("free")
     if name == "look_at_map":
         return world.map_text(args.get("room", ""), args.get("level"))
+    if name == "read_game_plan":
+        from .persona import godot_plan_text
+        return godot_plan_text()
     if name == "place_furniture":
         return world.place(args.get("item", ""), args.get("x"), args.get("y"), args.get("level") or 0) + " OWNER sees it when your reply ends."
     if name == "clear_furniture":

@@ -109,6 +109,15 @@ def godot_progress(plan: Path = GODOT_PLAN) -> str:
     return (lines[1] if len(lines) == 2 and lines[0].startswith("Update this") else body).strip()
 
 
+def godot_plan_text(plan: Path = GODOT_PLAN, limit: int = 20000) -> str:
+    """The whole Godot plan, for Tally's read_game_plan tool (they cannot open the repository)."""
+    try:
+        text = plan.read_text(encoding="utf-8")
+    except OSError:
+        return "The plan (docs/godot-plan.md) is not in this copy of the game."
+    return text if len(text) <= limit else text[:limit] + "\n\n(…the rest is cut here.)"
+
+
 def load_persona(cfg: Config) -> Persona:
     core, loaded, missing = load_core(cfg)
     context = cfg.context_file.read_text(encoding="utf-8") if cfg.context_file.is_file() else ""

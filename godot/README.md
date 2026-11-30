@@ -19,8 +19,13 @@ client in `web/` keeps working until this one does everything.
 - **Checks it** with `GET /api/health` and refuses to go on if the API version differs.
 - **The vault:** drawn and lit as in the browser (docs/godot-plan.md lists what is not there yet).
   Walk with the arrow keys, WASD or vi keys, or by clicking; the camera and your lantern follow.
-- **Talking to Tally:** T or Enter within two steps of Tally opens the talk line; the reply streams
-  into the log at the bottom left; Esc steps away. Esc otherwise opens the menu.
+- **Talking to Tally:** T or Enter within two steps of Tally (or right-click Tally) opens the dialogue:
+  Tally on the left, you on the right, the reply streaming in between; Esc steps away. The dialogue
+  also comes up for a while when you inspect or look at something. Text in it can be selected and
+  copied. Esc otherwise opens the menu.
+- **Portrait clips:** Tally's moving portraits are the MP4s in web/portraits/ turned into sprite
+  sheets in godot/portraits/ by `python3 scripts/convert_portraits.py` (needs ffmpeg). Run it again
+  after adding or changing a clip.
 - **Window settings:** windowed, borderless (a frameless window covering the screen) or fullscreen,
   kept in Godot's per-user `settings.cfg`. Pixel art scales in whole steps with nearest-neighbour
   filtering.
