@@ -2,6 +2,7 @@ extends "res://tests/test_case.gd"
 ## world/world_view.gd against the recorded world (tests/api_examples/world_owner.json).
 
 const WorldView := preload("res://world/world_view.gd")
+const Walking := preload("res://world/walking.gd")
 
 
 func view() -> Node2D:
@@ -43,4 +44,38 @@ func test_floor_art_comes_from_the_drop_in_files() -> void:
 			seen[v.floor_at(x, y)] = true
 	check(seen.size() >= 2, "floor variety: %d different textures" % seen.size())
 	check(seen.has(base), "the plain floor is among them")
+	v.free()
+
+
+func test_the_owner_walks_round_walls_and_beside_furniture() -> void:
+	var v := view()
+	var spawn := Vector2i(v.spawn_cell())
+	v.place_player(spawn)
+	eq(Vector2i(v.player["x"], v.player["y"]), spawn, "placed on the spawn point")
+	# somewhere well inside the Hearth, by the shortest way
+	check(v.walk_to(Vector2i(26, 5)), "a way to the middle of the Hearth")
+	var path: Array = v.player["path"]
+	check(path.size() >= 8, "it takes a while: %d steps" % path.size())
+	eq(path[-1], Vector2i(26, 5), "ends where asked")
+	for c in path:
+		check(Walking.walkable(v.world, c.x, c.y), "every step walkable: %s" % c)
+	# a key press drops the path; a wall stops the step
+	v.place_player(Vector2i(19, 1))
+	check(not v.step(-1, 0), "the Hearth's west wall")
+	eq(Vector2i(v.player["x"], v.player["y"]), Vector2i(19, 1), "stayed put")
+	v.free()
+
+
+func test_clicking_furniture_walks_beside_it() -> void:
+	var v := view()
+	v.place_player(Vector2i(v.spawn_cell()))
+	var desk := Vector2i(-1, -1)
+	for y in v.world["map"].size():
+		for x in String(v.world["map"][y]).length():
+			if v.id_at(x, y) == "desk":
+				desk = Vector2i(x, y)
+	check(desk.x >= 0, "the desk is on the map")
+	check(v.walk_to(desk), "a way to the desk")
+	var end: Vector2i = v.player["path"][-1]
+	eq(absi(end.x - desk.x) + absi(end.y - desk.y), 1, "ends beside the desk, not on it")
 	v.free()

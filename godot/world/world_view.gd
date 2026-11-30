@@ -15,6 +15,8 @@ extends Node2D
 const View := preload("res://world/view.gd")
 const Palette := preload("res://world/palette.gd")
 const Lighting := preload("res://world/lighting.gd")
+const Walking := preload("res://world/walking.gd")
+const STEP_RATE := 0.35  # how fast a figure eases onto its cell, per 60th of a second (main.js)
 const TH := 32
 ## Flat things are drawn with the floor; only things that stand up are depth-sorted (as in iso.js).
 const FLAT := ["floor", "glint", "inlay", "door", "edge", "mat", "papers", "pool", "stairs"]
@@ -33,6 +35,9 @@ var _light := []  # this frame's light per cell
 var _glows := []  # this frame's flame glows: [centre, radius, colour, alpha]
 var _self_lit := {}  # texture -> its glowing pixels only, from <id>_glow.png (or null)
 var _glow_layer: Node2D
+## The owner: where they stand (x, y), where they are drawn (rx, ry, easing toward x, y), and the
+## cells still to walk. Tall things in front of them are drawn faded, as in the browser.
+var player := {"kind": "player", "x": 0, "y": 0, "rx": 0.0, "ry": 0.0, "moving": false, "path": []}
 
 
 func _ready() -> void:
@@ -45,8 +50,52 @@ func _process(delta: float) -> void:
 	if GameSettings.testing:
 		return
 	time += delta
-	if _lights.any(func(l): return l["flicker"]):
+	var was := Vector2(player["rx"], player["ry"])
+	player["rx"] = Walking.ease(player["rx"], player["x"], STEP_RATE, delta)
+	player["ry"] = Walking.ease(player["ry"], player["y"], STEP_RATE, delta)
+	player["moving"] = absf(player["x"] - player["rx"]) + absf(player["y"] - player["ry"]) > 0.05
+	if not player["moving"] and not player["path"].is_empty():
+		var next: Vector2i = player["path"].pop_front()
+		step(next.x - player["x"], next.y - player["y"], true)
+	if _lights.any(func(l): return l["flicker"]) or Vector2(player["rx"], player["ry"]) != was:
 		queue_redraw()
+
+
+## Put the owner on a cell at once (the start, a load).
+func place_player(cell: Vector2i) -> void:
+	player.merge({"x": cell.x, "y": cell.y, "rx": float(cell.x), "ry": float(cell.y), "moving": false, "path": []}, true)
+	queue_redraw()
+
+
+## One step by (dx, dy), if the cell is walkable. A key press drops any path being walked.
+func step(dx: int, dy: int, along_path: bool = false) -> bool:
+	if not along_path:
+		player["path"] = []
+	var nx: int = player["x"] + dx
+	var ny: int = player["y"] + dy
+	if not Walking.walkable(world, nx, ny):
+		return false
+	player["x"] = nx
+	player["y"] = ny
+	return true
+
+
+## Walk to a cell by the shortest way; to a solid one (furniture), to the nearest cell beside it.
+## Returns false when there is no way.
+func walk_to(cell: Vector2i) -> bool:
+	var goals := [cell]
+	if not Walking.tile_at(world, cell.x, cell.y).is_empty() and Walking.tile_at(world, cell.x, cell.y).get("solid", false):
+		goals = Walking.STEPS4.map(func(d): return cell + d).filter(func(c): return Walking.walkable(world, c.x, c.y))
+	var path = Walking.bfs(Vector2i(player["x"], player["y"]), goals, func(c): return Walking.walkable(world, c.x, c.y))
+	if path == null:
+		return false
+	player["path"] = path
+	return true
+
+
+## The grid cell under a point in this node's coordinates (world pixels).
+func cell_at(point: Vector2) -> Vector2i:
+	return View.pick_cell(point)
 
 
 func set_world(w: Dictionary, web: String) -> void:
@@ -147,7 +196,20 @@ func _draw() -> void:
 			var shape: String = str(iso.get("shape", ""))
 			if shape in FLAT and shape not in ["floor", "inlay", "glint"]:
 				_draw_flat(x, y, id, iso)
-	for item in _order:
+	var items := _order.duplicate()
+	var fig := {"depth": player["rx"] + player["ry"] + 0.5, "x": player["rx"], "figure": true, "e": player,
+			"box": View.cell_box(player["rx"], player["ry"])}
+	var at := items.size()
+	for i in items.size():
+		if items[i]["depth"] > fig["depth"] or (items[i]["depth"] == fig["depth"] and items[i]["x"] > fig["x"]):
+			at = i
+			break
+	items.insert(at, fig)
+	View.place_among(items, fig)
+	for item in items:
+		if item.has("e"):
+			_draw_figure(item["e"])
+			continue
 		for cell in item["cells"]:
 			_draw_standing(cell.x, cell.y, id_at(cell.x, cell.y))
 	_glow_layer.queue_redraw()
@@ -193,12 +255,22 @@ func _draw_standing(x: int, y: int, id: String) -> void:
 	if iso.get("shape") == "flame":  # a flame lights what is around it (iso.js glow())
 		var flick := 0.8 + 0.2 * sin(time * 13 + x) * sin(time * 9 + y)
 		_glows.append([at - Vector2(0, float(iso.get("glowAt", (h if h > 0 else 14.0) + 6))), 30.0 * flick, Palette.col("emberGlow"), 0.5])
+	# Tall things in front of the owner are faded and cut down, so the owner never vanishes behind a wall.
+	var ahead: float = x + y - (player["rx"] + player["ry"])
+	var cut := h > 20 and ahead > 0 and ahead <= 7 and absf(x - y - (player["rx"] - player["ry"])) <= 3 + ahead * 0.5
 	var s := sprite_for(id)
 	if s[0]:
-		_draw_sprite(s[0], at_anchor(id, s), at, _factor(id, s, light))
+		var factor := _factor(id, s, light)
+		if cut:
+			factor.a = 0.3
+		_draw_sprite(s[0], at_anchor(id, s), at, factor)
 		return
 	var f := 1.0 if iso.get("shape") == "block" else float(iso.get("f", 0.6))
-	_box(at, f, h, Palette.col(iso.get("color", "iron")), light)
+	var alpha := 1.0
+	if cut:
+		alpha = 0.55 if iso.get("shape") == "block" else 0.28
+		h = minf(h, 10)
+	_box(at, f, h, Palette.col(iso.get("color", "iron")), light, alpha)
 
 
 ## The point in a sprite placed on the tile's diamond centre, and its scale: [anchor, scale]. Drop-in
@@ -267,16 +339,66 @@ func _diamond(c: Vector2, f: float, colour: Color) -> void:
 
 
 ## An upright box on the tile: south-west face, south-east face and top, shaded as iso.js box().
-func _box(c: Vector2, f: float, height: float, base: Color, light: Vector3) -> void:
+func _box(c: Vector2, f: float, height: float, base: Color, light: Vector3, alpha: float = 1.0) -> void:
 	var w := View.TW * f
 	var h := View.TH * f
 	var L := c + Vector2(-w / 2, 0)
 	var R := c + Vector2(w / 2, 0)
 	var B := c + Vector2(0, h / 2)
 	var up := Vector2(0, -height)
-	draw_colored_polygon(PackedVector2Array([L, B, B + up, L + up]), Lighting.lit(base, light, 0.8))
-	draw_colored_polygon(PackedVector2Array([B, R, R + up, B + up]), Lighting.lit(base, light, 0.55))
-	_diamond(c + up, f, Lighting.lit(base, light, 1.25))
+	var faded := func(k: float) -> Color:
+		var col := Lighting.lit(base, light, k)
+		col.a = alpha
+		return col
+	draw_colored_polygon(PackedVector2Array([L, B, B + up, L + up]), faded.call(0.8))
+	draw_colored_polygon(PackedVector2Array([B, R, R + up, B + up]), faded.call(0.55))
+	_diamond(c + up, f, faded.call(1.25))
+
+
+## A character: a ring under the owner, a shadow, then the sprite or the browser's placeholder
+## figure (a robe and a head, or a hood). Lit by its cell, never darker than CREATURE_MIN.
+func _draw_figure(e: Dictionary) -> void:
+	var def: Dictionary = world.get("creatures", {}).get(e["kind"], {})
+	var iso: Dictionary = def.get("iso", {})
+	var at := View.to_screen(e["rx"], e["ry"])
+	var cell := Vector2i(roundi(e["rx"]), roundi(e["ry"]))
+	var light: Vector3 = _light[cell.y][cell.x] if cell.y >= 0 and cell.y < _light.size() and cell.x >= 0 and cell.x < _light[cell.y].size() else Lighting.AMBIENT
+	light = light.max(Lighting.CREATURE_MIN)
+	if iso.has("ring"):
+		var ring := Palette.col(iso["ring"])
+		ring.a = 0.85
+		_ellipse_outline(at, Vector2(15, 7.5), ring, 2.0)
+	_ellipse(at, Vector2(10, 5), Color(0, 0, 0, 0.4))
+	var tex := texture(str(iso.get("sprite", "")))
+	var bob := absf(sin(time * 14)) * 2.0 if e["moving"] else sin(time * 2 + e["rx"]) * 0.6
+	if tex:
+		var k := float(iso.get("scale", 1.0))
+		var a = iso.get("anchor")
+		var anchor := Vector2(a[0], a[1]) if a is Array else Vector2(tex.get_width() / 2.0, tex.get_height())
+		_draw_lit(tex, at - Vector2(0, 0 if e["moving"] else bob) - anchor * k, k, Lighting.sprite_factor(light))
+		return
+	var base := Palette.col(iso.get("color", "#cccccc"))
+	var top := at.y - 34 - bob
+	var sx := at.x
+	draw_colored_polygon(PackedVector2Array([Vector2(sx - 9, at.y - 2), Vector2(sx + 9, at.y - 2), Vector2(sx + 5, top + 12), Vector2(sx - 5, top + 12)]), Lighting.lit(base, light, 0.75))
+	draw_colored_polygon(PackedVector2Array([Vector2(sx + 2, at.y - 2), Vector2(sx + 9, at.y - 2), Vector2(sx + 5, top + 12), Vector2(sx + 1, top + 12)]), Lighting.lit(base, light, 0.5))
+	draw_circle(Vector2(sx, top + 7), 5, Lighting.lit(Palette.col(iso.get("skin", "#d9b48a")), light, 1.0))
+
+
+func _ellipse(c: Vector2, r: Vector2, colour: Color) -> void:
+	var pts := PackedVector2Array()
+	for i in 24:
+		var t := TAU * i / 24.0
+		pts.append(c + Vector2(cos(t) * r.x, sin(t) * r.y))
+	draw_colored_polygon(pts, colour)
+
+
+func _ellipse_outline(c: Vector2, r: Vector2, colour: Color, width: float) -> void:
+	var pts := PackedVector2Array()
+	for i in 33:
+		var t := TAU * i / 32.0
+		pts.append(c + Vector2(cos(t) * r.x, sin(t) * r.y))
+	draw_polyline(pts, colour, width)
 
 
 ## Everything that stands up, back to front: furniture by its whole footprint (view.gd).
