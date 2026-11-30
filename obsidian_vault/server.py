@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import hmac
 import json
+import secrets
+import sys
 import threading
 import webbrowser
 from http.cookies import SimpleCookie
@@ -173,7 +176,13 @@ class Game:
         return {**res, "cat": self.cat.get()}
 
 
-def make_handler(game: Game):
+TOKEN_HEADER = "X-Vault-Token"
+
+
+def make_handler(game: Game, token: str | None = None):
+    """The request handler. With `token` (client mode, see main), every request must carry it in the
+    X-Vault-Token header, and that header alone makes the caller the owner: no login, no cookie."""
+
     class Handler(SimpleHTTPRequestHandler):
         # the UI's pixel font (web/fonts/); older Pythons don't know these types
         extensions_map = {**SimpleHTTPRequestHandler.extensions_map,
@@ -224,7 +233,16 @@ def make_handler(game: Game):
             return c[COOKIE].value if COOKIE in c else None
 
         def _role(self) -> str | None:
+            if token is not None:  # client mode: the token was checked in _token_ok
+                return "owner"
             return game.auth.role(self._token())
+
+        def _token_ok(self) -> bool:
+            """Client mode: the request carries the session token, else 401 and False."""
+            if token is None or hmac.compare_digest(self.headers.get(TOKEN_HEADER) or "", token):
+                return True
+            self._json({"error": "bad token"}, HTTPStatus.UNAUTHORIZED)
+            return False
 
         def _login_json(self, data, token: str | None, status=HTTPStatus.OK):
             body = json.dumps(data).encode()
@@ -252,6 +270,8 @@ def make_handler(game: Game):
             return role
 
         def do_GET(self):
+            if not self._token_ok():
+                return
             if self.path == "/api/health":  # before any login: is this the game's server, and which API?
                 return self._json({"ok": True, "server": "the-obsidian-vault", "api_version": API_VERSION})
             if self.path == "/api/login":
@@ -311,6 +331,8 @@ def make_handler(game: Game):
             return self._json({"error": "not found"}, HTTPStatus.NOT_FOUND)
 
         def do_POST(self):
+            if not self._token_ok():
+                return
             length = int(self.headers.get("Content-Length") or 0)
             if length > 6 * 1024 * 1024:  # a portrait upload is the largest thing the game takes
                 return self._json({"error": "too large"}, HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
@@ -568,8 +590,60 @@ def make_handler(game: Game):
     return Handler
 
 
-def main() -> None:
+def single_instance(state_dir):
+    """An open, locked file in the state folder while this server runs, or None when another server
+    already holds it. The lock goes with the process, so a crash leaves nothing stale. Where file
+    locks are not available (Windows for now) it always succeeds."""
+    try:
+        import fcntl
+    except ImportError:
+        return True
+    state_dir.mkdir(parents=True, exist_ok=True)
+    f = open(state_dir / "server.lock", "w")
+    try:
+        fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        f.close()
+        return None
+    return f
+
+
+def watch_stdin(game: "Game") -> None:
+    """Client mode: when the client's end of stdin closes (it quit, or crashed), stop the server."""
+    def run():
+        try:
+            while sys.stdin.readline():
+                pass
+        except (OSError, ValueError):
+            pass
+        game.shutdown()
+    threading.Thread(target=run, name="client-watch", daemon=True).start()
+
+
+def main(argv: list[str] | None = None) -> None:
+    """`python3 -m obsidian_vault` serves the game to the browser. With --client, it serves a client
+    that started it (the Godot client, docs/godot-plan.md) instead: localhost on a free port, every
+    request needing the session token, the log in <state_dir>/server.log, and exactly one line on
+    stdout, {"ok", "port", "token", "api_version"} (or {"ok": false, "error"}). It stops when stdin
+    closes."""
+    args = sys.argv[1:] if argv is None else argv
+    client = "--client" in args
+    handshake = sys.stdout
+    if client:
+        sys.stdout = sys.stderr  # until the log file is open: stdout carries the handshake only
     cfg = load_config()
+    lock = single_instance(cfg.state_dir)
+    if lock is None:
+        msg = "another copy of the game's server is already running on this state folder"
+        if client:
+            handshake.write(json.dumps({"ok": False, "error": msg}) + "\n")
+            handshake.flush()
+        else:
+            print(f"The Obsidian Vault: {msg}.")
+        sys.exit(1)
+    if client:
+        log = open(cfg.state_dir / "server.log", "a", encoding="utf-8", buffering=1)
+        sys.stdout = sys.stderr = log
     game = Game(cfg)
     p = game.persona
     print("The Obsidian Vault")
@@ -604,15 +678,24 @@ def main() -> None:
     idle = f"after {cfg.idle_minutes:g} min without input" if cfg.idle_minutes > 0 else "never when idle"
     limit = f", past {cfg.context_limit_tokens // 1000}K tokens" if cfg.context_limit_tokens else ""
     print(f"  conversation: closes on Quit, at the front door, at 04:00, {idle}{limit} (with a handoff)")
-    url = f"http://{cfg.host}:{cfg.port}/"
-    server = ThreadingHTTPServer((cfg.host, cfg.port), make_handler(game))
+    token = secrets.token_urlsafe(32) if client else None
+    host, port = ("127.0.0.1", 0) if client else (cfg.host, cfg.port)
+    server = ThreadingHTTPServer((host, port), make_handler(game, token))
     game.server = server
     game.rotation.watch()
-    print(f"  open {url}  (Quit in the menu, or Ctrl+C, to leave)")
-    try:
-        webbrowser.open(url)
-    except Exception:
-        pass
+    if client:
+        print(f"  serving a client on 127.0.0.1:{server.server_port}")
+        handshake.write(json.dumps({"ok": True, "port": server.server_port, "token": token,
+                                    "api_version": API_VERSION}) + "\n")
+        handshake.flush()
+        watch_stdin(game)
+    else:
+        url = f"http://{cfg.host}:{cfg.port}/"
+        print(f"  open {url}  (Quit in the menu, or Ctrl+C, to leave)")
+        try:
+            webbrowser.open(url)
+        except Exception:
+            pass
     try:
         server.serve_forever()
         print("You leave the vault by the front door. Tally keeps the ledger.")
