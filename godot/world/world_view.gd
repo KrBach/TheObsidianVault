@@ -57,6 +57,12 @@ func _process(delta: float) -> void:
 	player["rx"] = Walking.ease(player["rx"], player["x"], STEP_RATE, delta)
 	player["ry"] = Walking.ease(player["ry"], player["y"], STEP_RATE, delta)
 	player["moving"] = absf(player["x"] - player["rx"]) + absf(player["y"] - player["ry"]) > 0.05
+	var tally_was := Vector2(tally["rx"], tally["ry"])
+	tally["rx"] = Walking.ease(tally["rx"], tally["x"], STEP_RATE, delta)
+	tally["ry"] = Walking.ease(tally["ry"], tally["y"], STEP_RATE, delta)
+	tally["moving"] = absf(tally["x"] - tally["rx"]) + absf(tally["y"] - tally["ry"]) > 0.05
+	if Vector2(tally["rx"], tally["ry"]) != tally_was:
+		queue_redraw()
 	if not player["moving"] and not player["path"].is_empty():
 		var next: Vector2i = player["path"].pop_front()
 		step(next.x - player["x"], next.y - player["y"], true)

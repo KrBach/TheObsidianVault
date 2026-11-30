@@ -12,13 +12,14 @@ words first are what Tally is told (persona.py reads everything above "### Detai
 and free of technical detail.
 
 - **Works in the Godot client:** the vault drawn and lit like the browser game (each room's light,
-  firelight, OWNER's lantern). OWNER walks with the keys or by clicking. Tally stands where the game
-  last saved them, and OWNER can talk to Tally (T near Tally); the reply appears as it is written.
-- **Not there yet:** Tally does not walk about or go where they decide. Vellum, the imp and Brass are
-  missing. Most furniture is still plain boxes (the fireplace, the door, the bell). No ledger, notice
-  board or character screen; other floors are not drawn; the talk box is still simple.
-- **Next:** Tally's own life (walking, going where they decide, check-ins), then the other residents,
-  the ledger and the notice board.
+  firelight, OWNER's lantern). OWNER walks with the keys or by clicking. OWNER can talk to Tally (T
+  near Tally); the reply appears as it is written. Tally lives as in the browser: the check-ins and
+  your replies' choices (go, stay, follow) move you, the game keeps your place, and with check-ins off
+  you walk the default round.
+- **Not there yet:** sitting and lying down (a "settle" only walks to the spot), stairs and the cellar,
+  the portraits beside the talk box, Vellum, the imp and Brass. Most furniture is still plain boxes
+  (the fireplace, the door, the bell). No ledger, notice board or character screen.
+- **Next:** the portraits, then the other residents, the ledger and the notice board.
 
 ### Details
 
@@ -61,7 +62,14 @@ and free of technical detail.
 - **OWNER's notes from the first look** (for the polish pass, after the bones): a flame glow on the
   wall in front of it makes no sense (the layering issue above); the door and the bell show as plain
   boxes ("what is this?"); the fireplace is gone (a placeholder box); the talk box text is too big and
-  its font not immersive (use the game's Vault Pixel font and the browser's look).
+  its font not immersive (use the game's Vault Pixel font and the browser's look). The portraits
+  beside the talk box are missing (web/js/portrait.js).
+- **Tally's life** (branch `godot/10-tally-life`): `godot/world/tally_mind.gd`, a port of "Tally
+  moves" (doing: round/go/stay/follow with soft and firm holds, steps every 380 ms, waiting near the
+  owner or while talking, the default round when check-ins are off, following, intents, check-ins via
+  `/api/tick` every `tick_minutes`, saving to `/api/tally` every 5 s, restoring `tally_saved`), driven
+  by main.gd; tested with time passed in. Checked live: headless for 15 s, Tally walked the round and
+  `tally.json` was saved. Not yet: poses, stairs, the cat in the check-in body.
 - **Lettering** (branch `godot/9-font`): Alagard by Hewett Tsoi (free, credit requested:
   CREDITS.md, godot/fonts/README.md), loaded from the file at 16 px with no smoothing, as the game's
   theme; the talk box restyled as a framed slab. OWNER's note on the font is done.
