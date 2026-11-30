@@ -4,7 +4,7 @@
 Usage: python3 scripts/fetch_asset.py <url> <dest> [--force] [--expect WxH]
 
 - The URL must be https on api.pixellab.ai, in the forms the PixelLab MCP tools return:
-  /mcp/{images,objects,characters,tilesets}/<id>/{download,image,spritesheet}, with at most the query
+  /mcp/{images,objects,characters,tilesets,isometric-tile}/<id>/{download,image,spritesheet}, with at most the query
   keys `inline` and `layout`. Redirects are not followed (a CDN redirect fails; add ?inline=true).
 - <dest> must resolve, symlinks included, to a .png file under web/assets/. An existing file is kept
   unless --force is given.
@@ -33,7 +33,7 @@ ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "web" / "assets"
 
 ALLOWED_HOST = "api.pixellab.ai"
-PATH_RE = re.compile(r"^/mcp/(images|objects|characters|tilesets)/[A-Za-z0-9-]{1,64}/(download|image|spritesheet)$")
+PATH_RE = re.compile(r"^/mcp/(images|objects|characters|tilesets|isometric-tile)/[A-Za-z0-9-]{1,64}/(download|image|spritesheet)$")
 QUERY_KEYS = {"inline", "layout"}
 MAX_BYTES = 20 * 1024 * 1024
 TIMEOUT = 60
