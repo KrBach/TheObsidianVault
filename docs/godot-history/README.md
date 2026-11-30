@@ -1,0 +1,66 @@
+# The Godot client, as it was built
+
+One entry per pull request with a picture of what changed: the scenario pictures each step stored as
+known-good (scripts/godot_check.py). `history.json` holds the same list; Tally sees it with the
+`game_history` tool. **Add an entry with every PR that changes what the game looks like.**
+
+## PR #59: The test harness (2026-11-30)
+
+The Godot client's first screen: it starts the game's server and checks it; scenario pictures begin here.
+
+![The test harness](pr59-shell.png)
+
+## PR #60: The world (2026-11-30)
+
+The vault drawn in Godot: floors with variety, furniture back to front, sprites; no light yet.
+
+![The world](pr60-world.png)
+
+## PR #61: Lighting (2026-11-30)
+
+Each room's own light, firelight that flickers, glowing flecks, the edges darkened.
+
+![Lighting](pr61-world.png)
+
+## PR #62: The owner walks (2026-11-30)
+
+OWNER appears at the front door with a lantern and can walk; walls in front fade.
+
+![The owner walks](pr62-world.png)
+
+## PR #63: Tally, and talking (2026-11-30)
+
+Tally stands in the vault; OWNER can talk to Tally and the reply streams in.
+
+![Tally, and talking](pr63-talk.png)
+
+## PR #65: Alagard lettering (2026-11-30)
+
+The gothic pixel font Alagard (by Hewett Tsoi) for all text; a framed talk box.
+
+![Alagard lettering](pr65-talk.png)
+
+## PR #67: Portraits (2026-11-30)
+
+OWNER's and Tally's portraits beside the talk box.
+
+![Portraits](pr67-talk.png)
+
+## PR #68: Right-click menu and cursor (2026-11-30)
+
+A right-click menu for every spot, and a pixel gauntlet as the pointer.
+
+![Right-click menu and cursor](pr68-menu.png)
+
+## PR #69: OWNER's second look (2026-11-30)
+
+The dialogue only while talking: Tally on the left, OWNER on the right; Tally's moving portraits.
+
+![OWNER's second look](pr69-talk.png)
+
+## PR #70: The ledger (2026-11-30)
+
+The ledger: what waits for OWNER, each change shown, to approve, schedule or reject.
+
+![The ledger](pr70-ledger.png)
+![The ledger](pr70-ledger_entry.png)
