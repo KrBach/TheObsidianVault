@@ -9,16 +9,22 @@ Usage: python3 scripts/fetch_asset.py <url> <dest> [--force] [--expect WxH]
   keys `inline` and `layout`. Redirects are not followed (a CDN redirect fails; add ?inline=true).
 - <dest> must resolve, symlinks included, to a .png file under web/assets/. An existing file is kept
   unless --force is given.
+- A ZIP download (create_tiles_pro sends its sheet as a ZIP of tiles) needs a folder as <dest>
+  instead, under web/assets/ and named in lower case letters, digits and _. Only the .png files in
+  it are saved, as <folder>/<folder>_<n>.png (n: the tile number at the end of the name inside the
+  ZIP, else its position), each checked like a single download. Every tile is checked before any is
+  written; other files in the ZIP are skipped and listed.
 - A light guard only: the bytes must be a valid PNG; prints width, height and whether any pixel has
   partial alpha. --expect WxH fails when the size differs. No masking, seam checks or editing.
 
 Exit codes: 0 saved, 2 usage, 3 URL refused, 4 destination refused, 5 download failed,
-6 not a valid PNG or wrong size. Standard library only.
+6 not a valid PNG (or ZIP of PNGs) or wrong size. Standard library only.
 """
 
 from __future__ import annotations
 
 import argparse
+import io
 import os
 import re
 import struct
@@ -28,6 +34,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import zlib
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -39,10 +46,13 @@ DOWNLOAD_RE = re.compile(r"^/mcp/[a-z]+(?:-[a-z]+)*/[A-Za-z0-9](?:[A-Za-z0-9-]{0
 IMAGE_RE = re.compile(r"^/mcp/(images|objects|characters|tilesets|isometric-tile)/[A-Za-z0-9-]{1,64}/(image|spritesheet)$")
 QUERY_KEYS = {"inline", "layout"}
 MAX_BYTES = 20 * 1024 * 1024
+MAX_TILES = 64  # PNGs saved from one ZIP
+FOLDER_RE = re.compile(r"^[a-z0-9_]+$")
 TIMEOUT = 60
 
 EXIT_OK, EXIT_USAGE, EXIT_URL, EXIT_DEST, EXIT_DOWNLOAD, EXIT_PNG = 0, 2, 3, 4, 5, 6
 PNG_SIG = b"\x89PNG\r\n\x1a\n"
+ZIP_SIG = b"PK\x03\x04"
 
 
 class Refused(Exception):
@@ -92,6 +102,75 @@ def check_dest(dest: str, force: bool, assets: Path = ASSETS) -> Path:
     if resolved.exists() and not resolved.is_file():
         raise Refused(EXIT_DEST, f"refused destination: {dest} is not a file")
     return resolved
+
+
+def check_dest_dir(dest: str, assets: Path = ASSETS) -> Path:
+    """The resolved folder for a ZIP's tiles when it is under `assets` and named [a-z0-9_]+, else
+    Refused(EXIT_DEST). It may not exist yet."""
+    raw = Path(dest)
+    if not raw.is_absolute():
+        raw = Path.cwd() / raw
+    if raw.is_symlink():
+        raise Refused(EXIT_DEST, f"refused destination: {dest} is a symlink")
+    resolved = raw.resolve()
+    root = assets.resolve()
+    if resolved == root or root not in resolved.parents:
+        raise Refused(EXIT_DEST, f"refused destination: {dest} is not under web/assets/")
+    if resolved.suffix:
+        raise Refused(EXIT_DEST, f"refused destination: {dest} must be a folder for a ZIP of tiles")
+    if not FOLDER_RE.match(resolved.name):
+        raise Refused(EXIT_DEST, f"refused destination: folder name {resolved.name!r} must be lower case "
+                                 "letters, digits and _")
+    if resolved.exists() and not resolved.is_dir():
+        raise Refused(EXIT_DEST, f"refused destination: {dest} is not a folder")
+    return resolved
+
+
+def unzip_pngs(data: bytes) -> tuple[list[tuple[str, bytes]], list[str]]:
+    """The PNG files in a ZIP as (tile number, bytes), in order, and the names of what was skipped.
+    Refused(EXIT_PNG) for a bad ZIP, one with no PNGs, too many, or a member too large."""
+    try:
+        archive = zipfile.ZipFile(io.BytesIO(data))
+        infos = [i for i in archive.infolist() if not i.is_dir()]
+    except (zipfile.BadZipFile, ValueError):
+        raise Refused(EXIT_PNG, "not a valid ZIP")
+    pngs = [i for i in infos if i.filename.lower().endswith(".png")]
+    skipped = [i.filename for i in infos if i not in pngs]
+    if not pngs:
+        raise Refused(EXIT_PNG, "the ZIP holds no PNG files")
+    if len(pngs) > MAX_TILES:
+        raise Refused(EXIT_PNG, f"the ZIP holds {len(pngs)} PNG files, more than {MAX_TILES}")
+    out, seen = [], set()
+    for pos, info in enumerate(pngs):
+        if info.file_size > MAX_BYTES:
+            raise Refused(EXIT_PNG, f"{info.filename} is larger than {MAX_BYTES} bytes")
+        try:
+            with archive.open(info) as f:
+                body = f.read(MAX_BYTES + 1)
+        except (zipfile.BadZipFile, OSError, RuntimeError, zlib.error):
+            raise Refused(EXIT_PNG, f"{info.filename} could not be read from the ZIP")
+        if len(body) > MAX_BYTES:
+            raise Refused(EXIT_PNG, f"{info.filename} is larger than {MAX_BYTES} bytes")
+        number = re.search(r"(\d+)\.png$", info.filename, flags=re.I)
+        n = (number.group(1).lstrip("0") or "0") if number else str(pos)
+        if n in seen:
+            n = str(pos)
+        if n in seen:
+            raise Refused(EXIT_PNG, f"two tiles in the ZIP would both be number {n}")
+        seen.add(n)
+        out.append((n, body))
+    return out, skipped
+
+
+def _write(target: Path, data: bytes, shown: str) -> None:
+    fd, tmp = tempfile.mkstemp(dir=target.parent, suffix=".part")
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+        os.replace(tmp, target)
+    except OSError as e:
+        Path(tmp).unlink(missing_ok=True)
+        raise Refused(EXIT_DEST, f"could not write {shown}: {e.strerror or e}")
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -217,27 +296,58 @@ def fetch(url: str, dest: str, force: bool = False, expect: str | None = None,
     """Check, download, verify and save. Returns the one-line summary; raises Refused."""
     check_url(url)
     want = parse_expect(expect) if expect else None
+    if Path(dest).suffix.lower() != ".png":
+        folder = check_dest_dir(dest, assets)
+        data = download(url, opener)
+        if not data.startswith(ZIP_SIG):
+            raise Refused(EXIT_DEST, "refused destination: the download is not a ZIP, so give a .png file "
+                                     "as the destination")
+        return fetch_zip(data, folder, force, want, assets)
     target = check_dest(dest, force, assets)
     data = download(url, opener)
+    if data.startswith(ZIP_SIG):
+        raise Refused(EXIT_PNG, "the download is a ZIP of tiles, not a PNG: give a folder under "
+                                "web/assets/ as the destination instead of a .png file")
     width, height, partial = inspect_png(data)
     if want and (width, height) != want:
         raise Refused(EXIT_PNG, f"wrong size: got {width}x{height}, expected {want[0]}x{want[1]}")
     target.parent.mkdir(parents=True, exist_ok=True)
     check_dest(str(target), force, assets)  # again, now that the folder exists
-    fd, tmp = tempfile.mkstemp(dir=target.parent, suffix=".part")
-    try:
-        with os.fdopen(fd, "wb") as f:
-            f.write(data)
-        os.replace(tmp, target)
-    except OSError as e:
-        Path(tmp).unlink(missing_ok=True)
-        raise Refused(EXIT_DEST, f"could not write {dest}: {e.strerror or e}")
+    _write(target, data, dest)
     shown = target.relative_to(assets.resolve().parent.parent) if assets == ASSETS else target.name
     return f"saved {shown}: {width}x{height}, partial alpha: {partial}"
 
 
+def fetch_zip(data: bytes, folder: Path, force: bool, want: tuple[int, int] | None, assets: Path) -> str:
+    """Check every PNG in the ZIP, then save them all in `folder`. Returns one line per tile."""
+    tiles, skipped = unzip_pngs(data)
+    plan = []
+    for n, body in tiles:
+        try:
+            width, height, partial = inspect_png(body)
+        except Refused as e:
+            raise Refused(e.code, f"tile {n}: {e}")
+        if want and (width, height) != want:
+            raise Refused(EXIT_PNG, f"tile {n}: wrong size: got {width}x{height}, expected {want[0]}x{want[1]}")
+        target = folder / f"{folder.name}_{n}.png"
+        if target.is_symlink() or (target.exists() and not target.is_file()):
+            raise Refused(EXIT_DEST, f"refused destination: {target.name} is not a plain file")
+        if target.exists() and not force:
+            raise Refused(EXIT_DEST, f"refused destination: {target.name} exists (use --force to overwrite)")
+        plan.append((target, body, f"{width}x{height}, partial alpha: {partial}"))
+    folder.mkdir(parents=True, exist_ok=True)
+    check_dest_dir(str(folder), assets)  # again, now that it exists
+    root = assets.resolve().parent.parent if assets == ASSETS else folder.parent
+    lines = []
+    for target, body, info in plan:
+        _write(target, body, target.name)
+        lines.append(f"saved {target.relative_to(root)}: {info}")
+    lines.append(f"{len(plan)} tiles from the ZIP" + (f"; skipped (not PNG): {', '.join(skipped)}" if skipped else ""))
+    return "\n".join(lines)
+
+
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Save one PixelLab image under web/assets/.")
+    parser = argparse.ArgumentParser(description="Save one PixelLab image (or a ZIP of tiles) under web/assets/.")
     parser.add_argument("url")
     parser.add_argument("dest")
     parser.add_argument("--force", action="store_true", help="overwrite an existing file")

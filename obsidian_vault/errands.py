@@ -85,6 +85,16 @@ COST_TOOLS = [f"{prefix}{tool}"
 PIXELLAB = "pixellab"  # its name under mcpServers in OWNER's ~/.claude.json
 PIXELLAB_SERVER = f"mcp__{PIXELLAB}"
 COST_TOOLS += [PIXELLAB_SERVER]
+# The PixelLab tools that only look things up (nothing generated, nothing spent). A code errand without
+# an approved spend gets these and no others: in a run nobody watches, any tool not allowed is refused,
+# so paid tools, and any PixelLab adds later, stay out.
+PIXELLAB_FREE = [f"{PIXELLAB_SERVER}__{t}" for t in (
+    "get_balance", "search_help", "search_knowledge", "wait_for_jobs", "list_jobs", "list_projects",
+    "get_tiles_pro", "list_tiles_pro", "get_image", "list_images", "get_isometric_tile", "list_isometric_tiles",
+    "get_topdown_tileset", "list_topdown_tilesets", "get_sidescroller_tileset", "list_sidescroller_tilesets",
+    "get_object", "list_objects", "get_character", "list_characters", "get_map_object", "list_map_objects",
+    "get_map", "list_maps", "get_room", "list_rooms", "get_ui_asset", "list_ui_assets", "get_font",
+    "get_music", "list_music", "get_sound_effect", "list_sound_effects")]
 CLAUDE_JSON = Path.home() / ".claude.json"
 
 # The browser a session errand can have. A `claude -p` run the game starts is not inside the Claude
@@ -521,9 +531,10 @@ class Errands:
                              f"Open {app} with {how}, then approve the errand again.")
 
     def art_server(self, rec: dict) -> dict | None:
-        """PixelLab's server config for a code errand with an approved spend, else None. Code errands
-        otherwise get no MCP servers at all (--strict-mcp-config)."""
-        if rec["kind"] != "code" or rec.get("spend_usd", 0) <= 0:
+        """PixelLab's server config for a code errand when OWNER has it set up, else None. It is the only
+        MCP server a code errand gets (--strict-mcp-config); which of its tools it may use depends on
+        the approved spend (command)."""
+        if rec["kind"] != "code":
             return None
         return user_mcp_server(self.claude_json, PIXELLAB)
 
@@ -546,6 +557,11 @@ class Errands:
             spend = ("Tools that spend OWNER's art credits are blocked. If the errand needs one, get a quote, "
                      "put it in the report and stop, so OWNER can approve the spend as a new errand.")
         rules = KIND_RULES[rec["kind"]].format(branch=rec.get("branch", ""), spend=spend)
+        if rec["kind"] == "code" and rec.get("spend_usd", 0) <= 0 and self.art_server(rec):
+            rules += ("\n\nPixelLab's look-up tools (get_*, list_*, search_help, wait_for_jobs, get_balance) are "
+                      "available in this run, to find and save art that already exists; anything that "
+                      "generates is blocked, since no art spend was approved. Read docs/pixellab.md before "
+                      "the first call.")
         if rec["kind"] == "code" and rec.get("spend_usd", 0) > 0:
             if self.art_server(rec):
                 rules += ("\n\nPixelLab's tools (mcp__pixellab__*) are available in this run, and no other MCP "
@@ -584,8 +600,9 @@ class Errands:
         elif kind == "code":
             allowed = code_allowed(rec["branch"])
             server = self.art_server(rec)
-            if server:  # an approved art spend: PixelLab, and still no other MCP server
-                allowed = allowed + [PIXELLAB_SERVER]
+            if server:  # PixelLab, and still no other MCP server: all of it with an approved spend,
+                # else only the tools that look things up
+                allowed = allowed + ([PIXELLAB_SERVER] if rec.get("spend_usd", 0) > 0 else PIXELLAB_FREE)
                 cmd += ["--mcp-config", str(self._mcp_config(rec, server))]
             cmd += ["--tools", "Read,Glob,Grep,Edit,Write,Bash",
                     "--allowedTools", ",".join(allowed),
@@ -600,6 +617,8 @@ class Errands:
                                                  for s in BROWSER_SERVERS.values())]
             if server and server not in allowed:  # no prompt can be answered, so the browser must be allowed
                 allowed.append(server)
+            if rec["spend_usd"] > 0 and PIXELLAB_SERVER not in allowed:  # an approved art spend
+                allowed.append(PIXELLAB_SERVER)
             if browser == "chrome":
                 cmd += ["--chrome"]  # print mode does not connect to Claude in Chrome unless asked
             cmd += ["--allowedTools", ",".join(allowed), "--permission-mode", "acceptEdits"]

@@ -41,13 +41,18 @@ any PixelLab call, together with [tile-spec.md](tile-spec.md) for sizes and anch
 ## What comes back, and saving it
 
 - Tiles come as a **64 × 64 canvas with the 64 × 32 diamond centred in it** (rows 16–47), hard
-  alpha. The spec wants 64 × 32, so cut the 16 empty rows above and below; nothing else changes.
-  Check the opaque area really is rows 16–47 before cutting.
-- Save with `python3 scripts/fetch_asset.py <url> web/assets/<name>.png` (errands may not run curl).
-  It accepts the download links PixelLab's MCP hands out on api.pixellab.ai: `/mcp/<kind>/<id>/download`
-  for any kind (lowercase letters and hyphens, so `tiles-pro` and future kinds work), plus the older
+  alpha. Floors are placed by their centre, so install them **as they come; do not crop**
+  (tile-spec.md allows both sizes for floors).
+- Save with `scripts/fetch_asset.py` (errands may not run curl). It accepts the download links
+  PixelLab's MCP hands out on api.pixellab.ai: `/mcp/<kind>/<id>/download` for any kind (lowercase
+  letters and hyphens, so `tiles-pro` and future kinds work), plus the older
   `/mcp/{images,objects,characters,tilesets,isometric-tile}/<id>/{image,spritesheet}` forms. Other hosts
   (the backblaze storage links included) are refused (exit 3): stop and report it.
+- **A `create_tiles_pro` download is a ZIP of its 16 tiles**, not a PNG. Give a folder as the
+  destination and every tile is checked, then saved:
+  `python3 scripts/fetch_asset.py https://api.pixellab.ai/mcp/tiles-pro/<id>/download
+  web/assets/candidates/stone --expect 64x64` → `candidates/stone/stone_0.png` … `stone_15.png`.
+  Then copy the chosen one to `web/assets/floor.png` (or `floor_v1.png`).
 - Keep every candidate in `web/assets/candidates/<tile id>/` and install one; the others are free
   variety later.
 
