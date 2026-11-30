@@ -44,9 +44,10 @@ any PixelLab call, together with [tile-spec.md](tile-spec.md) for sizes and anch
   alpha. The spec wants 64 × 32, so cut the 16 empty rows above and below; nothing else changes.
   Check the opaque area really is rows 16–47 before cutting.
 - Save with `python3 scripts/fetch_asset.py <url> web/assets/<name>.png` (errands may not run curl).
-  It accepts the download links PixelLab's MCP hands out: `/mcp/{images,objects,characters,tilesets,
-  isometric-tile}/<id>/…`. A link of another form is refused (exit 3): stop and report it, so the
-  allowlist can be widened on purpose, as it was for `isometric-tile`.
+  It accepts the download links PixelLab's MCP hands out on api.pixellab.ai: `/mcp/<kind>/<id>/download`
+  for any kind (lowercase letters and hyphens, so `tiles-pro` and future kinds work), plus the older
+  `/mcp/{images,objects,characters,tilesets,isometric-tile}/<id>/{image,spritesheet}` forms. Other hosts
+  (the backblaze storage links included) are refused (exit 3): stop and report it.
 - Keep every candidate in `web/assets/candidates/<tile id>/` and install one; the others are free
   variety later.
 

@@ -56,6 +56,32 @@ class UrlTest(unittest.TestCase):
             with self.subTest(url=url):
                 self.assertEqual(fa.check_url(url), url)
 
+    def test_any_kind_download_is_allowed(self):
+        for url in ("https://api.pixellab.ai/mcp/tiles-pro/a45c7679-ec14-4922-9c8d-71a038b962be/download",
+                    "https://api.pixellab.ai/mcp/some-future-kind/abc123/download?inline=true",
+                    "https://api.pixellab.ai/mcp/rooms/x/download"):
+            with self.subTest(url=url):
+                self.assertEqual(fa.check_url(url), url)
+
+    def test_bad_kinds_ids_and_traversal_are_refused(self):
+        for url in ("https://api.pixellab.ai/mcp/Tiles-Pro/a/download", "https://api.pixellab.ai/mcp/tiles_pro/a/download",
+                    "https://api.pixellab.ai/mcp/tiles-/a/download", "https://api.pixellab.ai/mcp/-tiles/a/download",
+                    "https://api.pixellab.ai/mcp/tiles--pro/a/download", "https://api.pixellab.ai/mcp/tiles2/a/download",
+                    "https://api.pixellab.ai/mcp//a/download", "https://api.pixellab.ai/mcp/tiles-pro//download",
+                    "https://api.pixellab.ai/mcp/../a/download", "https://api.pixellab.ai/mcp/tiles-pro/../download",
+                    "https://api.pixellab.ai/mcp/tiles-pro/a/../download", "https://api.pixellab.ai/mcp/tiles-pro/%2e%2e/download",
+                    "https://api.pixellab.ai/mcp/tiles-pro/a.b/download", "https://api.pixellab.ai/mcp/tiles-pro/a/b/download",
+                    "https://api.pixellab.ai/mcp/tiles-pro/" + "a" * 65 + "/download",
+                    "https://api.pixellab.ai/mcp/tiles-pro/a/image", "https://api.pixellab.ai/mcp/tiles-pro/a/download/",
+                    "https://backblaze.pixellab.ai/mcp/tiles-pro/a/download",
+                    "https://backblaze.pixellab.ai/file/pixellab-tiles/a/b/tile_0.png",
+                    "https://api.pixellab.ai:444/mcp/tiles-pro/a/download",
+                    "https://api.pixellab.ai/mcp/tiles-pro/a/download?inline=true&next=x"):
+            with self.subTest(url=url):
+                with self.assertRaises(fa.Refused) as ctx:
+                    fa.check_url(url)
+                self.assertEqual(ctx.exception.code, fa.EXIT_URL)
+
     def test_other_hosts_schemes_and_paths_are_refused(self):
         for url in (GOOD_URL.replace("https", "http", 1), "ftp://api.pixellab.ai/mcp/images/a/download",
                     "https://pixellab.ai/mcp/images/a/download", "https://www.pixellab.ai/mcp/images/a/download",
@@ -64,7 +90,7 @@ class UrlTest(unittest.TestCase):
                     "https://user" + "@" + "api.pixellab.ai/mcp/images/a/download",  # split for the PII guard
                     "https://api.pixellab.ai:8443/mcp/images/a/download",
                     "https://api.pixellab.ai/v1/images/a/download", "https://api.pixellab.ai/mcp/images/a/../../x",
-                    "https://api.pixellab.ai/mcp/tilesets/a/metadata", "https://api.pixellab.ai/mcp/isometric-tiles/a/download",
+                    "https://api.pixellab.ai/mcp/tilesets/a/metadata", "https://api.pixellab.ai/mcp/isometric-tiles/a/image",
                     "https://api.pixellab.ai/mcp/isometric-tile/a/metadata", "https://api.pixellab.ai/mcp/images/a/download?x=1",
                     "https://api.pixellab.ai/mcp/images/a/download#f", "not a url", ""):
             with self.subTest(url=url):
