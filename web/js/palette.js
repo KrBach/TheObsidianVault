@@ -71,15 +71,23 @@ export function toRgb(colour) {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-// A room's light row with its preset filled in: {"preset": "gloom"} takes the preset's level and
-// warmth from world.lighting.presets, and any key the row sets itself wins.
+// Neutral white light at level 1, for bright rooms: `white` 1 replaces AMBIENT's cool violet with
+// this, so a bright room shows sprites in their own colours instead of tinted purple.
+export const AMBIENT_WHITE = [0.3, 0.3, 0.3];
+
+// A room's light row with its preset filled in: {"preset": "gloom"} takes the preset's level,
+// warmth and whiteness from world.lighting.presets, and any key the row sets itself wins.
 export function roomLight(row, presets = {}) {
-  const { level = 1, warm = 0 } = { ...((row && presets[row.preset]) || {}), ...(row || {}) };
-  return { level, warm };
+  const { level = 1, warm = 0, white = 0 } = { ...((row && presets[row.preset]) || {}), ...(row || {}) };
+  return { level, warm, white };
 }
 
-// The base light [r, g, b] for a room's { level, warm }: AMBIENT scaled by level, tinted toward
-// AMBIENT_WARM by warm. Flames add to it (iso.js lightAt).
-export function baseLight({ level = 1, warm = 0 } = {}) {
-  return AMBIENT.map((v, i) => level * (v * (1 - warm) + AMBIENT_WARM[i] * warm));
+// The base light [r, g, b] for a room's { level, warm, white }: AMBIENT blended toward
+// AMBIENT_WHITE by white, then tinted toward AMBIENT_WARM by warm, then scaled by level.
+// Flames add to it (iso.js lightAt).
+export function baseLight({ level = 1, warm = 0, white = 0 } = {}) {
+  return AMBIENT.map((v, i) => {
+    const hue = v * (1 - white) + AMBIENT_WHITE[i] * white;
+    return level * (hue * (1 - warm) + AMBIENT_WARM[i] * warm);
+  });
 }

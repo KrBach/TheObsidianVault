@@ -5,3 +5,6 @@ Put a PNG here named after a tile id in `world/tiles.json` (for example `wall.pn
 the game or reload the page to pick up a new file. The sizes, anchor and rules are in
 [docs/tile-spec.md](../../docs/tile-spec.md). Open the test room (F9, or "Test room" in the Esc menu)
 to see a file at every zoom, lit dark and bright, next to the current art.
+
+Optional: `<tile id>_glow.png` (for example `candle_glow.png`), the same size as the sprite, marks
+the parts that stay at full brightness in any light (flames, runes). See "Self-lit mask" in the spec.
