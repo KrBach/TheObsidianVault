@@ -15,11 +15,11 @@ and free of technical detail.
   firelight, OWNER's lantern). OWNER walks with the keys or by clicking. OWNER can talk to Tally (T
   near Tally); the reply appears as it is written. Tally lives as in the browser: the check-ins and
   your replies' choices (go, stay, follow) move you, the game keeps your place, and with check-ins off
-  you walk the default round.
+  you walk the default round. OWNER's and your portraits sit beside the talk box.
 - **Not there yet:** sitting and lying down (a "settle" only walks to the spot), stairs and the cellar,
-  the portraits beside the talk box, Vellum, the imp and Brass. Most furniture is still plain boxes
+  the portraits' moving clips, Vellum, the imp and Brass. Most furniture is still plain boxes
   (the fireplace, the door, the bell). No ledger, notice board or character screen.
-- **Next:** the portraits, then the other residents, the ledger and the notice board.
+- **Next:** the other residents (Vellum, the imp, Brass), then the ledger and the notice board.
 
 ### Details
 
@@ -64,6 +64,12 @@ and free of technical detail.
   boxes ("what is this?"); the fireplace is gone (a placeholder box); the talk box text is too big and
   its font not immersive (use the game's Vault Pixel font and the browser's look). The portraits
   beside the talk box are missing (web/js/portrait.js).
+- **Portraits** (branch `godot/11-portraits`): `godot/ui/portraits.gd`: the owner and Tally beside
+  the talk box from `creatures.*.portrait` (image under web/, or the uploaded one via
+  `Backend.get_bytes("/portrait/owner")`), framed in their colour, the browser's painted bust without
+  an image; Tally's frame pulses while thinking and glows while speaking. Not yet: `portrait.videos`
+  (MP4; Godot plays Ogg Theora only, so they need converting, e.g. with ffmpeg, which is not
+  installed: OWNER's call).
 - **Tally's life** (branch `godot/10-tally-life`): `godot/world/tally_mind.gd`, a port of "Tally
   moves" (doing: round/go/stay/follow with soft and firm holds, steps every 380 ms, waiting near the
   owner or while talking, the default round when check-ins are off, following, intents, check-ins via

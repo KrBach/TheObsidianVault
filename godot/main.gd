@@ -11,6 +11,7 @@ const Walking := preload("res://world/walking.gd")
 const CAMERA_RATE := 0.12  # the camera eases toward the owner, per 60th of a second (iso.js)
 const TALK_RANGE := 2  # how near Tally the owner must be to talk (main.js)
 const TallyMind := preload("res://world/tally_mind.gd")
+const Portraits := preload("res://ui/portraits.gd")
 const SAVE_EVERY := 5.0  # seconds between saves of Tally's place, when it changed
 const IDLE_STOP_MS := 30 * 60 * 1000  # no check-ins after this long without input
 
@@ -26,6 +27,7 @@ var _talking := false
 var _busy := false
 var _reply_from := -1  # where Tally's reply starts in the log's text, while it streams
 var _mind: RefCounted  # Tally's own movement (world/tally_mind.gd)
+var _portraits: HBoxContainer
 var _step_acc := 0.0
 var _save_acc := 0.0
 var _check_acc := 0.0
@@ -207,6 +209,7 @@ func _load_world() -> void:
 	_camera.make_current()
 	_menu.visible = false
 	_start_mind(res["body"])
+	_portraits.setup(res["body"], Backend.repo_root().path_join("web"), Backend.get_bytes)
 	var room: Dictionary = _world.room_at(spawn.x, spawn.y)
 	say("[color=#f0b43a]%s[/color]" % room.get("name", "The vault"))
 	say("[color=#8a8098]Walk with the arrow keys or by clicking. T talks to Tally when you are near. Esc opens the menu.[/color]")
@@ -281,6 +284,14 @@ func _talk_box() -> CanvasLayer:
 	_line.visible = false
 	_line.text_submitted.connect(func(t): send(t))
 	box.add_child(_line)
+	_portraits = Portraits.new()  # OWNER and Tally, beside the talk box
+	_portraits.theme = panel.theme
+	_portraits.anchor_top = 1.0
+	_portraits.anchor_bottom = 1.0
+	_portraits.offset_left = 480
+	_portraits.offset_top = -158
+	_portraits.offset_bottom = -10
+	layer.add_child(_portraits)
 	return layer
 
 
@@ -306,6 +317,7 @@ func start_talking() -> void:
 	if not _talking:
 		say("[color=#a89a78]Tally looks up from the ledger.[/color]")
 	_talking = true
+	_portraits.set_state("player", "speaking")
 	_line.visible = true
 	_line.grab_focus()
 
@@ -325,6 +337,7 @@ func talk_spots() -> Array:
 
 func stop_talking() -> void:
 	_talking = false
+	_portraits.set_state("player", "idle")
 	_line.visible = false
 	_line.release_focus()
 
@@ -342,8 +355,10 @@ func send(text: String) -> void:
 	say("[color=#b08a3a]You:[/color] %s" % _escape(text))
 	_log.append_text("[color=#3ff5df]Tally:[/color] ")
 	_reply_from = -1
+	_portraits.set_state("tally", "thinking")
 	await Backend.talk(text, _where(), {"tally": {"x": _world.tally["x"], "y": _world.tally["y"]}}, _on_talk_event)
 	_log.append_text("\n")
+	_portraits.set_state("tally", "idle")
 	_busy = false
 	_line.editable = true
 	if _talking:
@@ -353,6 +368,7 @@ func send(text: String) -> void:
 func _on_talk_event(ev: Dictionary) -> void:
 	match str(ev.get("type", "")):
 		"delta":
+			_portraits.set_state("tally", "speaking")
 			_last_reply += str(ev.get("text", ""))
 			_log.append_text(_escape(str(ev.get("text", ""))))
 		"intent":  # Tally said where they will be: go, stay, follow…
