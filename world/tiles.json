@@ -166,6 +166,20 @@
         "color": "#5a3e1e"
       }
     },
+    "column": {
+      "glyph": "‖",
+      "fg": "#8a7fa8",
+      "bg": "#120b1c",
+      "solid": true,
+      "name": "stone column",
+      "desc": "A free-standing column of the same dark stone as the walls, with a squared base and capital.",
+      "iso": {
+        "shape": "column",
+        "h": 56,
+        "f": 0.45,
+        "color": "#2a2038"
+      }
+    },
     "brazier": {
       "glyph": "☼",
       "fg": "#ff9a3c",

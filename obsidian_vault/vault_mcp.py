@@ -226,11 +226,12 @@ GAME_TOOLS = [
         "description": (
             "Put a piece of furniture on a floor tile, or swap one for another. The vault is yours to arrange. "
             "The change is checked against the map rules (every room reachable, doors open, braziers against a wall) "
-            "and refused with the reason if it breaks one. Walls, doors, shelves and your desk cannot be moved."
+            "and refused with the reason if it breaks one. Walls, doors, shelves and your desk cannot be moved. "
+            "A column is a free-standing stone pillar: solid like a wall, allowed next to walls, for framing an arch or a doorway."
         ),
         "inputSchema": _schema({
             "item": {**S, "description": "One of: candle, brazier, papers, mat, pool, scribe_desk, map_table, graph_node, graph_edge, "
-                                         "chair (back to the north-west), chair_ne (back to the north-east), bench, couch, table, hammock, bed, treadmill, cushion."},
+                                         "chair (back to the north-west), chair_ne (back to the north-east), bench, couch, table, hammock, bed, treadmill, cushion, column."},
             "x": I, "y": I, "level": LEVEL,
         }, ["item", "x", "y"]),
     },

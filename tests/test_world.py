@@ -75,6 +75,31 @@ class WorldTest(unittest.TestCase):
         with self.assertRaises(WorldError):
             self.w.place("brazier", 30, 11)  # braziers stand against a wall
 
+    def test_columns_frame_the_hearth_arch(self):
+        # free-standing columns may stand beside the wall ends of the arch, and are solid like a wall
+        world = self.w.load()
+        col = world["tiles"]["column"]
+        self.assertTrue(col["solid"])
+        self.assertNotIn("use", col)  # nothing to sit or lie on
+        self.assertNotIn("lamp", col)
+        for x in (23, 29):
+            self.assertEqual(self.at(x - 1 if x == 23 else x + 1, 9), "wall")
+            self.w.place("column", x, 9)
+            self.assertEqual(self.at(x, 9), "column")
+        # standing in the open is fine too, unlike a brazier
+        self.w.place("column", 30, 12)
+        self.w.clear(30, 12)
+        self.assertEqual(self.at(30, 12), "floor")
+        # and it cannot block a doorway
+        with self.assertRaises(WorldError):
+            self.w.place("column", 33, 10)
+
+    def test_place_furniture_lists_column(self):
+        from obsidian_vault.vault_mcp import GAME_TOOLS, TOOLS
+        tool = next(t for t in TOOLS + GAME_TOOLS if t["name"] == "place_furniture")
+        self.assertIn("column", tool["inputSchema"]["properties"]["item"]["description"])
+        self.assertIn("column", tool["description"].lower())
+
     def test_named_places_and_intents(self):
         self.w.name_place("reading-nook", "by the new candle", 31, 12)
         spot = next(s for s in self.w.load()["spots"] if s["id"] == "reading-nook")
