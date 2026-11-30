@@ -84,6 +84,18 @@ class LightFollowsFurnitureTest(unittest.TestCase):
         for tid in ("candle", "brazier", "fireplace"):
             self.assertTrue(tiles[tid]["iso"]["light"].get("flicker"), tid)
 
+    def test_flames_flicker_about_once_a_second(self):
+        # flickerLights multiplies two sines; the product's fastest swing is at the sum of their
+        # rates. Kept near 1 Hz (it was ~2.3 Hz), and two unequal rates keep it irregular.
+        src = ISO_JS.read_text(encoding="utf-8")
+        body = src[src.index("flickerLights(t) {"):]
+        body = body[:body.index("\n  }\n")]
+        rates = [float(r) for r in re.findall(r"Math\.sin\(t \* ([\d.]+)", body)]
+        self.assertEqual(len(rates), 2, body)
+        self.assertNotEqual(rates[0], rates[1])
+        hz = sum(rates) / (2 * 3.141592653589793)
+        self.assertTrue(0.8 <= hz <= 1.4, hz)
+
     def test_the_browser_rebuilds_its_lights_when_the_map_changes(self):
         main = (ROOT / "web" / "js" / "main.js").read_text(encoding="utf-8")
         body = main[main.index("async function reloadWorld"):]

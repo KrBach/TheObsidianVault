@@ -350,9 +350,11 @@ export class IsoRenderer {
 
   // Flicker for every fixed light, worked out once per frame (not once per tile it reaches).
   // Two slow sines per light, offset by its position so neighbouring flames do not pulse together.
+  // Their product swells about once a second: the sum of the rates, 7.35 rad/s, is ~1.2 Hz and
+  // the difference ~0.26 Hz, so the flicker stays irregular rather than a steady pulse.
   flickerLights(t) {
     for (const l of this.lights) {
-      l.k = l.flicker ? l.strength * (0.88 + 0.12 * Math.sin(t * 9 + l.x * 3.1) * Math.sin(t * 5.7 + l.y * 1.7)) : l.strength;
+      l.k = l.flicker ? l.strength * (0.88 + 0.12 * Math.sin(t * 4.5 + l.x * 3.1) * Math.sin(t * 2.85 + l.y * 1.7)) : l.strength;
     }
   }
 
@@ -790,7 +792,7 @@ export class IsoRenderer {
           c.fill();
           // the fire: a few flickering tongues and a glow spilling out
           for (let i = 0; i < 4; i++) {
-            const u = 0.3 + i * 0.13, fl = 0.6 + 0.4 * Math.abs(Math.sin(t * (7 + i) + i * 1.7));
+            const u = 0.3 + i * 0.13, fl = 0.6 + 0.4 * Math.abs(Math.sin(t * (3.5 + i / 2) + i * 1.7));
             const [fx, fy] = at(u, 1);
             c.fillStyle = i % 2 ? PALETTE.emberHot : PALETTE.ember;
             c.beginPath();
@@ -800,7 +802,7 @@ export class IsoRenderer {
             c.fill();
           }
           const [gx, gy] = at(0.5, 6);
-          this.glow(gx, gy, 34 * (0.85 + 0.15 * Math.sin(t * 9)), this.col("emberGlow"), 0.55);
+          this.glow(gx, gy, 34 * (0.85 + 0.15 * Math.sin(t * 4.5)), this.col("emberGlow"), 0.55);
         }
         break;
       }
