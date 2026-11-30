@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT))
 
 from obsidian_vault.board import Board, BoardError  # noqa: E402
 from obsidian_vault.config import Config  # noqa: E402
-from obsidian_vault.errands import BROWSER_MISSING, CHROME_SERVER, COST_TOOLS, SAFARI_SERVER, Errands  # noqa: E402
+from obsidian_vault.errands import BROWSER_MISSING, CHROME_SERVER, COST_TOOLS, PIXELLAB_SERVER, SAFARI_SERVER, Errands  # noqa: E402
 from obsidian_vault.ledger import Ledger, LedgerError  # noqa: E402
 
 FAKE_CLAUDE = """#!/usr/bin/env python3
@@ -170,6 +170,50 @@ class ErrandTest(_Vault):
         cmd = errands.command({**rec, "spend_usd": 2.5})
         self.assertNotIn("--disallowedTools", cmd)
         self.assertIn("$2.50", cmd[cmd.index("--append-system-prompt") + 1])
+
+    def test_session_blocks_pixellab_unless_a_limit_was_approved(self):
+        errands = Errands(self.cfg())
+        rec = {"id": "p1", "kind": "session", "title": "t", "brief": BRIEF, "spend_usd": 0}
+        cmd = errands.command(rec)
+        self.assertIn(PIXELLAB_SERVER, cmd[cmd.index("--disallowedTools") + 1].split(","))
+        self.assertNotIn("--disallowedTools", errands.command({**rec, "spend_usd": 1.0}))
+
+    def _code_errands(self, servers):
+        errands = Errands(self.cfg())
+        errands.claude_json = self.base / "claude.json"
+        errands.claude_json.write_text(json.dumps({"mcpServers": servers}), encoding="utf-8")
+        return errands
+
+    PIXELLAB_CFG = {"type": "http", "url": "https://pixellab.example/mcp", "headers": {"Authorization": "Bearer k"}}
+    CODE_REC = {"id": "c1", "kind": "code", "title": "t", "brief": BRIEF, "branch": "errand/c1", "spend_usd": 0}
+
+    def test_code_errand_without_a_spend_gets_no_mcp_server(self):
+        errands = self._code_errands({"pixellab": self.PIXELLAB_CFG, "mcp-safari": {"command": "x"}})
+        cmd = errands.command(dict(self.CODE_REC))
+        self.assertIn("--strict-mcp-config", cmd)
+        self.assertNotIn("--mcp-config", cmd)
+        self.assertNotIn(PIXELLAB_SERVER, self._allowed(cmd))
+        self.assertFalse((errands.dir / "c1.mcp.json").exists())
+
+    def test_code_errand_with_a_spend_gets_pixellab_only(self):
+        errands = self._code_errands({"pixellab": self.PIXELLAB_CFG, "mcp-safari": {"command": "x"}})
+        cmd = errands.command({**self.CODE_REC, "spend_usd": 1.5})
+        self.assertIn("--strict-mcp-config", cmd)  # still nothing from OWNER's other servers
+        path = Path(cmd[cmd.index("--mcp-config") + 1])
+        self.assertEqual(json.loads(path.read_text(encoding="utf-8")), {"mcpServers": {"pixellab": self.PIXELLAB_CFG}})
+        self.assertEqual(path.stat().st_mode & 0o777, 0o600)  # it can hold the API key
+        self.assertIn(PIXELLAB_SERVER, self._allowed(cmd))
+        self.assertNotIn(SAFARI_SERVER, self._allowed(cmd))
+        prompt = cmd[cmd.index("--append-system-prompt") + 1]
+        self.assertIn("mcp__pixellab__", prompt)
+        self.assertIn("$1.50", prompt)
+
+    def test_code_errand_with_a_spend_but_no_pixellab_says_so(self):
+        errands = self._code_errands({"mcp-safari": {"command": "x"}})
+        cmd = errands.command({**self.CODE_REC, "spend_usd": 1.5})
+        self.assertNotIn("--mcp-config", cmd)
+        self.assertNotIn(PIXELLAB_SERVER, self._allowed(cmd))
+        self.assertIn("no PixelLab server", cmd[cmd.index("--append-system-prompt") + 1])
 
     @staticmethod
     def _allowed(cmd):
