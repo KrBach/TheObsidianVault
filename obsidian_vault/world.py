@@ -38,7 +38,7 @@ TILES_FILE = REPO_ROOT / "world" / "tiles.json"
 
 # Furniture Tally may place or clear. Everything else (walls, doors, shelves, the desk) is fixed.
 MOVABLE = ["candle", "brazier", "papers", "mat", "pool", "scribe_desk", "map_table", "graph_node", "graph_edge",
-           "chair", "chair_ne", "bench", "couch", "table", "hammock", "bed", "treadmill", "cushion"]
+           "chair", "chair_ne", "bench", "couch", "table", "hammock", "bed", "treadmill", "cushion", "column"]
 FLOORS = {"floor", "floor_glint"}
 POSES = ("sit", "lie", "walk")
 MAX_CHANGES = 400

@@ -540,6 +540,26 @@ export class IsoRenderer {
         }
         break;
 
+      case "column": {
+        // A free-standing stone column about a wall's height: a squared base, a narrower shaft and a
+        // capital. Cut down like a wall, only the base is drawn.
+        const f = iso.f || 0.45, wide = Math.min(1, f + 0.2), foot = 6, cap = 8;
+        this.box(sx, sy, wide, Math.min(height, foot), base, light, alpha);
+        if (cut || height <= foot + cap) break;
+        const shaft = height - foot - cap;
+        this.box(sx, sy - foot, f, shaft, base, light, alpha);
+        // the front edge caught by the light, so the shaft reads as round-ish stone in the gloom
+        c.strokeStyle = rgb(base, light, 1.6);
+        c.globalAlpha = 0.5;
+        c.beginPath();
+        c.moveTo(sx, sy - foot + (TH * f) / 2);
+        c.lineTo(sx, sy - foot - shaft + (TH * f) / 2);
+        c.stroke();
+        c.globalAlpha = 1;
+        this.box(sx, sy - foot - shaft, wide, cap, base, light, alpha);
+        break;
+      }
+
       case "box": {
         this.box(sx, sy, iso.f || 0.8, height, base, light, alpha);
         const stripe = this.world.shelfColour?.(x, y) || iso.stripe;

@@ -51,6 +51,9 @@ outside it is transparent padding, so the anchor stays at (32, height − 16).
   - `notice_board` h 44 → 64 × 76; `fireplace` and `fireplace_side` h 34 → 64 × 66
   - `chair`, `chair_ne` h 9, f 0.5; `bench` h 8, f 0.75; `couch` h 7, f 0.85; `hammock` h 12, f 0.9;
     `bed` h 8, f 0.85; `treadmill` h 4, f 0.8; `cushion` h 3, f 0.45 → 64 × (h + 32)
+  - `column` h 56, f 0.45 → 64 × 88, the same canvas and anchor as a wall piece: a free-standing
+    stone column (base, shaft, capital) that can stand beside a wall end. One file, `column.png`;
+    unlike walls it has no variants by neighbour.
   - `graph_node`, `cat_bowl`, `quill_toy`: no height set in tiles.json; 64 × 32 plus whatever stands up
   - Taller is allowed: the extra height simply reaches further up the screen.
 - **Multi-cell pieces** other than the desk (`map_table`, `fireplace`, `couch`, `bed`, shelf runs) draw

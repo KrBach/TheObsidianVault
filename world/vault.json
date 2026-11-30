@@ -51,7 +51,7 @@
   "z": "bed",
   "W": "treadmill",
   "u": "cushion", "N": "notice_board", "F": "fireplace", "f": "fireplace_side",
-  "v": "cat_bowl", "q": "quill_toy",
+  "v": "cat_bowl", "q": "quill_toy", "P": "column",
   ">": "stairs_down", "<": "stairs_up"
  },
  "_levels_note": "Levels are separate maps, not stacked. The top-level map is the ground floor (level 0); each entry in 'levels' is a floor of its own with its map, rooms and lighting, sharing the legend. 'stairs' links a stairs tile on one level to the cell you land on in another; every flight needs a way back. Named places say their level in 'spots' (no level: the ground floor). Brass, the cat and the imp stay on the ground floor for now.",
