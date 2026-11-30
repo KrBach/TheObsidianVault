@@ -6,3 +6,6 @@ the game or reload the page to pick up a new file. Walls can also differ by orie
 (`wall_left.png`, `wall_corner_inner.png` and so on), falling back to `wall.png`. The sizes, anchor and rules are in
 [docs/tile-spec.md](../../docs/tile-spec.md). Open the test room (F9, or "Test room" in the Esc menu)
 to see a file at every zoom, lit dark and bright, next to the current art.
+
+Optional: `<tile id>_glow.png` (for example `candle_glow.png`), the same size as the sprite, marks
+the parts that stay at full brightness in any light (flames, runes). See "Self-lit mask" in the spec.
