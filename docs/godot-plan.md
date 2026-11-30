@@ -19,7 +19,16 @@ Update this at the end of every chunk, so a fresh session can resume from the re
   offline mode from `tests/api_examples/`, `Scenario` autoload for screenshots; code errands may run
   `godot_check.py`. Screenshots need a real window (headless draws nothing); they work from Claude Code
   on this Mac.
-- **Next:** step 4, the world from `/api/world` (tiles, depth order, levels) as scenario `world`.
+  Step 4, the world (branch `godot/4-world`, on step 3): `godot/world/view.gd` (a port of view.js:
+  geometry, footprints, depth order; same test cases), `palette.gd` (colours, and the browser's cell
+  hash bit for bit), `world_view.gd` (floors with drop-in variety, flat things, standing things back to
+  front; drop-in sprites and `iso.sprite` from web/; other tiles as shaded placeholder boxes). The main
+  screen shows the world once the server is ready; Esc opens the menu. Scenario `world`.
+- **Next:** step 5, lighting: per-room base light (`lighting` in the world, palette.js `baseLight`),
+  flames, light following furniture, `_glow.png` masks, the vignette. Then residents (Tally, Vellum,
+  the imp, Brass, the player) and walls cut down in front of the player.
+- **Not yet:** the browser's hand-drawn shapes (chairs, bed, fireplace, notice board, pool, door…),
+  wall variants (no wall art exists yet), levels other than the ground floor, the hover outline.
 - **Open questions:** how Godot reads `/api/talk`'s event stream (HTTPClient polling the body in
   chunks; `read_response_body_chunk` exists in 4.7). Windows has no single-instance lock yet
   (`single_instance` in server.py).
