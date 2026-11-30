@@ -46,6 +46,13 @@ def find_godot() -> str | None:
     return None
 
 
+def script_errors(out: str) -> list[str]:
+    """Godot's script errors in a run's output, each with the line saying where."""
+    lines = out.splitlines()
+    return [f"{l.strip()} {lines[i + 1].strip() if i + 1 < len(lines) and 'at:' in lines[i + 1] else ''}".strip()
+            for i, l in enumerate(lines) if l.startswith("SCRIPT ERROR")]
+
+
 def run(cmd: list[str], env: dict | None = None) -> tuple[int, str]:
     try:
         done = subprocess.run(cmd, capture_output=True, text=True, timeout=TIMEOUT, env=env, cwd=ROOT,
@@ -78,7 +85,8 @@ def smoke(godot: str) -> tuple[bool, list[str]]:
                "TALLY_CORE_DIR": str(vault), "TALLY_BRAIN": "claude-code", "CLAUDE_PATH": ""}
         code, out = run([godot, "--headless", "--path", str(PROJECT), "--", "--smoke"], env)
     line = next((l for l in out.splitlines() if l.startswith("SMOKE ")), out.strip()[-800:])
-    return code == 0 and line.startswith("SMOKE ready"), [line]
+    errors = script_errors(out)
+    return code == 0 and line.startswith("SMOKE ready") and not errors, [line] + errors[:5]
 
 
 def scenarios(godot: str, update: bool) -> tuple[bool, list[str]]:
@@ -92,6 +100,12 @@ def scenarios(godot: str, update: bool) -> tuple[bool, list[str]]:
         if code != 0 or not shot.exists():
             ok = False
             lines.append(f"{name}: no picture (exit {code}): {out.strip()[-600:]}")
+            continue
+        errors = script_errors(out)
+        if errors:  # a picture of a broken scene says nothing: the errors are the result
+            ok = False
+            lines.append(f"{name}: script errors while drawing; look at {shot.relative_to(ROOT)}")
+            lines.extend(f"  {e}" for e in errors[:5])
             continue
         good = KNOWN_GOOD / f"{name}.png"
         if update:
