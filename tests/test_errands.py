@@ -460,7 +460,15 @@ class CodePermissionTest(unittest.TestCase):
                 self.assertFalse(_permitted(command, self.BRANCH))
         self.assertEqual([r for r in CODE_ALLOWED_BASE if r.startswith("Bash(python3")],
                          ["Bash(python3 -m unittest:*)", "Bash(python3 -m obsidian_vault.check_map:*)",
-                          "Bash(python3 scripts/fetch_asset.py:*)"])
+                          "Bash(python3 scripts/fetch_asset.py:*)", "Bash(python3 scripts/godot_check.py:*)"])
+
+    def test_godot_check_is_allowed_and_not_godot_itself(self):
+        self.assertTrue(_permitted("python3 scripts/godot_check.py", self.BRANCH))
+        self.assertTrue(_permitted("python3 scripts/godot_check.py --update --only scenarios", self.BRANCH))
+        for command in ("godot --path godot", "godot --headless -s x.gd", "/opt/homebrew/bin/godot",
+                        "python3 scripts/godot_check.pyx", "python3 ./scripts/godot_check.py"):
+            with self.subTest(command=command):
+                self.assertFalse(_permitted(command, self.BRANCH))
 
     def test_gh_is_allowed_by_name_only(self):
         # The rule matches plain `gh`, which is why the run's PATH must hold gh's folder (GhPathTest).

@@ -14,10 +14,15 @@ Update this at the end of every chunk, so a fresh session can resume from the re
   handshake line, single-instance lock, stops when stdin closes, log in `server.log`); `godot/` project
   with `Backend` and `GameSettings` autoloads, window modes, integer pixel scaling; headless smoke run
   (`godot --headless --path godot -- --smoke`). See godot/README.md.
-- **Next:** step 3, the test harness (GUT or GdUnit4 headless, screenshot scenario, `godot_check.py`).
+  Step 3, the test harness (branch `godot/3-harness`, on step 2): `scripts/godot_check.py` (unit,
+  smoke, scenario pictures vs known-good), own test runner `godot/tests/run_tests.gd`, `Backend`
+  offline mode from `tests/api_examples/`, `Scenario` autoload for screenshots; code errands may run
+  `godot_check.py`. Screenshots need a real window (headless draws nothing); they work from Claude Code
+  on this Mac.
+- **Next:** step 4, the world from `/api/world` (tiles, depth order, levels) as scenario `world`.
 - **Open questions:** how Godot reads `/api/talk`'s event stream (HTTPClient polling the body in
-  chunks; `read_response_body_chunk` exists in 4.7). Whether screenshots work headless on this Mac
-  (step 3). Windows has no single-instance lock yet (`single_instance` in server.py).
+  chunks; `read_response_body_chunk` exists in 4.7). Windows has no single-instance lock yet
+  (`single_instance` in server.py).
 
 ## Principles
 
