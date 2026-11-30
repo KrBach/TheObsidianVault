@@ -24,13 +24,42 @@ var port := 0
 var token := ""
 var pid := -1
 
+var offline := {}  # "METHOD path" -> {"status", "body"}, from --offline DIR (tests/api_examples)
+
 var _stdio: FileAccess
 var _stderr: FileAccess
 var _reader: Thread
 
 
 func _ready() -> void:
+	if GameSettings.flag("no-server"):  # unit tests: no server, no examples
+		_set_state("stopped", "")
+		return
+	var examples := GameSettings.arg("offline")
+	if examples != "":
+		load_examples(examples)
+		return
 	start()
+
+
+## Offline mode: answer every request from the recorded examples in `dir` (tests/api_examples), so
+## scenarios and tests run the same every time without a server.
+func load_examples(dir: String) -> void:
+	offline.clear()
+	var d := DirAccess.open(dir)
+	if d == null:
+		_set_state("failed", "No examples folder at %s" % dir)
+		return
+	for name in d.get_files():
+		if not name.ends_with(".json"):
+			continue
+		var ex = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join(name)))
+		if typeof(ex) != TYPE_DICTIONARY or int(ex.get("status", 0)) != 200:
+			continue
+		if ex.get("role") != null and ex.get("role") != "owner":
+			continue  # the client is the owner (client mode); a guest's answers are not its own
+		offline["%s %s" % [ex["method"], ex["path"]]] = {"status": 200, "body": ex["body"]}
+	_set_state("ready", "Offline: answers from the recorded examples.")
 
 
 func _exit_tree() -> void:
@@ -130,6 +159,9 @@ func stop() -> void:
 
 ## One call to the server: {"status": int, "body": Variant}. status 0 means it was not reachable.
 func request(method: String, path: String, body = null) -> Dictionary:
+	if not offline.is_empty():
+		var key := "%s %s" % [method, path]
+		return offline[key].duplicate(true) if offline.has(key) else {"status": 404, "body": {"error": "no example for " + key}}
 	if port == 0:
 		return {"status": 0, "body": {"error": "not connected"}}
 	var http := HTTPRequest.new()
