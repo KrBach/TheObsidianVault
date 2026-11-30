@@ -7,7 +7,20 @@ errands. One step (or a clean half of one) per branch and PR; OWNER merges.
 
 ## Progress
 
-Update this at the end of every chunk, so a fresh session can resume from the repo alone.
+Update this at the end of every chunk, so a fresh session can resume from the repo alone. The plain
+words first are what Tally is told (persona.py reads everything above "### Details"): keep them short
+and free of technical detail.
+
+- **Works in the Godot client:** the vault drawn and lit like the browser game (each room's light,
+  firelight, OWNER's lantern). OWNER walks with the keys or by clicking. Tally stands where the game
+  last saved them, and OWNER can talk to Tally (T near Tally); the reply appears as it is written.
+- **Not there yet:** Tally does not walk about or go where they decide. Vellum, the imp and Brass are
+  missing. Most furniture is still plain boxes (the fireplace, the door, the bell). No ledger, notice
+  board or character screen; other floors are not drawn; the talk box and its lettering are temporary.
+- **Next:** Tally's own life (walking, going where they decide, check-ins), then the other residents,
+  the ledger and the notice board.
+
+### Details
 
 - **Done:** step 1, the contract (PR #57, branch `godot/1-contract`). Step 2, the Godot shell
   (branch `godot/2-shell`, built on step 1): server `--client` mode (free port, session token,
@@ -45,9 +58,14 @@ Update this at the end of every chunk, so a fresh session can resume from the re
   browser draws each in back-to-front order); fixing it needs the world split into layers. The
   browser's hand-drawn shapes (chairs, bed, fireplace, notice board, pool, door…),
   wall variants (no wall art exists yet), levels other than the ground floor, the hover outline.
-- **Open questions:** how Godot reads `/api/talk`'s event stream (HTTPClient polling the body in
-  chunks; `read_response_body_chunk` exists in 4.7). Windows has no single-instance lock yet
-  (`single_instance` in server.py).
+- **OWNER's notes from the first look** (for the polish pass, after the bones): a flame glow on the
+  wall in front of it makes no sense (the layering issue above); the door and the bell show as plain
+  boxes ("what is this?"); the fireplace is gone (a placeholder box); the talk box text is too big and
+  its font not immersive (use the game's Vault Pixel font and the browser's look).
+- **Tally knows** (branch `godot/8-tally-knows`): the plain words above go into Tally's game context
+  (`<!-- GODOT_PROGRESS -->` in context/the-vault-game.md, filled by persona.py at start), and the
+  Godot client's game-state line says OWNER is in it.
+- **Open questions:** Windows has no single-instance lock yet (`single_instance` in server.py).
 
 ## Principles
 
