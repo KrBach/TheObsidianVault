@@ -9,12 +9,15 @@ errands. One step (or a clean half of one) per branch and PR; OWNER merges.
 
 Update this at the end of every chunk, so a fresh session can resume from the repo alone.
 
-- **Done:** step 1, the contract (branch `godot/1-contract`): `docs/api.md`, `GET /api/health` with
-  `API_VERSION`, `python3 -m obsidian_vault.api_examples` → `tests/api_examples/`,
-  `tests/test_api_contract.py`.
-- **Next:** step 2, the Godot shell. Godot 4.7.2 is installed (`/opt/homebrew/bin/godot`).
+- **Done:** step 1, the contract (PR #57, branch `godot/1-contract`). Step 2, the Godot shell
+  (branch `godot/2-shell`, built on step 1): server `--client` mode (free port, session token,
+  handshake line, single-instance lock, stops when stdin closes, log in `server.log`); `godot/` project
+  with `Backend` and `GameSettings` autoloads, window modes, integer pixel scaling; headless smoke run
+  (`godot --headless --path godot -- --smoke`). See godot/README.md.
+- **Next:** step 3, the test harness (GUT or GdUnit4 headless, screenshot scenario, `godot_check.py`).
 - **Open questions:** how Godot reads `/api/talk`'s event stream (HTTPClient polling the body in
-  chunks is the likely way; check in step 2 or when the talk box is built).
+  chunks; `read_response_body_chunk` exists in 4.7). Whether screenshots work headless on this Mac
+  (step 3). Windows has no single-instance lock yet (`single_instance` in server.py).
 
 ## Principles
 
