@@ -176,6 +176,9 @@ main { display: flex; gap: 8px; min-height: 0; flex: 1 1 auto; }
 /* Small windows over the map: the ledger list and the menu. */
 .pop { position: absolute; top: 12px; right: 12px; width: min(440px, calc(100% - 24px)); max-height: calc(100% - 24px); display: flex; flex-direction: column; gap: 6px; background: rgba(10, 6, 16, 0.97); border: 1px solid var(--accent); padding: 10px; z-index: 7; }
 #menu { width: min(760px, calc(100% - 24px)); left: 50%; right: auto; transform: translateX(-50%); }
+#testroom { width: calc(100% - 24px); bottom: 12px; }
+#testroom-scroll { overflow: auto; min-height: 0; flex: 1 1 auto; }
+#testroom-canvas { image-rendering: pixelated; display: block; }
 .pop-close { background: none; border: 0; color: var(--dim); font: inherit; font-size: 18px; cursor: pointer; }
 .menu-body { display: flex; gap: 20px; overflow-y: auto; min-height: 0; }
 .menu-col { flex: 1 1 0; display: flex; flex-direction: column; gap: 4px; }

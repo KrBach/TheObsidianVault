@@ -19,6 +19,7 @@ from .config import REPO_ROOT, Config, load_config, short_path
 from .ledger import Ledger, LedgerError
 from .moves import MoveLog
 from . import vault_rooms
+from .assets import list_assets
 from .persona import Persona, guest_shelves, load_guest_persona, load_persona, vault_shelves
 from .rotation import Rotation
 from .brass import Brass, BrassTalk
@@ -70,6 +71,7 @@ class Game:
         if not guest:  # the real vault on the shelves and in the Graph Room; read-only (vault_rooms.py)
             vault_rooms.apply(world, self.cfg.core_dir)
         world["names"] = self.names()
+        world["assets"] = list_assets()  # drop-in sprites in web/assets/ (docs/tile-spec.md)
         cr = world.get("creatures", {})
         if "player" in cr:
             cr["player"] = {**cr["player"], "name": self.cfg.owner}
