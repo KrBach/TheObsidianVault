@@ -86,3 +86,20 @@ func test_zoom_is_whole_steps() -> void:
 	eq(View.default_zoom(5000, 5000), 4)
 	eq(View.clamp_zoom(2.6), 3)
 	eq(View.clamp_zoom(0), 1)
+
+
+func test_cell_hash_matches_the_browser() -> void:
+	var Palette = load("res://world/palette.gd")
+	# from hash() in web/js/iso.js, run in macOS's JavaScript runner
+	var cases := [[0, 0, 0.0], [1, 0, 0.508124460584513], [0, 1, 0.7682745563258125], [5, 7, 0.9253860057623559],
+			[26, 13, 0.2567515806892774], [82, 14, 0.51400128507847], [13, 250, 0.7867130950993656],
+			[3, 1001, 0.12418591839358814]]
+	for c in cases:
+		check(absf(Palette.cell_hash(c[0], c[1]) - c[2]) < 1e-12, "hash(%d, %d) = %s, browser %s" % [c[0], c[1], Palette.cell_hash(c[0], c[1]), c[2]])
+
+
+func test_palette_names_and_hex() -> void:
+	var Palette = load("res://world/palette.gd")
+	eq(Palette.col("ember"), Color("#ff6a12"))
+	eq(Palette.col("#141a28"), Color("#141a28"))
+	eq(Palette.col("nonsense"), Color("#ff00ff"))

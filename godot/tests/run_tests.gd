@@ -12,6 +12,10 @@ func _initialize() -> void:
 		if not (f.begins_with("test_") and f.ends_with(".gd")):
 			continue
 		var script: GDScript = load("res://tests/" + f)
+		if script == null or not script.can_instantiate():
+			failed += 1
+			print("FAIL ", f.get_basename(), ": the script does not load (see the error above)")
+			continue
 		for m in script.get_script_method_list():
 			if not m.name.begins_with("test_"):
 				continue

@@ -33,7 +33,7 @@ PROJECT = ROOT / "godot"
 KNOWN_GOOD = PROJECT / "tests" / "scenarios"
 OUT = PROJECT / ".check"
 EXAMPLES = ROOT / "tests" / "api_examples"
-SCENARIOS = ["shell"]  # add a name here and a known-good picture (--update) for each new scenario
+SCENARIOS = ["world"]  # the main scene, offline ("world"); add a name here and a known-good picture (--update) for each new scenario
 SIZE = "960x540"
 TIMEOUT = 120
 
@@ -60,7 +60,9 @@ def run(cmd: list[str], env: dict | None = None) -> tuple[int, str]:
 def unit(godot: str) -> tuple[bool, list[str]]:
     code, out = run([godot, "--headless", "--path", str(PROJECT), "-s", "res://tests/run_tests.gd", "--", "--no-server"])
     lines = [l for l in out.splitlines() if l.startswith(("PASS ", "FAIL ", "TESTS ", "SCRIPT ERROR", "ERROR"))]
-    ok = code == 0 and any(l.startswith("TESTS ") for l in lines) and not any(l.startswith("FAIL ") for l in lines)
+    # a script error anywhere fails the run, even one the runner could not count as a test
+    ok = (code == 0 and any(l.startswith("TESTS ") for l in lines)
+          and not any(l.startswith(("FAIL ", "SCRIPT ERROR", "ERROR")) for l in lines))
     return ok, [l for l in lines if not l.startswith("PASS ")] or [out.strip()[-800:]]
 
 
