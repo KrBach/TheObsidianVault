@@ -6,6 +6,7 @@
 
 import { ZOOMS } from "./view.js";
 import { PALETTE } from "./palette.js";
+import { WALL_VARIANTS, wallChain } from "./sprites.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -14,12 +15,18 @@ export function initTestRoom(getRenderer) {
 
   function fillList(r) {
     const have = new Set(r.assets.ids());
-    const ids = Object.keys(r.tiles).sort((a, b) => (have.has(b) - have.has(a)) || a.localeCompare(b));
+    // tile ids plus the wall variants (sprites.js), which are drawn as a wall with that orientation
+    const all = [...Object.keys(r.tiles), ...("wall" in r.tiles ? WALL_VARIANTS : [])];
+    const ids = all.sort((a, b) => (have.has(b) - have.has(a)) || a.localeCompare(b));
     const keep = pick.value;
     pick.replaceChildren(...ids.map((id) => {
       const o = document.createElement("option");
       o.value = id;
-      o.textContent = have.has(id) ? `${id} (file: assets/${id}.png)` : `${id} (no file yet)`;
+      if (have.has(id)) o.textContent = `${id} (file: assets/${id}.png)`;
+      else if (WALL_VARIANTS.includes(id)) {
+        const used = wallChain(id).find((n) => have.has(n));
+        o.textContent = `${id} (no file yet; shows ${used ? `assets/${used}.png` : "the drawn wall"})`;
+      } else o.textContent = `${id} (no file yet)`;
       return o;
     }));
     if (ids.includes(keep)) pick.value = keep;
@@ -29,7 +36,8 @@ export function initTestRoom(getRenderer) {
     const r = getRenderer();
     if (!r) return;
     const id = pick.value;
-    const img = r.assets.get(id);
+    // a wall variant without its own file shows the file it falls back to
+    const img = WALL_VARIANTS.includes(id) ? wallChain(id).map((n) => r.assets.get(n)).find(Boolean) || null : r.assets.get(id);
     const lights = r.sampleLights();
     const label = 14;
     // one cell per (light, file or current); sized for the sprite, or a wall-height tile without one
