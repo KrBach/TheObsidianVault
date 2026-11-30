@@ -549,7 +549,8 @@ class Errands:
         if rec["kind"] == "code" and rec.get("spend_usd", 0) > 0:
             if self.art_server(rec):
                 rules += ("\n\nPixelLab's tools (mcp__pixellab__*) are available in this run, and no other MCP "
-                          "server. " + spend + " Save what you generate into the repo and commit it.")
+                          "server. Read docs/pixellab.md before the first call: it says which tool and settings fit, and "
+                          "what wasted generations before. " + spend + " Save what you generate into the repo and commit it.")
             else:
                 rules += ("\n\nOWNER approved an art spend, but no PixelLab server is set up in OWNER's "
                           "~/.claude.json, so this run has no art tools. If the errand needs them, stop and "

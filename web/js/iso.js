@@ -34,7 +34,7 @@ import { PALETTE, AMBIENT, CREATURE_MIN, toRgb, roomLight, baseLight } from "./p
 // Drop-in sprites from web/assets/ (docs/tile-spec.md): a PNG named after a tile id wins over the
 // tile's iso.sprite and its placeholder, and is lit like every other sprite (shade()).
 // An optional <tile id>_glow.png marks the parts drawn without the room's light (selfLit()).
-import { AssetSprites, assetPlan, glowPlan, wallVariants, wallChain, WALL_VARIANTS } from "./sprites.js";
+import { AssetSprites, assetPlan, glowPlan, wallVariants, wallChain, WALL_VARIANTS, MAX_VARIANTS, BASE_WEIGHT, variantName } from "./sprites.js";
 // Asset sprites follow the spec only: default anchor, scale 1, whatever the tile's iso block says
 // about the sprite it had before.
 const ASSET_ISO = {};
@@ -153,11 +153,22 @@ export class IsoRenderer {
   // Repeat a path in the list to make it more common.
   variantFor(def, x, y) {
     const asset = this.assetFor(def);
-    if (asset) return asset;
+    if (asset) return this.assetVariantAt(this.tileIds.get(def), asset, x, y);
     const list = def.iso?.variants;
     if (!list?.length) return this.spriteFor(def);
     const img = this.images[list[Math.floor(hash(x, y) * list.length) % list.length]];
     return img && img.complete && img.naturalWidth ? img : this.spriteFor(def);
+  }
+
+  // A drop-in tile's variety at (x, y): its plain file (BASE_WEIGHT times as common) or one of its
+  // loaded <id>_vN.png files (sprites.js), picked by position so it never changes.
+  assetVariantAt(id, base, x, y) {
+    const list = Array(BASE_WEIGHT).fill(base);
+    for (let n = 1; n <= MAX_VARIANTS; n++) {
+      const img = this.assets.get(variantName(id, n));
+      if (img) list.push(img);
+    }
+    return list.length === BASE_WEIGHT ? base : list[Math.floor(hash(x, y) * list.length) % list.length];
   }
 
   // A loaded drop-in sprite from web/assets/ for this tile definition, or null.

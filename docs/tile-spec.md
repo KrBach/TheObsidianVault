@@ -33,7 +33,10 @@ outside it is transparent padding, so the anchor stays at (32, height − 16).
 
 - **Floor tiles** (`floor`, `floor_glint`, and flat things: `door`, `mat`, `papers`, `pool`,
   `graph_edge`, `compass_rose`, `stairs_down`, `stairs_up`): **64 × 32**, the diamond filled edge to
-  edge, corners transparent, no padding. A floor file replaces every floor variant.
+  edge, corners transparent, no padding. A floor file replaces every floor variant. For variety, add
+  `floor_v1.png` up to `floor_v9.png` (same size) beside `floor.png`: each cell picks one by its
+  position, and the plain `floor.png` stays three times as common as each `_vN` file. This works for
+  any drop-in tile drawn through its variants, and only when the plain file is there.
 - **Wall pieces** (`wall` and its variants): **64 × 88** (56 + 32), every variant the same size and
   anchor. There is one wall tile id in the map, but the file can differ by orientation; see "Wall
   variants" below. Walls between the owner and the camera are drawn at 30% opacity.
@@ -160,7 +163,7 @@ alpha works but softens at zoom. The game keeps the file's alpha when it lights 
 
 - Folder: **`web/assets/`**.
 - Name: the **tile id** from world/tiles.json, then `.png`: `wall.png`, `floor.png`, `shelf.png`,
-  `brazier.png`, or a wall variant name from "Wall variants" (`wall_left.png`). Lower case letters,
+  `brazier.png`, a wall variant name from "Wall variants" (`wall_left.png`), or a variety file (`floor_v1.png`). Lower case letters,
   digits and `_` only; other names are ignored.
 - The server lists the folder when the page loads the world, so a new file shows after a reload.
   No file: the tile keeps its current art. A file that fails to load: the tile keeps its current art
@@ -168,4 +171,4 @@ alpha works but softens at zoom. The game keeps the file's alpha when it lights 
 - Judge a file in the test room: **F9**, or **Test room** in the Esc menu. The wall variants are in its
   list too; one without a file says which file it falls back to.
 
-Related: [web/assets/README.md](../web/assets/README.md), [release-process.md](release-process.md)
+Related: [pixellab.md](pixellab.md) (making tiles with PixelLab), [web/assets/README.md](../web/assets/README.md), [release-process.md](release-process.md)

@@ -393,3 +393,41 @@ JSON.stringify(out)""")
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipUnless(shutil.which("osascript"), "needs macOS osascript")
+class VarietyTest(unittest.TestCase):
+    """floor_v1.png .. floor_v9.png beside floor.png: a cell picks one by position (docs/tile-spec.md)."""
+
+    TILES = {"floor": {"iso": {"shape": "floor"}}, "wall": {"iso": {"shape": "block", "h": 56}}}
+
+    def plan(self, files):
+        return run_js(f"JSON.stringify(assetPlan({json.dumps(self.TILES)}, {json.dumps(files)}))")
+
+    def picks(self, files):
+        """The file each cell of a 12 x 12 floor draws, as a list."""
+        return run_js(f"""
+const r = Object.create(IsoRenderer.prototype);
+r.tiles = {json.dumps(self.TILES)}; r.images = {{}}; r.noAssets = false;
+r.tileIds = new Map(Object.entries(r.tiles).map(([id, d]) => [d, id]));
+r.assets = new AssetSprites(assetPlan(r.tiles, {json.dumps(files)}), fakeImage, warn);
+const out = [];
+for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++) out.push(r.variantFor(r.tiles.floor, x, y)._src);
+JSON.stringify(out)""")
+
+    def test_plan_lists_variants_only_beside_the_plain_file(self):
+        self.assertEqual(self.plan(["floor.png", "floor_v1.png", "floor_v2.png"]),
+                         {"floor": "assets/floor.png", "floor_v1": "assets/floor_v1.png", "floor_v2": "assets/floor_v2.png"})
+        self.assertEqual(self.plan(["floor_v1.png"]), {})
+        self.assertEqual(self.plan(["floor.png", "floor_v10.png"]), {"floor": "assets/floor.png"})
+
+    def test_cells_mix_the_plain_file_and_its_variant(self):
+        picks = self.picks(["floor.png", "floor_v1.png"])
+        self.assertEqual(set(picks), {"assets/floor.png", "assets/floor_v1.png"})
+        plain = picks.count("assets/floor.png") / len(picks)
+        self.assertGreater(plain, 0.6)  # three to one by weight
+        self.assertLess(plain, 0.9)
+        self.assertEqual(picks, self.picks(["floor.png", "floor_v1.png"]))  # by position: it never changes
+
+    def test_no_variants_draws_the_plain_file_everywhere(self):
+        self.assertEqual(set(self.picks(["floor.png"])), {"assets/floor.png"})
