@@ -18,11 +18,12 @@ and free of technical detail.
   you walk the default round. The dialogue appears only while OWNER talks or looks at something: the
   one OWNER deals with on the left (your portrait and moving clips, or the thing's picture), OWNER on
   the right. Right-clicking a spot opens a menu (talk to you, look, inspect, walk there, look around);
-  the pointer is a gauntlet.
-- **Not there yet:** the ledger and the rest of the interface (there is almost none yet), sitting and
+  the pointer is a gauntlet. The ledger works: what waits for OWNER (your notes, edits and errands)
+  with each change shown, to approve, schedule or reject, and the errand queue.
+- **Not there yet:** the notice board, the game menu and settings screens, sitting and
   lying down (a "settle" only walks to the spot), stairs and the cellar, Vellum, the imp and Brass. Most furniture is still plain boxes
   (the fireplace, the door, the bell). No ledger, notice board or character screen.
-- **Next:** the ledger, then the notice board and the menus; then Vellum, the imp and Brass.
+- **Next:** the notice board and the game menu; then Vellum, the imp and Brass.
 
 ### Details
 
@@ -67,6 +68,13 @@ and free of technical detail.
   boxes ("what is this?"); the fireplace is gone (a placeholder box); the talk box text is too big and
   its font not immersive (use the game's Vault Pixel font and the browser's look). The portraits
   beside the talk box are missing (web/js/portrait.js).
+- **Ledger** (branch `godot/14-ledger`): `godot/ui/ledger.gd` after web/js/ledger.js: the list, the
+  queue (reorder, EXECUTE NOW with a confirmation), a review page per entry (diff coloured, Approve and
+  write / Run now / When there's room / Reject); the flag top right with the count, P to open, Esc to
+  close; checked after every reply ("Tally sets a page on the desk"). Scenarios `ledger`,
+  `ledger_entry`. The example server now proposes a note and an errand, and reads an empty usage-log
+  folder: the first examples had OWNER's real usage figures in queue.json (fixed here; the old file
+  stays in the godot/1-contract branch's history).
 - **OWNER's second look** (branch `godot/13-feedback`): the dialogue shows only while talking or
   interacting (12 s after a look or inspect), as [the other | dialogue | OWNER], the left card keeping
   its place when empty; log text selectable and copyable; the cursor sized by the screen's pixel
