@@ -1,0 +1,73 @@
+# Godot client: the plan
+
+Agreed with OWNER on 2026-11-30. Goal: a Godot client for its engine features (lighting, particles,
+animation, window modes, gamepad), on top of the existing Python server, which stays. Run as code
+errands, one at a time, in this order. Each one: one branch, one PR, do not merge.
+
+## Principles
+
+- **The server stays the source of truth** for anything saved, anything involving Claude, and the
+  vault: Tally, ledger, errands, saved world state, profiles. Godot owns what is on screen and moment
+  to moment: movement, animation, lighting, camera.
+- **One seam.** Every call Godot makes to the server goes through a single `Backend` autoload
+  (`talk()`, `get_world()`, …). No script calls `/api/...` directly. Then any part of the server can
+  move into Godot later, one method at a time.
+- **Few client-to-server reports.** Places where the client tells the server something (the cat's
+  position, Brass's walk finished) are listed in the contract and kept short; that is where sync bugs
+  come from.
+- **The browser client keeps working** until the Godot one does everything OWNER uses.
+- **Check before relying on it.** Godot specifics (headless test add-ons, screenshots on macOS,
+  starting processes) were not looked up when this plan was written; errand 1 and 3 check them
+  against the current Godot docs and report.
+
+## Errand 1: the contract (Python only)
+
+- `docs/api.md`: every `/api/...` endpoint: method, what it takes, what it returns, owner-only or
+  not, and which ones are the client reporting to the server.
+- `GET /api/health`: `{ "ok": true, "api_version": 1 }`. Bump the version whenever an endpoint
+  changes shape.
+- `scripts/api_examples.py`: runs the server on a small test world and saves real responses to
+  `tests/api_examples/*.json`. Python tests check the server still matches them in shape.
+- Report: the endpoint list, anything that looked inconsistent.
+
+## Errand 2: the Godot shell (no world drawn yet)
+
+- A Godot 4 project in `godot/`.
+- Starts the server in the background; the server picks a free port and prints it with a random
+  session token on its first line. Only localhost; every request carries the token (server side:
+  refuse without it, when started this way).
+- Waits for `/api/health`, checks `api_version`, shows a clear message on a mismatch.
+- The server exits when Godot goes away (parent gone / stdin closed); only one copy at a time.
+- Settings menu: windowed, borderless, fullscreen; window size; integer pixel scaling with
+  nearest-neighbour filtering (the game's whole-step zoom).
+- `Backend` autoload with the first methods (health, world).
+- Report: how the server is started, what was checked in the Godot docs, what OWNER has to install.
+
+## Errand 3: the test harness
+
+- Headless Godot logic tests with a test add-on (GUT or GdUnit4); one test reading
+  `tests/api_examples/` through `Backend`.
+- A test mode: fixed seed, time paused, flicker off, fixed window size and zoom, temporary state.
+  It loads a scenario, saves a PNG, quits.
+- One scenario screenshot with a stored known-good image and a pixel compare.
+- `scripts/godot_check.py`: runs the Godot tests, the contract checks and the scenarios; prints
+  results and screenshot paths. Add exactly `Bash(python3 scripts/godot_check.py:*)` to the code
+  errand allow list (as with fetch_asset.py), with a test.
+- Brass can look at the PNGs with Read to judge visual work; OWNER still checks the look.
+- Report: whether screenshots work on this Mac (headless draws nothing; it may need a real or
+  off-screen window), and the Godot path setting it needs.
+
+## After that (one errand each, roughly)
+
+1. The world from `/api/world`: tiles from web/assets (tile-spec.md holds), depth order, levels.
+2. Lighting as a shader: per-room light, flicker, light following furniture, `_glow.png` masks.
+3. Residents: Tally, Vellum, the imp, Brass (movement, animation, states).
+4. Talk box and the parser, through `Backend`.
+5. Ledger, notice board, menus, the interface skin as a Godot theme.
+6. Character creation and local profiles (replaces guest login): name, portrait, time zone; saved
+   through `Backend` while the server runs. Keep owner vs visitor: only the owner profile reaches
+   the vault; visitors get the guest Tally.
+7. Parity check, then retire the browser client.
+
+Voice: Godot has text-to-speech but no speech recognition; voice input needs a plugin or is dropped
+(decide at step 4).
