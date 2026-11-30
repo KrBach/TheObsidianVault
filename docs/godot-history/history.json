@@ -1,0 +1,93 @@
+[
+ {
+  "pr": 59,
+  "date": "2026-11-30",
+  "title": "The test harness",
+  "what": "The Godot client's first screen: it starts the game's server and checks it; scenario pictures begin here.",
+  "pictures": [
+   "pr59-shell.png"
+  ]
+ },
+ {
+  "pr": 60,
+  "date": "2026-11-30",
+  "title": "The world",
+  "what": "The vault drawn in Godot: floors with variety, furniture back to front, sprites; no light yet.",
+  "pictures": [
+   "pr60-world.png"
+  ]
+ },
+ {
+  "pr": 61,
+  "date": "2026-11-30",
+  "title": "Lighting",
+  "what": "Each room's own light, firelight that flickers, glowing flecks, the edges darkened.",
+  "pictures": [
+   "pr61-world.png"
+  ]
+ },
+ {
+  "pr": 62,
+  "date": "2026-11-30",
+  "title": "The owner walks",
+  "what": "OWNER appears at the front door with a lantern and can walk; walls in front fade.",
+  "pictures": [
+   "pr62-world.png"
+  ]
+ },
+ {
+  "pr": 63,
+  "date": "2026-11-30",
+  "title": "Tally, and talking",
+  "what": "Tally stands in the vault; OWNER can talk to Tally and the reply streams in.",
+  "pictures": [
+   "pr63-talk.png"
+  ]
+ },
+ {
+  "pr": 65,
+  "date": "2026-11-30",
+  "title": "Alagard lettering",
+  "what": "The gothic pixel font Alagard (by Hewett Tsoi) for all text; a framed talk box.",
+  "pictures": [
+   "pr65-talk.png"
+  ]
+ },
+ {
+  "pr": 67,
+  "date": "2026-11-30",
+  "title": "Portraits",
+  "what": "OWNER's and Tally's portraits beside the talk box.",
+  "pictures": [
+   "pr67-talk.png"
+  ]
+ },
+ {
+  "pr": 68,
+  "date": "2026-11-30",
+  "title": "Right-click menu and cursor",
+  "what": "A right-click menu for every spot, and a pixel gauntlet as the pointer.",
+  "pictures": [
+   "pr68-menu.png"
+  ]
+ },
+ {
+  "pr": 69,
+  "date": "2026-11-30",
+  "title": "OWNER's second look",
+  "what": "The dialogue only while talking: Tally on the left, OWNER on the right; Tally's moving portraits.",
+  "pictures": [
+   "pr69-talk.png"
+  ]
+ },
+ {
+  "pr": 70,
+  "date": "2026-11-30",
+  "title": "The ledger",
+  "what": "The ledger: what waits for OWNER, each change shown, to approve, schedule or reject.",
+  "pictures": [
+   "pr70-ledger.png",
+   "pr70-ledger_entry.png"
+  ]
+ }
+]

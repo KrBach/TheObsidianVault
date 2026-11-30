@@ -8,8 +8,10 @@ Claude Code starts it with `python3 -m obsidian_vault.vault_mcp`. Two kinds of t
 
 from __future__ import annotations
 
+import base64
 import json
 import sys
+from pathlib import Path
 
 from .config import load_config
 from .board import Board, BoardError
@@ -227,6 +229,11 @@ GAME_TOOLS = [
         "inputSchema": _schema({}, []),
     },
     {
+        "name": "game_history",
+        "description": "Read-only: the Godot rebuild's history, one entry per pull request with screenshots. Without a pr: the list (number, date, what changed). With a pr: that entry and its screenshots, so you can see how the game looked then.",
+        "inputSchema": _schema({"pr": {"type": "integer", "description": "Optional: a pull request number from the list."}}, []),
+    },
+    {
         "name": "place_furniture",
         "description": (
             "Put a piece of furniture on a floor tile, or swap one for another. The vault is yours to arrange. "
@@ -285,7 +292,34 @@ GAME_TOOLS = [
 GAME_NAMES = {t["name"] for t in GAME_TOOLS}
 
 
-def call_game(world: World, name: str, args: dict) -> str:
+HISTORY = Path(__file__).resolve().parent.parent / "docs" / "godot-history"
+
+
+def game_history(pr=None, folder: Path = HISTORY):
+    """The Godot rebuild's history (docs/godot-history/history.json): the list as text, or one pull
+    request's entry with its screenshots as image content blocks Tally can look at."""
+    try:
+        entries = json.loads((folder / "history.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return "There is no history of the Godot rebuild in this copy of the game."
+    if pr in (None, ""):
+        return "\n".join(f"PR #{e['pr']} ({e['date']}): {e['title']}. {e['what']}" for e in entries) + \
+            "\n\nAsk for one with its pr number to see its screenshots."
+    match = [e for e in entries if str(e["pr"]) == str(pr)]
+    if not match:
+        return f"No entry for PR #{pr}. The entries: " + ", ".join(f"#{e['pr']}" for e in entries) + "."
+    e = match[0]
+    blocks = [{"type": "text", "text": f"PR #{e['pr']} ({e['date']}): {e['title']}. {e['what']}"}]
+    for f in e["pictures"]:
+        try:
+            data = (folder / f).read_bytes()
+        except OSError:
+            continue
+        blocks.append({"type": "image", "data": base64.b64encode(data).decode("ascii"), "mimeType": "image/png"})
+    return blocks
+
+
+def call_game(world: World, name: str, args: dict):
     if name == "go_to":
         return world.set_intent("go", args.get("place", ""), args.get("why", ""), args.get("minutes") or 0)
     if name == "stay_here":
@@ -302,6 +336,8 @@ def call_game(world: World, name: str, args: dict) -> str:
     if name == "read_game_plan":
         from .persona import godot_plan_text
         return godot_plan_text()
+    if name == "game_history":
+        return game_history(args.get("pr"))
     if name == "place_furniture":
         return world.place(args.get("item", ""), args.get("x"), args.get("y"), args.get("level") or 0) + " OWNER sees it when your reply ends."
     if name == "clear_furniture":
@@ -399,7 +435,9 @@ def handle(ledger: Ledger, msg: dict, world: World | None = None) -> dict | None
             text, err = f"Not done: bad arguments ({e})", True
         except Exception as e:  # keep the server alive whatever happens
             text, err = f"Not written: unexpected error ({type(e).__name__}: {e})", True
-        result = {"content": [{"type": "text", "text": text}], "isError": err}
+        # a tool may answer with content blocks of its own (game_history's screenshots), else text
+        content = text if isinstance(text, list) else [{"type": "text", "text": text}]
+        result = {"content": content, "isError": err}
     elif method == "ping":
         result = {}
     else:

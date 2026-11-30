@@ -62,3 +62,37 @@ class ReadGamePlanToolTest(unittest.TestCase):
         context = (Path(__file__).resolve().parents[1] / "context" / "the-vault-game.md").read_text(encoding="utf-8")
         self.assertIn("read_game_plan", context)
         self.assertNotIn("The plan is docs/godot-plan.md", context)
+
+
+class GameHistoryToolTest(unittest.TestCase):
+    def test_the_list_and_an_entry_with_its_screenshots(self):
+        from obsidian_vault import vault_mcp
+        from obsidian_vault.brains import GAME_TOOLS
+        self.assertIn("mcp__vault__game_history", GAME_TOOLS)
+        listing = vault_mcp.call_game(None, "game_history", {})
+        self.assertIn("PR #70", listing)
+        blocks = vault_mcp.call_game(None, "game_history", {"pr": 70})
+        self.assertEqual(blocks[0]["type"], "text")
+        images = [b for b in blocks if b["type"] == "image"]
+        self.assertEqual(len(images), 2)
+        import base64
+        self.assertTrue(base64.b64decode(images[0]["data"]).startswith(b"\x89PNG"))
+        self.assertIn("No entry", vault_mcp.call_game(None, "game_history", {"pr": 1}))
+
+    def test_the_server_passes_image_blocks_through(self):
+        from obsidian_vault import vault_mcp
+
+        class FakeLedger:
+            mode = "review"
+        msg = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "game_history", "arguments": {"pr": 60}}}
+        out = vault_mcp.handle(FakeLedger(), msg, world=object())
+        kinds = [c["type"] for c in out["result"]["content"]]
+        self.assertEqual(kinds, ["text", "image"])
+        self.assertFalse(out["result"]["isError"])
+
+    def test_every_picture_in_the_history_exists(self):
+        folder = Path(__file__).resolve().parents[1] / "docs" / "godot-history"
+        import json
+        for e in json.loads((folder / "history.json").read_text(encoding="utf-8")):
+            for f in e["pictures"]:
+                self.assertTrue((folder / f).is_file(), f)
