@@ -111,6 +111,10 @@ func _on_state(state: String, message: String) -> void:
 	_retry.visible = state == "failed"
 	if "--smoke" in OS.get_cmdline_user_args() and state in ["ready", "failed"]:
 		print("SMOKE %s %s" % [state, message.replace("\n", " ")])
+		if state == "ready":  # one line to Tally through the real stream; the events' types, in order
+			var types := []
+			await Backend.talk("Hello from the smoke run.", "", {}, func(ev): types.append(str(ev.get("type"))))
+			print("SMOKE talk %s" % " ".join(types))
 		get_tree().quit(0 if state == "ready" else 1)
 		return
 	if state == "ready" and _world == null:

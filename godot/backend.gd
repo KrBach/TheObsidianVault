@@ -197,46 +197,89 @@ func talk(text: String, where: String, extra: Dictionary, on_event: Callable) ->
 		on_event.call({"type": "error", "text": "Not connected to the vault's server."})
 		on_event.call({"type": "done"})
 		return
-	var http := HTTPClient.new()
-	var err := http.connect_to_host("127.0.0.1", port)
-	while err == OK and http.get_status() in [HTTPClient.STATUS_CONNECTING, HTTPClient.STATUS_RESOLVING]:
-		http.poll()
+	# A plain TCP connection: the server streams over HTTP/1.0 and ends the reply by closing the
+	# connection, without a length, which HTTPClient does not read (it reports no body at all).
+	var tcp := StreamPeerTCP.new()
+	var err := tcp.connect_to_host("127.0.0.1", port)
+	while err == OK and tcp.get_status() == StreamPeerTCP.STATUS_CONNECTING:
+		tcp.poll()
 		await get_tree().process_frame
-	if err != OK or http.get_status() != HTTPClient.STATUS_CONNECTED:
+	if err != OK or tcp.get_status() != StreamPeerTCP.STATUS_CONNECTED:
 		on_event.call({"type": "error", "text": "Could not reach the vault's server."})
 		on_event.call({"type": "done"})
 		return
-	var body := JSON.stringify(extra.merged({"text": text, "where": where}))
-	http.request(HTTPClient.METHOD_POST, "/api/talk", PackedStringArray(["%s: %s" % [TOKEN_HEADER, token], "Content-Type: application/json"]), body)
-	while http.get_status() == HTTPClient.STATUS_REQUESTING:
-		http.poll()
-		await get_tree().process_frame
-	var stream := SseReader.new()
-	var raw := PackedByteArray()
-	var is_stream := "text/event-stream" in str(http.get_response_headers_as_dictionary().get("Content-Type", ""))
-	var status := http.get_response_code()
+	var payload := JSON.stringify(extra.merged({"text": text, "where": where})).to_utf8_buffer()
+	var head := "POST /api/talk HTTP/1.0\r\nHost: 127.0.0.1\r\n%s: %s\r\nContent-Type: application/json\r\nContent-Length: %d\r\n\r\n" % [TOKEN_HEADER, token, payload.size()]
+	tcp.put_data(head.to_utf8_buffer())
+	tcp.put_data(payload)
+	var reply := TalkReply.new()
 	var done := false
-	while http.get_status() == HTTPClient.STATUS_BODY:
-		http.poll()
-		var chunk := http.read_response_body_chunk()
-		if chunk.is_empty():
-			await get_tree().process_frame
-			continue
-		if not is_stream:
-			raw.append_array(chunk)
-			continue
-		for ev in stream.feed(chunk):
-			done = done or ev.get("type") == "done"
-			on_event.call(ev)
-	http.close()
-	if not is_stream:  # the parser's answer, or an error
-		var parsed = JSON.parse_string(raw.get_string_from_utf8())
-		if status == 200 and parsed is Dictionary:
-			on_event.call(parsed.merged({"type": "parser"}))
+	while true:
+		tcp.poll()
+		var n := tcp.get_available_bytes()
+		if n > 0:
+			var got: Array = tcp.get_partial_data(n)
+			for ev in reply.feed(got[1]):
+				done = done or ev.get("type") == "done"
+				on_event.call(ev)
+		elif tcp.get_status() != StreamPeerTCP.STATUS_CONNECTED:
+			break
 		else:
-			on_event.call({"type": "error", "text": str(parsed.get("error", "The server said %d." % status)) if parsed is Dictionary else "The server said %d." % status})
+			await get_tree().process_frame
+	tcp.disconnect_from_host()
+	for ev in reply.finish():
+		done = done or ev.get("type") == "done"
+		on_event.call(ev)
 	if not done:
 		on_event.call({"type": "done"})
+
+
+## The raw HTTP reply to /api/talk, as it arrives: the status line and headers first, then either an
+## event stream (passed through SseReader) or one JSON body (the parser's answer, or an error), which
+## finish() turns into an event once the connection has closed.
+class TalkReply:
+	var status := 0
+	var is_stream := false
+	var _head := PackedByteArray()
+	var _body := PackedByteArray()
+	var _in_body := false
+	var _sse := SseReader.new()
+
+	func feed(bytes: PackedByteArray) -> Array:
+		if _in_body:
+			return _sse.feed(bytes) if is_stream else _keep(bytes)
+		_head.append_array(bytes)
+		var cut := -1
+		for i in range(_head.size() - 3):
+			if _head[i] == 13 and _head[i + 1] == 10 and _head[i + 2] == 13 and _head[i + 3] == 10:
+				cut = i
+				break
+		if cut < 0:
+			return []
+		var lines := _head.slice(0, cut).get_string_from_utf8().split("\r\n")
+		var first := lines[0].split(" ")
+		status = int(first[1]) if first.size() > 1 else 0
+		for line in lines:
+			if line.to_lower().begins_with("content-type:") and "text/event-stream" in line:
+				is_stream = true
+		_in_body = true
+		var rest := _head.slice(cut + 4)
+		return _sse.feed(rest) if is_stream else _keep(rest)
+
+	func _keep(bytes: PackedByteArray) -> Array:
+		_body.append_array(bytes)
+		return []
+
+	func finish() -> Array:
+		if is_stream:
+			return []
+		if status == 0:
+			return [{"type": "error", "text": "The vault's server closed the connection without an answer."}]
+		var parsed = JSON.parse_string(_body.get_string_from_utf8())
+		if status == 200 and parsed is Dictionary:
+			return [parsed.merged({"type": "parser"})]
+		var msg: String = str(parsed.get("error", "")) if parsed is Dictionary else ""
+		return [{"type": "error", "text": msg if msg != "" else "The server said %d." % status}]
 
 
 ## Server-sent events: `data: <json>` lines, events separated by a blank line. Feed it bytes as they
