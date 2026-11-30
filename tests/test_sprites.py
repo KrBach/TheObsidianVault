@@ -113,6 +113,12 @@ JSON.stringify({{ wall: a.get("wall"), ids: a.ids(), warnings }})""")
         self.assertEqual(len(out["warnings"]), 1)
         self.assertIn("keeps its current art", out["warnings"][0])
 
+    def test_test_room_and_main_parse(self):
+        # parsed, not run (they need a DOM): a syntax error fails here instead of in the browser
+        for name in ("testroom.js", "main.js"):
+            src = json.dumps("async function _unused() {\n" + plain(name) + "\n}")
+            self.assertEqual(run_js(f"new Function({src}); JSON.stringify('ok')"), "ok", name)
+
     def test_sample_lights_are_dark_bright_and_warm_by_fire(self):
         out = run_js("""
 const r = Object.create(IsoRenderer.prototype);

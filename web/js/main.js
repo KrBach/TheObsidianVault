@@ -15,6 +15,11 @@ import * as voice from "./voice.js";
 import * as settings from "./settings.js";
 import { taken, freeSpots, besideFree } from "./seats.js";
 import { GROUND, stairAt as stairOn, stairsToward, land } from "./levels.js";
+import { initTestRoom } from "./testroom.js";
+
+// The isometric renderer, once the world has loaded (the test room draws with it).
+let isoRenderer = null;
+const testRoom = initTestRoom(() => isoRenderer);
 
 window.vaultStarted = true; // the scripts loaded; the door may still be closed
 
@@ -1411,6 +1416,7 @@ $("m-quit").addEventListener("click", async () => {
   if (await ask("Quit the game? Tally writes a handoff for next time, then the vault closes.")) leaveVault("quit");
 });
 $("m-character").addEventListener("click", () => { closeMenu(); character.open(); });
+$("m-testroom").addEventListener("click", () => { closeMenu(); testRoom.open(); });
 character.initCharacter();
 $("m-settings").addEventListener("click", () => { closeMenu(); if (!isGuest()) settings.open(); });
 settings.initSettings(() => character.open());
@@ -1463,6 +1469,11 @@ window.addEventListener("keydown", (e) => {
     if (e.key === "Escape" || e.key === "m") { e.preventDefault(); closeMenu(); }
     return;
   }
+  if (testRoom.isOpen()) {
+    if (e.key === "Escape" || e.key === "F9") { e.preventDefault(); testRoom.close(); }
+    return;
+  }
+  if (e.key === "F9") { e.preventDefault(); return testRoom.open(); } // dev key: the test room
   if (character.isOpen()) {
     if (e.key === "Escape") { e.preventDefault(); character.close(); }
     return; // typing goes to the form
@@ -1599,6 +1610,7 @@ async function boot() {
 
   const canvas = $("map");
   const renderers = { iso: new IsoRenderer(canvas, w), ascii: new GlyphRenderer(canvas, w) };
+  isoRenderer = renderers.iso;
   const fit = () => renderers[state.view].resize($("view").getBoundingClientRect());
   setView = (v) => {
     state.view = v;

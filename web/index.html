@@ -52,6 +52,7 @@
               <button type="button" class="menu-btn" id="m-settings">Settings: vault folders, errands browser, usage limits</button>
               <button type="button" class="menu-btn" id="m-logout">Leave the vault (log out)</button>
               <button type="button" class="menu-btn" id="m-quit">Quit the game (Tally writes a handoff first)</button>
+              <button type="button" class="menu-btn" id="m-testroom">Test room: judge a drop-in sprite (F9)</button>
               <div class="label">THE VAULT</div>
               <div id="menu-status" class="dim small"></div>
             </div>
@@ -69,6 +70,12 @@
               <div><b>bell</b> in the hall: ring it to call Tally</div>
             </div>
           </div>
+        </div>
+        <div id="testroom" class="pop" hidden>
+          <div class="review-head"><span>TEST ROOM</span><button type="button" class="pop-close" id="testroom-close" title="Close (Esc)">×</button></div>
+          <div class="dim small">Drop-in sprites from web/assets/ (docs/tile-spec.md). Each zoom: the file, then the current art, under each light.</div>
+          <label class="small">Tile <select id="testroom-pick"></select></label>
+          <div id="testroom-scroll"><canvas id="testroom-canvas"></canvas></div>
         </div>
         <div id="character" class="pop" hidden>
           <div class="review-head"><span>CHARACTER</span><button type="button" class="pop-close" id="character-close" title="Close (Esc)">×</button></div>
