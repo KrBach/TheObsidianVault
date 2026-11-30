@@ -28,17 +28,91 @@ export function glowName(id) {
 export function assetPlan(tiles, files) {
   const have = new Set(files || []);
   const plan = {};
-  for (const id of Object.keys(tiles || {})) {
+  const ids = Object.keys(tiles || {});
+  if (ids.includes("wall")) ids.push(...WALL_VARIANTS); // wall_left.png and so on (see above)
+  for (const id of ids) {
     if (have.has(assetName(id))) plan[id] = ASSET_DIR + assetName(id);
   }
   return plan;
+}
+
+// ---------- wall variants ----------
+//
+// Walls are one tile id ("wall") in the map, but a drop-in file can differ by orientation. Each wall
+// cell's variant is worked out from its four neighbours (a rendering choice only: the map format and
+// its rules do not change). Grid directions and where they point on screen:
+//   N = (x, y-1) up-right    E = (x+1, y) down-right    S = (x, y+1) down-left    W = (x-1, y) up-left
+// A neighbour that is a wall or a door joins the wall; a door is a gap in a wall line, not its end.
+//   two opposite   E+W: wall_right (a run along x, like a room's back-right wall)
+//                  N+S: wall_left  (a run along y, like a room's back-left wall)
+//                  either with a door as one of the two: wall_right_door / wall_left_door (the jamb)
+//   two at a bend  S+E: wall_corner_inner (top of the screen: a room's back corner, seen from inside)
+//                  N+W: wall_corner_outer (bottom of the screen: the corner pointing at the camera)
+//                  N+E: wall_corner_left, S+W: wall_corner_right (the side corners)
+//   one            wall_end;   none: wall_pillar
+//   three          wall_tee_<stem>: the arm opposite the missing one, by screen direction (ne, se, sw, nw)
+//   four           wall_cross
+export const WALL_VARIANTS = [
+  "wall_left", "wall_right", "wall_left_door", "wall_right_door",
+  "wall_corner_inner", "wall_corner_outer", "wall_corner_left", "wall_corner_right",
+  "wall_end", "wall_pillar", "wall_tee_ne", "wall_tee_se", "wall_tee_sw", "wall_tee_nw", "wall_cross",
+];
+const JOINS = new Set(["wall", "door"]);
+const CORNERS = { ES: "wall_corner_inner", NW: "wall_corner_outer", EN: "wall_corner_left", SW: "wall_corner_right" };
+const SCREEN = { N: "ne", E: "se", S: "sw", W: "nw" };
+const OPPOSITE = { N: "S", S: "N", E: "W", W: "E" };
+
+// The variant name for the wall at (x, y) in a map (rows of legend characters).
+export function wallVariant(map, legend, x, y) {
+  const at = (cx, cy) => (cy >= 0 && cy < map.length && cx >= 0 && cx < map[cy].length ? legend[map[cy][cx]] : null);
+  const near = { N: at(x, y - 1), E: at(x + 1, y), S: at(x, y + 1), W: at(x - 1, y) };
+  const arms = Object.keys(near).filter((k) => JOINS.has(near[k])).sort().join(""); // e.g. "ENS"
+  switch (arms.length) {
+    case 0: return "wall_pillar";
+    case 1: return "wall_end";
+    case 2:
+      if (arms === "EW") return near.E === "door" || near.W === "door" ? "wall_right_door" : "wall_right";
+      if (arms === "NS") return near.N === "door" || near.S === "door" ? "wall_left_door" : "wall_left";
+      return CORNERS[arms];
+    case 3: {
+      const missing = "ENSW".split("").find((k) => !arms.includes(k));
+      return `wall_tee_${SCREEN[OPPOSITE[missing]]}`;
+    }
+    default: return "wall_cross";
+  }
+}
+
+// The names to try for a variant, best first: a jamb falls back to its plain run, then every variant
+// to the one wall file. After the list comes the code-drawn wall.
+export function wallChain(variant) {
+  const chain = [variant];
+  if (variant.endsWith("_door")) chain.push(variant.slice(0, -5));
+  if (variant !== "wall") chain.push("wall");
+  return chain;
+}
+
+// Every wall cell's variant in a map, as "x,y" -> name; worked out once per map array.
+const variantCache = new WeakMap();
+export function wallVariants(map, legend) {
+  let out = variantCache.get(map);
+  if (out) return out;
+  out = new Map();
+  for (let y = 0; y < map.length; y++) {
+    for (let x = 0; x < map[y].length; x++) {
+      if (legend[map[y][x]] === "wall") out.set(`${x},${y}`, wallVariant(map, legend, x, y));
+    }
+  }
+  variantCache.set(map, out);
+  return out;
 }
 
 // tile id -> mask path, for every tile that has both a sprite and a mask in the listing.
 export function glowPlan(tiles, files) {
   const have = new Set(files || []);
   const plan = {};
-  for (const id of Object.keys(tiles || {})) {
+  const ids = Object.keys(tiles || {});
+  if (ids.includes("wall")) ids.push(...WALL_VARIANTS); // wall_left_glow.png and so on
+  for (const id of ids) {
     if (have.has(assetName(id)) && have.has(glowName(id))) plan[id] = ASSET_DIR + glowName(id);
   }
   return plan;

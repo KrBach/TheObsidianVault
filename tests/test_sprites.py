@@ -134,6 +134,129 @@ JSON.stringify(r.sampleLights().map(([name, l]) => [name, l.reduce((s, v) => s +
         self.assertGreater(bf_sum, b_sum)
 
 
+def variants_of(rows):
+    """Every wall cell's variant in a small map ('#' wall, '+' door, '.' floor), as (x, y) -> name."""
+    return variants_of_world(rows, {"#": "wall", "+": "door", ".": "floor"})
+
+
+def variants_of_world(rows, legend):
+    out = run_js(f"""
+const v = wallVariants({json.dumps(rows)}, {json.dumps(legend)});
+JSON.stringify(Object.fromEntries(v))""")
+    return {tuple(int(n) for n in k.split(",")): name for k, name in out.items()}
+
+
+@unittest.skipUnless(shutil.which("osascript"), "needs macOS osascript")
+class WallVariantTest(unittest.TestCase):
+    def test_a_closed_room(self):
+        v = variants_of(["####",
+                         "#..#",
+                         "####"])
+        self.assertEqual(v[(0, 0)], "wall_corner_inner")  # top of the screen
+        self.assertEqual(v[(3, 2)], "wall_corner_outer")  # bottom, toward the camera
+        self.assertEqual(v[(0, 2)], "wall_corner_left")
+        self.assertEqual(v[(3, 0)], "wall_corner_right")
+        self.assertEqual(v[(1, 0)], "wall_right")  # runs along x
+        self.assertEqual(v[(0, 1)], "wall_left")  # runs along y
+
+    def test_doors_make_jambs_not_ends(self):
+        v = variants_of(["#+##",
+                         "#..#",
+                         "+..#",
+                         "#..#",
+                         "####"])
+        self.assertEqual(v[(2, 0)], "wall_right_door")
+        self.assertEqual(v[(0, 1)], "wall_left_door")
+        self.assertEqual(v[(0, 3)], "wall_left_door")
+        self.assertEqual(v[(0, 0)], "wall_corner_inner")  # a door as one arm: still a corner
+        self.assertEqual(v[(3, 1)], "wall_left")
+
+    def test_ends_tees_cross_and_pillar(self):
+        v = variants_of(["..#..",
+                         "#####",
+                         "..#..",
+                         ".....",
+                         ".#.##"])
+        self.assertEqual(v[(2, 1)], "wall_cross")
+        self.assertEqual(v[(0, 1)], "wall_end")
+        self.assertEqual(v[(2, 0)], "wall_end")
+        self.assertEqual(v[(1, 4)], "wall_pillar")
+        self.assertEqual(v[(3, 4)], "wall_end")
+        v = variants_of(["#####",
+                         "..#..",
+                         "..#.."])
+        self.assertEqual(v[(2, 0)], "wall_tee_sw")  # stem toward S, down-left on screen
+        v = variants_of(["#..",
+                         "###",
+                         "#.."])
+        self.assertEqual(v[(0, 1)], "wall_tee_se")  # stem toward E, down-right
+
+    def test_every_variant_name_is_listed_once(self):
+        names = run_js("JSON.stringify(WALL_VARIANTS)")
+        self.assertEqual(len(names), len(set(names)))
+        for n in names:
+            self.assertRegex(n, r"^wall_[a-z_]+$")
+
+    def test_every_wall_in_the_shipped_maps_is_classified(self):
+        world = json.loads((ROOT / "world" / "vault.json").read_text(encoding="utf-8"))
+        names = set(run_js("JSON.stringify(WALL_VARIANTS)"))
+        maps = [world["map"]] + [lv["map"] for lv in world.get("levels", [])]
+        for rows in maps:
+            out = run_js(f"""
+const v = wallVariants({json.dumps(rows)}, {json.dumps(world["legend"])});
+const n = {{}}; for (const k of v.values()) n[k] = (n[k] || 0) + 1;
+JSON.stringify(n)""")
+            self.assertTrue(set(out) <= names, out)
+            self.assertEqual(sum(out.values()), sum(r.count("#") for r in rows))
+
+
+@unittest.skipUnless(shutil.which("osascript"), "needs macOS osascript")
+class WallFallbackTest(unittest.TestCase):
+    TILES = {"wall": {"iso": {"shape": "block", "h": 56}}, "door": {"iso": {"shape": "door"}},
+             "floor": {"iso": {"shape": "floor"}}}
+
+    def renderer(self, files, extra=""):
+        return f"""
+const r = Object.create(IsoRenderer.prototype);
+r.tiles = {json.dumps(self.TILES)}; r.images = {{}}; r.noAssets = false;
+r.tileIds = new Map(Object.entries(r.tiles).map(([id, d]) => [d, id]));
+r.assets = new AssetSprites(assetPlan(r.tiles, {json.dumps(files)}), fakeImage, warn);
+{extra}"""
+
+    def pick(self, files, variant):
+        """The file a wall of this variant draws with these files in web/assets/ (None: the drawn wall)."""
+        return run_js(self.renderer(files, f"r.forceWall = {json.dumps(variant)};")
+                      + "JSON.stringify(r.wallAssetAt(0, 0)?.src || null)")
+
+    def test_chain(self):
+        self.assertEqual(run_js('JSON.stringify(wallChain("wall_left_door"))'), ["wall_left_door", "wall_left", "wall"])
+        self.assertEqual(run_js('JSON.stringify(wallChain("wall_corner_outer"))'), ["wall_corner_outer", "wall"])
+
+    def test_own_file_wins(self):
+        self.assertEqual(self.pick(["wall.png", "wall_left.png"], "wall_left"), "assets/wall_left.png")
+
+    def test_jamb_falls_back_to_its_run_then_wall(self):
+        self.assertEqual(self.pick(["wall.png", "wall_left.png"], "wall_left_door"), "assets/wall_left.png")
+        self.assertEqual(self.pick(["wall.png"], "wall_left_door"), "assets/wall.png")
+
+    def test_missing_variant_falls_back_to_wall_then_drawn(self):
+        self.assertEqual(self.pick(["wall.png", "wall_right.png"], "wall_corner_inner"), "assets/wall.png")
+        self.assertIsNone(self.pick(["wall_right.png"], "wall_corner_inner"))
+
+    def test_bad_variant_file_falls_back(self):
+        out = run_js(self.renderer([], 'r.assets = new AssetSprites({ wall_left: "assets/bad_wall_left.png", '
+                                       'wall: "assets/wall.png" }, fakeImage, warn); r.forceWall = "wall_left";')
+                     + "JSON.stringify({ got: r.wallAssetAt(0, 0)?.src, warnings: warnings.length })")
+        self.assertEqual(out, {"got": "assets/wall.png", "warnings": 1})
+
+    def test_map_position_picks_the_variant(self):
+        out = run_js(self.renderer(["wall_left.png", "wall_corner_inner.png"],
+                                   'r.world = { map: ["###", "#.#", "###"], legend: { "#": "wall", ".": "floor" } };')
+                     + "JSON.stringify([r.wallAssetAt(0, 0)?.src, r.wallAssetAt(0, 1)?.src, r.wallAssetAt(1, 0)?.src || null,"
+                       " (r.noAssets = true, r.wallAssetAt(0, 1))])")
+        self.assertEqual(out, ["assets/wall_corner_inner.png", "assets/wall_left.png", None, None])
+
+
 def glow_renderer(files: str) -> str:
     """JS: a renderer with drop-in sprites and masks from a fake listing, and a ctx that records draws."""
     return f"""
@@ -197,6 +320,10 @@ JSON.stringify({ first, second, warnings })""")
         self.assertIsNone(out["second"])
         self.assertEqual(len(out["warnings"]), 1)
         self.assertIn("not the sprite's 64x88", out["warnings"][0])
+
+    def test_wall_variants_can_have_masks(self):
+        out = run_js('JSON.stringify(glowPlan({ wall: {} }, ["wall_left.png", "wall_left_glow.png", "wall_right_glow.png"]))')
+        self.assertEqual(out, {"wall_left": "assets/wall_left_glow.png"})
 
     def test_server_lists_masks(self):
         with tempfile.TemporaryDirectory() as d:

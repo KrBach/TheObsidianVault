@@ -34,7 +34,7 @@ import { PALETTE, AMBIENT, CREATURE_MIN, toRgb, roomLight, baseLight } from "./p
 // Drop-in sprites from web/assets/ (docs/tile-spec.md): a PNG named after a tile id wins over the
 // tile's iso.sprite and its placeholder, and is lit like every other sprite (shade()).
 // An optional <tile id>_glow.png marks the parts drawn without the room's light (selfLit()).
-import { AssetSprites, assetPlan, glowPlan } from "./sprites.js";
+import { AssetSprites, assetPlan, glowPlan, wallVariants, wallChain, WALL_VARIANTS } from "./sprites.js";
 // Asset sprites follow the spec only: default anchor, scale 1, whatever the tile's iso block says
 // about the sprite it had before.
 const ASSET_ISO = {};
@@ -165,6 +165,24 @@ export class IsoRenderer {
     return this.noAssets ? null : this.assets.get(this.tileIds.get(def));
   }
 
+  // The wall variant at (x, y) in the shown map (sprites.js), or the one the test room forces.
+  wallVariantAt(x, y) {
+    if (this.forceWall) return this.forceWall;
+    const { map, legend } = this.world;
+    return (map && legend && wallVariants(map, legend).get(`${x},${y}`)) || "wall";
+  }
+
+  // The drop-in file for a wall cell: its variant, then the plain run for a jamb, then wall.png;
+  // null means the code-drawn wall (or the wall's iso.sprite, if it has one).
+  wallAssetAt(x, y) {
+    if (this.noAssets) return null;
+    for (const name of wallChain(this.wallVariantAt(x, y))) {
+      const img = this.assets.get(name);
+      if (img) return img;
+    }
+    return null;
+  }
+
   spriteFor(def) {
     const asset = this.assetFor(def);
     if (asset) return asset;
@@ -261,11 +279,13 @@ export class IsoRenderer {
   // Draw one tile on its own into ctx, its tile centre at (cx, cy) in canvas pixels, at a whole
   // zoom, under the given light: with drop-in sprites (asset true) or as the game draws it without,
   // and with or without the sprite's self-lit mask (glow).
+  // A wall variant name (wall_left, ...) draws the wall as that variant, with its fallback chain.
   drawSample(ctx, id, light, zoom, cx, cy, asset, t = 0, glow = true) {
     const keep = this.ctx, keepNo = this.noAssets, keepGlow = this.noGlow;
     this.ctx = ctx;
     this.noAssets = !asset;
     this.noGlow = !glow;
+    if (WALL_VARIANTS.includes(id)) [this.forceWall, id] = [id, "wall"];
     ctx.save();
     ctx.setTransform(zoom, 0, 0, zoom, cx, cy);
     ctx.imageSmoothingEnabled = false;
@@ -277,6 +297,7 @@ export class IsoRenderer {
       ctx.restore();
       this.ctx = keep;
       this.noAssets = keepNo;
+      this.forceWall = null;
       this.noGlow = keepGlow;
     }
   }
@@ -478,7 +499,7 @@ export class IsoRenderer {
     const base = this.col(iso.color || PALETTE.iron);
     // part of a bigger object whose sprite is drawn on another tile (the ends of the desk)
     if (iso.hideWhenSprite && this.spriteFor(this.tiles[iso.hideWhenSprite] || {})) return;
-    const asset = this.assetFor(this.tiles[id]);
+    const asset = id === "wall" ? this.wallAssetAt(x, y) : this.assetFor(this.tiles[id]);
     const sprite = asset || this.spriteFor(this.tiles[id] || {});
     if (sprite) {
       this.drawSprite(sprite, asset ? ASSET_ISO : iso, sx, sy, [sprite.naturalWidth / 2, sprite.naturalHeight - TH / 2], cut ? 0.3 : 1, light);
