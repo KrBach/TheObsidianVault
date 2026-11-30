@@ -51,7 +51,8 @@ class UrlTest(unittest.TestCase):
     def test_mcp_forms_are_allowed(self):
         for url in (GOOD_URL, "https://api.pixellab.ai/mcp/tilesets/abc-123/image?inline=true",
                     "https://api.pixellab.ai/mcp/objects/abc/download", "https://API.pixellab.ai/mcp/characters/a/spritesheet",
-                    "https://api.pixellab.ai/mcp/tilesets/abc/image?layout=wang&inline=true"):
+                    "https://api.pixellab.ai/mcp/tilesets/abc/image?layout=wang&inline=true",
+                    "https://api.pixellab.ai/mcp/isometric-tile/1ebfa915-ce23-4ad9-be1c-062e6c182f33/download"):
             with self.subTest(url=url):
                 self.assertEqual(fa.check_url(url), url)
 
@@ -63,7 +64,8 @@ class UrlTest(unittest.TestCase):
                     "https://user" + "@" + "api.pixellab.ai/mcp/images/a/download",  # split for the PII guard
                     "https://api.pixellab.ai:8443/mcp/images/a/download",
                     "https://api.pixellab.ai/v1/images/a/download", "https://api.pixellab.ai/mcp/images/a/../../x",
-                    "https://api.pixellab.ai/mcp/tilesets/a/metadata", "https://api.pixellab.ai/mcp/images/a/download?x=1",
+                    "https://api.pixellab.ai/mcp/tilesets/a/metadata", "https://api.pixellab.ai/mcp/isometric-tiles/a/download",
+                    "https://api.pixellab.ai/mcp/isometric-tile/a/metadata", "https://api.pixellab.ai/mcp/images/a/download?x=1",
                     "https://api.pixellab.ai/mcp/images/a/download#f", "not a url", ""):
             with self.subTest(url=url):
                 with self.assertRaises(fa.Refused) as ctx:
