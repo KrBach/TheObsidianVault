@@ -1,0 +1,70 @@
+extends RefCounted
+## The right-click menu: what you can do with a spot. A port of ctxOptions and describe() in
+## web/js/main.js (keep them in step). Returns {head, opts: [[label, action, cell]]}; main.gd carries
+## the actions out. Not yet: the residents (cat, imp, Brass), sitting and lying, the shelves' notes.
+
+const Walking := preload("res://world/walking.gd")
+
+
+## The menu for `cell`, or {} off the map.
+static func options(view: Node2D, cell: Vector2i) -> Dictionary:
+	var w: Dictionary = view.world
+	var t := Walking.tile_at(w, cell.x, cell.y)
+	if t.is_empty():
+		return {}
+	var id: String = view.id_at(cell.x, cell.y)
+	var p: Dictionary = view.player
+	var tally_cell := Vector2i(view.tally["x"], view.tally["y"])
+	var here: bool = Vector2i(p["x"], p["y"]) == cell
+	var occupied := tally_cell == cell
+	var opts := []
+	var head := ""
+	if occupied:
+		head = "Tally"
+		opts.append(["Talk to Tally", "talk", cell])
+		opts.append(["Look at Tally", "look_tally", cell])
+	elif here:
+		head = "You"
+	else:
+		head = str(t.get("name", id))
+	if not occupied and (t.has("desc") or "shelf" in id):
+		opts.append(["Inspect %s" % the_name(t, id), "inspect", cell])
+	if id == "bell":
+		opts.append(["Ring the bell", "walk", cell])
+	if id == "notice_board":
+		opts.append(["Read the notice board", "walk", cell])
+	var desk: Array = w.get("tally", [])
+	if id.begins_with("desk") and desk.size() == 2 and tally_cell == Vector2i(desk[0], desk[1]):
+		opts.append(["Talk to Tally across the desk", "talk", tally_cell])
+	if not here and not occupied and not t.get("solid", false):
+		opts.append(["Walk here", "walk", cell])
+	var room: Dictionary = view.room_at(cell.x, cell.y)
+	var mine: Dictionary = view.room_at(p["x"], p["y"])
+	var look := "Look around"
+	if not room.is_empty():
+		look = "Look around the room" if room == mine else "Look around %s" % room.get("name", "")
+	opts.append([look, "look_room", cell])
+	return {"head": head, "opts": opts}
+
+
+## "the bell", but "Tally's desk" and names that already start with "the" as they are.
+static func the_name(t: Dictionary, id: String) -> String:
+	var name := str(t.get("name", id))
+	return name if name.to_lower().begins_with("the ") or name.to_lower().begins_with("tally's ") else "the " + name
+
+
+## What you learn by inspecting a spot.
+static func describe(view: Node2D, cell: Vector2i) -> String:
+	var t := Walking.tile_at(view.world, cell.x, cell.y)
+	if t.is_empty():
+		return ""
+	var name := str(t.get("name", ""))
+	name = name.substr(0, 1).to_upper() + name.substr(1)
+	return "%s. %s" % [name, t["desc"]] if t.has("desc") else name
+
+
+static func look_around(view: Node2D, cell: Vector2i) -> String:
+	var room: Dictionary = view.room_at(cell.x, cell.y)
+	if room.is_empty():
+		return "The vault."
+	return "%s. %s" % [room.get("name", ""), room.get("desc", "")] if room.has("desc") else str(room.get("name", ""))

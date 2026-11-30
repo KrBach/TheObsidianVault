@@ -12,6 +12,7 @@ const CAMERA_RATE := 0.12  # the camera eases toward the owner, per 60th of a se
 const TALK_RANGE := 2  # how near Tally the owner must be to talk (main.js)
 const TallyMind := preload("res://world/tally_mind.gd")
 const Portraits := preload("res://ui/portraits.gd")
+const Menu := preload("res://world/context_menu.gd")
 const SAVE_EVERY := 5.0  # seconds between saves of Tally's place, when it changed
 const IDLE_STOP_MS := 30 * 60 * 1000  # no check-ins after this long without input
 
@@ -28,6 +29,9 @@ var _busy := false
 var _reply_from := -1  # where Tally's reply starts in the log's text, while it streams
 var _mind: RefCounted  # Tally's own movement (world/tally_mind.gd)
 var _portraits: HBoxContainer
+var _ctx: PanelContainer  # the right-click menu (a panel in the UI, not a popup window)
+var _ctx_opts := []
+var _talk_on_arrival := false  # "Talk to Tally" from afar: open the talk line once beside them
 var _step_acc := 0.0
 var _save_acc := 0.0
 var _check_acc := 0.0
@@ -130,6 +134,10 @@ func _touched() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _ctx and _ctx.visible and (event.is_action_pressed("ui_cancel") or (event is InputEventMouseButton and event.pressed)):
+		_ctx.visible = false  # a click elsewhere, or Esc, closes the menu
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("ui_cancel") and _talking:
 		stop_talking()
 		get_viewport().set_input_as_handled()
@@ -148,7 +156,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		_world.step(d.x, d.y)
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		_talk_on_arrival = false
 		_world.walk_to(_world.cell_at(_world.get_local_mouse_position()))
+		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+		open_menu(_world.cell_at(_world.get_local_mouse_position()), get_viewport().get_mouse_position())
 		get_viewport().set_input_as_handled()
 
 
@@ -163,6 +175,9 @@ func _process(delta: float) -> void:
 		_camera.position = Vector2(Walking.ease(_camera.position.x, target.x, CAMERA_RATE, delta),
 				Walking.ease(_camera.position.y, target.y, CAMERA_RATE, delta))
 	_tally_life(delta)
+	if _talk_on_arrival and _world.player["path"].is_empty() and not _world.player["moving"]:
+		_talk_on_arrival = false
+		start_talking()
 	_world.extra_lights[0]["x"] = p["rx"]  # the lantern goes where the owner goes
 	_world.extra_lights[0]["y"] = p["ry"]
 	if _world.extra_lights.size() > 1:
@@ -213,6 +228,9 @@ func _load_world() -> void:
 	var room: Dictionary = _world.room_at(spawn.x, spawn.y)
 	say("[color=#f0b43a]%s[/color]" % room.get("name", "The vault"))
 	say("[color=#8a8098]Walk with the arrow keys or by clicking. T talks to Tally when you are near. Esc opens the menu.[/color]")
+	if GameSettings.arg("scenario") == "menu":  # the right-click menu open on Tally
+		_world.place_player(talk_spots()[0])
+		open_menu(Vector2i(_world.tally["x"], _world.tally["y"]), Vector2(560, 180))
 	if GameSettings.arg("scenario") == "talk":  # stand beside Tally and say hello (scripts/godot_check.py)
 		_world.place_player(talk_spots()[0])
 		start_talking()
@@ -463,3 +481,70 @@ func _check_in() -> void:
 	_checking = false
 	if res["status"] == 200 and res["body"] is Dictionary and not _busy and not _talking:
 		_mind.apply_tick(res["body"], Time.get_ticks_msec())
+
+
+# ---------- the right-click menu ----------
+
+func open_menu(cell: Vector2i, at: Vector2) -> void:
+	var m := Menu.options(_world, cell)
+	if m.is_empty():
+		return
+	if _ctx == null:
+		var layer := CanvasLayer.new()
+		layer.layer = 4
+		add_child(layer)
+		_ctx = PanelContainer.new()
+		_ctx.theme = game_theme()
+		var style := StyleBoxFlat.new()  # the talk box's slab
+		style.bg_color = Color(0.02, 0.015, 0.035, 0.94)
+		style.border_color = Color("#5a4a70")
+		style.set_border_width_all(2)
+		style.set_content_margin_all(6)
+		_ctx.add_theme_stylebox_override("panel", style)
+		layer.add_child(_ctx)
+	for c in _ctx.get_children():
+		c.queue_free()
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 0)
+	_ctx.add_child(box)
+	var head := Label.new()
+	head.text = m["head"]
+	head.add_theme_color_override("font_color", Color("#f0b43a"))
+	box.add_child(head)
+	_ctx_opts = m["opts"]
+	for i in _ctx_opts.size():
+		var b := Button.new()
+		b.text = _ctx_opts[i][0]
+		b.flat = true
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.add_theme_color_override("font_color", Color("#d8cfc0"))
+		b.add_theme_color_override("font_hover_color", Color("#3ff5df"))
+		b.pressed.connect(func(): _ctx.visible = false; _on_menu(i))
+		box.add_child(b)
+	_ctx.reset_size()
+	var view := get_viewport().get_visible_rect().size
+	_ctx.position = Vector2(minf(at.x, view.x - _ctx.get_combined_minimum_size().x - 4), minf(at.y, view.y - _ctx.get_combined_minimum_size().y - 4))
+	_ctx.visible = true
+
+
+func _on_menu(i: int) -> void:
+	var o: Array = _ctx_opts[i]
+	var cell: Vector2i = o[2]
+	match o[1]:
+		"talk":
+			if maxi(absi(_world.player["x"] - cell.x), absi(_world.player["y"] - cell.y)) <= TALK_RANGE:
+				start_talking()
+			elif _world.walk_to(cell):
+				_talk_on_arrival = true
+			else:
+				say("You can't find a way there.")
+		"walk":
+			_talk_on_arrival = false
+			if not _world.walk_to(cell):
+				say("You can't find a way there.")
+		"inspect":
+			say(_escape(Menu.describe(_world, cell)))
+		"look_tally":
+			say(_escape(_fill("Tally: the vault's archivist, in a plain dark coat, ink on their fingers, the ledger under one arm. Tally is %s." % (_mind.doing_text() if _mind else "here"))))
+		"look_room":
+			say(_escape(Menu.look_around(_world, cell)))
