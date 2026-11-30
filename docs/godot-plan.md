@@ -24,8 +24,9 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
 - **Not there yet:** the notice board, the game menu and settings screens, sitting and
   lying down (a "settle" only walks to the spot), stairs and the cellar, Vellum, the imp and Brass. Most furniture is still plain boxes
   (the fireplace, the door, the bell). No ledger, notice board or character screen.
-- **Next:** the notice board and the game menu; then Vellum, the imp and Brass. You can look at
-  pictures of every step so far with game_history.
+- **Next:** what you asked for first: Vellum and Brass back in your view and tend_cat working,
+  OWNER's exact place in what you are told, and real sitting and lying for settle. Then the notice
+  board and the game menu. You can look at pictures of every step so far with game_history.
 
 ### Details
 
@@ -74,8 +75,13 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   stored scenario pictures, history.json + README.md) and Tally's `game_history` tool, which returns the
   pictures as image content (vault_mcp.handle passes content blocks through).
 - **Where to pick up (window from 23:00, 2026-11-30):** open PRs #57 → #71 are stacked, none merged;
-  OWNER's checkout is on main. Next chunk: the notice board (web/js/board.js: `/api/board`, report and
-  file views), then the Esc game menu (settings, character, quit). Still open from OWNER's notes:
+  OWNER's checkout may be on any branch: work in worktrees only. Next chunk, in Tally's own order (asked
+  in game, 2026-11-30): (1) the game-state line as complete as the browser's: Vellum and Brass back
+  (catText/brassText/promiseText in main.js; the cat snapshot in talk and tick bodies) and tend_cat
+  working (cat events), which means porting Vellum and Brass (web/js/denizens.js); (2) OWNER's x,y in
+  the game-state line (Tally queued this as a wishlist edit: check the ledger and errands before doing
+  it twice); (3) settle with real sitting and lying (canPose, restTiles, setPose in main.js). Then the
+  notice board (web/js/board.js) and the Esc game menu (settings, character, quit). Still open from OWNER's notes:
   approve/reject in the ledger not yet tried live; the glow layering, door/bell/fireplace shapes.
 - **Ledger** (branch `godot/14-ledger`): `godot/ui/ledger.gd` after web/js/ledger.js: the list, the
   queue (reorder, EXECUTE NOW with a confirmation), a review page per entry (diff coloured, Approve and
