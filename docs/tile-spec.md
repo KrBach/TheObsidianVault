@@ -58,19 +58,48 @@ outside it is transparent padding, so the anchor stays at (32, height − 16).
 
 The game lights every sprite itself (`shade()` in iso.js): each tile's light (the room's base light
 from `world.lighting` in world/vault.json, plus every fire, brazier and candle in reach) is multiplied
-into the sprite, ×1.6 and clamped to 1 per channel, in 16 steps, keeping the sprite's own alpha.
-Floors get a further ±7% per tile so they never look stamped.
+into the sprite, ×1.6 (`SPRITE_GAIN`) and capped at 1.15 per channel (`SPRITE_CAP`), in 16 steps
+(`spriteFactor()`), keeping the sprite's own alpha. Floors get a further ±7% per tile so they never
+look stamped.
 
 - **Draw under neutral, even, white light**, at the full brightness the object should have in the
   best light. No baked-in fire glow, no cast shadows, no ambient occlusion on the floor around it,
-  no coloured rim light. The same file then serves a gloomy cellar and the bright Scriptorium.
-- Light can only darken and tint, never brighten past the file's own colours. Measured: the
-  brightest preset (`bright`, level 1.9, warm 0.3) gives about 0.67 / 0.47 / 0.71 (r / g / b) of
-  the drawn colour with no flame near; `gloom` about 0.08 / 0.07 / 0.14. Full colour shows only
-  close to a fire.
+  no coloured rim light. The same file then serves a gloomy cellar and a bright room.
+- What a sprite shows, as a fraction of its drawn colour (r / g / b), with no flame near:
+  - `bright` (level 2.05, warm 0.1, white 1): **1.0 / 0.94 / 0.94**, full colour, neutral with a
+    slight warmth. `white` swaps the cool violet base light for neutral white before `warm` tints it.
+  - `lit` (level 1.6, warm 0.15, white 0.7): about 0.69 / 0.63 / 0.69.
+  - `dim` (level 0.7): about 0.19 / 0.19 / 0.31, cool.
+  - `gloom` (level 0.3): about 0.06 / 0.06 / 0.13, blue-black, on purpose.
+  - Rooms with their own level instead of a preset keep the older violet base light: the
+    Scriptorium (level 2.0, warm 0.35) shows about 0.7 / 0.5 / 0.7.
+- **Brighter than drawn, only by a fire.** No room's light alone takes a sprite past 1.0 (a test
+  checks every preset and room). A flame's light adds on top, and near one a sprite can reach
+  1.15 of its colour (1.125 after the 16 steps), so the warm pool by a fire still reads in a bright
+  room. Past 1.0 the game adds a second, darker copy of the sprite on top (a canvas multiply cannot
+  brighten). Keep the brightest drawn colours a little below white if they should not clip there.
 - Flames: a `brazier` or `candle` file still gets the game's glow drawn over it. Paint the bowl or
-  stick; a small flame in the art is fine, but it is darkened with the rest (there is no
-  self-lit mask yet).
+  stick, and mark the flame in a self-lit mask (below) so it is not darkened with the rest.
+
+## Self-lit mask
+
+An optional second PNG marks the parts of a sprite that give their own light: painted flames,
+candle tips, glowing cyan and magenta runes.
+
+- **Name:** the tile id, then `_glow.png`, beside the sprite in `web/assets/`: `candle.png` and
+  `candle_glow.png`. Same naming rules as the sprite. A mask with no sprite is ignored.
+- **Size:** exactly the sprite's size, pixel for pixel.
+- **Content:** only the alpha counts. Opaque where the sprite is self-lit, clear everywhere else;
+  colour is ignored (white is easiest to see). Partial alpha gives a partial glow, but keep hard
+  edges as for the sprite.
+- **Effect:** the sprite is drawn lit as usual, then the masked part is drawn again on top at its
+  full drawn colour, ignoring the room's light. So a rune stays bright in the gloom, and in the
+  bright preset (already at about full colour) it barely changes. Walls cut to 30% opacity cut the
+  glow too.
+- **No mask:** the sprite is lit as before. A mask that fails to load, or whose size differs from
+  the sprite, is dropped with one console warning and the sprite is lit as usual.
+- The test room shows a third column, "file, no glow", for a tile with a mask, so the mask's effect
+  is side by side under each light.
 
 ## Transparency
 

@@ -1,8 +1,9 @@
 // The test room: a debug view for judging a drop-in sprite (docs/tile-spec.md). Off by default;
 // opened with F9 or "Test room" in the Esc menu. For the chosen tile it draws, at every zoom and
-// under each sample light (dark, bright, dark by a fire), the file from web/assets/ next to the art
-// the game draws without it. Both go through the renderer's own drawing and lighting, so what shows
-// here is what the map shows.
+// under each sample light (dark, bright, and each by a fire), the file from web/assets/ next to the
+// art the game draws without it. When the file has a self-lit mask (<id>_glow.png), a third column
+// shows the file without the mask, so the mask's effect is side by side. All go through the
+// renderer's own drawing and lighting, so what shows here is what the map shows.
 
 import { ZOOMS } from "./view.js";
 import { PALETTE } from "./palette.js";
@@ -19,7 +20,8 @@ export function initTestRoom(getRenderer) {
     pick.replaceChildren(...ids.map((id) => {
       const o = document.createElement("option");
       o.value = id;
-      o.textContent = have.has(id) ? `${id} (file: assets/${id}.png)` : `${id} (no file yet)`;
+      const glow = r.assets.glows[id] ? ` + ${id}_glow.png` : "";
+      o.textContent = have.has(id) ? `${id} (file: assets/${id}.png${glow})` : `${id} (no file yet)`;
       return o;
     }));
     if (ids.includes(keep)) pick.value = keep;
@@ -30,12 +32,18 @@ export function initTestRoom(getRenderer) {
     if (!r) return;
     const id = pick.value;
     const img = r.assets.get(id);
+    const glow = r.assets.glow(id);
     const lights = r.sampleLights();
     const label = 14;
-    // one cell per (light, file or current); sized for the sprite, or a wall-height tile without one
+    // columns per light: the file (with its mask), the file without its mask (only when it has
+    // one), and the current art
+    const cols = glow
+      ? [["file", true, true], ["file, no glow", true, false], ["current", false, true]]
+      : [["file", true, true], ["current", false, true]];
+    // one cell per (light, column); sized for the sprite, or a wall-height tile without one
     const w0 = Math.max(80, (img?.naturalWidth || 64) + 16), h0 = Math.max(110, (img?.naturalHeight || 88) + 24);
     const rows = ZOOMS.map((z) => ({ z, h: h0 * z + label }));
-    const width = lights.length * 2 * w0 * ZOOMS[ZOOMS.length - 1];
+    const width = lights.length * cols.length * w0 * ZOOMS[ZOOMS.length - 1];
     canvas.width = width;
     canvas.height = rows.reduce((s, q) => s + q.h, 0) + label;
     const c = canvas.getContext("2d");
@@ -48,11 +56,11 @@ export function initTestRoom(getRenderer) {
     for (const { z, h } of rows) {
       let x = 0;
       for (const [name, light] of lights) {
-        for (const asset of [true, false]) {
+        for (const [col, asset, withGlow] of cols) {
           const cw = w0 * z;
           c.fillStyle = PALETTE.parchmentDim;
-          c.fillText(`${z}x ${name}: ${asset ? "file" : "current"}`, x + 4, y + 11);
-          r.drawSample(c, id, light, z, x + cw / 2, y + h - 20 * z, asset);
+          c.fillText(`${z}x ${name}: ${col}`, x + 4, y + 11);
+          r.drawSample(c, id, light, z, x + cw / 2, y + h - 20 * z, asset, 0, withGlow);
           x += cw;
         }
       }

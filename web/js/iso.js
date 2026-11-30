@@ -33,12 +33,24 @@ import { TW, TH, toScreen, originFor, pickCell, toWorld, footprints, cellBox, de
 import { PALETTE, AMBIENT, CREATURE_MIN, toRgb, roomLight, baseLight } from "./palette.js";
 // Drop-in sprites from web/assets/ (docs/tile-spec.md): a PNG named after a tile id wins over the
 // tile's iso.sprite and its placeholder, and is lit like every other sprite (shade()).
-import { AssetSprites, assetPlan } from "./sprites.js";
+// An optional <tile id>_glow.png marks the parts drawn without the room's light (selfLit()).
+import { AssetSprites, assetPlan, glowPlan } from "./sprites.js";
 // Asset sprites follow the spec only: default anchor, scale 1, whatever the tile's iso block says
 // about the sprite it had before.
 const ASSET_ISO = {};
 // Sprites are painted with their own shading, so they take the scene's light a little brighter.
-const SPRITE_GAIN = 1.6;
+export const SPRITE_GAIN = 1.6;
+// The most a sprite is lit, per channel, as a fraction of its drawn colour. Room presets keep their
+// base light at or below 1 after the gain (tests/test_lighting.py), so only flames lift a sprite
+// past its own colour, and only this far: the warm pool by a fire still reads in a bright room.
+export const SPRITE_CAP = 1.15;
+// Light is quantised to 1/16 steps so shaded copies can be cached.
+const STEPS = 16;
+
+// A light [r, g, b] as the factor a sprite's colour is multiplied by, quantised: what shade() uses.
+export function spriteFactor(light) {
+  return light.map((v) => Math.round(Math.min(SPRITE_CAP, Math.max(0, v * SPRITE_GAIN)) * STEPS) / STEPS);
+}
 // Flat things are drawn with the floor; only things that stand up are depth-sorted.
 const FLAT = new Set(["floor", "glint", "inlay", "door", "edge", "mat", "papers", "pool", "stairs"]);
 
@@ -89,8 +101,9 @@ export class IsoRenderer {
     this.shadeCache = new Map();
     this.loadSprites();
     this.tileIds = new Map(Object.entries(this.tiles).map(([id, d]) => [d, id]));
-    this.assets = new AssetSprites(assetPlan(this.tiles, world.assets));
+    this.assets = new AssetSprites(assetPlan(this.tiles, world.assets), undefined, undefined, glowPlan(this.tiles, world.assets));
     this.noAssets = false; // the test room turns this on to draw the current art for comparison
+    this.noGlow = false; // and this, to show a sprite without its self-lit mask
     this.backdrops = (world.backdrops || []).map((b) => {
       const img = new Image();
       img.src = b.image;
@@ -169,16 +182,17 @@ export class IsoRenderer {
     this.ctx.globalAlpha = alpha;
     if (shaded) this.ctx.drawImage(shaded, sx - ax * k, sy - ay * k, w * k, h * k);
     else this.ctx.drawImage(img, x0, y0, w, h, sx - ax * k, sy - ay * k, w * k, h * k);
+    // self-lit parts of a drop-in sprite (its _glow.png): drawn again, unlit, over the lit copy
+    const glow = shaded && !this.noGlow ? this.assets.glowOf(img) : null;
+    if (glow) this.ctx.drawImage(this.selfLit(img, glow, src), sx - ax * k, sy - ay * k, w * k, h * k);
     this.ctx.globalAlpha = 1;
   }
 
-  // A copy of the sprite multiplied by the tile's light, cached by (sprite, light level).
-  shade(img, light, src) {
-    const q = light.map((v) => Math.min(16, Math.round(Math.min(1, v * SPRITE_GAIN) * 16)));
-    const key = `${img.src}|${src || ""}|${q.join(",")}`;
+  // The sprite cut to its mask's alpha: the part that ignores the room's light. Cached per sprite.
+  selfLit(img, mask, src) {
+    const key = `glow|${img.src}|${src || ""}`;
     let out = this.shadeCache.get(key);
     if (out) return out;
-    if (this.shadeCache.size > 4000) this.shadeCache.clear();
     const [x0, y0, w, h] = src || [0, 0, img.naturalWidth, img.naturalHeight];
     out = document.createElement("canvas");
     out.width = w;
@@ -186,35 +200,72 @@ export class IsoRenderer {
     const o = out.getContext("2d");
     o.imageSmoothingEnabled = false;
     o.drawImage(img, x0, y0, w, h, 0, 0, w, h);
-    o.globalCompositeOperation = "multiply";
-    o.fillStyle = `rgb(${q.map((v) => (v * 16) | 0).join(",")})`;
-    o.fillRect(0, 0, w, h);
-    o.globalCompositeOperation = "destination-in"; // keep the sprite's own transparency
-    o.drawImage(img, x0, y0, w, h, 0, 0, w, h);
+    o.globalCompositeOperation = "destination-in";
+    o.drawImage(mask, x0, y0, w, h, 0, 0, w, h);
+    this.shadeCache.set(key, out);
+    return out;
+  }
+
+  // A copy of the sprite multiplied by the tile's light, cached by (sprite, light level). Up to 1
+  // per channel this is a multiply; past 1 (near a flame, up to SPRITE_CAP) the extra is added on
+  // top as a second, darker copy, since a canvas multiply cannot brighten.
+  shade(img, light, src) {
+    const q = spriteFactor(light).map((v) => Math.round(v * STEPS));
+    const key = `${img.src}|${src || ""}|${q.join(",")}`;
+    let out = this.shadeCache.get(key);
+    if (out) return out;
+    if (this.shadeCache.size > 4000) this.shadeCache.clear();
+    const [x0, y0, w, h] = src || [0, 0, img.naturalWidth, img.naturalHeight];
+    const tinted = (steps) => {
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      const o = c.getContext("2d");
+      o.imageSmoothingEnabled = false;
+      o.drawImage(img, x0, y0, w, h, 0, 0, w, h);
+      o.globalCompositeOperation = "multiply";
+      o.fillStyle = `rgb(${steps.map((v) => Math.min(255, v * STEPS)).join(",")})`;
+      o.fillRect(0, 0, w, h);
+      o.globalCompositeOperation = "destination-in"; // keep the sprite's own transparency
+      o.drawImage(img, x0, y0, w, h, 0, 0, w, h);
+      return [c, o];
+    };
+    const [base, o] = tinted(q.map((v) => Math.min(STEPS, v)));
+    const extra = q.map((v) => Math.max(0, v - STEPS));
+    if (extra.some((v) => v > 0)) {
+      o.globalCompositeOperation = "lighter"; // adds: colour x 1 + colour x extra
+      o.drawImage(tinted(extra)[0], 0, 0);
+    }
+    out = base;
     this.shadeCache.set(key, out);
     return out;
   }
 
   // ---------- test room (main.js) ----------
 
-  // The lights the test room compares: the world's gloom and bright presets, and gloom with the
+  // The lights the test room compares: the world's gloom and bright presets, and each with the
   // first fire in the map one tile away.
   sampleLights(world = this.world) {
-    const presets = world.lighting?.presets || {};
-    const dark = baseLight(roomLight({ preset: "gloom" }, { gloom: { level: 0.3 }, ...presets }));
-    const bright = baseLight(roomLight({ preset: "bright" }, { bright: { level: 1.9, warm: 0.3 }, ...presets }));
-    const fire = [...dark];
+    const presets = { gloom: { level: 0.3 }, bright: { level: 2.05, warm: 0.1, white: 1 }, ...(world.lighting?.presets || {}) };
+    const dark = baseLight(roomLight({ preset: "gloom" }, presets));
+    const bright = baseLight(roomLight({ preset: "bright" }, presets));
     const src = this.lights.find((l) => l.flicker) || this.lights[0];
-    if (src) addLight(fire, { ...src, x: 1, y: 0 }, src.strength, 0, 0);
-    return [["dark", dark], ["bright", bright], ["dark, by a fire", fire]];
+    const byFire = (base) => {
+      const out = [...base];
+      if (src) addLight(out, { ...src, x: 1, y: 0 }, src.strength, 0, 0);
+      return out;
+    };
+    return [["dark", dark], ["bright", bright], ["dark, by a fire", byFire(dark)], ["bright, by a fire", byFire(bright)]];
   }
 
   // Draw one tile on its own into ctx, its tile centre at (cx, cy) in canvas pixels, at a whole
-  // zoom, under the given light: with drop-in sprites (asset true) or as the game draws it without.
-  drawSample(ctx, id, light, zoom, cx, cy, asset, t = 0) {
-    const keep = this.ctx, keepNo = this.noAssets;
+  // zoom, under the given light: with drop-in sprites (asset true) or as the game draws it without,
+  // and with or without the sprite's self-lit mask (glow).
+  drawSample(ctx, id, light, zoom, cx, cy, asset, t = 0, glow = true) {
+    const keep = this.ctx, keepNo = this.noAssets, keepGlow = this.noGlow;
     this.ctx = ctx;
     this.noAssets = !asset;
+    this.noGlow = !glow;
     ctx.save();
     ctx.setTransform(zoom, 0, 0, zoom, cx, cy);
     ctx.imageSmoothingEnabled = false;
@@ -226,6 +277,7 @@ export class IsoRenderer {
       ctx.restore();
       this.ctx = keep;
       this.noAssets = keepNo;
+      this.noGlow = keepGlow;
     }
   }
 
