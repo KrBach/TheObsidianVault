@@ -10,6 +10,9 @@ const Lighting := preload("res://world/lighting.gd")
 const Walking := preload("res://world/walking.gd")
 const CAMERA_RATE := 0.12  # the camera eases toward the owner, per 60th of a second (iso.js)
 const TALK_RANGE := 2  # how near Tally the owner must be to talk (main.js)
+const TallyMind := preload("res://world/tally_mind.gd")
+const SAVE_EVERY := 5.0  # seconds between saves of Tally's place, when it changed
+const IDLE_STOP_MS := 30 * 60 * 1000  # no check-ins after this long without input
 
 var _menu: Control
 var _status: Label
@@ -18,10 +21,21 @@ var _retry: Button
 var _world: Node2D
 var _camera: Camera2D
 var _log: RichTextLabel
-var _input: LineEdit
+var _line: LineEdit
 var _talking := false
 var _busy := false
 var _reply_from := -1  # where Tally's reply starts in the log's text, while it streams
+var _mind: RefCounted  # Tally's own movement (world/tally_mind.gd)
+var _step_acc := 0.0
+var _save_acc := 0.0
+var _check_acc := 0.0
+var _check_every := 0.0  # seconds; 0: check-ins off
+var _last_saved := ""
+var _last_input := 0.0
+var _last_ping := -1e12
+var _checking := false
+var _last_said := ""
+var _last_reply := ""
 
 
 ## The game's lettering: Alagard by Hewett Tsoi (godot/fonts/README.md, CREDITS.md), a 16 px bitmap
@@ -100,6 +114,19 @@ func _ready() -> void:
 	_on_state(Backend.state, Backend.message)
 
 
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey or event is InputEventMouseButton:
+		_touched()
+
+
+## Any input: check-ins may go on, and the server's idle timer starts again (at most once a minute).
+func _touched() -> void:
+	_last_input = Time.get_ticks_msec()
+	if _last_input - _last_ping >= 60000 and _world:
+		_last_ping = _last_input
+		Backend.request("POST", "/api/activity", {})
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel") and _talking:
 		stop_talking()
@@ -133,6 +160,7 @@ func _process(delta: float) -> void:
 	else:
 		_camera.position = Vector2(Walking.ease(_camera.position.x, target.x, CAMERA_RATE, delta),
 				Walking.ease(_camera.position.y, target.y, CAMERA_RATE, delta))
+	_tally_life(delta)
 	_world.extra_lights[0]["x"] = p["rx"]  # the lantern goes where the owner goes
 	_world.extra_lights[0]["y"] = p["ry"]
 	if _world.extra_lights.size() > 1:
@@ -178,6 +206,7 @@ func _load_world() -> void:
 	_world.add_child(_camera)
 	_camera.make_current()
 	_menu.visible = false
+	_start_mind(res["body"])
 	var room: Dictionary = _world.room_at(spawn.x, spawn.y)
 	say("[color=#f0b43a]%s[/color]" % room.get("name", "The vault"))
 	say("[color=#8a8098]Walk with the arrow keys or by clicking. T talks to Tally when you are near. Esc opens the menu.[/color]")
@@ -240,18 +269,18 @@ func _talk_box() -> CanvasLayer:
 		_log.add_theme_font_size_override(kind + "_font_size", 16)
 	_log.add_theme_color_override("default_color", Color("#d8cfc0"))
 	box.add_child(_log)
-	_input = LineEdit.new()
-	_input.placeholder_text = "Say something to Tally (Enter, Esc to step away)"
+	_line = LineEdit.new()
+	_line.placeholder_text = "Say something to Tally (Enter, Esc to step away)"
 	var field := StyleBoxFlat.new()
 	field.bg_color = Color(0.0, 0.0, 0.0, 0.5)
 	field.border_color = Color("#5a4a70")
 	field.set_border_width_all(1)
 	field.set_content_margin_all(4)
-	_input.add_theme_stylebox_override("normal", field)
-	_input.add_theme_stylebox_override("focus", field)
-	_input.visible = false
-	_input.text_submitted.connect(func(t): send(t))
-	box.add_child(_input)
+	_line.add_theme_stylebox_override("normal", field)
+	_line.add_theme_stylebox_override("focus", field)
+	_line.visible = false
+	_line.text_submitted.connect(func(t): send(t))
+	box.add_child(_line)
 	return layer
 
 
@@ -277,8 +306,8 @@ func start_talking() -> void:
 	if not _talking:
 		say("[color=#a89a78]Tally looks up from the ledger.[/color]")
 	_talking = true
-	_input.visible = true
-	_input.grab_focus()
+	_line.visible = true
+	_line.grab_focus()
 
 
 ## Free cells within talking range of Tally, nearest first (main.js talkSpots).
@@ -296,8 +325,8 @@ func talk_spots() -> Array:
 
 func stop_talking() -> void:
 	_talking = false
-	_input.visible = false
-	_input.release_focus()
+	_line.visible = false
+	_line.release_focus()
 
 
 ## Send a line to Tally and show the reply as it streams in.
@@ -305,24 +334,30 @@ func send(text: String) -> void:
 	text = text.strip_edges()
 	if text == "" or _busy:
 		return
-	_input.clear()
+	_line.clear()
 	_busy = true
-	_input.editable = false
+	_last_said = text
+	_last_reply = ""
+	_line.editable = false
 	say("[color=#b08a3a]You:[/color] %s" % _escape(text))
 	_log.append_text("[color=#3ff5df]Tally:[/color] ")
 	_reply_from = -1
 	await Backend.talk(text, _where(), {"tally": {"x": _world.tally["x"], "y": _world.tally["y"]}}, _on_talk_event)
 	_log.append_text("\n")
 	_busy = false
-	_input.editable = true
+	_line.editable = true
 	if _talking:
-		_input.grab_focus()
+		_line.grab_focus()
 
 
 func _on_talk_event(ev: Dictionary) -> void:
 	match str(ev.get("type", "")):
 		"delta":
+			_last_reply += str(ev.get("text", ""))
 			_log.append_text(_escape(str(ev.get("text", ""))))
+		"intent":  # Tally said where they will be: go, stay, follow…
+			if _mind:
+				_mind.apply_intent(ev, Time.get_ticks_msec())
 		"action":
 			_log.append_text("\n[color=#a89a78]%s[/color]\n" % _escape(str(ev.get("text", ""))))
 		"error":
@@ -351,3 +386,64 @@ func _where() -> String:
 
 static func _escape(text: String) -> String:
 	return text.replace("[", "[lb]")
+
+
+# ---------- Tally's own life ----------
+
+func _start_mind(w: Dictionary) -> void:
+	_mind = TallyMind.new(w, _world.tally, _world.player)
+	_mind.on_log = func(t: String): say("[color=#a89a78]%s[/color]" % _escape(t))
+	var now := Time.get_ticks_msec()
+	if w.get("tally_saved") is Dictionary:
+		_mind.restore(w["tally_saved"], now, Time.get_unix_time_from_system())
+	else:
+		_mind.set_doing("round", "" if _mind.ticks_on() else TallyMind.DEFAULT_ROUND, now)
+	_mind.arrived_at = now
+	_last_input = now
+	_check_every = float(w.get("status", {}).get("tick_minutes", 0)) * 60.0
+	_check_acc = _check_every - 60.0  # a first choice of their own soon after the owner arrives
+
+
+## Tally's steps, their saved place and their check-ins. Nothing runs in test runs.
+func _tally_life(delta: float) -> void:
+	if _mind == null or GameSettings.testing:
+		return
+	var now := Time.get_ticks_msec()
+	_mind.busy = _busy
+	_mind.talking = _talking
+	_step_acc += delta * 1000.0
+	while _step_acc >= TallyMind.STEP_MS:
+		_step_acc -= TallyMind.STEP_MS
+		_mind.tick(now)
+	_save_acc += delta
+	if _save_acc >= SAVE_EVERY:
+		_save_acc = 0.0
+		_save_tally()
+	if _check_every > 0:
+		_check_acc += delta
+		if _check_acc >= _check_every:
+			_check_acc = 0.0
+			_check_in()
+
+
+func _save_tally() -> void:
+	var snap: Dictionary = _mind.snapshot(Time.get_ticks_msec(), Time.get_unix_time_from_system())
+	var key := JSON.stringify(snap)
+	if key == _last_saved:
+		return
+	_last_saved = key
+	var res := await Backend.request("POST", "/api/tally", snap)
+	if res["status"] != 200:
+		_last_saved = ""  # try again next time
+
+
+## Ask Tally (a small model, on the server) where they want to be.
+func _check_in() -> void:
+	var now := Time.get_ticks_msec()
+	if _checking or not _mind.may_check_in(now) or now - _last_input > IDLE_STOP_MS:
+		return
+	_checking = true
+	var res := await Backend.request("POST", "/api/tick", _mind.tick_request(now, _last_said, _last_reply))
+	_checking = false
+	if res["status"] == 200 and res["body"] is Dictionary and not _busy and not _talking:
+		_mind.apply_tick(res["body"], Time.get_ticks_msec())
