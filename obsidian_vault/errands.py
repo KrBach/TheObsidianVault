@@ -184,6 +184,8 @@ CODE_ALLOWED_BASE = [
     "Bash(gh pr create:*)",
     "Bash(python3 -m unittest:*)", "Bash(python3 -m obsidian_vault.check_map:*)",
     "Bash(ls:*)",
+    # The one way to save a PixelLab image: https from api.pixellab.ai only, into web/assets/ only.
+    "Bash(python3 scripts/fetch_asset.py:*)",
 ]
 CODE_DENIED = [
     "Bash(git push --force:*)", "Bash(git push -f:*)", "Bash(git push --force-with-lease:*)",

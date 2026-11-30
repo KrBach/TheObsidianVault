@@ -9,3 +9,7 @@ to see a file at every zoom, lit dark and bright, next to the current art.
 
 Optional: `<tile id>_glow.png` (for example `candle_glow.png`), the same size as the sprite, marks
 the parts that stay at full brightness in any light (flames, runes). See "Self-lit mask" in the spec.
+
+To save a PixelLab image here: `python3 scripts/fetch_asset.py <url> web/assets/<name>.png [--expect WxH] [--force]`.
+It takes only https URLs from `api.pixellab.ai` in the forms the PixelLab MCP returns, writes only under
+this folder, never overwrites without `--force`, and checks the file is a valid PNG (size, partial alpha).

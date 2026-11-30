@@ -420,6 +420,22 @@ class CodePermissionTest(unittest.TestCase):
             self.assertIn(words, rules)
         self.assertTrue((ROOT / "docs" / "release-process.md").is_file())
 
+    def test_fetch_asset_is_allowed_and_nothing_broader(self):
+        from obsidian_vault.errands import CODE_ALLOWED_BASE
+        self.assertIn("Bash(python3 scripts/fetch_asset.py:*)", CODE_ALLOWED_BASE)
+        url = "https://api.pixellab.ai/mcp/images/abc/download"
+        self.assertTrue(_permitted(f"python3 scripts/fetch_asset.py {url} web/assets/wall.png", self.BRANCH))
+        self.assertTrue(_permitted(f"python3 scripts/fetch_asset.py {url} web/assets/wall.png --expect 64x64",
+                                   self.BRANCH))
+        for command in ("python3", "python3 -c print(1)", "python3 scripts/other.py", f"curl -o x.png {url}",
+                        "python3 scripts/fetch_asset.pyx", "python3 ./scripts/fetch_asset.py",
+                        "cp /tmp/x.png web/assets/x.png", f"wget {url}"):
+            with self.subTest(command=command):
+                self.assertFalse(_permitted(command, self.BRANCH))
+        self.assertEqual([r for r in CODE_ALLOWED_BASE if r.startswith("Bash(python3")],
+                         ["Bash(python3 -m unittest:*)", "Bash(python3 -m obsidian_vault.check_map:*)",
+                          "Bash(python3 scripts/fetch_asset.py:*)"])
+
     def test_gh_is_allowed_by_name_only(self):
         # The rule matches plain `gh`, which is why the run's PATH must hold gh's folder (GhPathTest).
         self.assertTrue(_permitted(f"gh pr create --base main --head {self.BRANCH}", self.BRANCH))
