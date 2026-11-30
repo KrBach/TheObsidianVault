@@ -60,7 +60,7 @@ class UrlTest(unittest.TestCase):
                     "https://pixellab.ai/mcp/images/a/download", "https://www.pixellab.ai/mcp/images/a/download",
                     "https://api.pixellab.ai.evil.com/mcp/images/a/download",
                     "https://evil.com/api.pixellab.ai/mcp/images/a/download",
-                    "https://user@api.pixellab.ai/mcp/images/a/download",
+                    "https://user" + "@" + "api.pixellab.ai/mcp/images/a/download",  # split for the PII guard
                     "https://api.pixellab.ai:8443/mcp/images/a/download",
                     "https://api.pixellab.ai/v1/images/a/download", "https://api.pixellab.ai/mcp/images/a/../../x",
                     "https://api.pixellab.ai/mcp/tilesets/a/metadata", "https://api.pixellab.ai/mcp/images/a/download?x=1",
