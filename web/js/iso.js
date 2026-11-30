@@ -481,7 +481,7 @@ export class IsoRenderer {
 
   drawFloor(x, y, sx, sy, iso, light, id = "") {
     const c = this.ctx;
-    // a floor sprite (64x32 diamond) replaces the drawn floor everywhere, glints included;
+    // a floor sprite (a 64x32 diamond, or 64x64 with it centred) replaces the drawn floor everywhere, glints included;
     // an inlay (shape "inlay") is a whole floor tile of its own, like the Map Room's compass rose
     const glint = this.spriteFor(this.tiles.floor_glint || {});
     const inlay = iso.shape === "inlay" && this.spriteFor(this.tiles[id] || {});

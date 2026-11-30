@@ -33,7 +33,9 @@ outside it is transparent padding, so the anchor stays at (32, height − 16).
 
 - **Floor tiles** (`floor`, `floor_glint`, and flat things: `door`, `mat`, `papers`, `pool`,
   `graph_edge`, `compass_rose`, `stairs_down`, `stairs_up`): **64 × 32**, the diamond filled edge to
-  edge, corners transparent, no padding. A floor file replaces every floor variant. For variety, add
+  edge, corners transparent, no padding. A floor file replaces every floor variant. A **64 × 64** file with the diamond centred in it (rows 16–47, the rest
+  transparent), as PixelLab's `create_tiles_pro` sends them, is fine as it comes: floors are placed by
+  their centre, so both sizes draw the same. Do not crop it. For variety, add
   `floor_v1.png` up to `floor_v9.png` (same size) beside `floor.png`: each cell picks one by its
   position, and the plain `floor.png` stays three times as common as each `_vN` file. This works for
   any drop-in tile drawn through its variants, and only when the plain file is there.

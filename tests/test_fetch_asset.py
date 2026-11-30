@@ -12,6 +12,7 @@ import struct
 import tempfile
 import unittest
 import urllib.error
+import zipfile
 import zlib
 from pathlib import Path
 
@@ -209,3 +210,97 @@ class PngTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def make_zip(files: dict[str, bytes]) -> bytes:
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for name, body in files.items():
+            z.writestr(name, body)
+    return buf.getvalue()
+
+
+SHEET_URL = "https://api.pixellab.ai/mcp/tiles-pro/a45c7679-ec14-4922-9c8d-71a038b962be/download"
+
+
+class ZipTest(unittest.TestCase):
+    """create_tiles_pro's download is a ZIP of PNG tiles: saved into a folder, each tile checked."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.assets = Path(self.tmp.name) / "web" / "assets"
+        self.assets.mkdir(parents=True)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def fetch(self, body, dest="stone", **kw):
+        return fa.fetch(SHEET_URL, str(self.assets / dest), opener=FakeOpener(body), assets=self.assets, **kw)
+
+    def test_saves_each_png_by_its_tile_number(self):
+        body = make_zip({"1_._rough_stone_0.png": make_png(4, 2), "1_._rough_stone_12.png": make_png(4, 2),
+                         "readme.txt": b"hi"})
+        out = self.fetch(body)
+        self.assertEqual(sorted(p.name for p in (self.assets / "stone").iterdir()), ["stone_0.png", "stone_12.png"])
+        self.assertIn("2 tiles from the ZIP; skipped (not PNG): readme.txt", out)
+        self.assertIn("stone_12.png: 4x2, partial alpha: no", out)
+        self.assertEqual((self.assets / "stone" / "stone_12.png").read_bytes(), make_png(4, 2))
+
+    def test_one_bad_tile_saves_nothing(self):
+        body = make_zip({"t_0.png": make_png(2, 2), "t_1.png": b"not a png"})
+        with self.assertRaises(fa.Refused) as e:
+            self.fetch(body)
+        self.assertEqual(e.exception.code, fa.EXIT_PNG)
+        self.assertIn("tile 1", str(e.exception))
+        self.assertFalse((self.assets / "stone").exists())
+
+    def test_expect_applies_to_every_tile(self):
+        body = make_zip({"t_0.png": make_png(2, 2), "t_1.png": make_png(3, 2)})
+        with self.assertRaises(fa.Refused) as e:
+            self.fetch(body, expect="2x2")
+        self.assertIn("tile 1: wrong size", str(e.exception))
+        self.assertFalse((self.assets / "stone").exists())
+
+    def test_existing_tiles_kept_without_force(self):
+        body = make_zip({"t_0.png": make_png(2, 2)})
+        self.fetch(body)
+        with self.assertRaises(fa.Refused) as e:
+            self.fetch(body)
+        self.assertEqual(e.exception.code, fa.EXIT_DEST)
+        self.fetch(body, force=True)
+
+    def test_zip_names_cannot_escape_the_folder(self):
+        body = make_zip({"../../evil_3.png": make_png(2, 2)})
+        self.fetch(body)
+        self.assertEqual([p.name for p in (self.assets / "stone").iterdir()], ["stone_3.png"])
+        self.assertFalse((self.assets.parent / "evil_3.png").exists())
+
+    def test_png_dest_for_a_zip_explains(self):
+        with self.assertRaises(fa.Refused) as e:
+            self.fetch(make_zip({"t_0.png": make_png(2, 2)}), dest="floor.png")
+        self.assertIn("ZIP of tiles", str(e.exception))
+        self.assertFalse((self.assets / "floor.png").exists())
+
+    def test_folder_dest_for_a_png_explains(self):
+        with self.assertRaises(fa.Refused) as e:
+            self.fetch(make_png(2, 2))
+        self.assertEqual(e.exception.code, fa.EXIT_DEST)
+        self.assertIn("not a ZIP", str(e.exception))
+
+    def test_folder_must_be_under_assets_and_plainly_named(self):
+        body = make_zip({"t_0.png": make_png(2, 2)})
+        for dest in ("../outside", "Stone", "sto-ne", "."):
+            with self.assertRaises(fa.Refused, msg=dest):
+                self.fetch(body, dest=dest)
+
+    def test_bad_or_empty_zips(self):
+        for body in (ZIP_HEAD_ONLY, make_zip({"a.txt": b"x"})):
+            with self.assertRaises(fa.Refused):
+                self.fetch(body)
+        too_many = make_zip({f"t_{i}.png": make_png(1, 1) for i in range(fa.MAX_TILES + 1)})
+        with self.assertRaises(fa.Refused) as e:
+            self.fetch(too_many)
+        self.assertIn("more than", str(e.exception))
+
+
+ZIP_HEAD_ONLY = b"PK\x03\x04" + b"\x00" * 30

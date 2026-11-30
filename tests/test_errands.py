@@ -187,13 +187,38 @@ class ErrandTest(_Vault):
     PIXELLAB_CFG = {"type": "http", "url": "https://pixellab.example/mcp", "headers": {"Authorization": "Bearer k"}}
     CODE_REC = {"id": "c1", "kind": "code", "title": "t", "brief": BRIEF, "branch": "errand/c1", "spend_usd": 0}
 
-    def test_code_errand_without_a_spend_gets_no_mcp_server(self):
+    def test_code_errand_without_a_spend_gets_pixellab_lookups_only(self):
         errands = self._code_errands({"pixellab": self.PIXELLAB_CFG, "mcp-safari": {"command": "x"}})
         cmd = errands.command(dict(self.CODE_REC))
         self.assertIn("--strict-mcp-config", cmd)
+        path = Path(cmd[cmd.index("--mcp-config") + 1])
+        self.assertEqual(json.loads(path.read_text(encoding="utf-8")), {"mcpServers": {"pixellab": self.PIXELLAB_CFG}})
+        allowed = self._allowed(cmd)
+        self.assertNotIn(PIXELLAB_SERVER, allowed)  # not the whole server
+        self.assertIn("mcp__pixellab__get_tiles_pro", allowed)
+        self.assertIn("mcp__pixellab__get_balance", allowed)
+        for paid in ("create_tiles_pro", "create_isometric_tile", "create_character", "animate_character",
+                     "edit_image", "inpaint_image", "image_to_pixelart", "create_music"):
+            self.assertNotIn(f"mcp__pixellab__{paid}", allowed)
+        self.assertTrue(all(t.startswith("mcp__pixellab__get_") or t.startswith("mcp__pixellab__list_")
+                            or t.rsplit("__", 1)[1] in ("search_help", "search_knowledge", "wait_for_jobs")
+                            for t in allowed if t.startswith("mcp__pixellab")))
+        prompt = cmd[cmd.index("--append-system-prompt") + 1]
+        self.assertIn("look-up tools", prompt)
+        self.assertIn("docs/pixellab.md", prompt)
+
+    def test_code_errand_without_pixellab_set_up_gets_no_mcp_server(self):
+        errands = self._code_errands({"mcp-safari": {"command": "x"}})
+        cmd = errands.command(dict(self.CODE_REC))
+        self.assertIn("--strict-mcp-config", cmd)
         self.assertNotIn("--mcp-config", cmd)
-        self.assertNotIn(PIXELLAB_SERVER, self._allowed(cmd))
-        self.assertFalse((errands.dir / "c1.mcp.json").exists())
+        self.assertFalse(any(t.startswith("mcp__") for t in self._allowed(cmd)))
+
+    def test_session_errand_with_a_spend_allows_pixellab(self):
+        errands = Errands(self.cfg())
+        rec = {"id": "s9", "kind": "session", "title": "t", "brief": BRIEF, "spend_usd": 2.0}
+        self.assertIn(PIXELLAB_SERVER, self._allowed(errands.command(rec)))
+        self.assertNotIn(PIXELLAB_SERVER, self._allowed(errands.command({**rec, "spend_usd": 0})))
 
     def test_code_errand_with_a_spend_gets_pixellab_only(self):
         errands = self._code_errands({"pixellab": self.PIXELLAB_CFG, "mcp-safari": {"command": "x"}})
