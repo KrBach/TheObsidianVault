@@ -17,6 +17,10 @@ client in `web/` keeps working until this one does everything.
 - **Starts the server** with `python3 -m obsidian_vault --client`: localhost on a free port, a fresh
   session token for every request, its log in `<state folder>/server.log`. Closing the client stops it.
 - **Checks it** with `GET /api/health` and refuses to go on if the API version differs.
+- **The vault:** drawn and lit as in the browser (docs/godot-plan.md lists what is not there yet).
+  Walk with the arrow keys, WASD or vi keys, or by clicking; the camera and your lantern follow.
+- **Talking to Tally:** T or Enter within two steps of Tally opens the talk line; the reply streams
+  into the log at the bottom left; Esc steps away. Esc otherwise opens the menu.
 - **Window settings:** windowed, borderless (a frameless window covering the screen) or fullscreen,
   kept in Godot's per-user `settings.cfg`. Pixel art scales in whole steps with nearest-neighbour
   filtering.
@@ -37,7 +41,10 @@ errands may run it (and not Godot itself).
 1. **unit:** the tests in `godot/tests/test_*.gd`, headless, with a small runner of our own
    (`tests/run_tests.gd`; no add-on). A test script extends `res://tests/test_case.gd` and records
    failures with `check()` and `eq()`.
-2. **smoke:** the client starts the real server on a temporary vault and state folder, checks it, quits.
+2. **smoke:** the client starts the real server on a temporary vault and state folder, checks it,
+   sends one line to Tally through the real stream, and quits. The server is pointed at a `claude`
+   that does not exist, so Tally answers with an error and no model is ever called. (An empty
+   `CLAUDE_PATH` is not enough: the server then looks for the real `claude` on the PATH.)
 3. **scenarios:** each scenario is drawn in a real window (a small window flashes up; headless Godot
    draws nothing), **offline**: the `Backend` answers from `tests/api_examples/`, so the picture is the
    same every time. Saved to `godot/.check/<name>.png` and compared pixel for pixel with the known-good

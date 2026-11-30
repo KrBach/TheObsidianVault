@@ -98,6 +98,15 @@ func walk_to(cell: Vector2i) -> bool:
 	return true
 
 
+## The room holding a cell (the first whose rect does, as the server's room_at), or {}.
+func room_at(x: int, y: int) -> Dictionary:
+	for q in world.get("rooms", []):
+		var r: Array = q["rect"]
+		if x >= r[0] and x < r[0] + r[2] and y >= r[1] and y < r[1] + r[3]:
+			return q
+	return {}
+
+
 ## The grid cell under a point in this node's coordinates (world pixels).
 func cell_at(point: Vector2) -> Vector2i:
 	return View.pick_cell(point)

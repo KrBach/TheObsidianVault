@@ -33,8 +33,14 @@ Update this at the end of every chunk, so a fresh session can resume from the re
   browser's key map, frame-rate-free easing), the owner drawn among the furniture in depth order
   (the browser's placeholder figure and ring), keys and click-to-walk (beside furniture when it is
   solid), the camera easing after them, the lantern following, tall things in front faded and cut down.
-- **Next:** the other residents: Tally (sprite `sprites/tally_v2.png`, `tally_saved`, rounds and
-  intents), Vellum, the imp and Brass (web/js/denizens.js, iso.js drawCat/drawImp/drawBrass).
+  Tally and talking (branch `godot/7-tally`, on the owner): Tally drawn at `tally_saved` (else their
+  desk) with their sprite and glow, in the owner's way; `Backend.talk()` streams the reply over a plain
+  TCP connection (the server's HTTP/1.0 stream has no length and HTTPClient reads no body from it),
+  through a byte-safe event reader; the log and talk line (T/Enter near Tally, Esc away); scenario
+  `talk`. Smoke runs send one line through the real stream with a `claude` that does not exist.
+- **Next:** Tally's own life: tally_saved's `doing`, intents from replies (`intent` events), rounds
+  and check-ins (`/api/tick`), saving Tally's place (`/api/tally`), speaking/thinking looks. Then
+  Vellum, the imp and Brass; the ledger, the notice board and the rest of the interface.
 - **Not yet:** flame glows are drawn last, so one can show on a wall standing in front of it (the
   browser draws each in back-to-front order); fixing it needs the world split into layers. The
   browser's hand-drawn shapes (chairs, bed, fireplace, notice board, pool, door…),
