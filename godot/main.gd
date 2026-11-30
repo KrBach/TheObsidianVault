@@ -99,9 +99,11 @@ func _process(delta: float) -> void:
 	var target := View.to_screen(p["rx"], p["ry"]) - Vector2(0, 20)  # the owner a little below the middle
 	_camera.position = Vector2(Walking.ease(_camera.position.x, target.x, CAMERA_RATE, delta),
 			Walking.ease(_camera.position.y, target.y, CAMERA_RATE, delta))
-	if not _world.extra_lights.is_empty():  # the lantern goes where the owner goes
-		_world.extra_lights[0]["x"] = p["rx"]
-		_world.extra_lights[0]["y"] = p["ry"]
+	_world.extra_lights[0]["x"] = p["rx"]  # the lantern goes where the owner goes
+	_world.extra_lights[0]["y"] = p["ry"]
+	if _world.extra_lights.size() > 1:
+		_world.extra_lights[1]["x"] = _world.tally["rx"]
+		_world.extra_lights[1]["y"] = _world.tally["ry"]
 
 
 func _on_state(state: String, message: String) -> void:
@@ -127,9 +129,12 @@ func _load_world() -> void:
 	var spawn := Vector2i(_world.spawn_cell())
 	_world.place_player(spawn)
 	# the owner carries a small lantern (moved with them in _process)
-	var lantern = res["body"].get("creatures", {}).get("player", {}).get("iso", {}).get("light")
-	if lantern is Dictionary:
-		_world.extra_lights = [Lighting.make_light(spawn.x, spawn.y, lantern)]
+	var creatures: Dictionary = res["body"].get("creatures", {})
+	var lantern = creatures.get("player", {}).get("iso", {}).get("light")
+	_world.extra_lights = [Lighting.make_light(spawn.x, spawn.y, lantern if lantern is Dictionary else {})]
+	var glow = creatures.get("tally", {}).get("iso", {}).get("light")  # Tally's faint glow
+	if glow is Dictionary:
+		_world.extra_lights.append(Lighting.make_light(_world.tally["rx"], _world.tally["ry"], glow))
 	_camera = Camera2D.new()
 	_camera.position = View.to_screen(spawn.x, spawn.y) - Vector2(0, 20)
 	_world.add_child(_camera)

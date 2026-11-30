@@ -38,6 +38,9 @@ var _glow_layer: Node2D
 ## The owner: where they stand (x, y), where they are drawn (rx, ry, easing toward x, y), and the
 ## cells still to walk. Tall things in front of them are drawn faded, as in the browser.
 var player := {"kind": "player", "x": 0, "y": 0, "rx": 0.0, "ry": 0.0, "moving": false, "path": []}
+## Tally, where the game last saved them (tally_saved), else at their desk (world.tally). They stand
+## in the owner's way like anyone. Their own walking (rounds, intents) comes later.
+var tally := {"kind": "tally", "x": 0, "y": 0, "rx": 0.0, "ry": 0.0, "moving": false, "path": []}
 
 
 func _ready() -> void:
@@ -73,7 +76,7 @@ func step(dx: int, dy: int, along_path: bool = false) -> bool:
 		player["path"] = []
 	var nx: int = player["x"] + dx
 	var ny: int = player["y"] + dy
-	if not Walking.walkable(world, nx, ny):
+	if not Walking.walkable(world, nx, ny, _others()):
 		return false
 	player["x"] = nx
 	player["y"] = ny
@@ -84,9 +87,11 @@ func step(dx: int, dy: int, along_path: bool = false) -> bool:
 ## Returns false when there is no way.
 func walk_to(cell: Vector2i) -> bool:
 	var goals := [cell]
-	if not Walking.tile_at(world, cell.x, cell.y).is_empty() and Walking.tile_at(world, cell.x, cell.y).get("solid", false):
-		goals = Walking.STEPS4.map(func(d): return cell + d).filter(func(c): return Walking.walkable(world, c.x, c.y))
-	var path = Walking.bfs(Vector2i(player["x"], player["y"]), goals, func(c): return Walking.walkable(world, c.x, c.y))
+	var others := _others()
+	if cell in others or Walking.tile_at(world, cell.x, cell.y).get("solid", false):
+		# furniture or a person: the nearest free cell beside them
+		goals = Walking.STEPS4.map(func(d): return cell + d).filter(func(c): return Walking.walkable(world, c.x, c.y, others))
+	var path = Walking.bfs(Vector2i(player["x"], player["y"]), goals, func(c): return Walking.walkable(world, c.x, c.y, others))
 	if path == null:
 		return false
 	player["path"] = path
@@ -106,7 +111,22 @@ func set_world(w: Dictionary, web: String) -> void:
 	_order = _standing_order()
 	_base = Lighting.ambient_grid(w)
 	_lights = Lighting.find_lights(w)
+	var saved = w.get("tally_saved")
+	var at: Array = w.get("tally", [0, 0])
+	if saved is Dictionary and int(saved.get("level", 0)) == 0 and Walking.walkable(w, int(saved["x"]), int(saved["y"])):
+		at = [int(saved["x"]), int(saved["y"])]
+	tally.merge({"x": int(at[0]), "y": int(at[1]), "rx": float(at[0]), "ry": float(at[1])}, true)
 	queue_redraw()
+
+
+## Everyone standing on the map: the owner and Tally (more residents later).
+func figures() -> Array:
+	return [player, tally]
+
+
+## Where the others stand, for the owner's walking.
+func _others() -> Array:
+	return [Vector2i(tally["x"], tally["y"])]
 
 
 func spawn_cell() -> Vector2:
@@ -197,15 +217,15 @@ func _draw() -> void:
 			if shape in FLAT and shape not in ["floor", "inlay", "glint"]:
 				_draw_flat(x, y, id, iso)
 	var items := _order.duplicate()
-	var fig := {"depth": player["rx"] + player["ry"] + 0.5, "x": player["rx"], "figure": true, "e": player,
-			"box": View.cell_box(player["rx"], player["ry"])}
-	var at := items.size()
-	for i in items.size():
-		if items[i]["depth"] > fig["depth"] or (items[i]["depth"] == fig["depth"] and items[i]["x"] > fig["x"]):
-			at = i
-			break
-	items.insert(at, fig)
-	View.place_among(items, fig)
+	for e in figures():
+		var fig := {"depth": e["rx"] + e["ry"] + 0.5, "x": e["rx"], "figure": true, "e": e, "box": View.cell_box(e["rx"], e["ry"])}
+		var at := items.size()
+		for i in items.size():
+			if items[i]["depth"] > fig["depth"] or (items[i]["depth"] == fig["depth"] and items[i]["x"] > fig["x"]):
+				at = i
+				break
+		items.insert(at, fig)
+		View.place_among(items, fig)
 	for item in items:
 		if item.has("e"):
 			_draw_figure(item["e"])
