@@ -6,6 +6,7 @@ extends Control
 
 const WorldView := preload("res://world/world_view.gd")
 const View := preload("res://world/view.gd")
+const Lighting := preload("res://world/lighting.gd")
 
 var _menu: Control
 var _status: Label
@@ -20,7 +21,9 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	RenderingServer.set_default_clear_color(Color("#030206"))  # the void outside the map (PALETTE.void)
 
-	var layer := CanvasLayer.new()  # the menu above the world
+	add_child(_vignette())
+	var layer := CanvasLayer.new()  # the menu above the world and the vignette
+	layer.layer = 2
 	add_child(layer)
 	_menu = CenterContainer.new()
 	_menu.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -97,8 +100,33 @@ func _load_world() -> void:
 	add_child(_world)
 	move_child(_world, 0)  # below the menu
 	_world.set_world(res["body"], Backend.repo_root().path_join("web"))
+	# the owner carries a small lantern; it stays at the spawn point until the owner can walk
+	var lantern = res["body"].get("creatures", {}).get("player", {}).get("iso", {}).get("light")
+	if lantern is Dictionary:
+		_world.extra_lights = [Lighting.make_light(_world.spawn_cell().x, _world.spawn_cell().y, lantern)]
 	_camera = Camera2D.new()
 	_camera.position = View.to_screen(_world.spawn_cell().x, _world.spawn_cell().y)
 	_world.add_child(_camera)
 	_camera.make_current()
 	_menu.visible = false
+
+
+## The edges of the view darken, as the browser's vignette: clear in the middle, 75% black at the rim.
+func _vignette() -> CanvasLayer:
+	var layer := CanvasLayer.new()
+	layer.layer = 1
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.4, 1.0])
+	g.colors = PackedColorArray([Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0.75)])
+	var tex := GradientTexture2D.new()
+	tex.gradient = g
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(1.1, 0.5)
+	var rect := TextureRect.new()
+	rect.texture = tex
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.stretch_mode = TextureRect.STRETCH_SCALE
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(rect)
+	return layer
