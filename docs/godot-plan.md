@@ -98,6 +98,11 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   pool."), the menu's head says "You, sitting", and Tally's line gives OWNER's posture. Not yet: the
   cat taking your seat first (main.js sits you beside it), poses on other levels. Scenario
   `owner_sit`.
+- **Character window** (branch `godot/character`): `godot/ui/character.gd` after web/js/character.js:
+  names, time zone, portrait (a native file dialog; PNG, JPEG or WebP up to 3 MB, sent as a data URL)
+  or none, and the password (the new one twice). GET/POST `/api/character`. Saving closes it, sets
+  the names and portraits again from a fresh /api/world and says so in the log (the browser reloads
+  the page). The game menu's "Character" entry opens it; Esc closes it. Scenario `character`.
 - **Board and menu buttons** (branch `errand/36f79ee957`): two buttons under the ledger flag, same
   style and size, opening the notice board (as B) and the game menu (as Esc); they take no keyboard
   focus. Shown in every scenario picture.

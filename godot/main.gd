@@ -15,6 +15,7 @@ const Poses := preload("res://world/poses.gd")
 const PortraitCard := preload("res://ui/portrait_card.gd")
 const Ledger := preload("res://ui/ledger.gd")
 const Board := preload("res://ui/board.gd")
+const Character := preload("res://ui/character.gd")
 const GameMenu := preload("res://ui/game_menu.gd")
 const QuitDialog := preload("res://ui/quit_dialog.gd")
 const Residents := preload("res://world/residents.gd")
@@ -68,6 +69,8 @@ var _cat_acc := 0.0
 var _last_cat := ""
 var _ctx: PanelContainer  # the right-click menu (a panel in the UI, not a popup window)
 var _ctx_opts := []
+var _character: PanelContainer  # ui/character.gd, over the map while open
+var _character_layer: CanvasLayer
 var _board: PanelContainer  # ui/board.gd, over the map while open
 var _board_layer: CanvasLayer
 var _board_on_arrival := false  # "Read the notice board" from afar: open it once there
@@ -180,6 +183,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			_quit_layer.visible = false
 		get_viewport().set_input_as_handled()
 		return
+	if _character_layer and _character_layer.visible:
+		if event.is_action_pressed("ui_cancel"):
+			_character_layer.visible = false
+			get_viewport().set_input_as_handled()
+		return  # the character window is open: the map and keys wait
 	if _board_layer and _board_layer.visible:
 		if event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.pressed and event.keycode == KEY_B):
 			_board_layer.visible = false
@@ -327,6 +335,7 @@ func _load_world() -> void:
 	_start_residents(res["body"])
 	_setup_ledger()
 	_setup_board()
+	_setup_character()
 	_setup_game_menu()
 	var room: Dictionary = _world.room_at(spawn.x, spawn.y)
 	say("[color=#f0b43a]%s[/color]" % room.get("name", "The vault"))
@@ -354,6 +363,8 @@ func _load_world() -> void:
 		_world.place_player(Vector2i(22, 3))
 		_world.settle_player()
 		open_menu(Vector2i(22, 3), Vector2(560, 180))
+	if GameSettings.arg("scenario") == "character":  # the Character window, from the recorded example
+		await open_character()
 	if GameSettings.arg("scenario") == "board":  # the notice board open (scripts/godot_check.py)
 		open_board()
 	if GameSettings.arg("scenario") == "board_image":  # a PNG from "Claude outputs" open on the board
@@ -954,6 +965,9 @@ func _on_game_menu(action: String) -> void:
 		"ledger":
 			_close_game_menu()
 			open_ledger()
+		"character":
+			_close_game_menu()
+			open_character()
 		"board":
 			_close_game_menu()
 			open_board()
@@ -1151,6 +1165,43 @@ func _check_ledger(after_reply: bool) -> void:
 	if after_reply and n > _waiting:
 		say("[color=#a89a78]Tally sets %s on the desk for you to look at (P opens the ledger).[/color]" % ("a page" if n - _waiting == 1 else "some pages"))
 	_set_waiting(n)
+
+
+# ---------- the character window ----------
+
+func _setup_character() -> void:
+	_character_layer = CanvasLayer.new()
+	_character_layer.layer = 5
+	_character_layer.visible = false
+	add_child(_character_layer)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_character_layer.add_child(center)
+	_character = Character.new()
+	_character.theme = game_theme()
+	_character.closed.connect(func(): _character_layer.visible = false)
+	_character.saved.connect(_character_saved)
+	center.add_child(_character)
+
+
+## Open the Character window (the game menu's "Character").
+func open_character() -> void:
+	if _character_layer == null:
+		return
+	_character_layer.visible = true
+	await _character.open()
+
+
+## Saved: every name in the game, and in what Tally is told, changes at once (the browser reloads the
+## page); the portraits are set up again from a fresh /api/world.
+func _character_saved(data: Dictionary) -> void:
+	_character_layer.visible = false
+	var res := await Backend.get_world()
+	if res["status"] == 200 and res["body"] is Dictionary:
+		_world.world["names"] = res["body"].get("names", _world.world.get("names", {}))
+		_setup_cards(res["body"])
+	say("[color=#a89a78]%s[/color]" % _escape("Saved: you are %s, your companion %s%s." % [data.get("owner", ""), data.get("companion", ""),
+			", time zone %s" % data["timezone"] if str(data.get("timezone", "")) != "" else ""]))
 
 
 # ---------- the notice board ----------
