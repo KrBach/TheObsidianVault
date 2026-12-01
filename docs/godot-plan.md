@@ -23,7 +23,8 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   with each change shown, to approve, schedule or reject, and the errand queue. Vellum and Brass are
   back in your view and tend_cat plays out. You are told OWNER's exact tile and level. When you
   settle, you really sit, lie down or walk in place. The notice board shows errand reports, outputs
-  and pinned links (B). Esc opens the game menu (new conversation, board, ledger, quit).- **Not there yet:** the settings and character screens, OWNER sitting down, laps, stairs and the
+  and pinned links (B). Esc opens the game menu (new conversation, board, ledger, quit).
+- **Not there yet:** the settings and character screens, OWNER sitting down, laps, stairs and the
   cellar, the imp. Most furniture is still plain boxes (the fireplace, the door, the bell).
 - **Next:** OWNER sitting down, then the character and settings screens. Pictures of every step:
   game_history.
