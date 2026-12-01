@@ -89,3 +89,25 @@ func test_a_check_in_sends_tally_and_a_snapshot_round_trips() -> void:
 	eq(again.doing["kind"], "go", "the choice comes back")
 	eq(again.goal["at"], Vector2i(56, 3))
 	check(not again.path.is_empty(), "and the way there")
+
+
+## Arrival check-ins (Tally's request, 1 Dec late): reaching a place Tally chose, with nothing planned
+## after it, asks main.gd for a check-in with the place; the request carries the chain's step.
+func test_arriving_where_they_chose_asks_for_a_check_in() -> void:
+	var m := mind(true)
+	m.apply_tick({"go": "lib", "at": [9, 4], "name": "to the Library", "why": "to check a shelf", "plan": []}, 1000)
+	eq(m.arrival_due, {}, "not yet: still walking")
+	walk(m, 1000, 80)
+	eq(m.cell(), Vector2i(9, 4), "arrived")
+	eq(m.arrival_due.get("name"), "to the Library")
+	var req: Dictionary = m.arrival_request(9000, "", "", null, 3, 8)
+	eq([req["chain"], req["chain_max"], req["arrived"]["at"]], [3, 8, [9, 4]])
+	check(req.has("tally") and req.has("doing"), "and everything a normal check-in has")
+
+
+func test_a_planned_round_does_not_stop_at_each_place() -> void:
+	var m := mind(true)
+	m.apply_tick({"go": "lib", "at": [9, 4], "name": "to the Library", "why": "a shelf",
+		"plan": [{"go": "pool", "at": [20, 3], "name": "by the pool", "why": "quiet"}]}, 1000)
+	walk(m, 1000, 80)
+	eq(m.arrival_due, {}, "the round goes on by itself")
