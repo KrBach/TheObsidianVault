@@ -1,0 +1,8 @@
+{
+ "title": "Plan of the vault",
+ "note": "A pale vellum plan of a vault (corridors, rooms, a grid) on dark wood. Its cells join into one surface.",
+ "tiles": [
+  "map_table"
+ ],
+ "preview": "preview.png"
+}
