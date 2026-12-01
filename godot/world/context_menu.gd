@@ -1,12 +1,12 @@
 extends RefCounted
 ## The right-click menu: what you can do with a spot. A port of ctxOptions and describe() in
 ## web/js/main.js (keep them in step). Returns {head, opts: [[label, action, cell]]}; main.gd carries
-## the actions out. Sitting and lying: "rest:sit", "rest:lie", "rest:walk" (rest_at) and "get_up".
-## Not yet: the imp, the shelves' notes.
-## the actions out. Not yet: sitting and lying, the shelves' notes.
+## the actions out. Sitting and lying: "rest:sit", "rest:lie", "rest:walk" (rest_at) and "get_up". A
+## shelf says what is on it (world/shelves.gd), a note in the graph room its links.
 
 const Walking := preload("res://world/walking.gd")
 const Poses := preload("res://world/poses.gd")
+const Shelves := preload("res://world/shelves.gd")
 const POSE_VERB := {"sit": "Sit", "lie": "Lie down", "walk": "Walk"}
 
 
@@ -43,7 +43,7 @@ static func options(view: Node2D, cell: Vector2i) -> Dictionary:
 		if not pose.is_empty():
 			opts.append(["Get up", "get_up", cell])
 	else:
-		head = str(t.get("name", id))
+		head = describe(view, cell) if "shelf" in id else str(t.get("name", id))
 	if not occupied and (t.has("desc") or "shelf" in id):
 		opts.append(["Inspect %s" % the_name(t, id), "inspect", cell])
 	if id == "bell":
@@ -86,6 +86,13 @@ static func describe(view: Node2D, cell: Vector2i) -> String:
 	var t := Walking.tile_at(view.world, cell.x, cell.y)
 	if t.is_empty():
 		return ""
+	var id: String = view.id_at(cell.x, cell.y)
+	if id in ["shelf", "archive_shelf"]:
+		return Shelves.describe(view.world, Shelves.label(view.world), cell.x, cell.y)
+	if id == "graph_node":
+		var note := Shelves.graph_note(view.world, cell.x, cell.y)
+		if note != "":
+			return note
 	var name := str(t.get("name", ""))
 	name = name.substr(0, 1).to_upper() + name.substr(1)
 	return "%s. %s" % [name, t["desc"]] if t.has("desc") else name

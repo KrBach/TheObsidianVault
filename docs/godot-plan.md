@@ -124,6 +124,11 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   and tells the server he is fetched once it reaches him (before, Brass was told at once). Drawn as
   iso.js drawImp (body, horns, ember eyes, the rolled report, the fluttering paper). "Look at the
   imp" in the menu; Tally's line says what the imp is doing. Scenario `imp`.
+- **Shelves** (branch `godot/shelves`): `godot/world/shelves.gd` after labelShelves, describe and
+  listText in main.js: the server's `vault_shelves` first, else each row of shelf cells takes the next
+  theme folder, the Scriptorium's the outputs folder, the Archive's archive/. Right-clicking a shelf
+  heads the menu with it ("shelf: games (12 notes)"), Inspect adds what is on it ("On it: …", 25 at
+  most); a note in the graph room gives its links. Not yet: the shelves' colours by theme.
 - **Board and menu buttons** (branch `errand/36f79ee957`): two buttons under the ledger flag, same
   style and size, opening the notice board (as B) and the game menu (as Esc); they take no keyboard
   focus. Shown in every scenario picture.
