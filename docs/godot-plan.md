@@ -96,6 +96,11 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   view in Godot; the board says to open them in the browser), no "new papers" marker on the board in
   the hall, walking into the board with the keys does not open it. The example server now has a note
   in "Claude outputs" and a pinned link, at fixed times. Scenario `board`.
+  Fix (branch `errand/d81685fefd`): pictures opened on an empty paper, because the TextureRect was
+  laid out 0 px tall (EXPAND_FIT_WIDTH_PROPORTIONAL with no minimum height). Now `Board.image_view`
+  reads PNG, JPEG and WebP by their signature and draws the picture as large as fits the panel
+  (580x320), keeping its shape, nearest-neighbour so pixel art stays crisp; GIF and SVG get a note to
+  open them in the browser. Scenario `board_image` (a PNG cushion made by `godot/tests/sample_png.gd`).
 - **Sitting and lying** (branch `godot/settle`): `godot/world/poses.gd` after "furniture and resting"
   in main.js (canPose, poseOn, restPlace, poseText, restTiles, settleHere as `settle_goal`). TallyMind
   settles from a reply's intent and from a check-in's `rest`, takes the pose on arrival, a step clears

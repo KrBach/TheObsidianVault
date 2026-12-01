@@ -38,6 +38,32 @@ func test_markdown_becomes_bbcode() -> void:
 	check("[url=https://example.com]the shop[/url]" in bb, "a link")
 
 
+func test_a_png_from_the_board_is_shown_with_a_size() -> void:
+	var view := Board.image_view(preload("res://tests/sample_png.gd").cushion())
+	check(view is TextureRect, "a PNG becomes a picture, not a note")
+	var tr := view as TextureRect
+	eq(tr.texture.get_size(), Vector2(32, 24), "the texture holds the PNG")
+	# the bug: the picture was laid out 0 px tall, so the paper looked empty
+	eq(tr.get_combined_minimum_size(), Vector2(426, 320), "scaled up to fit the panel, keeping its shape")
+	view.free()
+
+
+func test_pictures_fit_the_panel() -> void:
+	eq(Board.fit_size(Vector2(1160, 200)), Vector2(580, 100), "a wide one shrinks to the width")
+	eq(Board.fit_size(Vector2(100, 1000)), Vector2(32, 320), "a tall one to the height")
+	eq(Board.fit_size(Vector2(0, 10)), Vector2.ZERO)
+
+
+func test_what_cannot_be_read_says_so() -> void:
+	for bytes in [PackedByteArray(), "# not a picture".to_utf8_buffer(), "GIF89a....".to_utf8_buffer()]:
+		var view := Board.image_view(bytes)
+		check(view is Label, "a note, not an empty paper")
+		view.free()
+	var img := Image.create(4, 4, false, Image.FORMAT_RGB8)
+	check(Board.load_image(img.save_jpg_to_buffer()) != null, "a JPEG loads")
+	check(Board.load_image(img.save_webp_to_buffer()) != null, "a WebP loads")
+
+
 func test_square_brackets_stay_text() -> void:
 	eq(Markdown.inline("a [b] c"), "a [lb]b] c")
 	check(not "[url" in Markdown.inline("[x](javascript:alert(1))"), "only http(s) links become links")
