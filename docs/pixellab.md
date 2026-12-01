@@ -74,3 +74,7 @@ any PixelLab call, together with [tile-spec.md](tile-spec.md) for sizes and anch
 | Floor sheet (16 flat flagstones) | 10 |
 | Glint sheet with `style_images` (wrong shape, unused) | 15 |
 | Glint sheet with the floor's palette (16 flat tiles) | 10 |
+- **Flat pieces (doors, mats) need `create_tiles_pro`:** pixflux made the door a thick slab. One
+  sheet holds four ideas × four, so put every flat piece you need in it.
+- **Give the palette the object's own colours** (cork, brass, parchment): with only stone and embers
+  the cork came out glowing orange.

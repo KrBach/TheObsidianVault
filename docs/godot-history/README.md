@@ -115,3 +115,9 @@ The picture stays 960x540 and grows only in whole steps (twice on a 1920x1080 sc
 A wider, taller talk box with a Close button and the keys in its frame (Esc: close, Enter: send, Shift+Enter: new line); the text gets smaller where the window is scaled up enough to keep it crisp, and E makes the box larger still.
 
 ![A bigger talk box](pr82-talk.png)
+
+## PR #89: Sprites: the bell, the notice board, the door (2026-12-01)
+
+The second sprite test: the brass bell, the notice board and, from one sheet, door thresholds, the welcome mat, loose papers and compass roses (here dropped into the Entrance Hall). Candidates only, nothing installed.
+
+![Sprites: the bell, the notice board, the door](pr89-hall.png)
