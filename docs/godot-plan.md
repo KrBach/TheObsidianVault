@@ -81,6 +81,9 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   (OWNER's): one step per PR from a fresh main; say so plainly when a step needs an unmerged one.
   Still open from OWNER's notes: approve/reject in the ledger not yet tried live; the glow layering,
   door/bell/fireplace shapes. Work in worktrees only.
+- **Board and menu buttons** (branch `errand/36f79ee957`): two buttons under the ledger flag, same
+  style and size, opening the notice board (as B) and the game menu (as Esc); they take no keyboard
+  focus. Shown in every scenario picture.
 - **Game menu** (branch `godot/game-menu`): `godot/ui/game_menu.gd`, the browser's MENU (web/index.html)
   in its order: window mode, larger talk box, new conversation (N, `POST /api/reset`), notice board,
   ledger (P), character, settings, log out, quit (asks first; `POST /api/quit` with cue "quit", then
