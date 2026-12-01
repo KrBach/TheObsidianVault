@@ -115,3 +115,9 @@ The picture stays 960x540 and grows only in whole steps (twice on a 1920x1080 sc
 A wider, taller talk box with a Close button and the keys in its frame (Esc: close, Enter: send, Shift+Enter: new line); the text gets smaller where the window is scaled up enough to keep it crisp, and E makes the box larger still.
 
 ![A bigger talk box](pr82-talk.png)
+
+## PR #88: The first sprites: the fireplace (2026-12-01)
+
+The first sprite test: the fireplace. Single cells joined badly (a fireplace between two stone blocks, left); one wide piece painted over a drawn guide and cut into the three cells reads as one fireplace (right, dropped in for the preview). Candidates only, nothing installed.
+
+![The first sprites: the fireplace](pr88-fireplace.png)
