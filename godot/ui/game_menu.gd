@@ -8,7 +8,7 @@ signal chosen(action: String)  # "ledger", "board", "new", "quit", "close", "clo
 
 ## [label, action, enabled, why-not]: the browser's entries, in its order.
 const ENTRIES := [
-	["Larger talk box (E)", "tall", false, "not in the Godot client yet"],
+	["Larger talk box (E)", "tall", true, ""],
 	["New conversation with Tally (N)", "new", true, ""],
 	["Notice board (B)", "board", true, ""],
 	["Ledger (P)", "ledger", true, ""],
@@ -24,6 +24,8 @@ const CONTROLS := [
 	["arrows / wasd / hjkl", "step"],
 	["t or Enter", "talk when next to Tally"],
 	["Esc", "stop talking; otherwise this menu"],
+	["Shift+Enter", "a new line while talking"],
+	["e", "larger talk box"],
 	["n", "new conversation"],
 	["p", "ledger"],
 	["b", "notice board"],
