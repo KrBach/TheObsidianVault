@@ -167,3 +167,11 @@ The first sprite test: the fireplace. Single cells joined badly (a fireplace bet
 The second sprite test: the brass bell, the notice board and, from one sheet, door thresholds, the welcome mat, loose papers and compass roses (here dropped into the Entrance Hall). Candidates only, nothing installed.
 
 ![Sprites: the bell, the notice board, the door](pr89-hall.png)
+
+## PR #96: Art versions (2026-12-01)
+
+Candidate art is kept in versions and swapped live: the test room (F9) has a row of buttons for the piece (installed, each version, drawn), and Tally can show the versions' pictures and swap them. The joined fireplace with its moving fire is installed in the Hearth.
+
+![The test room on the fireplace, its versions in a row](pr96-testroom_art.png)
+
+![The fireplace in the Hearth](pr96-hearth.png)
