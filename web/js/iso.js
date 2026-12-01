@@ -30,7 +30,7 @@ import { TW, TH, toScreen, originFor, pickCell, toWorld, footprints, cellBox, de
 
 // Colours and the base light (AMBIENT, AMBIENT_WARM, CREATURE_MIN) live in palette.js. A room's
 // level and warmth (world.lighting in world/vault.json) scale and tint the base light.
-import { PALETTE, AMBIENT, CREATURE_MIN, toRgb, roomLight, baseLight } from "./palette.js";
+import { PALETTE, AMBIENT, CREATURE_MIN, toRgb, roomLight, baseLight, lightNow } from "./palette.js";
 // Drop-in sprites from web/assets/ (docs/tile-spec.md): a PNG named after a tile id wins over the
 // tile's iso.sprite and its placeholder, and is lit like every other sprite (shade()).
 // An optional <tile id>_glow.png marks the parts drawn without the room's light (selfLit()).
@@ -78,9 +78,10 @@ function addLight(out, l, strength, x, y) {
   const d2 = dx * dx + dy * dy;
   if (d2 > r * r) return;
   const k = strength * (1 - Math.sqrt(d2) / r) ** 1.6;
-  out[0] += (l.rgb[0] / 255) * k;
-  out[1] += (l.rgb[1] / 255) * k;
-  out[2] += (l.rgb[2] / 255) * k;
+  const c = l.rgbNow || l.rgb; // its colour now (a shifting light), else its own
+  out[0] += (c[0] / 255) * k;
+  out[1] += (c[1] / 255) * k;
+  out[2] += (c[2] / 255) * k;
 }
 
 // ---------- renderer ----------
@@ -342,7 +343,7 @@ export class IsoRenderer {
     for (let y = 0; y < map.length; y++) {
       for (let x = 0; x < map[y].length; x++) {
         const iso = this.isoOf(legend[map[y][x]]);
-        if (iso.light) lights.push({ x, y, ...iso.light, rgb: hexToRgb(iso.light.color) });
+        if (iso.light) lights.push({ x, y, ...iso.light, rgb: hexToRgb(iso.light.color), rgb2: hexToRgb(iso.light.color2 || iso.light.color) });
       }
     }
     return lights;
@@ -353,8 +354,11 @@ export class IsoRenderer {
   // Their product swells about once a second: the sum of the rates, 7.35 rad/s, is ~1.2 Hz and
   // the difference ~0.26 Hz, so the flicker stays irregular rather than a steady pulse.
   flickerLights(t) {
+    // Each light's kind (lightNow in palette.js): flicker as above, or pulse, strobe, shift.
     for (const l of this.lights) {
-      l.k = l.flicker ? l.strength * (0.88 + 0.12 * Math.sin(t * 4.5 + l.x * 3.1) * Math.sin(t * 2.85 + l.y * 1.7)) : l.strength;
+      const [k, c] = lightNow(l, t);
+      l.k = l.strength * k;
+      l.rgbNow = c;
     }
   }
 
@@ -464,6 +468,23 @@ export class IsoRenderer {
     c.globalAlpha = 1;
   }
 
+  // A lit piece's halo (iso.light.halo: true, or {radius, alpha, at}) in its light's colour now,
+  // swelling with its strength now, so an orb's halo breathes with it. As halo_of in world_view.gd.
+  halo(x, y, iso, sx, sy) {
+    if (!iso.light || !iso.light.halo) return;
+    if (this._lightIdx !== this.lights) {
+      this._lightIdx = this.lights;
+      this._lightAt = new Map(this.lights.map((l) => [`${l.x},${l.y}`, l]));
+    }
+    const l = this._lightAt.get(`${x},${y}`);
+    if (!l) return;
+    const o = typeof iso.light.halo === "object" ? iso.light.halo : {};
+    const k = (l.k ?? l.strength) / Math.max(l.strength, 0.001);
+    const up = o.at ?? iso.light.glowAt ?? (iso.h || 14) + 6;
+    const c = (l.rgbNow || l.rgb).map(Math.round);
+    this.glow(sx, sy - up, (o.radius ?? 24) * Math.min(1.6, Math.max(0.5, 0.75 + 0.25 * k)), c, (o.alpha ?? 0.45) * Math.min(2, Math.max(0, k)));
+  }
+
   glow(cx, cy, r, colour, a) {
     const c = this.ctx;
     const g = c.createRadialGradient(cx, cy, 0, cx, cy, r);
@@ -520,8 +541,10 @@ export class IsoRenderer {
         const flick = 0.8 + 0.2 * Math.sin(t * 13 + x) * Math.sin(t * 9 + y);
         this.glow(sx, sy - (iso.glowAt ?? (iso.h || 14) + 6), 30 * flick, this.col("emberGlow"), 0.5);
       }
+      this.halo(x, y, iso, sx, sy);
       return;
     }
+    this.halo(x, y, iso, sx, sy);
 
     const h = iso.h || 0;
     const alpha = cut ? 0.28 : 1;

@@ -175,3 +175,9 @@ Candidate art is kept in versions and swapped live: the test room (F9) has a row
 ![The test room on the fireplace, its versions in a row](pr96-testroom_art.png)
 
 ![The fireplace in the Hearth](pr96-hearth.png)
+
+## PR #97: Furniture brings its own light (2026-12-01)
+
+Each piece carries its light wherever Tally puts it: steady, flickering, pulsing, a rare flash or a slow colour shift, in any colour, with a halo. The first two new pieces, in the dark Archive: a blue scrying orb that breathes and an arcane lamp post whose green crystal drifts between two greens.
+
+![The scrying orb and the arcane lamp post in the Archive](pr97-orb-lamp.png)

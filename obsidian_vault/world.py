@@ -36,9 +36,20 @@ from .config import REPO_ROOT
 WORLD_FILE = REPO_ROOT / "world" / "vault.json"
 TILES_FILE = REPO_ROOT / "world" / "tiles.json"
 
-# Furniture Tally may place or clear. Everything else (walls, doors, shelves, the desk) is fixed.
-MOVABLE = ["candle", "brazier", "papers", "mat", "pool", "scribe_desk", "map_table", "graph_node", "graph_edge",
-           "chair", "chair_ne", "bench", "couch", "table", "hammock", "bed", "treadmill", "cushion", "column"]
+
+
+def movable_ids(tiles: dict) -> list[str]:
+    """Furniture Tally may place or clear: the tiles marked "movable" in world/tiles.json, each with its
+    own light (iso.light) wherever it goes. Everything else (walls, doors, shelves, the desk) is fixed."""
+    return [tid for tid, t in tiles.items() if isinstance(t, dict) and t.get("movable")]
+
+
+def _tile_defs() -> dict:
+    data = json.loads(TILES_FILE.read_text(encoding="utf-8"))
+    return data.get("tiles", data)
+
+
+MOVABLE = movable_ids(_tile_defs())
 FLOORS = {"floor", "floor_glint"}
 POSES = ("sit", "lie", "walk")
 MAX_CHANGES = 400

@@ -137,6 +137,7 @@
       }
     },
     "scribe_desk": {
+      "movable": true,
       "glyph": "╥",
       "fg": "#b08a5a",
       "bg": "#1a1220",
@@ -152,6 +153,7 @@
       }
     },
     "map_table": {
+      "movable": true,
       "glyph": "▒",
       "fg": "#d9c08a",
       "bg": "#2a2014",
@@ -167,6 +169,7 @@
       }
     },
     "column": {
+      "movable": true,
       "glyph": "‖",
       "fg": "#8a7fa8",
       "bg": "#120b1c",
@@ -181,6 +184,7 @@
       }
     },
     "brazier": {
+      "movable": true,
       "glyph": "☼",
       "fg": "#ff9a3c",
       "bg": "#1a0f0a",
@@ -203,6 +207,7 @@
       "lamp": true
     },
     "pool": {
+      "movable": true,
       "glyph": "≈",
       "fg": "#4a7ac0",
       "bg": "#060a18",
@@ -222,6 +227,7 @@
       }
     },
     "graph_node": {
+      "movable": true,
       "glyph": "●",
       "fg": "#6cb4ff",
       "bg": "#0a0710",
@@ -241,6 +247,7 @@
       }
     },
     "graph_edge": {
+      "movable": true,
       "glyph": null,
       "fg": "#1e4a9a",
       "bg": "#0a0710",
@@ -254,6 +261,7 @@
       }
     },
     "mat": {
+      "movable": true,
       "glyph": "═",
       "fg": "#8a3a4a",
       "bg": "#0a0710",
@@ -267,6 +275,7 @@
       }
     },
     "papers": {
+      "movable": true,
       "glyph": "¶",
       "fg": "#d8d0c0",
       "bg": "#0a0710",
@@ -280,6 +289,7 @@
       }
     },
     "candle": {
+      "movable": true,
       "glyph": "¡",
       "fg": "#ffcf70",
       "bg": "#0a0710",
@@ -405,6 +415,8 @@
       }
     },
     "chair": {
+      "movable": true,
+      "placeHint": "back to the north-west",
       "fg": "#a07a4a",
       "bg": "#0a0710",
       "solid": false,
@@ -428,6 +440,8 @@
       }
     },
     "chair_ne": {
+      "movable": true,
+      "placeHint": "back to the north-east",
       "fg": "#a07a4a",
       "bg": "#0a0710",
       "solid": false,
@@ -451,6 +465,7 @@
       }
     },
     "bench": {
+      "movable": true,
       "fg": "#a07a4a",
       "bg": "#0a0710",
       "solid": false,
@@ -474,6 +489,7 @@
       }
     },
     "couch": {
+      "movable": true,
       "glyph": "∩",
       "fg": "#9a5a7a",
       "bg": "#0a0710",
@@ -500,6 +516,7 @@
       }
     },
     "hammock": {
+      "movable": true,
       "glyph": ")",
       "fg": "#c0a878",
       "bg": "#0a0710",
@@ -522,6 +539,7 @@
       }
     },
     "bed": {
+      "movable": true,
       "glyph": "Ξ",
       "fg": "#8a84a0",
       "bg": "#0a0710",
@@ -546,6 +564,7 @@
       }
     },
     "treadmill": {
+      "movable": true,
       "glyph": "Ш",
       "fg": "#7a7a88",
       "bg": "#0a0710",
@@ -568,6 +587,7 @@
       }
     },
     "cushion": {
+      "movable": true,
       "glyph": "o",
       "fg": "#b06a4a",
       "bg": "#0a0710",
@@ -646,6 +666,7 @@
       }
     },
     "table": {
+      "movable": true,
       "glyph": "╥",
       "fg": "#a07a4a",
       "bg": "#0a0710",
@@ -658,6 +679,62 @@
         "f": 0.6,
         "color": "wood",
         "floor": "glass"
+      }
+    },
+    "scrying_orb": {
+      "movable": true,
+      "glyph": "◉",
+      "fg": "#4a8cff",
+      "bg": "#0a0710",
+      "solid": true,
+      "name": "scrying orb",
+      "desc": "A ball of deep blue glass on a dark pedestal. Light turns slowly inside it, swelling and fading like breath; look long enough and it seems to look back.",
+      "iso": {
+        "shape": "column",
+        "h": 30,
+        "f": 0.35,
+        "color": "#2a3a8a",
+        "light": {
+          "color": "#4a8cff",
+          "radius": 4.5,
+          "strength": 0.9,
+          "kind": "pulse",
+          "period": 5,
+          "depth": 0.55,
+          "halo": {
+            "radius": 22,
+            "alpha": 0.5,
+            "at": 37
+          }
+        }
+      }
+    },
+    "lamp_post": {
+      "movable": true,
+      "glyph": "†",
+      "fg": "#3fe07a",
+      "bg": "#0a0710",
+      "solid": true,
+      "name": "arcane lamp post",
+      "desc": "A black iron post crowned with a green crystal. Its light drifts between leaf-green and a paler, sharper green, never quite still.",
+      "iso": {
+        "shape": "column",
+        "h": 80,
+        "f": 0.2,
+        "color": "iron",
+        "light": {
+          "color": "#2ee06a",
+          "color2": "#a8ff6a",
+          "radius": 6,
+          "strength": 1.0,
+          "kind": "shift",
+          "period": 7,
+          "halo": {
+            "radius": 26,
+            "alpha": 0.5,
+            "at": 88
+          }
+        }
       }
     }
   },

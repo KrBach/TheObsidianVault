@@ -113,11 +113,44 @@ export function drawsBefore(a, b) {
 // is moved to the nearest place that puts it after everything it stands in front of and before
 // everything it stands behind. Single tiles keep their order among themselves. If no place fits
 // (a figure wedged between two objects that overlap oddly) the item keeps its depth-order place.
+// Back to front: a topological sort. Each thing comes after everything it stands in front of
+// (drawsBefore), otherwise in depth order (x + y, then x, then as given), so single tiles keep their
+// order. A long piece (a run of shelves) can need to come after something at its far end and before
+// something at its near end; inserting it into a depth-sorted list could not always do both, and it
+// was then drawn under things standing in front of it. Pairs are compared only when their depth spans
+// come within NEAR of each other. Same as depth_order in godot/world/view.gd.
+export const NEAR = 8;
+
 export function depthOrder(items) {
-  const list = [...items].sort((a, b) => a.depth - b.depth || a.x - b.x);
-  const movers = [...list.filter((i) => i.group), ...list.filter((i) => i.figure)];
-  for (const s of movers) placeAmong(list, s);
-  return list;
+  const list = items.map((it, i) => [it, i]).sort((a, b) => a[0].depth - b[0].depth || a[0].x - b[0].x || a[1] - b[1]).map((e) => e[0]);
+  const n = list.length;
+  const lo = list.map((it) => it.box.x0 + it.box.y0), hi = list.map((it) => it.box.x1 + it.box.y1);
+  const after = list.map(() => []), need = list.map(() => 0);
+  for (let i = 0; i < n; i++) {
+    for (let j = i + 1; j < n; j++) {
+      if (lo[j] - hi[i] > NEAR) break; // sorted by depth: everything after j is further still
+      if (drawsBefore(list[i], list[j])) { after[i].push(j); need[j]++; }
+      else if (drawsBefore(list[j], list[i])) { after[j].push(i); need[i]++; }
+    }
+  }
+  // Kahn's algorithm, always taking the earliest ready item in depth order
+  const ready = [];
+  for (let i = 0; i < n; i++) if (need[i] === 0) ready.push(i);
+  const done = new Array(n).fill(false), out = [];
+  while (out.length < n) {
+    const i = ready.length ? ready.shift() : done.indexOf(false); // contradictions: the earliest left
+    if (done[i]) continue;
+    done[i] = true;
+    out.push(list[i]);
+    for (const k of after[i]) {
+      if (--need[k] === 0 && !done[k]) {
+        let at = 0;
+        while (at < ready.length && ready[at] < k) at++;
+        ready.splice(at, 0, k);
+      }
+    }
+  }
+  return out;
 }
 
 // Move s within list (already holding it) to satisfy its before/after constraints.

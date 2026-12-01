@@ -73,16 +73,61 @@ static func find_lights(world: Dictionary) -> Array:
 	return lights
 
 
+## A light from a tile's iso.light (docs/tile-spec.md, "Light kinds"): where, how far, how strong, its
+## colour (a palette name or any #hex), and how it behaves over time (`kind`).
 static func make_light(x: float, y: float, l: Dictionary) -> Dictionary:
 	var c := Palette.col(l.get("color", "#ffffff"))
+	var c2 := Palette.col(l.get("color2", l.get("color", "#ffffff")))
+	var kind := str(l.get("kind", "flicker" if l.get("flicker", false) else "steady"))
 	return {"x": x, "y": y, "radius": float(l.get("radius", 1)), "strength": float(l.get("strength", 0)),
-			"flicker": bool(l.get("flicker", false)), "rgb": Vector3(c.r8, c.g8, c.b8) / 255.0}
+			"flicker": kind != "steady", "kind": kind, "period": float(l.get("period", 6.0 if kind == "shift" else 4.0)),
+			"depth": float(l.get("depth", 0.35)), "every": float(l.get("every", 8.0)), "flash": float(l.get("flash", 1.5)),
+			"rgb": Vector3(c.r8, c.g8, c.b8) / 255.0, "rgb2": Vector3(c2.r8, c2.g8, c2.b8) / 255.0}
 
 
-## Each light's strength at time t: two slow sines, offset by position (iso.js flickerLights).
+## A light at time t: [how much of its strength it gives (1 = all), its colour]. Worked out from the
+## clock and its position only, so two candles do not pulse together and a still picture repeats.
+## The same numbers as lightNow() in web/js/palette.js.
+##   steady  1, its colour
+##   flicker two quick sines (the fire): 0.76 to 1
+##   pulse   a smooth swell and fade over `period` seconds (4), dimming by `depth` (0.35) at the low
+##   strobe  steady, with a sharp flash (+`flash`, 1.5) every `every` seconds or so (8), gone in ~0.3 s
+##   shift   steady strength, the colour drifting from `color` to `color2` and back over `period` (6)
+static func light_now(l: Dictionary, t: float) -> Array:
+	var x: float = l["x"]
+	var y: float = l["y"]
+	var rgb: Vector3 = l["rgb"]
+	match str(l.get("kind", "steady")):
+		"flicker":
+			return [0.88 + 0.12 * sin(t * 4.5 + x * 3.1) * sin(t * 2.85 + y * 1.7), rgb]
+		"pulse":
+			var swell := 0.5 - 0.5 * cos(TAU * t / float(l["period"]) + x * 1.3 + y * 0.7)
+			return [1.0 - float(l["depth"]) * (1.0 - swell), rgb]
+		"strobe":
+			var every: float = l["every"]
+			var u := t + fposmod(x * 7.0 + y * 3.0, every)
+			var n := floorf(u / every)
+			var start := n * every + _noise(n, x, y) * every * 0.6
+			var dt := u - start
+			return [1.0 + (float(l["flash"]) * exp(-dt / 0.08) if dt >= 0.0 and dt < 0.5 else 0.0), rgb]
+		"shift":
+			var m := 0.5 - 0.5 * cos(TAU * t / float(l["period"]) + x * 1.3 + y * 0.7)
+			return [1.0, rgb.lerp(l["rgb2"], m)]
+	return [1.0, rgb]
+
+
+## A number in [0, 1) for a strobe's cycle n at (x, y): when in the cycle its flash comes.
+static func _noise(n: float, x: float, y: float) -> float:
+	var v := sin(n * 12.9898 + x * 78.233 + y * 37.719) * 43758.5453
+	return v - floorf(v)
+
+
+## Each light at time t (light_now): its strength now (k) and its colour now (rgb_t).
 static func flicker(lights: Array, t: float) -> void:
 	for l in lights:
-		l["k"] = l["strength"] * (0.88 + 0.12 * sin(t * 4.5 + l["x"] * 3.1) * sin(t * 2.85 + l["y"] * 1.7)) if l["flicker"] else l["strength"]
+		var now := light_now(l, t)
+		l["k"] = l["strength"] * float(now[0])
+		l["rgb_t"] = now[1]
 
 
 static func add_light(out: Vector3, l: Dictionary, strength: float, x: float, y: float) -> Vector3:
@@ -92,7 +137,7 @@ static func add_light(out: Vector3, l: Dictionary, strength: float, x: float, y:
 	var d2 := dx * dx + dy * dy
 	if d2 > r * r:
 		return out
-	return out + l["rgb"] * strength * pow(1.0 - sqrt(d2) / r, 1.6)
+	return out + l.get("rgb_t", l["rgb"]) * strength * pow(1.0 - sqrt(d2) / r, 1.6)
 
 
 ## Light on cell (x, y): the base plus each fixed light (at its flickered strength) and each extra one.

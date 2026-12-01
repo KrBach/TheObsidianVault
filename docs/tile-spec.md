@@ -180,7 +180,8 @@ code per piece. (The browser shows the plain file.)
   it stands still: breathing, a blink.
 - Pictures from `godot_check.py` stand still at time 0, so they show frame 0.
 - To look at new art in place: `godot --path godot -- --offline <examples> --scenario world --at x,y
-  --shot out.png` stands you at x,y first.
+  --shot out.png` stands you at x,y first; `--time t` sets the clock (shots at several times show a
+  light's pulse or a piece's frames).
 - **Inspect lines:** a moving piece's `desc` in world/tiles.json is said whenever it is inspected ("A
   window. You feel a slight draft."). An optional `descStir` is added within 30 seconds of its rare
   frames starting ("The curtain is still settling."), so what you just saw move gets mentioned.
@@ -210,6 +211,40 @@ Candidate art is kept side by side, never thrown away, and swapped in live (obsi
 - To add a version: make the folder, its files and `version.json` (a preview helps Tally), and it is
   on the list the next time the world loads. To retire one, delete its folder; a piece showing it
   falls back to the installed art.
+## Light kinds
+
+A piece's light is part of its tile (world/tiles.json, `iso.light`), so it goes wherever Tally puts the
+piece: `{"color", "radius", "strength", "kind", …}`. `color` is a palette name or any `#rrggbb`. Kinds
+(godot/world/lighting.gd `light_now`, web/js/palette.js `lightNow`, the same numbers), all worked out
+from the clock and the piece's position, so two of them never move in step and a still picture repeats:
+
+- **steady** (the default): always the same.
+- **flicker** (`"flicker": true` still means this): rapid and irregular, a flame (0.76 to 1).
+- **pulse**: a smooth, slow swell and fade; `period` seconds (4), dimming by `depth` (0.35) at the
+  low. A scrying orb, a magical core.
+- **strobe**: steady, with a sharp flash (`flash`, +1.5) about every `every` seconds (8) that is gone
+  in a third of a second. A spark, a faulty rune.
+- **shift**: steady strength, the colour drifting from `color` to `color2` and back over `period`
+  (6). The arcane lamp post's two greens.
+
+**Halo:** `"halo": true` (or `{"radius": 24, "alpha": 0.45, "at": px above the anchor}`) draws a soft
+glow on the piece in its light's colour now, swelling with its strength now, added to what is
+beneath (the flames' glow layer). Put `at` on the glowing part (the orb, the crystal).
+
+A new piece is one tile (look, `desc`, light, `"movable": true`, a letter in world/vault.json's
+legend) plus its art in web/assets/ (with a `_glow.png` for the part that shines). Tally can then
+place it anywhere (`place_furniture`).
+
+### Light ideas (not built yet)
+
+- **Sweep / pan**: a beam turning like a lighthouse: a light whose reach is a cone, its angle from
+  the clock; cells light only inside the cone (a lantern swung, a searchlight in the cellar).
+- **Wave / ripple**: bands of light travelling across the floor: add `sin(distance − t·speed)` to a
+  light's falloff, so rings move outward (the still pool, a fountain, an energy wave).
+- **Gobo / shadow play**: a pattern over the light (leaves in wind, blinds): a small mask texture
+  scrolled with the clock and multiplied into the light a cell gets (a window's light on the floor).
+- **Volumetric / god rays**: visible beams in dust: drawn shafts (additive, fading quads) from a
+  window or a high light, drifting slowly, under the figures but over the floor.
 
 ## Transparency
 

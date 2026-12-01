@@ -243,5 +243,14 @@
    "pr96-testroom_art.png",
    "pr96-hearth.png"
   ]
+ },
+ {
+  "pr": 97,
+  "date": "2026-12-01",
+  "title": "Furniture brings its own light",
+  "what": "Each piece carries its light wherever Tally puts it: steady, flickering, pulsing, a rare flash or a slow colour shift, in any colour, with a halo. The first two new pieces, in the dark Archive: a blue scrying orb that breathes and an arcane lamp post whose green crystal drifts between two greens.",
+  "pictures": [
+   "pr97-orb-lamp.png"
+  ]
  }
 ]
