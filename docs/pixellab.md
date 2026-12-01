@@ -17,6 +17,7 @@ any PixelLab call, together with [tile-spec.md](tile-spec.md) for sizes and anch
 | --- | --- | --- |
 | Flat 64 × 32 floor tiles (and other flat things: mats, inlays) | `create_tiles_pro`, `tile_type="isometric"`, `tile_size=64`, `tile_view_angle=30`, `tile_depth_ratio=0`, `outline_mode="segmentation"` | `create_isometric_tile`: its flattest shape ("thin tile") is still a slab with side faces on a square canvas, never a flat diamond |
 | Opaque art that has to tile | `create_tiles_pro` | `create_image_pixen`: made opaque rectangles that do not tile |
+| Standing furniture at its exact canvas (64 × 66 and so on) | `create_image_pixflux`, `isometric=True`, `no_background=True`, a palette image (`color_image_base64`): **1 generation** a try, any even size | `create_image_pro`, `create_1_direction_object`: 10 to 15 for a sheet, square or banded sizes |
 
 - `create_tiles_pro` needs a tier 1 subscription. One call gives a **sheet of 16** tiles for **10
   generations** at 64px isometric (number up to 16 prompts; it fills every cell either way). Ask for
@@ -74,6 +75,32 @@ any PixelLab call, together with [tile-spec.md](tile-spec.md) for sizes and anch
 | Floor sheet (16 flat flagstones) | 10 |
 | Glint sheet with `style_images` (wrong shape, unused) | 15 |
 | Glint sheet with the floor's palette (16 flat tiles) | 10 |
+| Fireplace: 3 single-cell tries, 3 side cheeks (`create_image_pixflux`) | 6 |
+| Fireplace: one wide three-cell piece over a drawn guide, 4 tries | 4 |
+| Fireplace round two: 4 padded-guide tries, 3 detail passes over wide3, 1 ornament sheet | 8 |
+| Fireplace round three: 3 clean-ups of the moved opening, 1 flame animation (40 × 40, 6 frames) | 4 |
+
+## Furniture lessons (the fireplace, 2026-12-01)
+
+- **It draws the front facing lower right.** Ask for that and mirror the image (free) when the piece
+  faces lower left. A "direction" or "faces lower left" in the prompt did not change it.
+- **A multi-cell piece made one cell at a time does not join:** each cell gets its own base and
+  trim. Make the whole piece at once instead: draw a guide in the game's geometry (each cell's
+  64 × (h + 32) canvas at its screen offset: along x, +32 right and +16 down per cell), pass it as
+  `init_image`, and cut the result back into the cells' canvases. `init_image_strength` **45**
+  painted it well; 80 stayed plain, 120 and 220 barely changed the guide.
+- **A generated top can come back cut flat** where the guide's point is. A padded guide didn't help. What did:
+  fill the point by hand in the image you like and use *that* as `init_image` at strength ~150 with "keep
+  exactly this shape, add more detail" (220 flattened it again).
+- **For small things on furniture, generate them as a separate sheet and set them by hand.** Asking the
+  model to add them to a finished piece gives stray blobs.
+- **To animate part of a big piece,** run `animate_image` on a crop of just that part and take back only
+  its own pixels (a flood fill of the fire and the dark inside); the rest stays the still image, so
+  nothing shimmers. `fetch_asset.py` refuses the frame URLs' `?index=N`: fetch them with curl.
+- Cells that share a tile id share one file, so a sliced piece whose ends differ needs an id per
+  end (see web/assets/candidates/fireplace/README.md).
+- The self-lit mask is just the ember colours of the forced palette.
+
 - **Flat pieces (doors, mats) need `create_tiles_pro`:** pixflux made the door a thick slab. One
   sheet holds four ideas × four, so put every flat piece you need in it.
 - **Give the palette the object's own colours** (cork, brass, parchment): with only stone and embers

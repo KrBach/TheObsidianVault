@@ -1,9 +1,16 @@
 extends RefCounted
 ## The right-click menu: what you can do with a spot. A port of ctxOptions and describe() in
 ## web/js/main.js (keep them in step). Returns {head, opts: [[label, action, cell]]}; main.gd carries
-## the actions out. Not yet: the residents (cat, imp, Brass), sitting and lying, the shelves' notes.
+## the actions out. Sitting and lying: "rest:sit", "rest:lie", "rest:walk" (rest_at) and "get_up". A
+## shelf says what is on it (world/shelves.gd), a note in the graph room its links.
 
 const Walking := preload("res://world/walking.gd")
+const Poses := preload("res://world/poses.gd")
+const Shelves := preload("res://world/shelves.gd")
+const POSE_VERB := {"sit": "Sit", "lie": "Lie down", "walk": "Walk"}
+
+## Seconds after a piece's rare frames began in which inspecting it still says so (tiles' descStir).
+const STIR_FRESH := 30.0
 
 
 ## The menu for `cell`, or {} off the map.
@@ -25,6 +32,8 @@ static func options(view: Node2D, cell: Vector2i) -> Dictionary:
 		var o := [["Look at %s" % n, "look_cat", cell], ["Pet %s" % n, "cat:pet", cell], ["Feed %s" % n, "cat:feed", cell],
 				["Play with %s (the quill on a string)" % n, "cat:play", cell], ["Call %s (\"pspsps\")" % n, "cat:call", cell]]
 		return {"head": n, "opts": o}
+	if res and not res.imp["hidden"] and Vector2i(res.imp["x"], res.imp["y"]) == cell:
+		return {"head": "an imp", "opts": [["Look at the imp", "look_imp", cell]]}
 	if res and not res.brass["hidden"] and Vector2i(res.brass["x"], res.brass["y"]) == cell:
 		return {"head": "Brass", "opts": [["Look at Brass", "look_brass", cell]]}
 	if occupied:
@@ -32,9 +41,12 @@ static func options(view: Node2D, cell: Vector2i) -> Dictionary:
 		opts.append(["Talk to Tally", "talk", cell])
 		opts.append(["Look at Tally", "look_tally", cell])
 	elif here:
-		head = "You"
+		var pose: Dictionary = p.get("pose", {}) if p.get("pose") is Dictionary else {}
+		head = "You, %s" % Poses.POSE_WORD.get(pose["how"], pose["how"]) if not pose.is_empty() else "You"
+		if not pose.is_empty():
+			opts.append(["Get up", "get_up", cell])
 	else:
-		head = str(t.get("name", id))
+		head = describe(view, cell) if "shelf" in id else str(t.get("name", id))
 	if not occupied and (t.has("desc") or "shelf" in id):
 		opts.append(["Inspect %s" % the_name(t, id), "inspect", cell])
 	if id == "bell":
@@ -44,6 +56,17 @@ static func options(view: Node2D, cell: Vector2i) -> Dictionary:
 	var desk: Array = w.get("tally", [])
 	if id.begins_with("desk") and desk.size() == 2 and tally_cell == Vector2i(desk[0], desk[1]):
 		opts.append(["Talk to Tally across the desk", "talk", tally_cell])
+	var have: String = str(p["pose"]["how"]) if here and p.get("pose") is Dictionary and not p["pose"].is_empty() else ""
+	if t.get("use") is Dictionary and not occupied:
+		for how in t["use"].get("poses", []):
+			if have == how:
+				continue
+			opts.append(["%s %s %s" % [POSE_VERB.get(how, how), "in" if id == "hammock" else "on", the_name(t, id)], "rest:" + str(how), cell])
+	elif not occupied and Poses.can_pose(w, cell.x, cell.y, "sit"):
+		if have != "sit":
+			opts.append(["Sit down here" if here else "Sit on the floor there", "rest:sit", cell])
+		if have != "lie":
+			opts.append(["Lie down here" if here else "Lie down there", "rest:lie", cell])
 	if not here and not occupied and not t.get("solid", false):
 		opts.append(["Walk here", "walk", cell])
 	var room: Dictionary = view.room_at(cell.x, cell.y)
@@ -66,9 +89,20 @@ static func describe(view: Node2D, cell: Vector2i) -> String:
 	var t := Walking.tile_at(view.world, cell.x, cell.y)
 	if t.is_empty():
 		return ""
+	var id: String = view.id_at(cell.x, cell.y)
+	if id in ["shelf", "archive_shelf"]:
+		return Shelves.describe(view.world, Shelves.label(view.world), cell.x, cell.y)
+	if id == "graph_node":
+		var note := Shelves.graph_note(view.world, cell.x, cell.y)
+		if note != "":
+			return note
 	var name := str(t.get("name", ""))
 	name = name.substr(0, 1).to_upper() + name.substr(1)
-	return "%s. %s" % [name, t["desc"]] if t.has("desc") else name
+	var text := "%s. %s" % [name, t["desc"]] if t.has("desc") else name
+	# a moving piece's own line, while what it did now and then is still fresh (the curtain stirred)
+	if t.has("descStir") and view.has_method("since_rare") and view.since_rare(cell) < STIR_FRESH:
+		text += " " + str(t["descStir"])
+	return text
 
 
 static func look_around(view: Node2D, cell: Vector2i) -> String:
