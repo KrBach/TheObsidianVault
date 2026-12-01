@@ -229,3 +229,27 @@ Sprite run 5: chairs (each in both facings), a settee, a bench, a hammock and a 
 Sprite run 6: three pool versions; the obsidian one joins into one surface and shimmers, its ink veins self-lit.
 
 ![The obsidian pool](pr106-pool.png)
+
+## PR #108: Vellum heads somewhere (2026-12-02)
+
+Vellum's "jump" was a walk (32 steps in about 17 s); Tally's line now says where the cat is heading: "on its way to its cushion, in the Hearth".
+
+## PR #109: Arrival check-ins (2026-12-02)
+
+Reaching a place they chose, Tally looks around (the look_closer view) and decides again: go on, settle, tend the cat, place or clear a piece, or stop; up to 8 in a row, each step in the moves log.
+
+## PR #110: The plan's real usage (2026-12-02)
+
+Tally's usage line leads with the plan's own figures (the 5-hour block and the week, from Claude Code's rate_limit_event) before the API-price estimate.
+
+## PR #111: The Atelier (2026-12-02)
+
+Tally paints small pictures to mark what happened in the vault (a few a day, kept outside the repository) and hangs them on the walls; an easel to place. Here a sample picture on the Hearth's north wall.
+
+![The Atelier](pr111-atelier.png)
+
+## PR #112: Glow layering (2026-12-02)
+
+Glows are drawn in depth order: what stands in front of a fire covers its glow. Left: the brazier's glow on the wall in front of it; right: fixed.
+
+![Glow layering](pr112-glow-before-after.png)
