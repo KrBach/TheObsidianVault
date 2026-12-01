@@ -15,6 +15,7 @@ const Poses := preload("res://world/poses.gd")
 const PortraitCard := preload("res://ui/portrait_card.gd")
 const Ledger := preload("res://ui/ledger.gd")
 const Board := preload("res://ui/board.gd")
+const Settings := preload("res://ui/settings.gd")
 const GameMenu := preload("res://ui/game_menu.gd")
 const QuitDialog := preload("res://ui/quit_dialog.gd")
 const Residents := preload("res://world/residents.gd")
@@ -68,6 +69,8 @@ var _cat_acc := 0.0
 var _last_cat := ""
 var _ctx: PanelContainer  # the right-click menu (a panel in the UI, not a popup window)
 var _ctx_opts := []
+var _settings: PanelContainer  # ui/settings.gd, over the map while open
+var _settings_layer: CanvasLayer
 var _board: PanelContainer  # ui/board.gd, over the map while open
 var _board_layer: CanvasLayer
 var _board_on_arrival := false  # "Read the notice board" from afar: open it once there
@@ -180,6 +183,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			_quit_layer.visible = false
 		get_viewport().set_input_as_handled()
 		return
+	if _settings_layer and _settings_layer.visible:
+		if event.is_action_pressed("ui_cancel"):
+			_settings_layer.visible = false
+			get_viewport().set_input_as_handled()
+		return  # the settings window is open: the map and keys wait
 	if _board_layer and _board_layer.visible:
 		if event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.pressed and event.keycode == KEY_B):
 			_board_layer.visible = false
@@ -320,6 +328,7 @@ func _load_world() -> void:
 	_start_residents(res["body"])
 	_setup_ledger()
 	_setup_board()
+	_setup_settings()
 	_setup_game_menu()
 	var room: Dictionary = _world.room_at(spawn.x, spawn.y)
 	say("[color=#f0b43a]%s[/color]" % room.get("name", "The vault"))
@@ -343,6 +352,11 @@ func _load_world() -> void:
 		_world.tally.merge({"x": seat.x, "y": seat.y, "rx": float(seat.x), "ry": float(seat.y)}, true)
 		_mind.set_pose("lie" if seat.x == 20 else "sit")
 		_world.place_player(Vector2i(23, 5))
+	if GameSettings.arg("scenario") == "settings":  # the Settings window, with made-up values (no example: it shows the owner's paths)
+		_settings_layer.visible = true
+		_settings.fill({"core_dir": {"path": "~/Vault", "exists": true}, "work_dir": {"path": "", "exists": false},
+				"browser": "safari", "browsers": ["safari", "chrome", "off"], "block_budget": 15, "daily_cap": null,
+				"idle_minutes": 30, "config_file": "~/Library/Application Support/TheObsidianVault/config.toml"})
 	if GameSettings.arg("scenario") == "board":  # the notice board open (scripts/godot_check.py)
 		open_board()
 	if GameSettings.arg("scenario") == "board_image":  # a PNG from "Claude outputs" open on the board
@@ -932,6 +946,9 @@ func _on_game_menu(action: String) -> void:
 		"ledger":
 			_close_game_menu()
 			open_ledger()
+		"settings":
+			_close_game_menu()
+			open_settings()
 		"board":
 			_close_game_menu()
 			open_board()
@@ -1129,6 +1146,41 @@ func _check_ledger(after_reply: bool) -> void:
 	if after_reply and n > _waiting:
 		say("[color=#a89a78]Tally sets %s on the desk for you to look at (P opens the ledger).[/color]" % ("a page" if n - _waiting == 1 else "some pages"))
 	_set_waiting(n)
+
+
+# ---------- the settings window ----------
+
+func _setup_settings() -> void:
+	_settings_layer = CanvasLayer.new()
+	_settings_layer.layer = 5
+	_settings_layer.visible = false
+	add_child(_settings_layer)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_settings_layer.add_child(center)
+	_settings = Settings.new()
+	_settings.theme = game_theme()
+	_settings.closed.connect(func(): _settings_layer.visible = false)
+	_settings.open_character.connect(func():
+		_settings_layer.visible = false
+		_open_game_menu_action("character"))
+	center.add_child(_settings)
+
+
+## Open the Settings window (the game menu's "Settings").
+func open_settings() -> void:
+	if _settings_layer == null:
+		return
+	_settings_layer.visible = true
+	await _settings.open()
+
+
+## The Character window when it is in this client, else the browser's (from Settings' link).
+func _open_game_menu_action(action: String) -> void:
+	if has_method("open_" + action):
+		call("open_" + action)
+	else:
+		say("[color=#8a8098]Your name, portrait and time zone: Character, in the browser game for now.[/color]")
 
 
 # ---------- the notice board ----------
