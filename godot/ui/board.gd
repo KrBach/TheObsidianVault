@@ -14,6 +14,8 @@ signal closed
 signal logged(text: String)  # a line for the dialogue's log
 signal count_changed(n: int)
 
+const IMAGE_BOX := Vector2(580, 320)  # a picture's room on the page, below the title and back button
+
 var items := []
 var _title: Label
 var _status: Label
@@ -115,17 +117,7 @@ func show_item(it: Dictionary) -> void:
 			if url.begins_with("https://"):
 				_body.add_child(_button(url, func(): OS.shell_open(url)))
 		"image":
-			var bytes := await Backend.get_bytes("/api/board/file/%s" % it["id"])
-			var img := Image.new()
-			if bytes.is_empty() or (img.load_png_from_buffer(bytes) != OK and img.load_jpg_from_buffer(bytes) != OK and img.load_webp_from_buffer(bytes) != OK):
-				_body.add_child(_note("This picture can't be shown here; open it in the browser game."))
-				return
-			var tr := TextureRect.new()
-			tr.texture = ImageTexture.create_from_image(img)
-			tr.expand_mode = TextureRect.EXPAND_FIT_WIDTH_PROPORTIONAL
-			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
-			tr.custom_minimum_size = Vector2(580, 0)
-			_body.add_child(tr)
+			show_image(load_image(await Backend.get_bytes("/api/board/file/%s" % it["id"])))
 		"page":
 			_body.add_child(_note("A web page (%s). Pages run only in the browser game's sandbox for now: open the board there to see it." % it.get("where", "")))
 		"queue":  # read-only here: the order is set in the ledger (P)
@@ -141,6 +133,47 @@ func show_item(it: Dictionary) -> void:
 		_:
 			var bytes := await Backend.get_bytes("/api/board/file/%s" % it["id"])
 			_body.add_child(_text(bytes.get_string_from_utf8()) if not bytes.is_empty() else _note("Could not open it."))
+
+
+## A picture on the item's page (below the back button), or a note when it could not be loaded.
+func show_image(img: Image) -> void:
+	if img == null:
+		_body.add_child(_note("This picture can't be shown here; open it in the browser game."))
+		return
+	var tr := TextureRect.new()
+	tr.texture = ImageTexture.create_from_image(img)
+	# Sized by hand from the picture: EXPAND_FIT_WIDTH_PROPORTIONAL with a minimum height of 0 laid it
+	# out 0 px tall, an empty page. Fits the page with its shape kept; nearest keeps pixel art crisp.
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	tr.custom_minimum_size = fit_size(Vector2(img.get_width(), img.get_height()), IMAGE_BOX)
+	tr.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_body.add_child(tr)
+
+
+## A picture from its bytes, by its actual format (PNG, JPEG or WebP, read from the first bytes, not
+## the file name); null when it is none of those or does not load.
+static func load_image(bytes: PackedByteArray) -> Image:
+	if bytes.size() < 12:
+		return null
+	var img := Image.new()
+	var err := ERR_FILE_UNRECOGNIZED
+	if bytes[0] == 0x89 and bytes[1] == 0x50 and bytes[2] == 0x4E and bytes[3] == 0x47:
+		err = img.load_png_from_buffer(bytes)
+	elif bytes[0] == 0xFF and bytes[1] == 0xD8:
+		err = img.load_jpg_from_buffer(bytes)
+	elif bytes.slice(0, 4).get_string_from_ascii() == "RIFF" and bytes.slice(8, 12).get_string_from_ascii() == "WEBP":
+		err = img.load_webp_from_buffer(bytes)
+	return img if err == OK and not img.is_empty() else null
+
+
+## The largest size with the picture's aspect ratio that fits in box (scaled up or down).
+static func fit_size(pic: Vector2, box: Vector2) -> Vector2:
+	if pic.x <= 0 or pic.y <= 0:
+		return Vector2.ZERO
+	var k := minf(box.x / pic.x, box.y / pic.y)
+	return Vector2(roundf(pic.x * k), roundf(pic.y * k))
 
 
 ## Look at the errands: announce the ones that came back since the last look (board.js checkErrands).

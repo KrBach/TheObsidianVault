@@ -325,6 +325,14 @@ func _load_world() -> void:
 		_world.place_player(Vector2i(23, 5))
 	if GameSettings.arg("scenario") == "board":  # the notice board open (scripts/godot_check.py)
 		open_board()
+	if GameSettings.arg("scenario") == "board_image":  # an image item open on the board, from a JPEG's bytes (offline has no files)
+		open_board()
+		await _board.refresh()
+		_board._clear()
+		_board._title.text = "tally-talk-1.jpg"
+		_board._status.text = ""
+		_board._body.add_child(_board._button("Back to the board", _board._show_list))
+		_board.show_image(_board.load_image(FileAccess.get_file_as_bytes("res://portraits/tally-talk-1.jpg")))
 	if GameSettings.arg("scenario") == "game_menu":  # Esc in the game (scripts/godot_check.py)
 		_game_menu.show_entries(_vault_status())
 		_game_menu_layer.visible = true

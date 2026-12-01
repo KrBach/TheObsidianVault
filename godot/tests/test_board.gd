@@ -38,6 +38,26 @@ func test_markdown_becomes_bbcode() -> void:
 	check("[url=https://example.com]the shop[/url]" in bb, "a link")
 
 
+func test_a_picture_fits_the_page_with_its_shape_kept() -> void:
+	eq(Board.fit_size(Vector2(1160, 640), Vector2(580, 320)), Vector2(580, 320), "scaled down")
+	eq(Board.fit_size(Vector2(64, 64), Vector2(580, 320)), Vector2(320, 320), "a square, scaled up to the height")
+	eq(Board.fit_size(Vector2(1000, 100), Vector2(580, 320)), Vector2(580, 58), "a wide strip")
+	eq(Board.fit_size(Vector2(0, 0), Vector2(580, 320)), Vector2.ZERO, "nothing")
+
+
+func test_pictures_load_by_their_format() -> void:
+	var src := Image.create(6, 4, false, Image.FORMAT_RGBA8)
+	src.fill(Color.RED)
+	var png := Board.load_image(src.save_png_to_buffer())
+	check(png != null and png.get_size() == Vector2i(6, 4), "png")
+	var jpg := Board.load_image(src.save_jpg_to_buffer())
+	check(jpg != null and jpg.get_size() == Vector2i(6, 4), "jpeg")
+	var webp := Board.load_image(src.save_webp_to_buffer())
+	check(webp != null and webp.get_size() == Vector2i(6, 4), "webp")
+	check(Board.load_image("# just a note, not a picture".to_utf8_buffer()) == null, "text is not a picture")
+	check(Board.load_image(PackedByteArray()) == null, "nothing")
+
+
 func test_square_brackets_stay_text() -> void:
 	eq(Markdown.inline("a [b] c"), "a [lb]b] c")
 	check(not "[url" in Markdown.inline("[x](javascript:alert(1))"), "only http(s) links become links")
