@@ -35,6 +35,8 @@ var _order := []  # the standing items, back to front (rebuilt when the world ch
 var _base := []  # the room light per cell (Vector3)
 var _lights := []  # fixed light sources
 var _light_by_cell := {}  # Vector2i -> the fixed light on that cell, for its halo
+var _on := {}  # Vector2i -> the id of what stands on the furniture there (world.on)
+var _on_light := {}  # Vector2i -> that thing's light, for its halo
 var _wall_variants := {}  # "x,y" -> the wall piece by its neighbours (walls.gd)
 var extra_lights := []  # moving ones (the owner's lantern…): Lighting.make_light() dictionaries
 var time := 0.0  # seconds, for the flicker; stands still in test runs, so pictures repeat exactly
@@ -243,6 +245,19 @@ func set_world(w: Dictionary, web: String) -> void:
 	_light_by_cell.clear()
 	for l in _lights:
 		_light_by_cell[Vector2i(int(l["x"]), int(l["y"]))] = l
+	# what stands on furniture on this level (a small orb on a table): world.on, with its own light
+	_on.clear()
+	_on_light.clear()
+	for o in w.get("on", []):
+		if int(o.get("level", 0)) != int(w.get("level", 0)):
+			continue
+		var cell := Vector2i(int(o["x"]), int(o["y"]))
+		_on[cell] = str(o["item"])
+		var lit = w.get("tiles", {}).get(str(o["item"]), {}).get("iso", {}).get("light")
+		if lit is Dictionary:
+			var l := Lighting.make_light(cell.x, cell.y, lit)
+			_lights.append(l)
+			_on_light[cell] = l
 	_wall_variants = Walls.all(w)
 	var saved = w.get("tally_saved")
 	var at: Array = w.get("tally", [0, 0])
@@ -477,6 +492,8 @@ func _draw() -> void:
 			continue
 		for cell in item["cells"]:
 			_draw_standing(cell.x, cell.y, id_at(cell.x, cell.y), item["cells"][0])
+			if _on.has(cell):
+				_draw_on(cell)
 	_glow_layer.queue_redraw()
 
 
@@ -834,6 +851,37 @@ func _draw_cat(e: Dictionary, at: Vector2, iso: Dictionary, light: Vector3) -> v
 # ---------- the test room (iso.js sampleLights, drawSample; web/js/testroom.js) ----------
 
 const SAMPLE_LABEL := 26.0  # two lines: "2x dark, by a fire" and the column
+
+
+## How high the top of the piece on `cell` is (tiles.json "surface": {"top"}), or -1 when nothing stands
+## on it.
+func surface_top(cell: Vector2i) -> float:
+	var s = world.get("tiles", {}).get(id_at(cell.x, cell.y), {}).get("surface")
+	return float(s.get("top", 0)) if s is Dictionary else -1.0
+
+
+## What stands on the furniture at `cell`: drawn right after it (so in its place among the rest),
+## raised by its top, lit by the cell's light, with its own halo.
+func _draw_on(cell: Vector2i) -> void:
+	var item: String = _on[cell]
+	var top := surface_top(cell)
+	if top < 0.0:
+		return
+	var at := View.to_screen(cell.x, cell.y) - Vector2(0, top)
+	var iso := iso_of(item)
+	var s := sprite_at(item, cell)
+	if s[0]:
+		_draw_sprite(s[0], at_anchor(item, s), at, _factor(item, s, _light[cell.y][cell.x]))
+	else:
+		_box(at, float(iso.get("f", 0.3)), float(iso.get("h", 8)), Palette.col(iso.get("color", "iron")), _light[cell.y][cell.x])
+	var lit = iso.get("light")
+	if lit is Dictionary and lit.get("halo") and _on_light.has(cell):
+		_glows.append(halo_of(_on_light[cell], lit, at, float(iso.get("h", 0))))
+
+
+## What stands on the furniture at `cell`, or "".
+func on_at(cell: Vector2i) -> String:
+	return str(_on.get(cell, ""))
 
 
 ## A lit piece's halo (iso.light.halo: true, or {radius, alpha, at}) as a glow: [centre, radius, colour,

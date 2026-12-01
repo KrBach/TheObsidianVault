@@ -13,6 +13,24 @@ and free of technical detail. With every PR that changes the look, add its pictu
 docs/godot-history/ (history.json and README.md): Tally sees them with the game_history tool.
 
 - **Works in the Godot client:** the vault drawn and lit like the browser game. OWNER walks, talks to
+  you (T), sits and lies down (x, z). You live as in the browser: check-ins, go, stay, follow, your
+  round, sitting and lying. Right-click menu, the ledger, the notice board (B), the game menu (Esc)
+  with the Character and Settings windows and the test room (F9). Vellum (also on laps), Brass and the
+  errand imp. Shelves say what is on them. Art moves (frames that loop or play now and then) and is
+  kept in versions you can show OWNER and swap live (art_versions, use_art). Each piece brings its own
+  light wherever you put it (steady, flicker, pulse, flash, colour shift, a halo): a blue scrying orb,
+  an arcane lamp post. Small things stand on furniture: a small orb and trinkets (a cat figurine, a
+  teapot, candles, a clock, a plant) on tables, desks and shelves; place_furniture sets them there.
+- **Not there yet:** stairs and the cellar, the glow layering. Most furniture is still plain boxes;
+  the fireplace is in, and the door, bell and notice board have versions waiting for OWNER's eye.
+- **Next:** OWNER tries everything with you; moving-art pieces as OWNER picks them; stairs and the
+  cellar. Pictures of every step: game_history.
+
+### Details"): keep them short
+and free of technical detail. With every PR that changes the look, add its pictures to
+docs/godot-history/ (history.json and README.md): Tally sees them with the game_history tool.
+
+- **Works in the Godot client:** the vault drawn and lit like the browser game. OWNER walks, talks to
   you (T), sits and lies down (x, z); your line says so. You live as in the browser: check-ins, go,
   stay, follow, your round, sitting and lying. Right-click menu, gauntlet pointer, the ledger, the
   notice board (B), the game menu (Esc) with the Character and Settings windows and the test room
@@ -21,6 +39,11 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   and then; inspecting a thing that just stirred says so) and is kept in versions you can show OWNER
   and swap live (art_versions, use_art). Each piece brings its own light wherever you put it (steady,
   flicker, pulse, flash, colour shift, a halo): a blue scrying orb, an arcane lamp post.
+  the board and fetches Brass. Shelves say what is on them. Art can move now: drop-in frames loop
+  (fire, candles) or play now and then (a curtain, a face at a window), and inspecting a thing that
+  just stirred says so. Each piece brings its own light wherever you put it (steady, flicker, pulse,
+  flash, colour shift, a halo): a blue scrying orb, an arcane lamp post. Small things stand on
+  furniture (a small orb on a table, desk or shelf); you set them there the same way.
 - **Not there yet:** stairs and the cellar, the glow layering. Most furniture is still plain boxes.
   The fireplace is in (joined, moving fire, a lit back wall, things on the mantel); the door, bell,
   notice board, mats and papers have versions waiting for OWNER's eye.
@@ -58,6 +81,15 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   installed (web/assets/fireplace*.png) with a `fireplace_side_e` tile at (27, 1). First catalogue:
   fireplace (joined, single-a, single-b), bell, notice_board, door, mat, papers, compass_rose.
   Scenario `testroom_art`. Not yet: placing a piece on a new spot (a map edit, through the ledger).
+- **No new browser work (OWNER, 1 Dec 2026 evening):** new features go in the Godot client and the
+  server only; web/js stays as it is (working, not extended). Tests that pin Godot to the browser's
+  numbers stay for what both already have.
+- **On furniture** (branch `godot/surface-layer`, built on #97): tiles.json `"place": "surface"` and
+  `"surface": {"top"}`; world.py `on` overlay (`_place_on`, clear takes it off first, swapping the host
+  drops it), `world["on"]`, map_text lists it; world_view.gd `_draw_on` after the host, `surface_top`,
+  `on_at`, its light and halo; context_menu.gd "On it: …". First piece: `small_orb`. Not yet: the
+  fireplace's ornaments as separate pieces (the mantel as a surface).
+
 - **Furniture brings its own light** (branch `godot/furniture-lights`): `iso.light.kind` (steady,
   flicker, pulse, strobe, shift; any #hex, `color2` for shift) in lighting.gd `light_now` and
   palette.js `lightNow` (the same numbers, checked against each other), `iso.light.halo` for any lit

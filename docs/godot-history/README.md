@@ -181,3 +181,11 @@ Candidate art is kept in versions and swapped live: the test room (F9) has a row
 Each piece carries its light wherever Tally puts it: steady, flickering, pulsing, a rare flash or a slow colour shift, in any colour, with a halo. The first two new pieces, in the dark Archive: a blue scrying orb that breathes and an arcane lamp post whose green crystal drifts between two greens.
 
 ![The scrying orb and the arcane lamp post in the Archive](pr97-orb-lamp.png)
+
+## PR #98: On furniture (2026-12-01)
+
+Small things stand on tables, desks and shelves, set there by Tally like any piece: a small scrying orb with its own blue pulse, and six trinkets (a cat figurine with glowing eyes, a teapot, a candlestick, a brass candle holder, a mantel clock, a potted plant). Inspecting the furniture says what is on it.
+
+![Trinkets on the Scriptorium desks](pr98-trinkets.png)
+
+![The small orb on the library table](pr98-small-orb.png)

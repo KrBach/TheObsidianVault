@@ -252,5 +252,15 @@
   "pictures": [
    "pr97-orb-lamp.png"
   ]
+ },
+ {
+  "pr": 98,
+  "date": "2026-12-01",
+  "title": "On furniture",
+  "what": "Small things stand on tables, desks and shelves, set there by Tally like any piece: a small scrying orb with its own blue pulse, and six trinkets (a cat figurine with glowing eyes, a teapot, a candlestick, a brass candle holder, a mantel clock, a potted plant). Inspecting the furniture says what is on it.",
+  "pictures": [
+   "pr98-trinkets.png",
+   "pr98-small-orb.png"
+  ]
  }
 ]

@@ -246,6 +246,24 @@ place it anywhere (`place_furniture`).
 - **Volumetric / god rays**: visible beams in dust: drawn shafts (additive, fading quads) from a
   window or a high light, drifting slowly, under the figures but over the floor.
 
+## On furniture
+
+Some pieces stand on furniture, not the floor: `"place": "surface"` in world/tiles.json (the small
+scrying orb). Pieces with a top say how high it is: `"surface": {"top": 13}` (pixels above the floor
+cell; the table 13, the writing desk 18, the map table 12, Tally's desk 16, the archive shelves 30, the
+bookshelves 46).
+
+- Tally sets one with `place_furniture` on the cell of the table, desk or shelf; it is refused on bare
+  floor. One thing per cell. `clear_furniture` there takes it off first, then the furniture. Swapping
+  the furniture for another piece takes what stood on it away too.
+- Saved with Tally's other changes (`on` in the state folder's world.json); `/api/world` lists them in
+  `on`: `[{x, y, level, item}]`.
+- The Godot client draws it right after the piece under it, raised by the top, lit by that cell's
+  light, with its own light and halo; inspecting the piece adds "On it: …". The browser game shows
+  none of this (no new browser work since 1 Dec 2026).
+- Art: as any drop-in (anchor at `(w/2, h − 16)`), the object's base at the anchor, small enough for a
+  table (the small orb is about 28 px wide).
+
 ## Transparency
 
 32-bit PNG with alpha. Use hard, 1-bit edges (fully opaque or fully clear) for pixel art; partial
