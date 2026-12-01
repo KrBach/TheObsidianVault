@@ -88,6 +88,12 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   (OWNER's): one step per PR from a fresh main; say so plainly when a step needs an unmerged one.
   Still open from OWNER's notes: approve/reject in the ledger not yet tried live; the glow layering,
   door/bell/fireplace shapes. Work in worktrees only.
+- **Wall variants** (branch `godot/wall-variants`): `godot/world/walls.gd` after sprites.js
+  (wallVariant, wallChain, wallVariants): each wall cell's piece by its four neighbours (runs, jambs,
+  corners, ends, pillars, tees, crosses; tile-spec.md "Wall variants"), and world_view.gd draws
+  `wall_<piece>.png` when it exists, else the jamb's plain run, else `wall.png`, else the drawn wall,
+  with its _glow.png as any drop-in. No wall art exists yet, so nothing changes on screen. Not yet:
+  the variants in the Godot test room's list (#87).
 - **Board and menu buttons** (branch `errand/36f79ee957`): two buttons under the ledger flag, same
   style and size, opening the notice board (as B) and the game menu (as Esc); they take no keyboard
   focus. Shown in every scenario picture.
