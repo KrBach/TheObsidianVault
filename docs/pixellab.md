@@ -78,6 +78,7 @@ any PixelLab call, together with [tile-spec.md](tile-spec.md) for sizes and anch
 | Fireplace: 3 single-cell tries, 3 side cheeks (`create_image_pixflux`) | 6 |
 | Fireplace: one wide three-cell piece over a drawn guide, 4 tries | 4 |
 | Fireplace round two: 4 padded-guide tries, 3 detail passes over wide3, 1 ornament sheet | 8 |
+| Fireplace round three: 3 clean-ups of the moved opening, 1 flame animation (40 × 40, 6 frames) | 4 |
 
 ## Furniture lessons (the fireplace, 2026-12-01)
 
@@ -93,6 +94,9 @@ any PixelLab call, together with [tile-spec.md](tile-spec.md) for sizes and anch
   exactly this shape, add more detail" (220 flattened it again).
 - **For small things on furniture, generate them as a separate sheet and set them by hand.** Asking the
   model to add them to a finished piece gives stray blobs.
+- **To animate part of a big piece,** run `animate_image` on a crop of just that part and take back only
+  its own pixels (a flood fill of the fire and the dark inside); the rest stays the still image, so
+  nothing shimmers. `fetch_asset.py` refuses the frame URLs' `?index=N`: fetch them with curl.
 - Cells that share a tile id share one file, so a sliced piece whose ends differ needs an id per
   end (see web/assets/candidates/fireplace/README.md).
 - The self-lit mask is just the ember colours of the forced palette.
