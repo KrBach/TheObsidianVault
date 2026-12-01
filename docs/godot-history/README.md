@@ -116,6 +116,12 @@ A wider, taller talk box with a Close button and the keys in its frame (Esc: clo
 
 ![A bigger talk box](pr82-talk.png)
 
+## PR #84: You sit down (2026-12-01)
+
+OWNER sits and lies down: x sits (here, or at the nearest seat), z lies down, again to get up; the right-click menu sits you on a chair or lies you on the couch, and Tally hears your posture (here in the chair by the still pool).
+
+![You sit down](pr84-owner_sit.png)
+
 ## PR #85: The Character window (2026-12-01)
 
 The Character window from the game menu: your name, your companion's name, your portrait (a picture from disk, or none), the time zone and the password; saved names change everywhere at once.
