@@ -15,6 +15,7 @@ const Poses := preload("res://world/poses.gd")
 const PortraitCard := preload("res://ui/portrait_card.gd")
 const Ledger := preload("res://ui/ledger.gd")
 const Board := preload("res://ui/board.gd")
+const Character := preload("res://ui/character.gd")
 const Settings := preload("res://ui/settings.gd")
 const GameMenu := preload("res://ui/game_menu.gd")
 const QuitDialog := preload("res://ui/quit_dialog.gd")
@@ -69,6 +70,8 @@ var _cat_acc := 0.0
 var _last_cat := ""
 var _ctx: PanelContainer  # the right-click menu (a panel in the UI, not a popup window)
 var _ctx_opts := []
+var _character: PanelContainer  # ui/character.gd, over the map while open
+var _character_layer: CanvasLayer
 var _settings: PanelContainer  # ui/settings.gd, over the map while open
 var _settings_layer: CanvasLayer
 var _board: PanelContainer  # ui/board.gd, over the map while open
@@ -183,6 +186,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			_quit_layer.visible = false
 		get_viewport().set_input_as_handled()
 		return
+	if _character_layer and _character_layer.visible:
+		if event.is_action_pressed("ui_cancel"):
+			_character_layer.visible = false
+			get_viewport().set_input_as_handled()
+		return  # the character window is open: the map and keys wait
 	if _settings_layer and _settings_layer.visible:
 		if event.is_action_pressed("ui_cancel"):
 			_settings_layer.visible = false
@@ -231,6 +239,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.pressed and event.keycode == KEY_N and not _talking:
 		new_conversation()
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventKey and event.pressed and event.keycode in [KEY_X, KEY_Z] and not _talking:
+		var why: String = _world.rest_key("sit" if event.keycode == KEY_X else "lie")
+		if why != "":
+			say(why)
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and event.pressed and event.keycode in [KEY_T, KEY_ENTER]:
@@ -306,6 +320,7 @@ func _load_world() -> void:
 		_status.text = "The server did not send the world (%s)." % res["status"]
 		return
 	_world = WorldView.new()
+	_world.on_log = func(t: String): say("[color=#a89a78]%s[/color]" % _escape(t))
 	add_child(_world)
 	move_child(_world, 0)  # below the menu
 	_world.set_world(res["body"], Backend.repo_root().path_join("web"))
@@ -328,6 +343,7 @@ func _load_world() -> void:
 	_start_residents(res["body"])
 	_setup_ledger()
 	_setup_board()
+	_setup_character()
 	_setup_settings()
 	_setup_game_menu()
 	var room: Dictionary = _world.room_at(spawn.x, spawn.y)
@@ -352,6 +368,12 @@ func _load_world() -> void:
 		_world.tally.merge({"x": seat.x, "y": seat.y, "rx": float(seat.x), "ry": float(seat.y)}, true)
 		_mind.set_pose("lie" if seat.x == 20 else "sit")
 		_world.place_player(Vector2i(23, 5))
+	if GameSettings.arg("scenario") == "owner_sit":  # the owner sitting in the chair by the pool, the menu open on them
+		_world.place_player(Vector2i(22, 3))
+		_world.settle_player()
+		open_menu(Vector2i(22, 3), Vector2(560, 180))
+	if GameSettings.arg("scenario") == "character":  # the Character window, from the recorded example
+		await open_character()
 	if GameSettings.arg("scenario") == "settings":  # the Settings window, with made-up values (no example: it shows the owner's paths)
 		_settings_layer.visible = true
 		_settings.fill({"core_dir": {"path": "~/Vault", "exists": true}, "work_dir": {"path": "", "exists": false},
@@ -685,8 +707,9 @@ func _where() -> String:
 	var posed := Poses.pose_text(_world.world, t)
 	if posed != "":
 		you = "%s, at your desk" % posed if at_desk else posed
-	var line := "OWNER is in the new Godot client (being built; see your context). OWNER is standing in %s %s, %s. You are %s, %s." % [
-		room.get("name", "the vault"), tile_text(p), apart_text(p, t), you, tile_text(t)]
+	var owner_posed := Poses.pose_text(_world.world, p)
+	var line := "OWNER is in the new Godot client (being built; see your context). OWNER is %s %s, %s. You are %s, %s." % [
+		owner_posed if owner_posed != "" else "standing in %s" % room.get("name", "the vault"), tile_text(p), apart_text(p, t), you, tile_text(t)]
 	if _mind:  # what Tally is doing and why (main.js promiseText)
 		line += " You are %s%s." % [_mind.doing_text(), " (why: %s)" % _mind.doing["why"] if str(_mind.doing["why"]) != "" else ""]
 	if _res:
@@ -847,6 +870,16 @@ func _on_menu(i: int) -> void:
 			_board_on_arrival = false
 			if not _world.walk_to(cell):
 				say("You can't find a way there.")
+		"get_up":
+			_world.get_up()
+		"rest:sit", "rest:lie", "rest:walk":
+			_talk_on_arrival = false
+			_board_on_arrival = false
+			if _talking:
+				stop_talking()
+			var why: String = _world.rest_at(cell, str(o[1]).trim_prefix("rest:"))
+			if why != "":
+				say(why)
 		"inspect":
 			var id: String = _world.id_at(cell.x, cell.y)
 			_show_dialog({"name": str(_world.world.get("tiles", {}).get(id, {}).get("name", id)), "sprite": _world.sprite_for(id)[0]})
@@ -946,6 +979,9 @@ func _on_game_menu(action: String) -> void:
 		"ledger":
 			_close_game_menu()
 			open_ledger()
+		"character":
+			_close_game_menu()
+			open_character()
 		"settings":
 			_close_game_menu()
 			open_settings()
@@ -1148,6 +1184,41 @@ func _check_ledger(after_reply: bool) -> void:
 	_set_waiting(n)
 
 
+# ---------- the character window ----------
+
+func _setup_character() -> void:
+	_character_layer = CanvasLayer.new()
+	_character_layer.layer = 5
+	_character_layer.visible = false
+	add_child(_character_layer)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_character_layer.add_child(center)
+	_character = Character.new()
+	_character.theme = game_theme()
+	_character.closed.connect(func(): _character_layer.visible = false)
+	_character.saved.connect(_character_saved)
+	center.add_child(_character)
+
+
+## Open the Character window (the game menu's "Character").
+func open_character() -> void:
+	if _character_layer == null:
+		return
+	_character_layer.visible = true
+	await _character.open()
+
+
+## Saved: every name in the game, and in what Tally is told, changes at once (the browser reloads the
+## page); the portraits are set up again from a fresh /api/world.
+func _character_saved(data: Dictionary) -> void:
+	_character_layer.visible = false
+	var res := await Backend.get_world()
+	if res["status"] == 200 and res["body"] is Dictionary:
+		_world.world["names"] = res["body"].get("names", _world.world.get("names", {}))
+		_setup_cards(res["body"])
+	say("[color=#a89a78]%s[/color]" % _escape("Saved: you are %s, your companion %s%s." % [data.get("owner", ""), data.get("companion", ""),
+			", time zone %s" % data["timezone"] if str(data.get("timezone", "")) != "" else ""]))
 # ---------- the settings window ----------
 
 func _setup_settings() -> void:
