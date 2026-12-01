@@ -22,6 +22,9 @@ const RESIDENT_STEP := 0.15  # seconds: the residents' moments (denizens.js: eve
 const BRASS_POLL := 4.0
 const CAT_SAVE := 5.0
 const LEDGER_POLL := 20.0  # seconds between looks at what waits in the ledger
+const DIALOG_HALF_WIDTH := 440  # the dialogue row: 880 of the 960 px drawing, portraits included
+const DIALOG_HEIGHT := {false: 200, true: 290}  # normal, and the larger talk box (E)
+const TALK_LINES_MAX := 4  # the talk line grows to this many lines, then scrolls
 const SHOW_FOR := 12.0  # seconds the dialogue stays up after a look or an inspect
 const Menu := preload("res://world/context_menu.gd")
 const SAVE_EVERY := 5.0  # seconds between saves of Tally's place, when it changed
@@ -41,7 +44,9 @@ var _retry: Button
 var _world: Node2D
 var _camera: Camera2D
 var _log: RichTextLabel
-var _line: LineEdit
+var _line: TextEdit  # Enter sends, Shift+Enter a new line; grows to TALK_LINES_MAX lines
+var _hint: Label
+var _tall := false  # the larger talk box (E, or the menu)
 var _talking := false
 var _busy := false
 var _reply_from := -1  # where Tally's reply starts in the log's text, while it streams
@@ -200,6 +205,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("ui_cancel") and _talking:
 		stop_talking()
+		get_viewport().set_input_as_handled()
+		return
+	if _world and not _talking and event is InputEventKey and event.pressed and event.keycode == KEY_E \
+			and not _menu.visible and not _game_menu_layer.visible:
+		set_tall(not _tall)
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("ui_cancel") and _world:
@@ -382,9 +392,9 @@ func _talk_box() -> CanvasLayer:
 	_dialog.anchor_right = 0.5
 	_dialog.anchor_top = 1.0
 	_dialog.anchor_bottom = 1.0
-	_dialog.offset_left = -360
-	_dialog.offset_right = 360
-	_dialog.offset_top = -158
+	_dialog.offset_left = -DIALOG_HALF_WIDTH
+	_dialog.offset_right = DIALOG_HALF_WIDTH
+	_dialog.offset_top = -DIALOG_HEIGHT[false] - 8
 	_dialog.offset_bottom = -8
 	_dialog.alignment = BoxContainer.ALIGNMENT_CENTER
 	_dialog.add_theme_constant_override("separation", 8)
@@ -407,6 +417,19 @@ func _talk_box() -> CanvasLayer:
 	_dialog.add_child(_right)
 	var box := VBoxContainer.new()
 	panel.add_child(box)
+	# the frame's top row: what the keys do, and a way out you can see
+	var top := HBoxContainer.new()
+	box.add_child(top)
+	_hint = Label.new()
+	_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_hint.add_theme_color_override("font_color", Color("#8a8098"))
+	top.add_child(_hint)
+	var close := Button.new()
+	close.text = "Close"
+	close.tooltip_text = "Close the dialogue (Esc while talking)"
+	close.focus_mode = Control.FOCUS_NONE  # a click must not take the focus from the talk line
+	close.pressed.connect(close_dialog)
+	top.add_child(close)
 	_log = RichTextLabel.new()
 	_log.bbcode_enabled = true
 	_log.scroll_following = true
@@ -418,8 +441,11 @@ func _talk_box() -> CanvasLayer:
 		_log.add_theme_font_size_override(kind + "_font_size", 16)
 	_log.add_theme_color_override("default_color", Color("#d8cfc0"))
 	box.add_child(_log)
-	_line = LineEdit.new()
-	_line.placeholder_text = "Say something to Tally (Enter, Esc to step away)"
+	_line = TextEdit.new()
+	_line.placeholder_text = "Say something to Tally"
+	_line.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	_line.gui_input.connect(_on_line_input)
+	_line.text_changed.connect(_fit_line)
 	var field := StyleBoxFlat.new()
 	field.bg_color = Color(0.0, 0.0, 0.0, 0.5)
 	field.border_color = Color("#5a4a70")
@@ -427,10 +453,83 @@ func _talk_box() -> CanvasLayer:
 	field.set_content_margin_all(4)
 	_line.add_theme_stylebox_override("normal", field)
 	_line.add_theme_stylebox_override("focus", field)
+	_line.add_theme_stylebox_override("read_only", field)
 	_line.visible = false
-	_line.text_submitted.connect(func(t): send(t))
 	box.add_child(_line)
+	get_viewport().size_changed.connect(_fit_talk_font)
+	_fit_talk_font.call_deferred()
+	_show_hint()
 	return layer
+
+
+## Alagard is drawn on a 16 px grid, so it is crisp only where one of its pixels is a whole number of
+## screen pixels. The world is drawn at 960x540 and scaled up by a whole number (`scale`), and text is
+## drawn at screen resolution, so a size is crisp when size * scale is a multiple of 16. Of those, the
+## talk box takes the one nearest 12 px (three quarters of the old 16), the smaller on a tie: 8 at 2x
+## (Alagard's own 16 screen pixels), 12 at 4x, 8 at 6x. At 1x, 3x and 5x only 16 is crisp, so it stays.
+static func talk_font_size(scale: int) -> int:
+	var best := 16
+	for size in range(16, 7, -1):
+		if (size * maxi(scale, 1)) % 16 == 0 and absi(size - 12) <= absi(best - 12):
+			best = size
+	return best
+
+
+## The window's whole-number scale over the 960x540 drawing (project.godot: integer stretch).
+func _window_scale() -> int:
+	var base := Vector2i(int(ProjectSettings.get_setting("display/window/size/viewport_width", 960)),
+			int(ProjectSettings.get_setting("display/window/size/viewport_height", 540)))
+	var win := get_window().size
+	return maxi(1, mini(win.x / base.x, win.y / base.y))
+
+
+func _fit_talk_font() -> void:
+	var size := talk_font_size(_window_scale())
+	for kind in ["normal", "bold", "italics", "bold_italics"]:
+		_log.add_theme_font_size_override(kind + "_font_size", size)
+	_line.add_theme_font_size_override("font_size", size)
+	_hint.add_theme_font_size_override("font_size", size)
+	_fit_line()
+
+
+## The talk line grows with what is typed, one line up to TALK_LINES_MAX, then scrolls.
+func _fit_line() -> void:
+	var lines := clampi(_line.get_total_visible_line_count(), 1, TALK_LINES_MAX)
+	_line.custom_minimum_size.y = lines * _line.get_line_height() + 10  # + the field's margins and rim
+
+
+## Enter sends, Shift+Enter starts a new line; Esc does what it does anywhere else.
+func _on_line_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		_line.accept_event()
+		_unhandled_input(event)
+		return
+	if event is InputEventKey and event.pressed and event.keycode in [KEY_ENTER, KEY_KP_ENTER]:
+		_line.accept_event()
+		if event.shift_pressed:
+			_line.insert_text_at_caret("\n")
+		else:
+			send(_line.text)
+
+
+func _show_hint() -> void:
+	if _hint:
+		_hint.text = "Esc: close · Enter: send · Shift+Enter: new line" if _talking else ""
+
+
+## The dialogue's Close button: while talking, what Esc does (step away); a look or an inspect,
+## which Esc never closed, simply goes.
+func close_dialog() -> void:
+	if _talking:
+		stop_talking()
+	else:
+		_dialog.visible = false
+
+
+## The larger talk box (E, or the menu), as the browser's: taller, the same width.
+func set_tall(on: bool) -> void:
+	_tall = on
+	_dialog.offset_top = -DIALOG_HEIGHT[on] - 8
 
 
 ## One line in the log (BBCode).
@@ -477,6 +576,7 @@ func start_talking() -> void:
 	_right.set_state("speaking")
 	_line.visible = true
 	_line.grab_focus()
+	_show_hint()
 
 
 ## Free cells within talking range of Tally, nearest first (main.js talkSpots).
@@ -498,6 +598,7 @@ func stop_talking() -> void:
 	_hide_at = Time.get_ticks_msec() / 1000.0 + 3.0  # the last words stay up a moment
 	_line.visible = false
 	_line.release_focus()
+	_show_hint()
 
 
 ## Send a line to Tally and show the reply as it streams in.
@@ -837,6 +938,9 @@ func _on_game_menu(action: String) -> void:
 		"new":
 			_close_game_menu()
 			new_conversation()
+		"tall":
+			_close_game_menu()
+			set_tall(not _tall)
 		"quit":
 			request_quit(quit_game, "quit")
 		"close_game":

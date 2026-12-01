@@ -109,3 +109,9 @@ The picture stays 960x540 and grows only in whole steps (twice on a 1920x1080 sc
 ![960x540, in whole steps](pr81-x2-talk.png)
 
 ![960x540, in whole steps](pr81-x2-board.png)
+
+## PR #82: A bigger talk box (2026-12-01)
+
+A wider, taller talk box with a Close button and the keys in its frame (Esc: close, Enter: send, Shift+Enter: new line); the text gets smaller where the window is scaled up enough to keep it crisp, and E makes the box larger still.
+
+![A bigger talk box](pr82-talk.png)
