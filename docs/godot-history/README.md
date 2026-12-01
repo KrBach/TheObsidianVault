@@ -115,3 +115,9 @@ The picture stays 960x540 and grows only in whole steps (twice on a 1920x1080 sc
 A wider, taller talk box with a Close button and the keys in its frame (Esc: close, Enter: send, Shift+Enter: new line); the text gets smaller where the window is scaled up enough to keep it crisp, and E makes the box larger still.
 
 ![A bigger talk box](pr82-talk.png)
+
+## PR #84: You sit down (2026-12-01)
+
+OWNER sits and lies down: x sits (here, or at the nearest seat), z lies down, again to get up; the right-click menu sits you on a chair or lies you on the couch, and Tally hears your posture (here in the chair by the still pool).
+
+![You sit down](pr84-owner_sit.png)

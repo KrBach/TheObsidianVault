@@ -154,5 +154,14 @@
   "pictures": [
    "pr82-talk.png"
   ]
+ },
+ {
+  "pr": 84,
+  "date": "2026-12-01",
+  "title": "You sit down",
+  "what": "OWNER sits and lies down: x sits (here, or at the nearest seat), z lies down, again to get up; the right-click menu sits you on a chair or lies you on the couch, and Tally hears your posture (here in the chair by the still pool).",
+  "pictures": [
+   "pr84-owner_sit.png"
+  ]
  }
 ]
