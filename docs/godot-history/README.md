@@ -116,6 +116,36 @@ A wider, taller talk box with a Close button and the keys in its frame (Esc: clo
 
 ![A bigger talk box](pr82-talk.png)
 
+## PR #84: You sit down (2026-12-01)
+
+OWNER sits and lies down: x sits (here, or at the nearest seat), z lies down, again to get up; the right-click menu sits you on a chair or lies you on the couch, and Tally hears your posture (here in the chair by the still pool).
+
+![You sit down](pr84-owner_sit.png)
+
+## PR #85: The Character window (2026-12-01)
+
+The Character window from the game menu: your name, your companion's name, your portrait (a picture from disk, or none), the time zone and the password; saved names change everywhere at once.
+
+![The Character window](pr85-character.png)
+
+## PR #86: The Settings window (2026-12-01)
+
+The Settings window from the game menu: the vault folders (found or not), the browser for session errands, when the talk closes when idle, and the usage limits the errand queue keeps to (here with made-up values).
+
+![The Settings window](pr86-settings.png)
+
+## PR #87: The test room (2026-12-01)
+
+The test room (F9, or the game menu): pick a tile and see its drop-in file next to the art drawn without it, at every zoom, in the dark, in bright light and by a fire, with a third column without the file's glow mask (here the glint floor).
+
+![The test room](pr87-testroom.png)
+
+## PR #90: The errand imp (2026-12-01)
+
+The errand imp: it runs out of the vault with each errand's brief, comes back in with the report and pins it to the notice board with a flourish, and fetches Brass for code errands (here crossing the Entrance Hall with a report).
+
+![The errand imp](pr90-imp.png)
+
 ## PR #93: Laps (2026-12-01)
 
 Vellum on laps: a sleepy cat may pick the lap of someone sitting, as fond as it is of them; it sleeps there until they stand, then hops down, offended (here on Tally's lap in the chair by the pool).

@@ -16,6 +16,8 @@ const View := preload("res://world/view.gd")
 const Palette := preload("res://world/palette.gd")
 const Lighting := preload("res://world/lighting.gd")
 const Walking := preload("res://world/walking.gd")
+const Poses := preload("res://world/poses.gd")
+const Walls := preload("res://world/walls.gd")
 const STEP_RATE := 0.35  # how fast a figure eases onto its cell, per 60th of a second (main.js)
 const TH := 32
 ## Flat things are drawn with the floor; only things that stand up are depth-sorted (as in iso.js).
@@ -29,6 +31,7 @@ var _tex := {}  # path under web/ -> Texture2D, or null when it would not load
 var _order := []  # the standing items, back to front (rebuilt when the world changes)
 var _base := []  # the room light per cell (Vector3)
 var _lights := []  # fixed light sources
+var _wall_variants := {}  # "x,y" -> the wall piece by its neighbours (walls.gd)
 var extra_lights := []  # moving ones (the owner's lantern…): Lighting.make_light() dictionaries
 var time := 0.0  # seconds, for the flicker; stands still in test runs, so pictures repeat exactly
 var _light := []  # this frame's light per cell
@@ -37,11 +40,16 @@ var _self_lit := {}  # texture -> its glowing pixels only, from <id>_glow.png (o
 var _glow_layer: Node2D
 ## The owner: where they stand (x, y), where they are drawn (rx, ry, easing toward x, y), and the
 ## cells still to walk. Tall things in front of them are drawn faded, as in the browser.
-var player := {"kind": "player", "x": 0, "y": 0, "rx": 0.0, "ry": 0.0, "moving": false, "path": []}
+var player := {"kind": "player", "x": 0, "y": 0, "rx": 0.0, "ry": 0.0, "moving": false, "path": [], "pose": {},
+		"want_pose": "", "declined": "", "last_auto": ""}
+var on_log := func(_text: String): pass  # what the owner does, for the log (main.gd says it)
 ## Tally, where the game last saved them (tally_saved), else at their desk (world.tally). They stand
 ## in the owner's way like anyone. Their own walking (rounds, intents) comes later.
 var tally := {"kind": "tally", "x": 0, "y": 0, "rx": 0.0, "ry": 0.0, "moving": false, "path": []}
 var residents: RefCounted = null  # world/residents.gd: Vellum and Brass (set by main.gd)
+var sample_id := ""  # the test room (ui/testroom.gd): when set, this view draws only samples of this tile
+var no_assets := false  # drawing a sample "as the game draws it without" its drop-in file
+var no_glow := false  # drawing a sample without its _glow.png mask
 
 
 func _ready() -> void:
@@ -51,7 +59,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if GameSettings.testing:
+	if GameSettings.testing or sample_id != "":
 		return
 	time += delta
 	var was := Vector2(player["rx"], player["ry"])
@@ -65,7 +73,7 @@ func _process(delta: float) -> void:
 	if Vector2(tally["rx"], tally["ry"]) != tally_was:
 		queue_redraw()
 	if residents:  # the residents ease a little slower (denizens: 0.25)
-		for e in [residents.cat, residents.brass]:
+		for e in [residents.cat, residents.brass, residents.imp]:
 			var e_was := Vector2(e["rx"], e["ry"])
 			e["rx"] = Walking.ease(e["rx"], e["x"], 0.25, delta)
 			e["ry"] = Walking.ease(e["ry"], e["y"], 0.25, delta)
@@ -75,13 +83,18 @@ func _process(delta: float) -> void:
 	if not player["moving"] and not player["path"].is_empty():
 		var next: Vector2i = player["path"].pop_front()
 		step(next.x - player["x"], next.y - player["y"], true)
+	if player["moving"]:
+		player["declined"] = ""
+		player["last_auto"] = ""
+	elif player["path"].is_empty():
+		settle_player()
 	if _lights.any(func(l): return l["flicker"]) or Vector2(player["rx"], player["ry"]) != was:
 		queue_redraw()
 
 
 ## Put the owner on a cell at once (the start, a load).
 func place_player(cell: Vector2i) -> void:
-	player.merge({"x": cell.x, "y": cell.y, "rx": float(cell.x), "ry": float(cell.y), "moving": false, "path": []}, true)
+	player.merge({"x": cell.x, "y": cell.y, "rx": float(cell.x), "ry": float(cell.y), "moving": false, "path": [], "pose": {}}, true)
 	queue_redraw()
 
 
@@ -95,7 +108,93 @@ func step(dx: int, dy: int, along_path: bool = false) -> bool:
 		return false
 	player["x"] = nx
 	player["y"] = ny
+	if not player["pose"].is_empty():
+		player["pose"] = {}  # a step gets up
 	return true
+
+
+## The owner sits, lies down or gets up (main.js setPose); says so in the log.
+func set_player_pose(how: String) -> void:
+	var before: Dictionary = player["pose"]
+	player["pose"] = Poses.pose_on(world, player["x"], player["y"], how) if how != "" else {}
+	var place := Poses.rest_place(world, player["x"], player["y"])
+	if how != "":
+		var verb: String = {"walk": "step onto the belt and walk, going nowhere", "lie": "lie down"}.get(how, "sit down")
+		on_log.call("You %s %s." % [verb, place])
+	elif not before.is_empty():
+		on_log.call("You get up.")
+	queue_redraw()
+
+
+func _here() -> String:
+	return "%d,%d" % [player["x"], player["y"]]
+
+
+## Standing still: take the pose asked for, or sit on furniture you stopped on (main.js frame: "stopping
+## on furniture, or where a pose was asked for, takes one"). Getting up on a seat declines it until you
+## move.
+func settle_player() -> void:
+	if not player["pose"].is_empty():
+		return
+	var here := _here()
+	var want: String = player["want_pose"]
+	player["want_pose"] = ""
+	if want != "" and Poses.can_pose(world, player["x"], player["y"], want):
+		set_player_pose(want)
+		return
+	var use = Walking.tile_at(world, player["x"], player["y"]).get("use")
+	if use is Dictionary and player["declined"] != here and player["last_auto"] != here and not use.get("poses", []).is_empty():
+		player["last_auto"] = here
+		set_player_pose(str(use["poses"][0]))
+
+
+## x sits, z lies down: here, or at the nearest seat that suits (main.js restKey); again to get up.
+## Returns what to say when nothing happens, else "".
+func rest_key(how: String) -> String:
+	if not player["path"].is_empty():
+		return ""
+	if not player["pose"].is_empty():
+		player["declined"] = _here()
+		set_player_pose("")
+		return ""
+	if Poses.can_pose(world, player["x"], player["y"], how):
+		set_player_pose(how)
+		return ""
+	var use = Walking.tile_at(world, player["x"], player["y"]).get("use")
+	if how == "sit" and use is Dictionary and not use.get("poses", []).is_empty():
+		set_player_pose(str(use["poses"][0]))
+		return ""
+	var others := _others()
+	var free := Poses.rest_tiles(world, how).filter(func(c): return c not in others)
+	var path = Walking.bfs(Vector2i(player["x"], player["y"]), free, func(c): return Walking.walkable(world, c.x, c.y, others))
+	if path == null or path.size() > 12:
+		return "There is nowhere to lie down here." if how == "lie" else "There is nowhere to sit here."
+	player["want_pose"] = how
+	player["path"] = path
+	return ""
+
+
+## The menu's "Sit on the couch", "Lie down there": walk to that cell and take the pose (main.js restAt).
+func rest_at(cell: Vector2i, how: String) -> String:
+	if Vector2i(player["x"], player["y"]) == cell:
+		player["declined"] = ""
+		set_player_pose(how)
+		return ""
+	if cell in _others():
+		return "Tally is there."
+	var others := _others()
+	var path = Walking.bfs(Vector2i(player["x"], player["y"]), [cell], func(c): return Walking.walkable(world, c.x, c.y, others))
+	if path == null:
+		return "You can't find a way there."
+	player["want_pose"] = how
+	player["path"] = path
+	return ""
+
+
+## Get up where you are (the menu's "Get up").
+func get_up() -> void:
+	player["declined"] = _here()
+	set_player_pose("")
 
 
 ## Walk to a cell by the shortest way; to a solid one (furniture), to the nearest cell beside it.
@@ -135,6 +234,7 @@ func set_world(w: Dictionary, web: String) -> void:
 	_order = _standing_order()
 	_base = Lighting.ambient_grid(w)
 	_lights = Lighting.find_lights(w)
+	_wall_variants = Walls.all(w)
 	var saved = w.get("tally_saved")
 	var at: Array = w.get("tally", [0, 0])
 	if saved is Dictionary and int(saved.get("level", 0)) == 0 and Walking.walkable(w, int(saved["x"]), int(saved["y"])):
@@ -150,6 +250,8 @@ func figures() -> Array:
 		out.append(residents.cat)
 		if not residents.brass["hidden"]:
 			out.append(residents.brass)
+		if not residents.imp["hidden"]:
+			out.append(residents.imp)
 	return out
 
 
@@ -176,8 +278,25 @@ func texture(rel: String) -> Texture2D:
 
 ## The drop-in file from web/assets/ for a tile id, if the world lists one.
 func asset(id: String) -> Texture2D:
+	if no_assets:
+		return null
 	var name := id + ".png"
 	return texture("assets/" + name) if name in world.get("assets", []) else null
+
+
+## The wall piece at (x, y) by its neighbours (walls.gd), or "wall".
+func wall_variant_at(x: int, y: int) -> String:
+	return str(_wall_variants.get("%d,%d" % [x, y], "wall"))
+
+
+## The drop-in file for a wall cell: its variant, then the plain run for a jamb, then wall.png; null
+## means the drawn wall (or the wall's iso.sprite). As iso.js wallAssetAt.
+func wall_asset_at(x: int, y: int) -> Texture2D:
+	for name in Walls.chain(wall_variant_at(x, y)):
+		var a := asset(name)
+		if a:
+			return a
+	return null
 
 
 ## A tile's sprite: its drop-in asset, else its iso.sprite. [texture, is_asset]
@@ -223,6 +342,9 @@ func id_at(x: int, y: int) -> String:
 
 func _draw() -> void:
 	if world.is_empty():
+		return
+	if sample_id != "":
+		_draw_samples()
 		return
 	var map: Array = world["map"]
 	Lighting.flicker(_lights, time)
@@ -308,6 +430,10 @@ func _draw_standing(x: int, y: int, id: String) -> void:
 	var ahead: float = x + y - (player["rx"] + player["ry"])
 	var cut := h > 20 and ahead > 0 and ahead <= 7 and absf(x - y - (player["rx"] - player["ry"])) <= 3 + ahead * 0.5
 	var s := sprite_for(id)
+	if id == "wall":
+		var piece := wall_asset_at(x, y)
+		if piece:
+			s = [piece, true]
 	if s[0]:
 		var factor := _factor(id, s, light)
 		if cut:
@@ -371,6 +497,8 @@ func _draw_lit(tex: Texture2D, pos: Vector2, k: float, factor: Color, cut: float
 ## The sprite cut to its _glow.png mask's alpha, or null. Only drop-ins have masks (tile-spec.md);
 ## a mask of another size is ignored, as in the browser.
 func _self_lit_of(tex: Texture2D) -> Texture2D:
+	if no_glow:
+		return null
 	if _self_lit.has(tex):
 		return _self_lit[tex]
 	_self_lit[tex] = null
@@ -427,6 +555,9 @@ func _draw_figure(e: Dictionary) -> void:
 	light = light.max(Lighting.CREATURE_MIN)
 	if e["kind"] == "cat":
 		_draw_cat(e, at - Vector2(0, float(e.get("lift", 0))), iso, light)
+		return
+	if e["kind"] == "imp":
+		_draw_imp(e, at, iso, light)
 		return
 	# Poses are placeholders until there are sprites for them (as iso.js drawCreature): sitting sinks
 	# the figure onto the seat and cuts what would show below its front edge; lying turns the figure on
@@ -537,6 +668,40 @@ class GlowLayer extends Node2D:
 
 ## Vellum, drawn small in its own colours (iso: color, eyes, paw, tip): curled up asleep, else sitting
 ## with its tail up. A simple stand-in for the browser's drawCat until there is a sprite.
+## The errand imp until it has a sprite (iso.js drawImp): small, soot-coloured, horned, in a hurry; a
+## rolled report when it brings one back, and a hop with the paper fluttering up at the board.
+func _draw_imp(e: Dictionary, at: Vector2, iso: Dictionary, light: Vector3) -> void:
+	var a := clampf(float(e.get("alpha", 1.0)), 0.0, 1.0)
+	var fl := (time * 1000.0 - float(e["flourish_at"])) / 1400.0 if float(e.get("flourish_at", -1.0)) >= 0.0 else -1.0
+	var flourish := fl >= 0.0 and fl < 1.0
+	var hop := absf(sin(fl * PI * 2)) * 6.0 if flourish else (absf(sin(time * 20)) * 3.0 if e["moving"] else sin(time * 3) * 0.5)
+	_ellipse(at, Vector2(6, 3), Color(0, 0, 0, 0.35 * a))
+	var y0 := at.y - hop
+	var body := Lighting.lit(Palette.col(iso.get("color", "#6a2a20")), light, 1.3)
+	body.a = a
+	_ellipse(Vector2(at.x, y0 - 7), Vector2(4.5, 6), body)
+	draw_circle(Vector2(at.x, y0 - 15), 3.6, body)
+	var horn := Lighting.lit(Color8(200, 180, 150), light, 1.0)
+	horn.a = a
+	draw_colored_polygon(PackedVector2Array([Vector2(at.x - 3, y0 - 17), Vector2(at.x - 4.5, y0 - 22), Vector2(at.x - 1.5, y0 - 18)]), horn)
+	draw_colored_polygon(PackedVector2Array([Vector2(at.x + 3, y0 - 17), Vector2(at.x + 4.5, y0 - 22), Vector2(at.x + 1.5, y0 - 18)]), horn)
+	var eye := Palette.col("emberCore")
+	eye.a = a
+	draw_rect(Rect2(at.x - 2, y0 - 16, 1.3, 1.3), eye)
+	draw_rect(Rect2(at.x + 0.8, y0 - 16, 1.3, 1.3), eye)
+	var paper := Lighting.lit(Color8(226, 216, 192), light, 1.0)
+	paper.a = a
+	if e.get("carrying", false):
+		draw_set_transform(Vector2(at.x + 5, y0 - 9), -0.6)
+		draw_rect(Rect2(-1.5, -5, 3, 10), paper)
+		draw_set_transform(Vector2.ZERO)
+	if flourish:  # the report, unrolled, fluttering up and away from its paws
+		paper.a = a * (1.0 - fl * 0.6)
+		draw_set_transform(Vector2(at.x + 4 + fl * 6, at.y - 14 - fl * 14), sin(fl * 18) * 0.5, Vector2(1, 0.6 + 0.4 * absf(cos(fl * 14))))
+		draw_rect(Rect2(-3, -4, 6, 8), paper)
+		draw_set_transform(Vector2.ZERO)
+
+
 func _draw_cat(e: Dictionary, at: Vector2, iso: Dictionary, light: Vector3) -> void:
 	var body := Lighting.lit(Palette.col(iso.get("color", "#4a525c")), light, 1.6)
 	var dark := Lighting.lit(Palette.col(iso.get("color", "#4a525c")), light, 1.1)
@@ -560,3 +725,120 @@ func _draw_cat(e: Dictionary, at: Vector2, iso: Dictionary, light: Vector3) -> v
 	var eyes := Lighting.lit(Palette.col(iso.get("eyes", "#e0a030")), Vector3.ONE, 1.0)
 	draw_rect(Rect2(at + Vector2(0, -16 - bob), Vector2(1, 1)), eyes)
 	draw_rect(Rect2(at + Vector2(3, -16 - bob), Vector2(1, 1)), eyes)
+
+
+# ---------- the test room (iso.js sampleLights, drawSample; web/js/testroom.js) ----------
+
+const SAMPLE_LABEL := 26.0  # two lines: "2x dark, by a fire" and the column
+
+
+## The lights the test room compares: the world's gloom and bright presets, and each with the first
+## fire in the map one tile away. [[name, light]]
+func sample_lights() -> Array:
+	var presets := {"gloom": {"level": 0.3}, "bright": {"level": 2.05, "warm": 0.1, "white": 1}}
+	presets.merge(world.get("lighting", {}).get("presets", {}), true)
+	var dark := Lighting.base_light(Lighting.room_light({"preset": "gloom"}, presets))
+	var bright := Lighting.base_light(Lighting.room_light({"preset": "bright"}, presets))
+	var src = null
+	for l in _lights:
+		if l["flicker"]:
+			src = l
+			break
+	if src == null and not _lights.is_empty():
+		src = _lights[0]
+	var by_fire := func(base: Vector3) -> Vector3:
+		if src == null:
+			return base
+		var near: Dictionary = src.duplicate()
+		near["x"] = 1.0
+		near["y"] = 0.0
+		return Lighting.add_light(base, near, src["strength"], 0, 0)
+	return [["dark", dark], ["bright", bright], ["dark, by a fire", by_fire.call(dark)], ["bright, by a fire", by_fire.call(bright)]]
+
+
+## The sample's columns: the file (with its mask), the file without its mask (only when it has one),
+## and the art the game draws without the file. [[label, with the file, with the glow]]
+func sample_columns(id: String) -> Array:
+	var tex := asset(id)
+	if tex and _self_lit_of(tex):
+		return [["file", true, true], ["file, no glow", true, false], ["current", false, true]]
+	return [["file", true, true], ["current", false, true]]
+
+
+## One cell's size at zoom 1, sized for the sprite (or a wall-height tile without one).
+func sample_cell(id: String) -> Vector2:
+	var tex := asset(id)
+	var w := 64.0 if tex == null else float(tex.get_width())
+	var h := 88.0 if tex == null else float(tex.get_height())
+	return Vector2(maxf(120.0, w + 16.0), maxf(110.0, h + 24.0))  # wider than the browser's 80: the labels fit
+
+
+## The whole test-room picture's size, for the scroll area.
+func sample_size(id: String) -> Vector2:
+	var c := sample_cell(id)
+	var cols := sample_lights().size() * sample_columns(id).size()
+	var h := SAMPLE_LABEL
+	for z in View.ZOOMS:
+		h += c.y * z + SAMPLE_LABEL
+	return Vector2(cols * c.x * View.ZOOMS[-1], h)
+
+
+func _draw_samples() -> void:
+	var id := sample_id
+	var font := ThemeDB.fallback_font
+	var dim := Palette.col("parchmentDim")
+	var c := sample_cell(id)
+	var lights := sample_lights()
+	var cols := sample_columns(id)
+	var size := sample_size(id)
+	draw_rect(Rect2(Vector2.ZERO, size), Palette.col("void"))
+	if asset(id) == null:
+		draw_string(font, Vector2(4, 11), "no assets/%s.png: both columns show the current art" % id, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, dim)
+	var y := SAMPLE_LABEL
+	for z in View.ZOOMS:
+		var h: float = c.y * z + SAMPLE_LABEL
+		var x := 0.0
+		for l in lights:
+			for col in cols:
+				var cw: float = c.x * z
+				draw_string(font, Vector2(x + 4, y + 11), "%dx %s" % [z, l[0]], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, dim)
+				draw_string(font, Vector2(x + 4, y + 23), str(col[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, dim)
+				draw_sample(id, l[1], z, Vector2(x + cw / 2.0, y + h - 20.0 * z), col[1], col[2])
+				x += cw
+		y += h
+
+
+## One tile on its own, its tile centre at `at`, at a whole zoom, under `light`: with its drop-in
+## file or as the game draws it without, with or without the file's self-lit mask.
+func draw_sample(id: String, light: Vector3, zoom: int, at: Vector2, with_file: bool, with_glow: bool) -> void:
+	var keep := [no_assets, no_glow]
+	no_assets = not with_file
+	no_glow = not with_glow
+	draw_set_transform(at, 0.0, Vector2(zoom, zoom))
+	var iso := iso_of(id)
+	var shape: String = str(iso.get("shape", ""))
+	var f := Lighting.sprite_factor(light)
+	if shape != "block":
+		var tex: Texture2D = sprite_for(id)[0] if shape == "inlay" else (sprite_for("floor_glint")[0] if shape == "glint" else null)
+		if tex == null:
+			tex = floor_at(0, 0)
+		if tex:
+			_draw_lit(tex, -tex.get_size() / 2.0, 1.0, f)
+		else:
+			_diamond(Vector2.ZERO, 1.0, Lighting.lit(Palette.col(iso.get("floor", "glass")), light))
+	if shape in FLAT and shape not in ["floor", "inlay", "glint"]:
+		var s := sprite_for(id)
+		if s[0]:
+			_draw_sprite(s[0], at_anchor(id, s), Vector2.ZERO, _factor(id, s, light))
+		else:
+			_diamond(Vector2.ZERO, 0.8, Lighting.lit(Palette.col(iso.get("color", "iron")), light))
+	elif shape not in ["floor", "inlay", "glint"]:
+		var s := sprite_for(id)
+		if s[0]:
+			_draw_sprite(s[0], at_anchor(id, s), Vector2.ZERO, _factor(id, s, light))
+		else:
+			_box(Vector2.ZERO, 1.0 if shape == "block" else float(iso.get("f", 0.6)), float(iso.get("h", 0)),
+					Palette.col(iso.get("color", "iron")), light)
+	draw_set_transform(Vector2.ZERO)
+	no_assets = keep[0]
+	no_glow = keep[1]
