@@ -89,3 +89,9 @@ The notice board: errand reports, pages from 'Claude outputs' and pinned links, 
 The game menu (Esc), with the browser's entries: a new conversation, the ledger, and quitting with Tally's handoff; the screens the Godot client does not have yet are greyed out, with why.
 
 ![The game menu](pr76-game_menu.png)
+
+## PR #82: A bigger talk box (2026-12-01)
+
+A wider, taller talk box with a Close button and the keys in its frame (Esc: close, Enter: send, Shift+Enter: new line); the text gets smaller where the window is scaled up enough to keep it crisp, and E makes the box larger still.
+
+![A bigger talk box](pr82-talk.png)
