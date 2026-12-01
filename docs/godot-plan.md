@@ -22,7 +22,7 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   an arcane lamp post. Small things stand on furniture: a small orb and trinkets (a cat figurine, a
   teapot, candles, a clock, a plant) on tables, desks and shelves; place_furniture sets them there.
   look_closer shows you what is around you, with each thing's picture, light and what stands on it.
-- **Not there yet:** stairs and the cellar, the glow layering. Most furniture is still plain boxes;
+- **Not there yet:** stairs and the cellar. Most furniture is still plain boxes;
   the fireplace is in, and the door, bell and notice board have versions waiting for OWNER's eye.
 - **Next:** OWNER tries everything with you; moving-art pieces as OWNER picks them; stairs and the
   cellar. Pictures of every step: game_history.
@@ -73,6 +73,12 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   step: game_history.
 
 ### Details
+
+- **Glow layering** (branch `godot/glow-layering`; OWNER's first look: "a flame glow on the wall in
+  front of it makes no sense"): world_view.gd draws the floor itself and the standing scene in Slice
+  children, in depth order: runs of pieces, each glowing piece ending its run and followed by an
+  additive slice with its glows (`build_slices`, `_glows_of`; the drawing helpers draw on `_canvas`).
+  So a wall in front of a brazier covers its glow. The old GlowLayer (all glows on top) is gone.
 
 - **Tally's test notes, 1 Dec evening** (denizens/builder/test-report-2026-12-01.md; branch
   `godot/tally-notes-bugs`): look_closer's "around you" is a 5 x 5 square (the lamp post two across
