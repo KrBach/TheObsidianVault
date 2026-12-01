@@ -75,6 +75,13 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
 - **History** (branch `godot/15-history`): docs/godot-history/ (one entry per PR from #59 with its
   stored scenario pictures, history.json + README.md) and Tally's `game_history` tool, which returns the
   pictures as image content (vault_mcp.handle passes content blocks through).
+- **Base resolution (2026-12-01, OWNER's decision):** 960x540, floor tiles 64x32 (about 15 across),
+  `stretch/mode canvas_items`, `aspect keep`, `scale_mode integer`: whole steps with dark bars, never
+  a wider view. A window smaller than 960x540 switches the root to fractional stretch so the picture
+  shrinks to fit instead of being cropped (`GameSettings._fit`). The windowed size is saved in
+  `settings.cfg` (`window/size`) on close and when switching to borderless or fullscreen; the first
+  start is 960x540. Until this change the aspect was `expand`: a window between steps showed more of
+  the world instead of bars.
 - **Where to pick up (2026-12-01):** PRs #57 to #76 are merged; nothing open. Next: OWNER sitting
   down (x/z keys, the menu's sit and lie entries); the character and settings screens. Tally's notes
   for later: give the level for Tally, the cat and Brass once the cellar is in Godot. Release rule

@@ -101,3 +101,11 @@ Two buttons under the ledger flag at the top right, in its style and size: the n
 Pictures from 'Claude outputs' open on the notice board instead of an empty paper, scaled to fit the panel (here a cushion).
 
 ![Pictures on the notice board](pr78-board_image.png)
+
+## PR #81: 960x540, in whole steps (2026-12-01)
+
+The picture stays 960x540 and grows only in whole steps (twice on a 1920x1080 screen, as here), with dark bars when the window is a size in between, and shrinks to fit a smaller window; the window keeps its size between runs. At its own size it looks the same as before.
+
+![960x540, in whole steps](pr81-x2-talk.png)
+
+![960x540, in whole steps](pr81-x2-board.png)
