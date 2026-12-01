@@ -27,8 +27,9 @@ client in `web/` keeps working until this one does everything.
   sheets in godot/portraits/ by `python3 scripts/convert_portraits.py` (needs ffmpeg). Run it again
   after adding or changing a clip.
 - **Window settings:** windowed, borderless (a frameless window covering the screen) or fullscreen,
-  kept in Godot's per-user `settings.cfg`. Pixel art scales in whole steps with nearest-neighbour
-  filtering.
+  kept in Godot's per-user `settings.cfg` with the windowed size. The picture is laid out for
+  960x540 and scales in whole steps with nearest-neighbour filtering (x2 on a 1920x1080 screen), with
+  dark bars for a window in between; a window smaller than 960x540 shrinks the picture to fit.
 
 ## Settings it reads
 
