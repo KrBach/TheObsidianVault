@@ -106,3 +106,7 @@ The fire (flames, logs, embers) slides right inside the opening with y unchanged
 what would land on the arch is hidden behind it, and the back wall's glow fills the space it leaves.
 Two amounts to choose from: **`anim16_dx3/`** (3 px) and **`anim16_dx5/`** (5 px; more of the logs go
 behind the arch). Side by side, playing: `preview-wide16-dx3-vs-dx5.gif`.
+- Kristian chose **5 px**. Grey specks (stone-coloured pixels from the animation, and ash marks on the
+  logs just outside the moved area) are now left out of the fire, and the glow fills their place.
+  **`anim16_dx5/`** is the set to install; `preview-wide16-dx5.gif` plays it, `preview-hearth-wide16.png`
+  is frame 0 in the game.
