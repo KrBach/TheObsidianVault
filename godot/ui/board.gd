@@ -83,6 +83,54 @@ static func report_markdown(r: Dictionary) -> String:
 	return "%s\n\n%s\n\n# Brief\n%s" % ["\n".join(head), body, r.get("brief", "")]
 
 
+## The board's width for a picture, and the most height it may take (the panel's scroll area).
+const IMAGE_BOX := Vector2(580, 320)
+
+
+## A picture's bytes as an Image, by its signature (PNG, JPEG, WebP), or null. GIF and SVG come back
+## null: Godot cannot load them from bytes at run time.
+static func load_image(bytes: PackedByteArray) -> Image:
+	var img := Image.new()
+	var err := ERR_FILE_UNRECOGNIZED
+	if bytes.size() >= 8 and bytes.slice(0, 8) == PackedByteArray([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]):
+		err = img.load_png_from_buffer(bytes)
+	elif bytes.size() >= 3 and bytes[0] == 0xFF and bytes[1] == 0xD8 and bytes[2] == 0xFF:
+		err = img.load_jpg_from_buffer(bytes)
+	elif bytes.size() >= 12 and bytes.slice(0, 4).get_string_from_ascii() == "RIFF" and bytes.slice(8, 12).get_string_from_ascii() == "WEBP":
+		err = img.load_webp_from_buffer(bytes)
+	return img if err == OK and not img.is_empty() else null
+
+
+## The size a picture is drawn at: as large as fits IMAGE_BOX, keeping its shape (small pixel art is
+## scaled up; large pictures shrink to the panel, as the browser board's max-width does).
+static func fit_size(src: Vector2, box: Vector2 = IMAGE_BOX) -> Vector2:
+	if src.x <= 0 or src.y <= 0:
+		return Vector2.ZERO
+	var s := minf(box.x / src.x, box.y / src.y)
+	return Vector2(floorf(src.x * s), floorf(src.y * s))
+
+
+## A picture for the board: the image fitted to the panel, or a note when it can't be shown here.
+## (Before this, the TextureRect used EXPAND_FIT_WIDTH_PROPORTIONAL with no minimum height: it was
+## laid out 0 px tall, so the paper looked empty.)
+static func image_view(bytes: PackedByteArray) -> Control:
+	var img := load_image(bytes)
+	if img == null:
+		var l := Label.new()
+		l.text = "This picture can't be shown here; open it in the browser game."
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.add_theme_color_override("font_color", Color("#a89a78"))
+		return l
+	var tr := TextureRect.new()
+	tr.texture = ImageTexture.create_from_image(img)
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST  # pixel art stays crisp
+	tr.custom_minimum_size = fit_size(Vector2(img.get_width(), img.get_height()))
+	tr.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	return tr
+
+
 ## Fetch the board again and show the list.
 func refresh() -> void:
 	var res: Dictionary = await Backend.request("GET", "/api/board")
@@ -115,17 +163,7 @@ func show_item(it: Dictionary) -> void:
 			if url.begins_with("https://"):
 				_body.add_child(_button(url, func(): OS.shell_open(url)))
 		"image":
-			var bytes := await Backend.get_bytes("/api/board/file/%s" % it["id"])
-			var img := Image.new()
-			if bytes.is_empty() or (img.load_png_from_buffer(bytes) != OK and img.load_jpg_from_buffer(bytes) != OK and img.load_webp_from_buffer(bytes) != OK):
-				_body.add_child(_note("This picture can't be shown here; open it in the browser game."))
-				return
-			var tr := TextureRect.new()
-			tr.texture = ImageTexture.create_from_image(img)
-			tr.expand_mode = TextureRect.EXPAND_FIT_WIDTH_PROPORTIONAL
-			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
-			tr.custom_minimum_size = Vector2(580, 0)
-			_body.add_child(tr)
+			_body.add_child(image_view(await Backend.get_bytes("/api/board/file/%s" % it["id"])))
 		"page":
 			_body.add_child(_note("A web page (%s). Pages run only in the browser game's sandbox for now: open the board there to see it." % it.get("where", "")))
 		"queue":  # read-only here: the order is set in the ledger (P)
@@ -141,6 +179,15 @@ func show_item(it: Dictionary) -> void:
 		_:
 			var bytes := await Backend.get_bytes("/api/board/file/%s" % it["id"])
 			_body.add_child(_text(bytes.get_string_from_utf8()) if not bytes.is_empty() else _note("Could not open it."))
+
+
+## A picture's page from bytes already in hand (the board_image scenario; show_item fetches them).
+func show_picture(title: String, bytes: PackedByteArray) -> void:
+	_clear()
+	_title.text = title
+	_status.text = ""
+	_body.add_child(_button("Back to the board", _show_list))
+	_body.add_child(image_view(bytes))
 
 
 ## Look at the errands: announce the ones that came back since the last look (board.js checkErrands).

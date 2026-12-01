@@ -21,7 +21,7 @@ Cursor="*res://cursor.gd"
 window/size/viewport_width=960
 window/size/viewport_height=540
 window/stretch/mode="canvas_items"
-window/stretch/aspect="expand"
+window/stretch/aspect="keep"
 window/stretch/scale_mode="integer"
 
 [rendering]

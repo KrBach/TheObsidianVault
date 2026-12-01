@@ -128,6 +128,25 @@
   ]
  },
  {
+  "pr": 78,
+  "date": "2026-12-01",
+  "title": "Pictures on the notice board",
+  "what": "Pictures from 'Claude outputs' open on the notice board instead of an empty paper, scaled to fit the panel (here a cushion).",
+  "pictures": [
+   "pr78-board_image.png"
+  ]
+ },
+ {
+  "pr": 81,
+  "date": "2026-12-01",
+  "title": "960x540, in whole steps",
+  "what": "The picture stays 960x540 and grows only in whole steps (twice on a 1920x1080 screen, as here), with dark bars when the window is a size in between, and shrinks to fit a smaller window; the window keeps its size between runs. At its own size it looks the same as before.",
+  "pictures": [
+   "pr81-x2-talk.png",
+   "pr81-x2-board.png"
+  ]
+ },
+ {
   "pr": 82,
   "date": "2026-12-01",
   "title": "A bigger talk box",

@@ -193,6 +193,21 @@ class SchedulerTest(_Queue):
         self.assertEqual(self.errands.get(big)["status"], "scheduled")
 
 
+class ClosingTest(_Queue):
+    def test_paused_while_the_game_closes_starts_nothing(self):
+        """Quit when done: the server finishes what runs and starts no scheduled errand."""
+        eid = self.queue()
+        self.sched.paused = True
+        out = self.sched.check()
+        self.assertIsNone(out["started"])
+        self.assertEqual(out["waiting"], eid)
+        self.assertIn("closing", out["reason"])
+        self.assertEqual(self.errands.get(eid)["status"], "scheduled")
+        self.sched.paused = False  # OWNER came back: the queue runs again
+        self.assertEqual(self.sched.check()["started"], eid)
+        self.wait(eid)
+
+
 class ExecuteNowTest(_Queue):
     """The ledger's EXECUTE NOW button on a queued errand."""
 

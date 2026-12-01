@@ -4,9 +4,13 @@ from __future__ import annotations
 
 import hmac
 import json
+import os
 import secrets
+import subprocess
 import sys
 import threading
+import time
+import urllib.request
 import webbrowser
 from http.cookies import SimpleCookie
 from http import HTTPStatus
@@ -62,12 +66,77 @@ class Game:
         self.guest_brain: Brain = make_guest_brain(cfg, load_guest_persona(cfg))
         self.rotation = Rotation(cfg, self.brain)  # when OWNER's conversation closes, and the handoff
         self.server = None  # the HTTP server, so Quit can stop it (set in main)
+        # "Quit when done" (client mode): the client has gone, the server stays only until the errands
+        # running now finish, starts no new ones, then stops by itself (see quit_when_done).
+        self.draining = False
+        self.drain_poll = 5.0  # seconds between looks at the running errands
+        self._drain_thread: threading.Thread | None = None
+        self._closing: threading.Thread | None = None  # Tally's last turn, while the client already left
+        self.stopped = threading.Event()  # set once shutdown() has been asked for
 
     def shutdown(self) -> None:
         """Stop serving, from a thread of its own: shutdown() waits for serve_forever to return."""
+        self.stopped.set()
         self.rotation.stop()
         if self.server is not None:
             threading.Thread(target=self.server.shutdown, name="quit", daemon=True).start()
+
+    # ---------- "Quit when done": the client leaves, running errands finish first ----------
+
+    def running_errands(self) -> list[dict]:
+        return [{"id": r.get("id"), "title": r.get("title", r.get("id"))} for r in self.errands.running()]
+
+    def quit_when_done(self, cue: str | None = None) -> list[dict]:
+        """OWNER quit with errands running and chose to let them finish: start no new errands, close the
+        conversation in the background (cue "quit": Tally's last turn and handoff), and stop once the
+        client is gone (client_gone) and nothing runs any more. Returns the errands it waits for."""
+        self.draining = True
+        self.scheduler.paused = True
+        if cue and self._closing is None:
+            self._closing = threading.Thread(target=self._close_quietly, args=(cue,), name="close", daemon=True)
+            self._closing.start()
+        return self.running_errands()
+
+    def _close_quietly(self, cue: str) -> None:
+        try:
+            self.rotation.close(cue)
+        except Exception as e:  # noqa: BLE001 - a failed handoff never keeps the server up
+            print(f"  closing the conversation failed: {type(e).__name__}")
+
+    def attach(self) -> None:
+        """A client came back while the server was finishing: it stays, and the queue runs again."""
+        self.draining = False
+        self.scheduler.paused = False
+
+    def client_gone(self) -> None:
+        """The client's end went away (stdin closed, or an attached client's relay said so). Normally the
+        server stops at once; after "Quit when done" it stops once the running errands are finished."""
+        if not self.draining:
+            self.shutdown()
+            return
+        if self._drain_thread is None or not self._drain_thread.is_alive():
+            self._drain_thread = threading.Thread(target=self._drain, name="drain", daemon=True)
+            self._drain_thread.start()
+
+    def drain_deadline(self) -> float:
+        """The longest the server waits: the errand timeout plus five minutes, so a record stuck at
+        "running" can never keep it up for good."""
+        return max(60.0, float(self.cfg.errand_timeout_minutes) * 60) + 300
+
+    def _drain(self) -> None:
+        deadline = time.monotonic() + self.drain_deadline()
+        waited = self.running_errands()
+        while self.draining and self.errands.running() and time.monotonic() < deadline:
+            time.sleep(self.drain_poll)
+        if not self.draining:
+            return  # OWNER came back (attach): the server stays
+        if self._closing is not None:
+            self._closing.join(timeout=300)
+        if waited:
+            titles = ", ".join(str(r["title"]) for r in waited)
+            print(f"  quit when done: finished waiting for {titles}; stopping")
+            notify("The Obsidian Vault", f"Errand finished: {titles}. The vault's server has stopped.")
+        self.shutdown()
 
     def world(self, role: str = "owner") -> dict:
         world = self.layout.load()  # the repo's map plus Tally's own changes
@@ -183,6 +252,8 @@ def make_handler(game: Game, token: str | None = None):
     """The request handler. With `token` (client mode, see main), every request must carry it in the
     X-Vault-Token header, and that header alone makes the caller the owner: no login, no cookie."""
 
+    client_mode = token is not None  # (do_POST has a local `token` of its own: the login's)
+
     class Handler(SimpleHTTPRequestHandler):
         # the UI's pixel font (web/fonts/); older Pythons don't know these types
         extensions_map = {**SimpleHTTPRequestHandler.extensions_map,
@@ -256,7 +327,7 @@ def make_handler(game: Game, token: str | None = None):
 
         # Guests may walk around and talk to Tally; the owner's things stay theirs.
         OWNER_ONLY = ("/api/board", "/api/errands", "/api/pending", "/api/tally", "/api/character", "/api/settings",
-                      "/api/brass", "/api/queue", "/api/quit", "/api/vault")
+                      "/api/brass", "/api/queue", "/api/quit", "/api/vault", "/api/client")
 
         def _gate(self) -> str | None:
             """The role for an /api/ call, or None after answering 401/403 for it."""
@@ -389,6 +460,23 @@ def make_handler(game: Game, token: str | None = None):
                 if not guest:
                     game.rotation.touch()
                 return self._json({"ok": True})
+
+            if self.path == "/api/quit_when_done":  # owner only (OWNER_ONLY), client mode: Game.quit_when_done
+                if not client_mode:
+                    return self._json({"error": "only for a client"}, HTTPStatus.NOT_FOUND)
+                cue = payload.get("cue")
+                cue = cue if cue in ("quit", "door") else None
+                return self._json({"ok": True, "running": game.quit_when_done(cue)})
+
+            if self.path in ("/api/client/attach", "/api/client/gone"):  # client mode: a reopened client's relay
+                if not client_mode:
+                    return self._json({"error": "only for a client"}, HTTPStatus.NOT_FOUND)
+                if self.path.endswith("/attach"):
+                    game.attach()
+                    return self._json({"ok": True})
+                self._json({"ok": True})
+                game.client_gone()
+                return
 
             if self.path == "/api/quit":  # owner only (OWNER_ONLY): the menu's Quit, or the front door
                 cue = str(payload.get("cue", "quit"))
@@ -608,15 +696,76 @@ def single_instance(state_dir):
     return f
 
 
+def notify(title: str, text: str) -> None:
+    """A macOS notification (osascript), best effort: nothing elsewhere, and a failure is ignored."""
+    if sys.platform != "darwin":
+        return
+    script = (f"display notification {json.dumps(text, ensure_ascii=False)} "
+              f"with title {json.dumps(title, ensure_ascii=False)}")
+    try:
+        subprocess.run(["osascript", "-e", script], capture_output=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
+CLIENT_FILE = "client.json"  # in the state folder while a client-mode server runs: its port and token
+
+
+def write_client_file(state_dir, port: int, token: str) -> None:
+    """So a client opened while this server still finishes (Quit when done) can attach to it."""
+    path = state_dir / CLIENT_FILE
+    path.unlink(missing_ok=True)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        json.dump({"port": port, "token": token, "pid": os.getpid()}, f)
+
+
+def _call(port: int, token: str, method: str, path: str, timeout: float = 5.0) -> dict:
+    req = urllib.request.Request(f"http://127.0.0.1:{port}{path}", method=method,
+                                 data=b"{}" if method == "POST" else None,
+                                 headers={TOKEN_HEADER: token, "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read() or b"{}")
+
+
+def relay(state_dir, handshake, stdin=None) -> bool:
+    """Client mode, when another server holds the state folder: if it is a client-mode server (one still
+    finishing its errands after "Quit when done"), attach to it. Tell it to stay, hand the new client its
+    port and token as the handshake, then wait for this client's stdin to close and tell the server that
+    the client has gone. Returns False, having written nothing, when there is no such server."""
+    try:
+        info = json.loads((state_dir / CLIENT_FILE).read_text(encoding="utf-8"))
+        port, tok = int(info["port"]), str(info["token"])
+        if _call(port, tok, "GET", "/api/health").get("api_version") != API_VERSION:
+            return False
+        _call(port, tok, "POST", "/api/client/attach")
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+    handshake.write(json.dumps({"ok": True, "port": port, "token": tok, "api_version": API_VERSION}) + "\n")
+    handshake.flush()
+    stdin = sys.stdin if stdin is None else stdin
+    try:
+        while stdin.readline():
+            pass
+    except (OSError, ValueError):
+        pass
+    try:
+        _call(port, tok, "POST", "/api/client/gone")
+    except (OSError, ValueError):
+        pass
+    return True
+
+
 def watch_stdin(game: "Game") -> None:
-    """Client mode: when the client's end of stdin closes (it quit, or crashed), stop the server."""
+    """Client mode: when the client's end of stdin closes (it quit, or crashed), stop the server; after
+    "Quit when done", once the running errands have finished (Game.client_gone)."""
     def run():
         try:
             while sys.stdin.readline():
                 pass
         except (OSError, ValueError):
             pass
-        game.shutdown()
+        game.client_gone()
     threading.Thread(target=run, name="client-watch", daemon=True).start()
 
 
@@ -634,6 +783,8 @@ def main(argv: list[str] | None = None) -> None:
     cfg = load_config()
     lock = single_instance(cfg.state_dir)
     if lock is None:
+        if client and relay(cfg.state_dir, handshake):  # a client-mode server still finishing errands
+            sys.exit(0)
         msg = "another copy of the game's server is already running on this state folder"
         if client:
             handshake.write(json.dumps({"ok": False, "error": msg}) + "\n")
@@ -685,6 +836,10 @@ def main(argv: list[str] | None = None) -> None:
     game.rotation.watch()
     if client:
         print(f"  serving a client on 127.0.0.1:{server.server_port}")
+        try:  # before the handshake, so it is there as soon as the client is
+            write_client_file(cfg.state_dir, server.server_port, token)
+        except OSError as e:
+            print(f"  could not write {CLIENT_FILE} ({e}); a reopened client cannot attach")
         handshake.write(json.dumps({"ok": True, "port": server.server_port, "token": token,
                                     "api_version": API_VERSION}) + "\n")
         handshake.flush()
@@ -703,7 +858,10 @@ def main(argv: list[str] | None = None) -> None:
         print("\nYou leave the vault. Tally keeps the ledger.")
     finally:
         game.rotation.stop()
+        game.scheduler.stop()
         server.server_close()
+        if client:
+            (cfg.state_dir / CLIENT_FILE).unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

@@ -75,12 +75,22 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
 - **History** (branch `godot/15-history`): docs/godot-history/ (one entry per PR from #59 with its
   stored scenario pictures, history.json + README.md) and Tally's `game_history` tool, which returns the
   pictures as image content (vault_mcp.handle passes content blocks through).
+- **Base resolution (2026-12-01, OWNER's decision):** 960x540, floor tiles 64x32 (about 15 across),
+  `stretch/mode canvas_items`, `aspect keep`, `scale_mode integer`: whole steps with dark bars, never
+  a wider view. A window smaller than 960x540 switches the root to fractional stretch so the picture
+  shrinks to fit instead of being cropped (`GameSettings._fit`). The windowed size is saved in
+  `settings.cfg` (`window/size`) on close and when switching to borderless or fullscreen; the first
+  start is 960x540. Until this change the aspect was `expand`: a window between steps showed more of
+  the world instead of bars.
 - **Where to pick up (2026-12-01):** PRs #57 to #76 are merged; nothing open. Next: OWNER sitting
   down (x/z keys, the menu's sit and lie entries); the character and settings screens. Tally's notes
   for later: give the level for Tally, the cat and Brass once the cellar is in Godot. Release rule
   (OWNER's): one step per PR from a fresh main; say so plainly when a step needs an unmerged one.
   Still open from OWNER's notes: approve/reject in the ledger not yet tried live; the glow layering,
   door/bell/fireplace shapes. Work in worktrees only.
+- **Board and menu buttons** (branch `errand/36f79ee957`): two buttons under the ledger flag, same
+  style and size, opening the notice board (as B) and the game menu (as Esc); they take no keyboard
+  focus. Shown in every scenario picture.
 - **Game menu** (branch `godot/game-menu`): `godot/ui/game_menu.gd`, the browser's MENU (web/index.html)
   in its order: window mode, larger talk box, new conversation (N, `POST /api/reset`), notice board,
   ledger (P), character, settings, log out, quit (asks first; `POST /api/quit` with cue "quit", then
@@ -96,6 +106,11 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   view in Godot; the board says to open them in the browser), no "new papers" marker on the board in
   the hall, walking into the board with the keys does not open it. The example server now has a note
   in "Claude outputs" and a pinned link, at fixed times. Scenario `board`.
+  Fix (branch `errand/d81685fefd`): pictures opened on an empty paper, because the TextureRect was
+  laid out 0 px tall (EXPAND_FIT_WIDTH_PROPORTIONAL with no minimum height). Now `Board.image_view`
+  reads PNG, JPEG and WebP by their signature and draws the picture as large as fits the panel
+  (580x320), keeping its shape, nearest-neighbour so pixel art stays crisp; GIF and SVG get a note to
+  open them in the browser. Scenario `board_image` (a PNG cushion made by `godot/tests/sample_png.gd`).
 - **Sitting and lying** (branch `godot/settle`): `godot/world/poses.gd` after "furniture and resting"
   in main.js (canPose, poseOn, restPlace, poseText, restTiles, settleHere as `settle_goal`). TallyMind
   settles from a reply's intent and from a check-in's `rest`, takes the pose on arrival, a step clears

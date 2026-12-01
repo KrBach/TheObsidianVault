@@ -30,6 +30,7 @@ class Scheduler:
         self.lock = threading.Lock()
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
+        self.paused = False  # the game is closing (Quit when done): no new errand starts
 
     @property
     def interval(self) -> float:
@@ -49,7 +50,9 @@ class Scheduler:
                 head = queue[0]
                 out["waiting"] = head["id"]
                 est, _ = self.errands.projection(head["kind"])
-                if self.errands.running():
+                if self.paused:
+                    out["reason"] = "the game is closing: the running errand finishes and no new one starts"
+                elif self.errands.running():
                     out["reason"] = "another errand is running; scheduled errands go one at a time"
                 else:
                     ok, why = self.meter.room_for(est, self.meter.reading(fresh=True))
