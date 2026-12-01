@@ -167,3 +167,9 @@ The first sprite test: the fireplace. Single cells joined badly (a fireplace bet
 The second sprite test: the brass bell, the notice board and, from one sheet, door thresholds, the welcome mat, loose papers and compass roses (here dropped into the Entrance Hall). Candidates only, nothing installed.
 
 ![Sprites: the bell, the notice board, the door](pr89-hall.png)
+
+## PR #97: Furniture brings its own light (2026-12-01)
+
+Each piece carries its light wherever Tally puts it: steady, flickering, pulsing, a rare flash or a slow colour shift, in any colour, with a halo. The first two new pieces, in the dark Archive: a blue scrying orb that breathes and an arcane lamp post whose green crystal drifts between two greens.
+
+![The scrying orb and the arcane lamp post in the Archive](pr97-orb-lamp.png)
