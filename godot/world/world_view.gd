@@ -17,6 +17,7 @@ const Palette := preload("res://world/palette.gd")
 const Lighting := preload("res://world/lighting.gd")
 const Walking := preload("res://world/walking.gd")
 const Poses := preload("res://world/poses.gd")
+const Walls := preload("res://world/walls.gd")
 const STEP_RATE := 0.35  # how fast a figure eases onto its cell, per 60th of a second (main.js)
 const TH := 32
 ## Flat things are drawn with the floor; only things that stand up are depth-sorted (as in iso.js).
@@ -30,6 +31,7 @@ var _tex := {}  # path under web/ -> Texture2D, or null when it would not load
 var _order := []  # the standing items, back to front (rebuilt when the world changes)
 var _base := []  # the room light per cell (Vector3)
 var _lights := []  # fixed light sources
+var _wall_variants := {}  # "x,y" -> the wall piece by its neighbours (walls.gd)
 var extra_lights := []  # moving ones (the owner's lantern…): Lighting.make_light() dictionaries
 var time := 0.0  # seconds, for the flicker; stands still in test runs, so pictures repeat exactly
 var _light := []  # this frame's light per cell
@@ -232,6 +234,7 @@ func set_world(w: Dictionary, web: String) -> void:
 	_order = _standing_order()
 	_base = Lighting.ambient_grid(w)
 	_lights = Lighting.find_lights(w)
+	_wall_variants = Walls.all(w)
 	var saved = w.get("tally_saved")
 	var at: Array = w.get("tally", [0, 0])
 	if saved is Dictionary and int(saved.get("level", 0)) == 0 and Walking.walkable(w, int(saved["x"]), int(saved["y"])):
@@ -279,6 +282,21 @@ func asset(id: String) -> Texture2D:
 		return null
 	var name := id + ".png"
 	return texture("assets/" + name) if name in world.get("assets", []) else null
+
+
+## The wall piece at (x, y) by its neighbours (walls.gd), or "wall".
+func wall_variant_at(x: int, y: int) -> String:
+	return str(_wall_variants.get("%d,%d" % [x, y], "wall"))
+
+
+## The drop-in file for a wall cell: its variant, then the plain run for a jamb, then wall.png; null
+## means the drawn wall (or the wall's iso.sprite). As iso.js wallAssetAt.
+func wall_asset_at(x: int, y: int) -> Texture2D:
+	for name in Walls.chain(wall_variant_at(x, y)):
+		var a := asset(name)
+		if a:
+			return a
+	return null
 
 
 ## A tile's sprite: its drop-in asset, else its iso.sprite. [texture, is_asset]
@@ -412,6 +430,10 @@ func _draw_standing(x: int, y: int, id: String) -> void:
 	var ahead: float = x + y - (player["rx"] + player["ry"])
 	var cut := h > 20 and ahead > 0 and ahead <= 7 and absf(x - y - (player["rx"] - player["ry"])) <= 3 + ahead * 0.5
 	var s := sprite_for(id)
+	if id == "wall":
+		var piece := wall_asset_at(x, y)
+		if piece:
+			s = [piece, true]
 	if s[0]:
 		var factor := _factor(id, s, light)
 		if cut:
