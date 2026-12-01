@@ -127,3 +127,9 @@ OWNER sits and lies down: x sits (here, or at the nearest seat), z lies down, ag
 The Character window from the game menu: your name, your companion's name, your portrait (a picture from disk, or none), the time zone and the password; saved names change everywhere at once.
 
 ![The Character window](pr85-character.png)
+
+## PR #86: The Settings window (2026-12-01)
+
+The Settings window from the game menu: the vault folders (found or not), the browser for session errands, when the talk closes when idle, and the usage limits the errand queue keeps to (here with made-up values).
+
+![The Settings window](pr86-settings.png)

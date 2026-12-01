@@ -13,7 +13,7 @@ const ENTRIES := [
 	["Notice board (B)", "board", true, ""],
 	["Ledger (P)", "ledger", true, ""],
 	["Character: names, portrait, time zone, password", "character", true, ""],
-	["Settings: vault folders, errands browser, usage limits", "settings", false, "no settings screen in the Godot client yet; use the browser game"],
+	["Settings: vault folders, errands browser, usage limits", "settings", true, ""],
 	["Leave the vault (log out)", "logout", false, "the Godot client always comes in as OWNER, with its own session"],
 	["Quit the game (Tally writes a handoff first)", "quit", true, ""],
 	["Test room: judge a drop-in sprite (F9)", "testroom", false, "only in the browser game for now"],

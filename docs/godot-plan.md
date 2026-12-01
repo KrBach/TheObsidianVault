@@ -103,6 +103,13 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   or none, and the password (the new one twice). GET/POST `/api/character`. Saving closes it, sets
   the names and portraits again from a fresh /api/world and says so in the log (the browser reloads
   the page). The game menu's "Character" entry opens it; Esc closes it. Scenario `character`.
+- **Settings window** (branch `godot/settings`): `godot/ui/settings.gd` after web/js/settings.js: the
+  private and Work vault folders (with "✓ found" or "✗ not found"), the errands browser, the idle
+  minutes and the usage limits, GET/POST `/api/settings`, the server's notes shown after saving. A
+  new vault folder: the browser reloads, here it says to start the game again for the new shelves.
+  Its link to Character opens that window once the Character PR is in (`open_character`), else says
+  to use the browser. No recorded example (it shows the owner's paths): scenario `settings` fills it
+  with made-up values.
 - **Board and menu buttons** (branch `errand/36f79ee957`): two buttons under the ledger flag, same
   style and size, opening the notice board (as B) and the game menu (as Esc); they take no keyboard
   focus. Shown in every scenario picture.
