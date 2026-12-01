@@ -300,6 +300,13 @@ func texture(rel: String) -> Texture2D:
 	return _tex[rel]
 
 
+## A cell drawn by a bigger sprite on another cell (iso.hideWhenSprite: the desk's ends, while the desk
+## has a sprite), unless it has its own drop-in (an art version cut into cells, like the fireplace).
+func hidden_by_sprite(id: String) -> bool:
+	var hide_for := str(iso_of(id).get("hideWhenSprite", ""))
+	return hide_for != "" and sprite_for(hide_for)[0] != null and asset(id) == null
+
+
 ## The drop-in file from web/assets/ for a tile id, if the world lists one.
 func asset(id: String) -> Texture2D:
 	if no_assets:
@@ -530,9 +537,8 @@ func _draw_flat(x: int, y: int, id: String, iso: Dictionary) -> void:
 ## place whose phase its frames take.
 func _draw_standing(x: int, y: int, id: String, piece: Vector2i = Vector2i(-1, -1)) -> void:
 	var iso := iso_of(id)
-	var hide_for: String = str(iso.get("hideWhenSprite", ""))
-	if hide_for != "" and sprite_for(hide_for)[0]:
-		return  # part of a bigger object whose sprite is drawn on another cell (the desk's ends)
+	if hidden_by_sprite(id):
+		return
 	var at := View.to_screen(x, y)
 	var light: Vector3 = _light[y][x]
 	var h := float(iso.get("h", 0))
@@ -877,6 +883,14 @@ func _draw_on(cell: Vector2i) -> void:
 	var lit = iso.get("light")
 	if lit is Dictionary and lit.get("halo") and _on_light.has(cell):
 		_glows.append(halo_of(_on_light[cell], lit, at, float(iso.get("h", 0))))
+
+
+## The cells of the piece `cell` belongs to (a footprint group: the map table's 18), else just `cell`.
+func piece_cells(cell: Vector2i) -> Array:
+	for item in _order:
+		if item.get("group", false) and cell in item["cells"]:
+			return item["cells"]
+	return [cell]
 
 
 ## What stands on the furniture at `cell`, or "".

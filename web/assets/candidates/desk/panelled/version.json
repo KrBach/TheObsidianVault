@@ -1,0 +1,10 @@
+{
+ "title": "Panelled, brass corners",
+ "note": "A panelled dark desk with brass corners: the ledger open, a brass inkpot and quill, a candle in a brass holder.",
+ "tiles": [
+  "desk",
+  "desk_side",
+  "desk_side_e"
+ ],
+ "preview": "preview.png"
+}

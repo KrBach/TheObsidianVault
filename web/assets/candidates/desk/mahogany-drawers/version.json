@@ -1,0 +1,10 @@
+{
+ "title": "Mahogany with drawers",
+ "note": "A warm mahogany desk with three drawers: the ledger open with a red ribbon, a quill in an inkwell, a candle on a little stack of books.",
+ "tiles": [
+  "desk",
+  "desk_side",
+  "desk_side_e"
+ ],
+ "preview": "preview.png"
+}
