@@ -115,3 +115,9 @@ The picture stays 960x540 and grows only in whole steps (twice on a 1920x1080 sc
 A wider, taller talk box with a Close button and the keys in its frame (Esc: close, Enter: send, Shift+Enter: new line); the text gets smaller where the window is scaled up enough to keep it crisp, and E makes the box larger still.
 
 ![A bigger talk box](pr82-talk.png)
+
+## PR #86: The Settings window (2026-12-01)
+
+The Settings window from the game menu: the vault folders (found or not), the browser for session errands, when the talk closes when idle, and the usage limits the errand queue keeps to (here with made-up values).
+
+![The Settings window](pr86-settings.png)

@@ -23,8 +23,8 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   with each change shown, to approve, schedule or reject, and the errand queue. Vellum and Brass are
   back in your view and tend_cat plays out. You are told OWNER's exact tile and level. When you
   settle, you really sit, lie down or walk in place. The notice board shows errand reports, outputs
-  and pinned links (B). Esc opens the game menu (new conversation, board, ledger, quit).
-- **Not there yet:** the settings and character screens, OWNER sitting down, laps, stairs and the
+  and pinned links (B). Esc opens the game menu (new conversation, board, ledger, settings, quit).
+- **Not there yet:** the character screen, OWNER sitting down, laps, stairs and the
   cellar, the imp. Most furniture is still plain boxes (the fireplace, the door, the bell).
 - **Next:** OWNER sitting down, then the character and settings screens. Pictures of every step:
   game_history.
@@ -82,12 +82,22 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   `settings.cfg` (`window/size`) on close and when switching to borderless or fullscreen; the first
   start is 960x540. Until this change the aspect was `expand`: a window between steps showed more of
   the world instead of bars.
-- **Where to pick up (2026-12-01):** PRs #57 to #76 are merged; nothing open. Next: OWNER sitting
-  down (x/z keys, the menu's sit and lie entries); the character and settings screens. Tally's notes
+- **Where to pick up (2026-12-01 afternoon):** PRs #57 to #82 are merged (#79 closed as a duplicate
+  of #78). Open, each from main: #83 the board fix, #84 OWNER sitting down, #85 the Character window,
+  #86 the Settings window (each touches this note, the plain status and the scenario lists: small
+  conflict fixes). Next, in Tally's order: the test room (web/js/testroom.js), the first PixelLab
+  sprites (fireplace first, 40 generations at most), then the imp. Tally's notes
   for later: give the level for Tally, the cat and Brass once the cellar is in Godot. Release rule
   (OWNER's): one step per PR from a fresh main; say so plainly when a step needs an unmerged one.
   Still open from OWNER's notes: approve/reject in the ledger not yet tried live; the glow layering,
   door/bell/fireplace shapes. Work in worktrees only.
+- **Settings window** (branch `godot/settings`): `godot/ui/settings.gd` after web/js/settings.js: the
+  private and Work vault folders (with "✓ found" or "✗ not found"), the errands browser, the idle
+  minutes and the usage limits, GET/POST `/api/settings`, the server's notes shown after saving. A
+  new vault folder: the browser reloads, here it says to start the game again for the new shelves.
+  Its link to Character opens that window once the Character PR is in (`open_character`), else says
+  to use the browser. No recorded example (it shows the owner's paths): scenario `settings` fills it
+  with made-up values.
 - **Board and menu buttons** (branch `errand/36f79ee957`): two buttons under the ledger flag, same
   style and size, opening the notice board (as B) and the game menu (as Esc); they take no keyboard
   focus. Shown in every scenario picture.
