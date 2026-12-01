@@ -10,7 +10,7 @@ signal chosen(action: String)  # "ledger", "board", "new", "quit", "close", "clo
 const ENTRIES := [
 	["Larger talk box (E)", "tall", false, "not in the Godot client yet"],
 	["New conversation with Tally (N)", "new", true, ""],
-	["Notice board (B)", "board", false, "comes with the notice board PR"],
+	["Notice board (B)", "board", true, ""],
 	["Ledger (P)", "ledger", true, ""],
 	["Character: names, portrait, time zone, password", "character", false, "no character screen in the Godot client yet; use the browser game"],
 	["Settings: vault folders, errands browser, usage limits", "settings", false, "no settings screen in the Godot client yet; use the browser game"],
@@ -26,6 +26,7 @@ const CONTROLS := [
 	["Esc", "stop talking; otherwise this menu"],
 	["n", "new conversation"],
 	["p", "ledger"],
+	["b", "notice board"],
 ]
 
 var _body: VBoxContainer

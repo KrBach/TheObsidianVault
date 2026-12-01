@@ -11,6 +11,7 @@ Run it again after changing an endpoint, and raise API_VERSION in server.py when
 from __future__ import annotations
 
 import json
+import os
 import tempfile
 import threading
 import urllib.error
@@ -59,6 +60,11 @@ class ExampleServer:
         (vault / "soul.md").write_text("# Soul\n", encoding="utf-8")
         (vault / "bootstrap.md").write_text("# Bootstrap\n", encoding="utf-8")
         (vault / "health" / "note.md").write_text("A note.\n", encoding="utf-8")
+        # something on the notice board: a page in "Claude outputs" and a pinned link
+        (vault / "Claude outputs").mkdir()
+        (vault / "Claude outputs" / "reading-lamps.md").write_text(
+            "# Reading lamps\n\nTwo **warm** lamps under 80 euros:\n\n- The brass one, *dimmable*\n- The green one, "
+            "with a `2700 K` bulb\n", encoding="utf-8")
         (base / "logs").mkdir()
         # usage_logs_dir: an empty folder, so the usage meter never reads this computer's own Claude
         # Code logs into the examples (they are committed)
@@ -72,6 +78,14 @@ class ExampleServer:
                                       "A note for the sleep habit OWNER mentioned.")
         self.game.ledger.propose_errand("research", "Compare two reading lamps",
                                         "Find two warm reading lamps under 80 euros and compare them.")
+        self.game.board.pin("The vault's map", "https://example.com/vault-map", "A link Tally pinned.")
+        # fixed times on the board, so the examples (and the pictures drawn from them) stay the same
+        fixed = 1796000000.0
+        os.utime(vault / "Claude outputs" / "reading-lamps.md", (fixed, fixed))
+        pins = self.game.board.pins()
+        for p in pins:
+            p["pinned"] = fixed
+        self.game.board.pins_file.write_text(json.dumps(pins), encoding="utf-8")
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(self.game))
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.url = f"http://127.0.0.1:{self.server.server_port}"

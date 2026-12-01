@@ -84,10 +84,10 @@ def build_prompt(world: dict, payload: dict, memory: str = "", cat: str = "") ->
         lines.append(f"Why: {why}")
     dist = max(abs(px - tx), abs(py - ty))
     if pl != tl:
-        lines.append(f"OWNER is in {proom['name'] if proom else 'the vault'}, on another level (" +
+        lines.append(f"OWNER is at ({px},{py}), level {pl}, in {proom['name'] if proom else 'the vault'}, on another level (" +
                      ("upstairs" if pl > tl else "downstairs") + ").")
     else:
-        lines.append(f"OWNER is at ({px},{py}) in {proom['name'] if proom else 'the vault'}, "
+        lines.append(f"OWNER is at ({px},{py}), level {pl}, in {proom['name'] if proom else 'the vault'}, "
                      f"{dist} step(s) from you" + (" (same room)." if proom is room and room else "."))
     if cat:
         lines.append(cat + ' You may tend it with "cat": "pet", "feed", "play" or "call" (pet, feed and play only '

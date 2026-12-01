@@ -40,7 +40,7 @@ static func options(view: Node2D, cell: Vector2i) -> Dictionary:
 	if id == "bell":
 		opts.append(["Ring the bell", "walk", cell])
 	if id == "notice_board":
-		opts.append(["Read the notice board", "walk", cell])
+		opts.append(["Read the notice board", "board", cell])
 	var desk: Array = w.get("tally", [])
 	if id.begins_with("desk") and desk.size() == 2 and tally_cell == Vector2i(desk[0], desk[1]):
 		opts.append(["Talk to Tally across the desk", "talk", tally_cell])

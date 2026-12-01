@@ -11,8 +11,10 @@ const Walking := preload("res://world/walking.gd")
 const CAMERA_RATE := 0.12  # the camera eases toward the owner, per 60th of a second (iso.js)
 const TALK_RANGE := 2  # how near Tally the owner must be to talk (main.js)
 const TallyMind := preload("res://world/tally_mind.gd")
+const Poses := preload("res://world/poses.gd")
 const PortraitCard := preload("res://ui/portrait_card.gd")
 const Ledger := preload("res://ui/ledger.gd")
+const Board := preload("res://ui/board.gd")
 const GameMenu := preload("res://ui/game_menu.gd")
 const Residents := preload("res://world/residents.gd")
 const RESIDENT_STEP := 0.15  # seconds: the residents' moments (denizens.js: every 150 ms)
@@ -56,6 +58,9 @@ var _cat_acc := 0.0
 var _last_cat := ""
 var _ctx: PanelContainer  # the right-click menu (a panel in the UI, not a popup window)
 var _ctx_opts := []
+var _board: PanelContainer  # ui/board.gd, over the map while open
+var _board_layer: CanvasLayer
+var _board_on_arrival := false  # "Read the notice board" from afar: open it once there
 var _talk_on_arrival := false  # "Talk to Tally" from afar: open the talk line once beside them
 var _step_acc := 0.0
 var _save_acc := 0.0
@@ -159,6 +164,11 @@ func _touched() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _board_layer and _board_layer.visible:
+		if event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.pressed and event.keycode == KEY_B):
+			_board_layer.visible = false
+			get_viewport().set_input_as_handled()
+		return  # the board is open: the map waits
 	if _ledger_layer and _ledger_layer.visible and event.is_action_pressed("ui_cancel"):
 		_ledger_layer.visible = false
 		get_viewport().set_input_as_handled()
@@ -167,6 +177,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return  # the ledger is open: the map waits
 	if _world and not _talking and event is InputEventKey and event.pressed and event.keycode == KEY_P:
 		open_ledger()
+		get_viewport().set_input_as_handled()
+		return
+	if _world and not _talking and event is InputEventKey and event.pressed and event.keycode == KEY_B:
+		open_board()
 		get_viewport().set_input_as_handled()
 		return
 	if _ctx and _ctx.visible and (event.is_action_pressed("ui_cancel") or (event is InputEventMouseButton and event.pressed)):
@@ -201,6 +215,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		_talk_on_arrival = false
+		_board_on_arrival = false
 		_world.walk_to(_world.cell_at(_world.get_local_mouse_position()))
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
@@ -224,8 +239,14 @@ func _process(delta: float) -> void:
 	if _ledger_acc >= LEDGER_POLL and not GameSettings.testing:
 		_ledger_acc = 0.0
 		_check_ledger(false)
+		if _board:
+			_board.check_errands()
 	if _dialog.visible and not _talking and not _busy and not GameSettings.testing and Time.get_ticks_msec() / 1000.0 > _hide_at:
 		_dialog.visible = false
+	if _board_on_arrival and _world.player["path"].is_empty() and not _world.player["moving"]:
+		_board_on_arrival = false
+		say("[color=#a89a78]You look over the notice board.[/color]")
+		open_board()
 	if _talk_on_arrival and _world.player["path"].is_empty() and not _world.player["moving"]:
 		_talk_on_arrival = false
 		start_talking()
@@ -278,10 +299,11 @@ func _load_world() -> void:
 	_setup_cards(res["body"])
 	_start_residents(res["body"])
 	_setup_ledger()
+	_setup_board()
 	_setup_game_menu()
 	var room: Dictionary = _world.room_at(spawn.x, spawn.y)
 	say("[color=#f0b43a]%s[/color]" % room.get("name", "The vault"))
-	say("[color=#8a8098]Walk with the arrow keys or by clicking. T talks to Tally when you are near. Esc opens the menu.[/color]")
+	say("[color=#8a8098]Walk with the arrow keys or by clicking. T talks to Tally when you are near. B opens the notice board. Esc opens the menu.[/color]")
 	if GameSettings.flag("print-where"):  # the game-state line Tally would get now, for checking it
 		print("WHERE " + _where())
 		get_tree().quit()
@@ -296,6 +318,13 @@ func _load_world() -> void:
 		await get_tree().process_frame
 		await _ledger.refresh()
 		_ledger._show_entry(_ledger.items[0]["id"])
+	if GameSettings.arg("scenario") in ["settle", "settle_sit"]:  # Tally lying on the couch (or sitting in the chair) by the pool
+		var seat := Vector2i(20, 4) if GameSettings.arg("scenario") == "settle" else Vector2i(22, 3)
+		_world.tally.merge({"x": seat.x, "y": seat.y, "rx": float(seat.x), "ry": float(seat.y)}, true)
+		_mind.set_pose("lie" if seat.x == 20 else "sit")
+		_world.place_player(Vector2i(23, 5))
+	if GameSettings.arg("scenario") == "board":  # the notice board open (scripts/godot_check.py)
+		open_board()
 	if GameSettings.arg("scenario") == "game_menu":  # Esc in the game (scripts/godot_check.py)
 		_game_menu.show_entries(_vault_status())
 		_game_menu_layer.visible = true
@@ -524,7 +553,11 @@ func _where() -> String:
 	var desk: Array = _world.world.get("tally", [])
 	var at_desk: bool = desk.size() == 2 and t["x"] == desk[0] and t["y"] == desk[1]
 	var you := "at your desk in the Hearth" if at_desk else "in %s" % t_room.get("name", "the vault")
-	var line := "OWNER is in the new Godot client (being built; see your context). OWNER is standing in %s, next to you. You are %s, at (%d,%d)." % [room.get("name", "the vault"), you, t["x"], t["y"]]
+	var posed := Poses.pose_text(_world.world, t)
+	if posed != "":
+		you = "%s, at your desk" % posed if at_desk else posed
+	var line := "OWNER is in the new Godot client (being built; see your context). OWNER is standing in %s %s, %s. You are %s, %s." % [
+		room.get("name", "the vault"), tile_text(p), apart_text(p, t), you, tile_text(t)]
 	if _mind:  # what Tally is doing and why (main.js promiseText)
 		line += " You are %s%s." % [_mind.doing_text(), " (why: %s)" % _mind.doing["why"] if str(_mind.doing["why"]) != "" else ""]
 	if _res:
@@ -533,6 +566,19 @@ func _where() -> String:
 		if b != "":
 			line += " " + b
 	return _fill(line)
+
+
+## A figure's exact tile and level for Tally's line: "at (29,11), level 0 (the ground floor)".
+## The Godot client has only the ground floor so far; the cellar comes later.
+static func tile_text(e: Dictionary) -> String:
+	var n := int(e.get("level", 0))
+	return "at (%d,%d), level %d%s" % [e["x"], e["y"], n, " (the ground floor)" if n == 0 else ""]
+
+
+## How far apart two figures are, in 8-way steps, as Tally reads it.
+static func apart_text(a: Dictionary, b: Dictionary) -> String:
+	var d: int = maxi(absi(int(a["x"]) - int(b["x"])), absi(int(a["y"]) - int(b["y"])))
+	return "next to you" if d <= 1 else "%d steps from you" % d
 
 
 static func _escape(text: String) -> String:
@@ -658,8 +704,18 @@ func _on_menu(i: int) -> void:
 				_talk_on_arrival = true
 			else:
 				say("You can't find a way there.")
+		"board":
+			_talk_on_arrival = false
+			if maxi(absi(_world.player["x"] - cell.x), absi(_world.player["y"] - cell.y)) <= 1:
+				say("[color=#a89a78]You look over the notice board.[/color]")
+				open_board()
+			elif _world.walk_to(cell):
+				_board_on_arrival = true
+			else:
+				say("You can't find a way there.")
 		"walk":
 			_talk_on_arrival = false
+			_board_on_arrival = false
 			if not _world.walk_to(cell):
 				say("You can't find a way there.")
 		"inspect":
@@ -753,6 +809,9 @@ func _on_game_menu(action: String) -> void:
 		"ledger":
 			_close_game_menu()
 			open_ledger()
+		"board":
+			_close_game_menu()
+			open_board()
 		"new":
 			_close_game_menu()
 			new_conversation()
@@ -858,6 +917,34 @@ func _check_ledger(after_reply: bool) -> void:
 	if after_reply and n > _waiting:
 		say("[color=#a89a78]Tally sets %s on the desk for you to look at (P opens the ledger).[/color]" % ("a page" if n - _waiting == 1 else "some pages"))
 	_set_waiting(n)
+
+
+# ---------- the notice board ----------
+
+func _setup_board() -> void:
+	_board_layer = CanvasLayer.new()
+	_board_layer.layer = 5
+	_board_layer.visible = false
+	add_child(_board_layer)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_board_layer.add_child(center)
+	_board = Board.new()
+	_board.theme = game_theme()
+	_board.closed.connect(func(): _board_layer.visible = false)
+	_board.logged.connect(func(t: String): say("[color=#a89a78]%s[/color]" % _escape(t)))
+	center.add_child(_board)
+	_board.check_errands()  # what is running now, so a return can be announced
+
+
+## Open the notice board over the map (B, or "Read the notice board" on the board in the hall).
+func open_board() -> void:
+	if _board_layer == null:
+		return
+	if _ledger_layer:
+		_ledger_layer.visible = false
+	_board_layer.visible = true
+	_board.refresh()
 
 
 # ---------- Vellum and Brass ----------

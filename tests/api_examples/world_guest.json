@@ -52,7 +52,7 @@
     "tally": 0.15
    },
    "asleep": false,
-   "fed_at": 1796065989.503361,
+   "fed_at": 1796101569.3779662,
    "fondness": {
     "owner": "keeps a polite distance from",
     "tally": "keeps a polite distance from"
@@ -481,6 +481,10 @@
    }
   ],
   "shelves": [
+   {
+    "name": "a closed shelf",
+    "notes": 0
+   },
    {
     "name": "a closed shelf",
     "notes": 0
