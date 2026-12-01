@@ -1,0 +1,10 @@
+{
+ "title": "Joined, moving fire",
+ "note": "One fireplace across three cells: the fire set back in the arch, flames moving (6 frames), the back wall lit and pulsing, a cat, teapot, clock, candles and a plant on the mantel. Kristian's choice (1 Dec).",
+ "tiles": [
+  "fireplace",
+  "fireplace_side",
+  "fireplace_side_e"
+ ],
+ "preview": "preview.png"
+}

@@ -28,7 +28,7 @@ func test_four_lights_and_a_third_column_for_a_mask() -> void:
 	eq(lights.map(func(l): return l[0]), ["dark", "bright", "dark, by a fire", "bright, by a fire"])
 	check(lights[2][1].x > lights[0][1].x, "a fire warms the dark")
 	eq(v.sample_columns("floor_glint").size(), 3, "file, file without glow, current")
-	eq(v.sample_columns("fireplace").size(), 2, "no file: file and current")
+	eq(v.sample_columns("bell").size(), 2, "no file: file and current")
 	v.free()
 
 

@@ -190,6 +190,27 @@ hole where a little imp looks out now and then (rare frames), a painting whose e
 a window where the curtain stirs in a draught or someone peeks in now and then (rare), Tally and the
 residents breathing and blinking. Small things that make the place feel lived in.
 
+## Art versions
+
+Candidate art is kept side by side, never thrown away, and swapped in live (obsidian_vault/art.py).
+
+- **A version** is a folder `web/assets/candidates/<piece>/<version>/` with a `version.json`
+  (`{"title", "note", "tiles": [tile ids it draws], "preview": "preview.png"}`; `tiles` defaults to
+  `[piece]`) and its files named as in `web/assets/` (`fireplace.png`, `fireplace_f1.png`,
+  `fireplace_side_glow.png`…). Version ids: lower case, digits, `-`, `_`. Loose files in a piece's
+  folder (tries, contact sheets) are not versions.
+- **The choice** per piece is saved in the game's state folder (`art.json`): a version, `drawn` (no
+  file: the game's drawn shape), or nothing (the installed art in `web/assets/`). A chosen version
+  replaces every file its tiles have; `/api/world`'s `asset_paths` says where each file is.
+- **Who swaps:** OWNER in the test room (F9: a row of buttons for the tile's piece), Tally with
+  `use_art` (after `art_versions`, which shows the previews). The game draws it again at once.
+- **A tile can borrow** another's file: `iso.assetFrom` (the fireplace's right cheek,
+  `fireplace_side_e`, draws `fireplace_side.png` when it has no file of its own), so single-cell and
+  joined versions both fit the same map.
+- To add a version: make the folder, its files and `version.json` (a preview helps Tally), and it is
+  on the list the next time the world loads. To retire one, delete its folder; a piece showing it
+  falls back to the installed art.
+
 ## Transparency
 
 32-bit PNG with alpha. Use hard, 1-bit edges (fully opaque or fully clear) for pixel art; partial

@@ -5,16 +5,21 @@ extends PanelContainer
 ## When the file has a self-lit mask (<id>_glow.png), a third column shows it without the mask. All
 ## through world_view.gd's own drawing and lighting (a second view in sample mode), so what shows here
 ## is what the map shows. Opened with F9 or "Test room" in the game menu.
-## Not yet: the browser's wall variants (wall_left…): the Godot client draws no wall variants yet.
+## Art versions (obsidian_vault/art.py): when the tile's piece has versions, a row of buttons under the
+## list swaps them live ("Use this one"): the installed art, each version, or the drawn shape.
 
 const WorldView := preload("res://world/world_view.gd")
 
 signal closed
+signal use_art(piece: String, version: String)  # main.gd swaps it (POST /api/art) and sets up again
 
 var _pick: OptionButton
 var _canvas: Control
 var _view: Node2D
 var ids := []
+var art := {}  # /api/art's pieces: {piece: {chosen, versions: [{id, title, tiles…}]}}
+var _art_row: HBoxContainer
+var _shown := ""
 
 
 func _init() -> void:
@@ -43,6 +48,8 @@ func _init() -> void:
 	close.focus_mode = Control.FOCUS_NONE
 	close.pressed.connect(func(): closed.emit())
 	head.add_child(close)
+	_art_row = HBoxContainer.new()
+	outer.add_child(_art_row)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	outer.add_child(scroll)
@@ -79,9 +86,61 @@ func setup(world: Dictionary, web: String) -> void:
 		show_tile(ids[0])
 
 
+## The piece whose versions draw tile `id` (a version's tiles, or the piece's own name), or "".
+static func piece_for(pieces: Dictionary, id: String) -> String:
+	for p in pieces:
+		if p == id:
+			return p
+		for v in pieces[p].get("versions", []):
+			if id in v.get("tiles", []):
+				return p
+	return ""
+
+
+## The buttons for a piece: [[label, version id, shown now]]: the installed art, each version, drawn.
+static func version_buttons(pieces: Dictionary, piece: String) -> Array:
+	var chosen := str(pieces.get(piece, {}).get("chosen", ""))
+	var out := [["installed", "", chosen == ""]]
+	for v in pieces.get(piece, {}).get("versions", []):
+		out.append([str(v.get("title", v["id"])), str(v["id"]), chosen == str(v["id"])])
+	out.append(["drawn", "drawn", chosen == "drawn"])
+	return out
+
+
+## The art versions from /api/art, for the row of buttons.
+func set_art(pieces: Dictionary) -> void:
+	art = pieces
+	_fill_art_row()
+
+
+func _fill_art_row() -> void:
+	if _art_row == null:
+		return
+	for c in _art_row.get_children():
+		c.queue_free()
+	var piece := piece_for(art, _shown)
+	_art_row.visible = piece != ""
+	if piece == "":
+		return
+	var label := Label.new()
+	label.text = "%s:" % piece
+	_art_row.add_child(label)
+	for b in version_buttons(art, piece):
+		var button := Button.new()
+		button.text = ("✓ " if b[2] else "") + str(b[0])
+		button.disabled = b[2]
+		button.focus_mode = Control.FOCUS_NONE
+		button.tooltip_text = "Shown now" if b[2] else "Use this one"
+		var vid: String = b[1]
+		button.pressed.connect(func(): use_art.emit(piece, vid))
+		_art_row.add_child(button)
+
+
 func show_tile(id: String) -> void:
 	if _view == null or id not in ids:
 		return
+	_shown = id
+	_fill_art_row()
 	_pick.select(ids.find(id))
 	_view.sample_id = id
 	_canvas.custom_minimum_size = _view.sample_size(id)

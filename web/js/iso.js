@@ -101,7 +101,7 @@ export class IsoRenderer {
     this.shadeCache = new Map();
     this.loadSprites();
     this.tileIds = new Map(Object.entries(this.tiles).map(([id, d]) => [d, id]));
-    this.assets = new AssetSprites(assetPlan(this.tiles, world.assets), undefined, undefined, glowPlan(this.tiles, world.assets));
+    this.assets = new AssetSprites(assetPlan(this.tiles, world.assets, world.asset_paths), undefined, undefined, glowPlan(this.tiles, world.assets, world.asset_paths));
     this.noAssets = false; // the test room turns this on to draw the current art for comparison
     this.noGlow = false; // and this, to show a sprite without its self-lit mask
     this.backdrops = (world.backdrops || []).map((b) => {

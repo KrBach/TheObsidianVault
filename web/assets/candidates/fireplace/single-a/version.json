@@ -1,0 +1,10 @@
+{
+ "title": "Single cells A",
+ "note": "Three separate cells: an arched fireplace (grey stone, straight wooden mantel) between two plain stone blocks. Reads as three pieces, not one.",
+ "tiles": [
+  "fireplace",
+  "fireplace_side",
+  "fireplace_side_e"
+ ],
+ "preview": "preview.png"
+}

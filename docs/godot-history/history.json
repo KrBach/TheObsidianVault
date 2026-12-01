@@ -233,5 +233,15 @@
   "pictures": [
    "pr89-hall.png"
   ]
+ },
+ {
+  "pr": 96,
+  "date": "2026-12-01",
+  "title": "Art versions",
+  "what": "Candidate art is kept in versions and swapped live: the test room (F9) has a row of buttons for the piece (installed, each version, drawn), and Tally can show the versions' pictures and swap them. The joined fireplace with its moving fire is installed in the Hearth.",
+  "pictures": [
+   "pr96-testroom_art.png",
+   "pr96-hearth.png"
+  ]
  }
 ]

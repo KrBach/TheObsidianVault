@@ -1,0 +1,10 @@
+{
+ "title": "Single cells B",
+ "note": "Three separate cells: darker stone, a glowing gold rim, a brighter fire, between two plain stone blocks.",
+ "tiles": [
+  "fireplace",
+  "fireplace_side",
+  "fireplace_side_e"
+ ],
+ "preview": "preview.png"
+}

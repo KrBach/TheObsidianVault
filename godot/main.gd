@@ -395,7 +395,9 @@ func _load_world() -> void:
 				"browser": "safari", "browsers": ["safari", "chrome", "off"], "block_budget": 15, "daily_cap": null,
 				"idle_minutes": 30, "config_file": "~/Library/Application Support/TheObsidianVault/config.toml"})
 	if GameSettings.arg("scenario") == "testroom":  # the test room on the glint floor, which has a glow mask
-		open_testroom("floor_glint")
+		await open_testroom("floor_glint")
+	if GameSettings.arg("scenario") == "testroom_art":  # the test room on the fireplace: its art versions in a row
+		await open_testroom("fireplace")
 	if GameSettings.arg("scenario") == "imp":  # the imp crossing the Entrance Hall with a report for the board
 		_world.place_player(Vector2i(23, 12))
 		_res.errand_back({"id": "e1", "title": "Compare two lamps", "status": "done"})
@@ -723,12 +725,8 @@ func _on_talk_event(ev: Dictionary) -> void:
 				if _res and c is Dictionary:
 					_res.apply(c, "tally", Time.get_ticks_msec(), Time.get_unix_time_from_system() * 1000.0)
 			_save_cat()
-		"world":  # Tally changed the room: draw it again
-			var res := await Backend.get_world()
-			if res["status"] == 200:
-				var keep := Vector2i(_world.player["x"], _world.player["y"])
-				_world.set_world(res["body"], Backend.repo_root().path_join("web"))
-				_world.place_player(keep)
+		"world":  # Tally changed the room, or a piece's art (use_art): draw it again
+			await _reload_world()
 
 
 ## Where everyone is, for Tally (the browser's game-state line, shortened for now).
@@ -1298,6 +1296,28 @@ func _open_game_menu_action(action: String) -> void:
 		say("[color=#8a8098]Your name, portrait and time zone: Character, in the browser game for now.[/color]")
 # ---------- the test room ----------
 
+## Fetch the world again and draw it, the owner where they stand (Tally moved furniture, or art changed).
+func _reload_world() -> void:
+	var res := await Backend.get_world()
+	if res["status"] == 200:
+		var keep := Vector2i(_world.player["x"], _world.player["y"])
+		_world.set_world(res["body"], Backend.repo_root().path_join("web"))
+		_world.place_player(keep)
+		if _testroom_layer and _testroom_layer.visible:
+			var shown: String = _testroom._shown
+			await open_testroom(shown)
+
+
+## The test room's "Use this one": swap a piece's art (POST /api/art), then draw everything again.
+func _use_art(piece: String, version: String) -> void:
+	var res := await Backend.request("POST", "/api/art", {"piece": piece, "version": version})
+	if res["status"] == 200:
+		say(_escape(str(res["body"].get("text", ""))))
+		await _reload_world()
+	else:
+		say(_escape(str(res["body"].get("error", "The art could not be swapped."))))
+
+
 ## Open the test room (F9, or the game menu's "Test room"): judge a drop-in sprite.
 func open_testroom(id: String = "") -> void:
 	if _world == null:
@@ -1312,8 +1332,11 @@ func open_testroom(id: String = "") -> void:
 		_testroom = TestRoom.new()
 		_testroom.theme = game_theme()
 		_testroom.closed.connect(func(): _testroom_layer.visible = false)
+		_testroom.use_art.connect(_use_art)
 		center.add_child(_testroom)
 	_testroom.setup(_world.world, Backend.repo_root().path_join("web"))  # the files as they are now
+	var art := await Backend.request("GET", "/api/art")
+	_testroom.set_art(art["body"].get("pieces", {}) if art["status"] == 200 and art["body"] is Dictionary else {})
 	if id != "":
 		_testroom.show_tile(id)
 	_testroom_layer.visible = true

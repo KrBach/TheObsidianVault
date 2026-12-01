@@ -25,7 +25,7 @@ const Walking := preload("res://world/walking.gd")
 
 const STEPS4 := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 const STEPS8 := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]
-const WARM := ["brazier", "fireplace", "fireplace_side"]
+const WARM := ["brazier", "fireplace", "fireplace_side", "fireplace_side_e"]
 const SOFT := {"cushion": 6, "hammock": 4, "couch": 2}  # where it likes to sleep, and how much
 const LAP_LIFT := 4  # a little above the seat (or the floor), onto the knees
 const LIFT := {"desk": 17, "map_table": 13, "hammock": 10, "couch": 6, "cushion": 3}
@@ -537,7 +537,7 @@ func where_word() -> String:
 			return "by the quill on a string"
 	if by(cat_cell(), ["cat_bowl"]):
 		return "by its bowl"
-	if by(cat_cell(), ["fireplace", "fireplace_side"]):
+	if by(cat_cell(), ["fireplace", "fireplace_side", "fireplace_side_e"]):
 		return "by the fireplace"
 	if by(cat_cell(), ["brazier"]):
 		return "by a brazier"
