@@ -41,6 +41,7 @@ var player := {"kind": "player", "x": 0, "y": 0, "rx": 0.0, "ry": 0.0, "moving":
 ## Tally, where the game last saved them (tally_saved), else at their desk (world.tally). They stand
 ## in the owner's way like anyone. Their own walking (rounds, intents) comes later.
 var tally := {"kind": "tally", "x": 0, "y": 0, "rx": 0.0, "ry": 0.0, "moving": false, "path": []}
+var residents: RefCounted = null  # world/residents.gd: Vellum and Brass (set by main.gd)
 
 
 func _ready() -> void:
@@ -63,6 +64,14 @@ func _process(delta: float) -> void:
 	tally["moving"] = absf(tally["x"] - tally["rx"]) + absf(tally["y"] - tally["ry"]) > 0.05
 	if Vector2(tally["rx"], tally["ry"]) != tally_was:
 		queue_redraw()
+	if residents:  # the residents ease a little slower (denizens: 0.25)
+		for e in [residents.cat, residents.brass]:
+			var e_was := Vector2(e["rx"], e["ry"])
+			e["rx"] = Walking.ease(e["rx"], e["x"], 0.25, delta)
+			e["ry"] = Walking.ease(e["ry"], e["y"], 0.25, delta)
+			e["moving"] = absf(e["x"] - e["rx"]) + absf(e["y"] - e["ry"]) > 0.05
+			if Vector2(e["rx"], e["ry"]) != e_was:
+				queue_redraw()
 	if not player["moving"] and not player["path"].is_empty():
 		var next: Vector2i = player["path"].pop_front()
 		step(next.x - player["x"], next.y - player["y"], true)
@@ -136,7 +145,12 @@ func set_world(w: Dictionary, web: String) -> void:
 
 ## Everyone standing on the map: the owner and Tally (more residents later).
 func figures() -> Array:
-	return [player, tally]
+	var out := [player, tally]
+	if residents:
+		out.append(residents.cat)
+		if not residents.brass["hidden"]:
+			out.append(residents.brass)
+	return out
 
 
 ## Where the others stand, for the owner's walking.
@@ -399,6 +413,9 @@ func _draw_figure(e: Dictionary) -> void:
 	var cell := Vector2i(roundi(e["rx"]), roundi(e["ry"]))
 	var light: Vector3 = _light[cell.y][cell.x] if cell.y >= 0 and cell.y < _light.size() and cell.x >= 0 and cell.x < _light[cell.y].size() else Lighting.AMBIENT
 	light = light.max(Lighting.CREATURE_MIN)
+	if e["kind"] == "cat":
+		_draw_cat(e, at - Vector2(0, float(e.get("lift", 0))), iso, light)
+		return
 	if iso.has("ring"):
 		var ring := Palette.col(iso["ring"])
 		ring.a = 0.85
@@ -486,3 +503,30 @@ class GlowLayer extends Node2D:
 			var c: Color = g[2]
 			c.a = g[3]
 			draw_texture_rect(_tex, Rect2(g[0] - Vector2(r, r), Vector2(r, r) * 2), false, c)
+
+
+## Vellum, drawn small in its own colours (iso: color, eyes, paw, tip): curled up asleep, else sitting
+## with its tail up. A simple stand-in for the browser's drawCat until there is a sprite.
+func _draw_cat(e: Dictionary, at: Vector2, iso: Dictionary, light: Vector3) -> void:
+	var body := Lighting.lit(Palette.col(iso.get("color", "#4a525c")), light, 1.6)
+	var dark := Lighting.lit(Palette.col(iso.get("color", "#4a525c")), light, 1.1)
+	var tip := Lighting.lit(Palette.col(iso.get("tip", "#141218")), light, 1.4)
+	var paw := Lighting.lit(Palette.col(iso.get("paw", "#e8e2d6")), light, 1.0)
+	_ellipse(at, Vector2(8, 4), Color(0, 0, 0, 0.35))
+	if e.get("sleeping", false):  # a loaf, nose to tail
+		_ellipse(at + Vector2(0, -4), Vector2(8, 5), body)
+		_ellipse(at + Vector2(4, -6), Vector2(4, 3.5), dark)
+		draw_line(at + Vector2(-7, -2), at + Vector2(3, -1), tip, 2.0)
+		return
+	var bob := absf(sin(time * 12)) * 1.5 if e["moving"] else 0.0
+	_ellipse(at + Vector2(0, -6 - bob), Vector2(6, 6), body)  # sitting body
+	draw_circle(at + Vector2(2, -15 - bob), 4.5, body)  # head
+	draw_colored_polygon(PackedVector2Array([at + Vector2(-1, -18 - bob), at + Vector2(0, -23 - bob), at + Vector2(2, -18 - bob)]), dark)
+	draw_colored_polygon(PackedVector2Array([at + Vector2(3, -18 - bob), at + Vector2(5, -23 - bob), at + Vector2(6, -17 - bob)]), dark)
+	var swish := sin(time * 3.0) * 2.0
+	draw_polyline(PackedVector2Array([at + Vector2(-5, -3), at + Vector2(-9, -8 + swish), at + Vector2(-8, -15 + swish)]), dark, 2.0)
+	draw_circle(at + Vector2(-8, -15 + swish), 1.2, tip)
+	draw_circle(at + Vector2(3, -1 - bob), 1.6, paw)  # the white forepaw
+	var eyes := Lighting.lit(Palette.col(iso.get("eyes", "#e0a030")), Vector3.ONE, 1.0)
+	draw_rect(Rect2(at + Vector2(0, -16 - bob), Vector2(1, 1)), eyes)
+	draw_rect(Rect2(at + Vector2(3, -16 - bob), Vector2(1, 1)), eyes)
