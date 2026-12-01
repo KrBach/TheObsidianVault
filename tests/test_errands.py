@@ -88,6 +88,18 @@ class _Vault(unittest.TestCase):
 
 
 class ErrandTest(_Vault):
+    def test_a_left_over_run_file_is_not_an_errand(self):
+        # a run cut off by the game stopping leaves <id>.mcp.json behind; the board listed it and crashed (KeyError: 'id')
+        cfg = self.cfg()
+        errands = Errands(cfg)
+        errands.dir.mkdir(parents=True)
+        (errands.dir / "d81685fefd.mcp.json").write_text('{"mcpServers": {}}', encoding="utf-8")
+        (errands.dir / "abc123.json").write_text('{"id": "abc123", "kind": "research", "title": "t"}', encoding="utf-8")
+        (errands.dir / "broken.json").write_text('[1, 2]', encoding="utf-8")
+        self.assertEqual([r["id"] for r in errands.all()], ["abc123"])
+        reports = [i["id"] for i in Board(cfg).listing(errands.all()) if i["kind"] == "report"]
+        self.assertEqual(reports, ["abc123"])
+
     def test_errand_waits_for_approval_then_runs_and_reports_once(self):
         cfg = self.cfg()
         errands = Errands(cfg)
