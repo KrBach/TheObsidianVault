@@ -109,7 +109,7 @@ def godot_progress(plan: Path = GODOT_PLAN) -> str:
     return (lines[1] if len(lines) == 2 and lines[0].startswith("Update this") else body).strip()
 
 
-def godot_plan_text(plan: Path = GODOT_PLAN, limit: int = 20000) -> str:
+def godot_plan_text(plan: Path = GODOT_PLAN, limit: int = 40000) -> str:
     """The whole Godot plan, for Tally's read_game_plan tool (they cannot open the repository)."""
     try:
         text = plan.read_text(encoding="utf-8")
