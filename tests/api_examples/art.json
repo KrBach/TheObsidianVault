@@ -18,6 +18,56 @@
      }
     ]
    },
+   "bench": {
+    "chosen": "",
+    "versions": [
+     {
+      "files": [
+       "bench.png"
+      ],
+      "id": "planks",
+      "note": "A long backless bench of thick dark planks.",
+      "preview": "assets/candidates/bench/planks/preview.png",
+      "tiles": [
+       "bench"
+      ],
+      "title": "Plank bench"
+     }
+    ]
+   },
+   "chair": {
+    "chosen": "",
+    "versions": [
+     {
+      "files": [
+       "chair.png",
+       "chair_ne.png"
+      ],
+      "id": "red-armchair",
+      "note": "A carved dark armchair with a padded red seat and a tall back (both facings).",
+      "preview": "assets/candidates/chair/red-armchair/preview.png",
+      "tiles": [
+       "chair",
+       "chair_ne"
+      ],
+      "title": "Red armchair"
+     },
+     {
+      "files": [
+       "chair.png",
+       "chair_ne.png"
+      ],
+      "id": "rush-chair",
+      "note": "A plain old wooden chair with a ladder back and a woven rush seat (both facings).",
+      "preview": "assets/candidates/chair/rush-chair/preview.png",
+      "tiles": [
+       "chair",
+       "chair_ne"
+      ],
+      "title": "Rush-seat chair"
+     }
+    ]
+   },
    "compass_rose": {
     "chosen": "",
     "versions": [
@@ -68,6 +118,40 @@
        "compass_rose"
       ],
       "title": "Compass rose 4"
+     }
+    ]
+   },
+   "couch": {
+    "chosen": "",
+    "versions": [
+     {
+      "files": [
+       "couch.png"
+      ],
+      "id": "green-velvet",
+      "note": "A small two-seat settee in faded green velvet on dark wooden legs.",
+      "preview": "assets/candidates/couch/green-velvet/preview.png",
+      "tiles": [
+       "couch"
+      ],
+      "title": "Green velvet settee"
+     }
+    ]
+   },
+   "cushion": {
+    "chosen": "",
+    "versions": [
+     {
+      "files": [
+       "cushion.png"
+      ],
+      "id": "wine-velvet",
+      "note": "A plump floor cushion of faded wine-red velvet with gold tassels (it fills its cell).",
+      "preview": "assets/candidates/cushion/wine-velvet/preview.png",
+      "tiles": [
+       "cushion"
+      ],
+      "title": "Wine-red velvet cushion"
      }
     ]
    },
@@ -213,6 +297,23 @@
        "fireplace_side_e"
       ],
       "title": "Single cells B"
+     }
+    ]
+   },
+   "hammock": {
+    "chosen": "",
+    "versions": [
+     {
+      "files": [
+       "hammock.png"
+      ],
+      "id": "rope-frame",
+      "note": "A cream cloth hammock slung between two posts on a low wooden frame, a folded blanket in it.",
+      "preview": "assets/candidates/hammock/rope-frame/preview.png",
+      "tiles": [
+       "hammock"
+      ],
+      "title": "Hammock on a frame"
      }
     ]
    },

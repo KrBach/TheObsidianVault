@@ -74,6 +74,10 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
 
 ### Details
 
+- **Sprite run 5: seats** (branch `godot/sprites-seats`): versions for chair (both facings per
+  version: chair.png and the mirrored chair_ne.png), couch, bench, hammock, cushion
+  (candidates/<piece>/).
+
 - **Art versions** (branch `godot/art-versions`): obsidian_vault/art.py (versions in
   web/assets/candidates/<piece>/<version>/version.json, the choice in <state>/art.json, `resolve` gives
   `asset_paths`), GET/POST `/api/art`, Tally's `art_versions` (with preview images) and `use_art` (the
