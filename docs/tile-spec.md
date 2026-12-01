@@ -46,8 +46,10 @@ outside it is transparent padding, so the anchor stays at (32, height − 16).
   - `shelf` h 46, f 0.85 → 64 × 78; `archive_shelf` h 30, f 0.85 → 64 × 62 (one file per cell; a run
     of shelves repeats it)
   - `desk` h 16, f 0.9 → drawn once, on the middle cell; its two `desk_side` cells are hidden while a
-    desk sprite exists, so `desk.png` must span all three cells (wider than 64, anchor still at its
-    bottom-centre minus 16)
+    desk sprite exists. A three-cell desk does not fit one drop-in (its right end reaches below the
+    anchor), so desks are cut into cells like the fireplace: `desk_side` (left), `desk` (middle),
+    `desk_side_e` (right; borrows `desk_side`'s file when it has none), each 64 × 72; an end with its own
+    file draws it instead of hiding
   - `scribe_desk` h 18, f 0.6 → 64 × 50; `table` h 13, f 0.6 → 64 × 45; `map_table` h 12, f 1 → 64 × 44
   - `brazier` h 14, f 0.35 → 64 × 46; `candle` h 26, f 0.18 → 64 × 58; `bell` h 12, f 0.35 → 64 × 44
   - `notice_board` h 44 → 64 × 76; `fireplace` and `fireplace_side` h 34 → 64 × 66

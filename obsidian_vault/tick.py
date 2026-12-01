@@ -21,7 +21,7 @@ from .moves import MoveLog
 
 SKETCH_FILE = REPO_ROOT / "context" / "tally-tick.md"
 NEAR = 3  # tiles around Tally that count as "near you"
-BORING = {"wall", "floor", "floor_glint", "door", "desk_side", "graph_edge"}
+BORING = {"wall", "floor", "floor_glint", "door", "desk_side", "desk_side_e", "graph_edge"}
 
 
 def _room(world: dict, x: int, y: int) -> dict | None:
