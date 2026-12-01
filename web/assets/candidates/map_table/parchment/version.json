@@ -1,0 +1,8 @@
+{
+ "title": "Parchment map",
+ "note": "An old parchment map with ink coastlines and rivers on dark wood. Each cell has a faint frame, so the table reads as panels.",
+ "tiles": [
+  "map_table"
+ ],
+ "preview": "preview.png"
+}

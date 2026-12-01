@@ -74,6 +74,9 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
 
 ### Details
 
+- **Sprite run 3: the map table** (branch `godot/sprites-maptable`): one cell that tiles (painted over a
+  one-cell guide, the top's rim repainted from further in), three versions (candidates/map_table/).
+
 - **Art versions** (branch `godot/art-versions`): obsidian_vault/art.py (versions in
   web/assets/candidates/<piece>/<version>/version.json, the choice in <state>/art.json, `resolve` gives
   `asset_paths`), GET/POST `/api/art`, Tally's `art_versions` (with preview images) and `use_art` (the
