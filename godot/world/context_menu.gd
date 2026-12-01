@@ -1,17 +1,13 @@
 extends RefCounted
 ## The right-click menu: what you can do with a spot. A port of ctxOptions and describe() in
 ## web/js/main.js (keep them in step). Returns {head, opts: [[label, action, cell]]}; main.gd carries
-## the actions out. Sitting and lying: "rest:sit", "rest:lie", "rest:walk" (rest_at) and "get_up".
-## Not yet: the imp, the shelves' notes.
-## the actions out. Not yet: sitting and lying, the shelves' notes.
+## the actions out. Sitting and lying: "rest:sit", "rest:lie", "rest:walk" (rest_at) and "get_up". A
+## shelf says what is on it (world/shelves.gd), a note in the graph room its links.
 
 const Walking := preload("res://world/walking.gd")
 const Poses := preload("res://world/poses.gd")
-const POSE_VERB := {"sit": "Sit", "lie": "Lie down", "walk": "Walk"}
-## the actions out. A shelf says what is on it (world/shelves.gd), a note in the graph room its links.
-
-const Walking := preload("res://world/walking.gd")
 const Shelves := preload("res://world/shelves.gd")
+const POSE_VERB := {"sit": "Sit", "lie": "Lie down", "walk": "Walk"}
 
 
 ## The menu for `cell`, or {} off the map.
