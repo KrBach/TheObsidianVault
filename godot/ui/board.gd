@@ -13,6 +13,8 @@ const LABEL := {"link": "link", "report": "errand", "note": "note", "image": "im
 signal closed
 signal logged(text: String)  # a line for the dialogue's log
 signal count_changed(n: int)
+signal errand_out(e: Dictionary)  # an errand started: the imp runs out with it (denizens.js)
+signal errand_back(e: Dictionary)  # an errand came back: the imp brings the report in
 
 var items := []
 var _title: Label
@@ -197,7 +199,11 @@ func check_errands() -> void:
 		return
 	for e in res["body"].get("errands", []):
 		var before = _known.get(e["id"])
+		# newly approved (not on the first look), or a scheduled one the queue just started (board.js)
+		if e["status"] == "running" and ((before == null and not _known.is_empty()) or before == "scheduled"):
+			errand_out.emit(e)
 		if before == "running" and e["status"] != "running":
+			errand_back.emit(e)
 			logged.emit(("The errand \"%s\" is done. Its report is on the notice board (B)." if e["status"] == "done"
 					else "The errand \"%s\" failed. The imp's report is on the notice board (B).") % e.get("title", ""))
 		_known[e["id"]] = e["status"]
