@@ -13,6 +13,24 @@ func test_the_browser_entries_in_its_order() -> void:
 		check(e[2] or str(e[3]) != "", "a greyed-out entry says why: %s" % e[0])
 
 
+func test_the_quit_warning_lists_the_running_errands() -> void:
+	var QuitDialog := preload("res://ui/quit_dialog.gd")
+	var one := QuitDialog.text_for([{"id": "d81685fefd", "title": "Board images"}])
+	check(one.begins_with("• Board images (d81685fefd)\n"), one)
+	check("the errand is lost" in one, "Quit now says the errand is lost")
+	check("until it is finished" in one, one)
+	var two := QuitDialog.text_for([{"id": "a", "title": "A"}, {"id": "b", "title": "B"}])
+	check(two.begins_with("• A (a)\n• B (b)\n"), two)
+	check("stops them" in two and "until they are finished" in two, two)
+	var d = QuitDialog.new()
+	d.show_running([{"id": "a", "title": "A"}])
+	var labels := []
+	for b in d.find_children("*", "Button", true, false):
+		labels.append(b.text)
+	eq(labels, ["Keep playing", "Quit now", "Quit when done"], "Keep playing first, the default")
+	d.free()
+
+
 func test_the_closed_screen_says_what_tally_left() -> void:
 	eq(Main.quit_text({"closed": true, "handoff": "x", "said": "Until tomorrow."}),
 		"Tally: “Until tomorrow.”\n\nTally left a handoff for next time.\n\nThe game has stopped.")

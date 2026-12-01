@@ -16,6 +16,12 @@ client in `web/` keeps working until this one does everything.
 
 - **Starts the server** with `python3 -m obsidian_vault --client`: localhost on a free port, a fresh
   session token for every request, its log in `<state folder>/server.log`. Closing the client stops it.
+- **Quitting with errands running** (Esc → Quit, the window's close, Cmd+Q): "Errands are currently
+  running!" lists them, with Keep playing (default, Esc), Quit now (the errand is lost) and Quit when
+  done: the window closes, the server finishes the running errands, starts no new one, posts a macOS
+  notification and stops (at most the errand timeout plus 5 minutes). Reopening the client meanwhile
+  attaches to that server instead of starting a second one (docs/api.md, "Reopening"). If the server
+  cannot be asked, quitting goes ahead as before.
 - **Checks it** with `GET /api/health` and refuses to go on if the API version differs.
 - **The vault:** drawn and lit as in the browser (docs/godot-plan.md lists what is not there yet).
   Walk with the arrow keys, WASD or vi keys, or by clicking; the camera and your lantern follow.

@@ -84,9 +84,57 @@ class ClientModeTest(unittest.TestCase):
         p.stdin.close()
         self.assertEqual(p.wait(20), 0)
 
+    def post(self, port, path, token):
+        req = urllib.request.Request(f"http://127.0.0.1:{port}{path}", data=b"{}", method="POST",
+                                     headers={"X-Vault-Token": token, "Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=10) as r:
+            return json.loads(r.read())
+
+    def fake_running(self, status="running"):
+        """An errand record as a running errand leaves it (written after the server started, which
+        closes records left "running" by a restart)."""
+        d = self.state / "errands"
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "e1.json").write_text(json.dumps({"id": "e1", "kind": "code", "title": "Tiny errand",
+                                               "status": status, "approved": 1}), encoding="utf-8")
+
+    def test_quit_when_done_waits_for_the_running_errand_then_stops(self):
+        p, hello = self.start()
+        port, token = hello["port"], hello["token"]
+        self.fake_running()
+        self.assertEqual([e["id"] for e in self.get(port, "/api/errands", token)[1]["errands"]
+                          if e["status"] == "running"], ["e1"])
+        answer = self.post(port, "/api/quit_when_done", token)
+        self.assertEqual(answer["running"], [{"id": "e1", "title": "Tiny errand"}])
+        p.stdin.close()  # the client window closes
+        time.sleep(1.5)
+        self.assertIsNone(p.poll(), "the server must stay while the errand runs")
+        self.assertEqual(self.get(port, "/api/health", token)[0], 200)
+        self.fake_running("failed")  # it ends (a failure or the ceiling: the same for the server)
+        self.assertEqual(p.wait(20), 0)
+        self.assertFalse((self.state / "client.json").exists())
+
+    def test_a_reopened_client_attaches_to_the_finishing_server(self):
+        first, hello = self.start()
+        port, token = hello["port"], hello["token"]
+        self.fake_running()
+        self.post(port, "/api/quit_when_done", token)
+        first.stdin.close()
+        time.sleep(1)
+        second, again = self.start()  # no second server: a relay with the first one's port and token
+        self.assertTrue(again["ok"], again)
+        self.assertEqual((again["port"], again["token"]), (port, token))
+        self.fake_running("done")
+        time.sleep(7)  # longer than the drain's poll: the attached server must not stop
+        self.assertIsNone(first.poll())
+        second.stdin.close()  # the reopened client quits (no Quit when done this time): both stop
+        self.assertEqual(second.wait(20), 0)
+        self.assertEqual(first.wait(20), 0)
+
     def test_one_server_per_state_folder(self):
         first, hello = self.start()
         self.assertTrue(hello["ok"])
+        (self.state / "client.json").unlink()  # nothing to attach to: refused, as before
         second, refused = self.start()
         self.assertFalse(refused["ok"])
         self.assertIn("already running", refused["error"])
