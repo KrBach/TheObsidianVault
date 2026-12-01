@@ -324,6 +324,10 @@ func _load_world() -> void:
 		_world.place_player(Vector2i(23, 5))
 	if GameSettings.arg("scenario") == "board":  # the notice board open (scripts/godot_check.py)
 		open_board()
+	if GameSettings.arg("scenario") == "board_image":  # a PNG from "Claude outputs" open on the board
+		open_board()
+		await get_tree().process_frame
+		_board.show_picture("cushion-candidate-1.png", preload("res://tests/sample_png.gd").cushion())
 	if GameSettings.arg("scenario") == "game_menu":  # Esc in the game (scripts/godot_check.py)
 		_game_menu.show_entries(_vault_status())
 		_game_menu_layer.visible = true

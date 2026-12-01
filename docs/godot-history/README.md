@@ -95,3 +95,9 @@ The game menu (Esc), with the browser's entries: a new conversation, the ledger,
 Two buttons under the ledger flag at the top right, in its style and size: the notice board (as B) and the game menu (as Esc). Top to bottom: ledger, board, menu.
 
 ![The ledger, board and menu buttons](hud-buttons-world.png)
+
+## PR #78: Pictures on the notice board (2026-12-01)
+
+Pictures from 'Claude outputs' open on the notice board instead of an empty paper, scaled to fit the panel (here a cushion).
+
+![Pictures on the notice board](pr78-board_image.png)
