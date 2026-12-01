@@ -173,7 +173,7 @@
     "tally": 0.15
    },
    "asleep": false,
-   "fed_at": 1796154194.7600808,
+   "fed_at": 1796156943.6158662,
    "fondness": {
     "owner": "keeps a polite distance from",
     "tally": "keeps a polite distance from"
@@ -342,6 +342,7 @@
    "A": "archive_shelf",
    "B": "bell",
    "C": "compass_rose",
+   "D": "desk_side_e",
    "E": "fireplace_side_e",
    "F": "fireplace",
    "H": "chair_ne",
@@ -488,7 +489,7 @@
    "#,..,....,....,...#~~~..ufFEv..,...#.....,.....,..#..,i.....i...,.i.#i.....i.....i#",
    "#.SSSSS....SSSSS..#~~~...,....q....#..o---o....Y..#..w..w..w..w..w..#.z..z..z..z..#",
    "#........i........#...h...T........#..|....\\......+.....h...........+.............#",
-   "#.SSSSS....SSSSS..#.c....ede.....,.#..o.....o--o..#..w..w..w..w..w..#.z..z..z..z..#",
+   "#.SSSSS....SSSSS..#.c....edD.....,.#..o.....o--o..#..w..w..w..w..w..#.z..z..z..z..#",
    "#.......Hi........+................+...\\...|...|..#i.....i.....i..i.#.............#",
    "#.SSSSS..R.SSSSS..#...,............#....o--o...o..#..SSSS.....SSSS..#..h.......H..#",
    "#,....,....,...,..#...........,....#..,......,....#.....,...........#i....R......i#",
@@ -1261,6 +1262,27 @@
      "top": 16
     }
    },
+   "desk_side_e": {
+    "bg": "#1a1220",
+    "desc": "The far end of the desk, stacked with loose pages waiting for the ledger.",
+    "fg": "#c9a86a",
+    "glyph": "\u03c0",
+    "iso": {
+     "_note": "the desk's right end: its own file when a version gives one, else as desk_side",
+     "assetFrom": "desk_side",
+     "color": "wood",
+     "f": 0.9,
+     "footprint": "desk",
+     "h": 16,
+     "hideWhenSprite": "desk",
+     "shape": "box"
+    },
+    "name": "Tally's desk",
+    "solid": true,
+    "surface": {
+     "top": 16
+    }
+   },
    "door": {
     "bg": "#0a0710",
     "fg": "#8a6a3a",
@@ -1884,7 +1906,7 @@
     }
    ]
   },
-  "vault_stamp": "58e19ebae1aaeecb"
+  "vault_stamp": "30e7e6ac9150356a"
  },
  "method": "GET",
  "path": "/api/world",

@@ -46,3 +46,18 @@ func test_the_test_room_offers_each_version() -> void:
 	eq(TestRoom.version_buttons(pieces, "fireplace"), [["installed", "", false], ["Joined, moving fire", "joined", true],
 		["Single cells A", "single-a", false], ["drawn", "drawn", false]])
 	eq(TestRoom.version_buttons(pieces, "bell")[0], ["installed", "", true], "nothing chosen: the installed art shows")
+
+
+## The desk's ends hide while the desk has a sprite (the old one-image desk), but an art version cut
+## into cells gives them their own files, and then they draw.
+func test_the_desk_ends_draw_their_own_slices() -> void:
+	var v = WorldView.new()
+	v.world = {"assets": ["desk.png"], "tiles": {"desk": {"iso": {}}, "desk_side": {"iso": {"hideWhenSprite": "desk"}},
+		"desk_side_e": {"iso": {"hideWhenSprite": "desk", "assetFrom": "desk_side"}}}}
+	v._tex = {"assets/desk.png": _tex(Color.RED)}
+	check(v.hidden_by_sprite("desk_side"), "one desk image: the ends hide")
+	v.world["assets"] = ["desk.png", "desk_side.png", "desk_side_e.png"]
+	v._tex["assets/desk_side.png"] = _tex(Color.GREEN)
+	v._tex["assets/desk_side_e.png"] = _tex(Color.BLUE)
+	check(not v.hidden_by_sprite("desk_side") and not v.hidden_by_sprite("desk_side_e"), "sliced: the ends draw")
+	v.free()

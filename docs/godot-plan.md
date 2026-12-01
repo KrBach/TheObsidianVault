@@ -74,6 +74,12 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
 
 ### Details
 
+- **Sprite run 1: Tally's desk** (branch `godot/sprites-desk`; Tally's order in
+  denizens/builder/test-report-2026-12-01.md): four desks painted over a three-cell guide and cut into
+  cells, each an art version (candidates/desk/). New tile `desk_side_e` at (27, 4) (`assetFrom`
+  desk_side); world_view.gd `hidden_by_sprite`: an end with its own file draws. Next in the run:
+  braziers and reading candles, the map table, library shelves with a wall variant, seats, the pool.
+
 - **Art versions** (branch `godot/art-versions`): obsidian_vault/art.py (versions in
   web/assets/candidates/<piece>/<version>/version.json, the choice in <state>/art.json, `resolve` gives
   `asset_paths`), GET/POST `/api/art`, Tally's `art_versions` (with preview images) and `use_art` (the
