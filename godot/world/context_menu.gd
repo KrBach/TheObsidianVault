@@ -1,9 +1,12 @@
 extends RefCounted
 ## The right-click menu: what you can do with a spot. A port of ctxOptions and describe() in
 ## web/js/main.js (keep them in step). Returns {head, opts: [[label, action, cell]]}; main.gd carries
-## the actions out. Not yet: the residents (cat, imp, Brass), sitting and lying, the shelves' notes.
+## the actions out. Sitting and lying: "rest:sit", "rest:lie", "rest:walk" (rest_at) and "get_up".
+## Not yet: the imp, the shelves' notes.
 
 const Walking := preload("res://world/walking.gd")
+const Poses := preload("res://world/poses.gd")
+const POSE_VERB := {"sit": "Sit", "lie": "Lie down", "walk": "Walk"}
 
 
 ## The menu for `cell`, or {} off the map.
@@ -32,7 +35,10 @@ static func options(view: Node2D, cell: Vector2i) -> Dictionary:
 		opts.append(["Talk to Tally", "talk", cell])
 		opts.append(["Look at Tally", "look_tally", cell])
 	elif here:
-		head = "You"
+		var pose: Dictionary = p.get("pose", {}) if p.get("pose") is Dictionary else {}
+		head = "You, %s" % Poses.POSE_WORD.get(pose["how"], pose["how"]) if not pose.is_empty() else "You"
+		if not pose.is_empty():
+			opts.append(["Get up", "get_up", cell])
 	else:
 		head = str(t.get("name", id))
 	if not occupied and (t.has("desc") or "shelf" in id):
@@ -44,6 +50,17 @@ static func options(view: Node2D, cell: Vector2i) -> Dictionary:
 	var desk: Array = w.get("tally", [])
 	if id.begins_with("desk") and desk.size() == 2 and tally_cell == Vector2i(desk[0], desk[1]):
 		opts.append(["Talk to Tally across the desk", "talk", tally_cell])
+	var have: String = str(p["pose"]["how"]) if here and p.get("pose") is Dictionary and not p["pose"].is_empty() else ""
+	if t.get("use") is Dictionary and not occupied:
+		for how in t["use"].get("poses", []):
+			if have == how:
+				continue
+			opts.append(["%s %s %s" % [POSE_VERB.get(how, how), "in" if id == "hammock" else "on", the_name(t, id)], "rest:" + str(how), cell])
+	elif not occupied and Poses.can_pose(w, cell.x, cell.y, "sit"):
+		if have != "sit":
+			opts.append(["Sit down here" if here else "Sit on the floor there", "rest:sit", cell])
+		if have != "lie":
+			opts.append(["Lie down here" if here else "Lie down there", "rest:lie", cell])
 	if not here and not occupied and not t.get("solid", false):
 		opts.append(["Walk here", "walk", cell])
 	var room: Dictionary = view.room_at(cell.x, cell.y)

@@ -16,6 +16,7 @@ const View := preload("res://world/view.gd")
 const Palette := preload("res://world/palette.gd")
 const Lighting := preload("res://world/lighting.gd")
 const Walking := preload("res://world/walking.gd")
+const Poses := preload("res://world/poses.gd")
 const STEP_RATE := 0.35  # how fast a figure eases onto its cell, per 60th of a second (main.js)
 const TH := 32
 ## Flat things are drawn with the floor; only things that stand up are depth-sorted (as in iso.js).
@@ -37,7 +38,9 @@ var _self_lit := {}  # texture -> its glowing pixels only, from <id>_glow.png (o
 var _glow_layer: Node2D
 ## The owner: where they stand (x, y), where they are drawn (rx, ry, easing toward x, y), and the
 ## cells still to walk. Tall things in front of them are drawn faded, as in the browser.
-var player := {"kind": "player", "x": 0, "y": 0, "rx": 0.0, "ry": 0.0, "moving": false, "path": []}
+var player := {"kind": "player", "x": 0, "y": 0, "rx": 0.0, "ry": 0.0, "moving": false, "path": [], "pose": {},
+		"want_pose": "", "declined": "", "last_auto": ""}
+var on_log := func(_text: String): pass  # what the owner does, for the log (main.gd says it)
 ## Tally, where the game last saved them (tally_saved), else at their desk (world.tally). They stand
 ## in the owner's way like anyone. Their own walking (rounds, intents) comes later.
 var tally := {"kind": "tally", "x": 0, "y": 0, "rx": 0.0, "ry": 0.0, "moving": false, "path": []}
@@ -75,13 +78,18 @@ func _process(delta: float) -> void:
 	if not player["moving"] and not player["path"].is_empty():
 		var next: Vector2i = player["path"].pop_front()
 		step(next.x - player["x"], next.y - player["y"], true)
+	if player["moving"]:
+		player["declined"] = ""
+		player["last_auto"] = ""
+	elif player["path"].is_empty():
+		settle_player()
 	if _lights.any(func(l): return l["flicker"]) or Vector2(player["rx"], player["ry"]) != was:
 		queue_redraw()
 
 
 ## Put the owner on a cell at once (the start, a load).
 func place_player(cell: Vector2i) -> void:
-	player.merge({"x": cell.x, "y": cell.y, "rx": float(cell.x), "ry": float(cell.y), "moving": false, "path": []}, true)
+	player.merge({"x": cell.x, "y": cell.y, "rx": float(cell.x), "ry": float(cell.y), "moving": false, "path": [], "pose": {}}, true)
 	queue_redraw()
 
 
@@ -95,7 +103,93 @@ func step(dx: int, dy: int, along_path: bool = false) -> bool:
 		return false
 	player["x"] = nx
 	player["y"] = ny
+	if not player["pose"].is_empty():
+		player["pose"] = {}  # a step gets up
 	return true
+
+
+## The owner sits, lies down or gets up (main.js setPose); says so in the log.
+func set_player_pose(how: String) -> void:
+	var before: Dictionary = player["pose"]
+	player["pose"] = Poses.pose_on(world, player["x"], player["y"], how) if how != "" else {}
+	var place := Poses.rest_place(world, player["x"], player["y"])
+	if how != "":
+		var verb: String = {"walk": "step onto the belt and walk, going nowhere", "lie": "lie down"}.get(how, "sit down")
+		on_log.call("You %s %s." % [verb, place])
+	elif not before.is_empty():
+		on_log.call("You get up.")
+	queue_redraw()
+
+
+func _here() -> String:
+	return "%d,%d" % [player["x"], player["y"]]
+
+
+## Standing still: take the pose asked for, or sit on furniture you stopped on (main.js frame: "stopping
+## on furniture, or where a pose was asked for, takes one"). Getting up on a seat declines it until you
+## move.
+func settle_player() -> void:
+	if not player["pose"].is_empty():
+		return
+	var here := _here()
+	var want: String = player["want_pose"]
+	player["want_pose"] = ""
+	if want != "" and Poses.can_pose(world, player["x"], player["y"], want):
+		set_player_pose(want)
+		return
+	var use = Walking.tile_at(world, player["x"], player["y"]).get("use")
+	if use is Dictionary and player["declined"] != here and player["last_auto"] != here and not use.get("poses", []).is_empty():
+		player["last_auto"] = here
+		set_player_pose(str(use["poses"][0]))
+
+
+## x sits, z lies down: here, or at the nearest seat that suits (main.js restKey); again to get up.
+## Returns what to say when nothing happens, else "".
+func rest_key(how: String) -> String:
+	if not player["path"].is_empty():
+		return ""
+	if not player["pose"].is_empty():
+		player["declined"] = _here()
+		set_player_pose("")
+		return ""
+	if Poses.can_pose(world, player["x"], player["y"], how):
+		set_player_pose(how)
+		return ""
+	var use = Walking.tile_at(world, player["x"], player["y"]).get("use")
+	if how == "sit" and use is Dictionary and not use.get("poses", []).is_empty():
+		set_player_pose(str(use["poses"][0]))
+		return ""
+	var others := _others()
+	var free := Poses.rest_tiles(world, how).filter(func(c): return c not in others)
+	var path = Walking.bfs(Vector2i(player["x"], player["y"]), free, func(c): return Walking.walkable(world, c.x, c.y, others))
+	if path == null or path.size() > 12:
+		return "There is nowhere to lie down here." if how == "lie" else "There is nowhere to sit here."
+	player["want_pose"] = how
+	player["path"] = path
+	return ""
+
+
+## The menu's "Sit on the couch", "Lie down there": walk to that cell and take the pose (main.js restAt).
+func rest_at(cell: Vector2i, how: String) -> String:
+	if Vector2i(player["x"], player["y"]) == cell:
+		player["declined"] = ""
+		set_player_pose(how)
+		return ""
+	if cell in _others():
+		return "Tally is there."
+	var others := _others()
+	var path = Walking.bfs(Vector2i(player["x"], player["y"]), [cell], func(c): return Walking.walkable(world, c.x, c.y, others))
+	if path == null:
+		return "You can't find a way there."
+	player["want_pose"] = how
+	player["path"] = path
+	return ""
+
+
+## Get up where you are (the menu's "Get up").
+func get_up() -> void:
+	player["declined"] = _here()
+	set_player_pose("")
 
 
 ## Walk to a cell by the shortest way; to a solid one (furniture), to the nearest cell beside it.

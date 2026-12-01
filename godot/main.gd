@@ -225,6 +225,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		new_conversation()
 		get_viewport().set_input_as_handled()
 		return
+	if event is InputEventKey and event.pressed and event.keycode in [KEY_X, KEY_Z] and not _talking:
+		var why: String = _world.rest_key("sit" if event.keycode == KEY_X else "lie")
+		if why != "":
+			say(why)
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and event.pressed and event.keycode in [KEY_T, KEY_ENTER]:
 		start_talking()
 		get_viewport().set_input_as_handled()
@@ -298,6 +304,7 @@ func _load_world() -> void:
 		_status.text = "The server did not send the world (%s)." % res["status"]
 		return
 	_world = WorldView.new()
+	_world.on_log = func(t: String): say("[color=#a89a78]%s[/color]" % _escape(t))
 	add_child(_world)
 	move_child(_world, 0)  # below the menu
 	_world.set_world(res["body"], Backend.repo_root().path_join("web"))
@@ -343,6 +350,10 @@ func _load_world() -> void:
 		_world.tally.merge({"x": seat.x, "y": seat.y, "rx": float(seat.x), "ry": float(seat.y)}, true)
 		_mind.set_pose("lie" if seat.x == 20 else "sit")
 		_world.place_player(Vector2i(23, 5))
+	if GameSettings.arg("scenario") == "owner_sit":  # the owner sitting in the chair by the pool, the menu open on them
+		_world.place_player(Vector2i(22, 3))
+		_world.settle_player()
+		open_menu(Vector2i(22, 3), Vector2(560, 180))
 	if GameSettings.arg("scenario") == "board":  # the notice board open (scripts/godot_check.py)
 		open_board()
 	if GameSettings.arg("scenario") == "board_image":  # a PNG from "Claude outputs" open on the board
@@ -671,8 +682,9 @@ func _where() -> String:
 	var posed := Poses.pose_text(_world.world, t)
 	if posed != "":
 		you = "%s, at your desk" % posed if at_desk else posed
-	var line := "OWNER is in the new Godot client (being built; see your context). OWNER is standing in %s %s, %s. You are %s, %s." % [
-		room.get("name", "the vault"), tile_text(p), apart_text(p, t), you, tile_text(t)]
+	var owner_posed := Poses.pose_text(_world.world, p)
+	var line := "OWNER is in the new Godot client (being built; see your context). OWNER is %s %s, %s. You are %s, %s." % [
+		owner_posed if owner_posed != "" else "standing in %s" % room.get("name", "the vault"), tile_text(p), apart_text(p, t), you, tile_text(t)]
 	if _mind:  # what Tally is doing and why (main.js promiseText)
 		line += " You are %s%s." % [_mind.doing_text(), " (why: %s)" % _mind.doing["why"] if str(_mind.doing["why"]) != "" else ""]
 	if _res:
@@ -833,6 +845,16 @@ func _on_menu(i: int) -> void:
 			_board_on_arrival = false
 			if not _world.walk_to(cell):
 				say("You can't find a way there.")
+		"get_up":
+			_world.get_up()
+		"rest:sit", "rest:lie", "rest:walk":
+			_talk_on_arrival = false
+			_board_on_arrival = false
+			if _talking:
+				stop_talking()
+			var why: String = _world.rest_at(cell, str(o[1]).trim_prefix("rest:"))
+			if why != "":
+				say(why)
 		"inspect":
 			var id: String = _world.id_at(cell.x, cell.y)
 			_show_dialog({"name": str(_world.world.get("tiles", {}).get(id, {}).get("name", id)), "sprite": _world.sprite_for(id)[0]})
