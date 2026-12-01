@@ -173,7 +173,7 @@
     "tally": 0.15
    },
    "asleep": false,
-   "fed_at": 1796158865.9222982,
+   "fed_at": 1796158977.174017,
    "fondness": {
     "owner": "keeps a polite distance from",
     "tally": "keeps a polite distance from"
@@ -1906,7 +1906,7 @@
     }
    ]
   },
-  "vault_stamp": "48afb5f5897d21a6"
+  "vault_stamp": "f878fe6cf788793a"
  },
  "method": "GET",
  "path": "/api/world",
