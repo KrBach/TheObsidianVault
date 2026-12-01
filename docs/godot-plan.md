@@ -58,6 +58,9 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   `placeHint`) instead of world.py's list, place_furniture's description built from them. New pieces:
   `scrying_orb` (pulse, blue) and `lamp_post` (shift, greens), art in web/assets/ with masks. `--time t`
   sets the clock for preview shots. Light ideas for later (sweep, wave, gobo, god rays): tile-spec.md.
+  Depth order (view.gd depth_order, view.js depthOrder) is now a topological sort: a long run (the
+  Archive's shelves) went under things standing in front of its near end when it also had to come
+  after something at its far end (OWNER's screenshot); same tests in both clients.
 
 - **Moving art** (branch `godot/animated-tiles`): `world/frames.gd` picks a drop-in's loop or rare frame
   from the clock and the place; `world_view.gd` `sprite_at`, `frames_of`, `frames_of_path`. Naming in

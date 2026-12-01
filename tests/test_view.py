@@ -190,3 +190,27 @@ class ZoomWiringTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+RUN_SCRIPT = r"""
+const run = { x0: 2, y0: 4, x1: 8, y1: 5 };
+const items = [
+  { name: "shelves", depth: 6, x: 2, group: true, box: run },
+  { name: "orb", depth: 10, x: 7, box: cellBox(7, 3) },
+  { name: "candle", depth: 8, x: 3, box: cellBox(3, 5) },
+  { name: "chair", depth: 2, x: 1, box: cellBox(1, 1) },
+];
+JSON.stringify(depthOrder(items).map((i) => i.name));
+"""
+
+
+@unittest.skipUnless(shutil.which("osascript"), "needs macOS's JavaScript runner")
+class LongRunTest(unittest.TestCase):
+    def test_a_long_run_goes_between_things_at_its_two_ends(self):
+        # A run of shelves with an orb behind its far end and a candle in front of its near end: the
+        # run comes after the orb and before the candle (OWNER's screenshot of the Archive, 1 Dec).
+        order = run_js(RUN_SCRIPT)
+        self.assertLess(order.index("orb"), order.index("shelves"))
+        self.assertLess(order.index("shelves"), order.index("candle"))
+        self.assertEqual(order[0], "chair")
+

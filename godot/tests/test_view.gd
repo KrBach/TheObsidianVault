@@ -103,3 +103,20 @@ func test_palette_names_and_hex() -> void:
 	eq(Palette.col("ember"), Color("#ff6a12"))
 	eq(Palette.col("#141a28"), Color("#141a28"))
 	eq(Palette.col("nonsense"), Color("#ff00ff"))
+
+
+## A run of shelves (one footprint, x 2..7 at y 4) with an orb behind its far end (7, 3) and a candle in
+## front of its near end (3, 5): the run must come after the orb and before the candle, though the
+## candle's depth (8) is lower than the orb's (10). The old insertion could not do both and left the
+## run first, under both (OWNER's screenshot of the Archive, 1 Dec). As tests/test_view.py.
+func test_a_long_run_goes_between_things_at_its_two_ends() -> void:
+	var run := {"x0": 2, "y0": 4, "x1": 8, "y1": 5}
+	var items := [
+		{"name": "shelves", "depth": 6, "x": 2, "group": true, "box": run},
+		{"name": "orb", "depth": 10, "x": 7, "box": View.cell_box(7, 3)},
+		{"name": "candle", "depth": 8, "x": 3, "box": View.cell_box(3, 5)},
+		{"name": "chair", "depth": 2, "x": 1, "box": View.cell_box(1, 1)},
+	]
+	var o: Array = View.depth_order(items).map(func(i): return i["name"])
+	check(o.find("orb") < o.find("shelves") and o.find("shelves") < o.find("candle"), "orb, shelves, candle: %s" % [o])
+	eq(o[0], "chair", "the rest keeps its depth order")

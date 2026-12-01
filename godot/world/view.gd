@@ -97,15 +97,20 @@ static func draws_before(a: Dictionary, b: Dictionary) -> bool:
 	return a_behind and not b_behind
 
 
-## Back to front. Items: {depth, x, box, group?, figure?}. Everything starts in depth order (x + y);
-## then each piece of furniture with a footprint, and after them each figure, moves to the nearest
-## place after everything it stands in front of and before everything it stands behind.
+## Back to front. Items: {depth, x, box, group?, figure?}. A topological sort: each thing comes after
+## everything it stands in front of (draws_before), and otherwise in depth order (x + y, then x, then as
+## given), so single tiles keep their order. A long piece (a run of shelves) can need to come after
+## something at its far end and before something at its near end; inserting it into a depth-sorted
+## list could not always do both, and it was then drawn under things standing in front of it.
+## Pairs are compared only when their depth spans come within NEAR of each other (things further
+## apart never overlap on screen). Same as depthOrder in web/js/view.js.
+const NEAR := 8.0
+
+
 static func depth_order(items: Array) -> Array:
-	var list := items.duplicate()
-	# a stable sort by (depth, x): the original index breaks ties, as Array.sort in JS keeps them
 	var indexed := []
-	for i in list.size():
-		indexed.append([list[i], i])
+	for i in items.size():
+		indexed.append([items[i], i])
 	indexed.sort_custom(func(a, b):
 		var p: Dictionary = a[0]
 		var q: Dictionary = b[0]
@@ -114,11 +119,53 @@ static func depth_order(items: Array) -> Array:
 		if p["x"] != q["x"]:
 			return p["x"] < q["x"]
 		return a[1] < b[1])
-	list = indexed.map(func(e): return e[0])
-	var movers := list.filter(func(i): return i.get("group", false)) + list.filter(func(i): return i.get("figure", false))
-	for s in movers:
-		place_among(list, s)
-	return list
+	var list: Array = indexed.map(func(e): return e[0])
+	var n := list.size()
+	var lo := []
+	var hi := []
+	for it in list:
+		var b: Dictionary = it["box"]
+		lo.append(float(b["x0"]) + float(b["y0"]))
+		hi.append(float(b["x1"]) + float(b["y1"]))
+	var after := []  # i -> the indices that must come after i
+	var need := []  # i -> how many must come before it
+	for i in n:
+		after.append([])
+		need.append(0)
+	for i in n:
+		for j in range(i + 1, n):
+			if lo[j] - hi[i] > NEAR:
+				break  # sorted by depth: everything after j is further still
+			if draws_before(list[i], list[j]):
+				after[i].append(j)
+				need[j] += 1
+			elif draws_before(list[j], list[i]):
+				after[j].append(i)
+				need[i] += 1
+	# Kahn's algorithm, always taking the earliest ready item in depth order
+	var ready := []
+	for i in n:
+		if need[i] == 0:
+			ready.append(i)
+	var done := []
+	done.resize(n)
+	done.fill(false)
+	var out := []
+	while out.size() < n:
+		var i: int
+		if ready.is_empty():  # contradictory constraints: take the earliest left, as before
+			i = done.find(false)
+		else:
+			i = ready.pop_front()
+		if done[i]:
+			continue
+		done[i] = true
+		out.append(list[i])
+		for k in after[i]:
+			need[k] -= 1
+			if need[k] == 0 and not done[k]:
+				ready.insert(ready.bsearch(k), k)
+	return out
 
 
 ## Move s within list (already holding it) to satisfy its before/after constraints.
