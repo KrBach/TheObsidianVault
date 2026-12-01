@@ -18,6 +18,7 @@ const Lighting := preload("res://world/lighting.gd")
 const Walking := preload("res://world/walking.gd")
 const Poses := preload("res://world/poses.gd")
 const Walls := preload("res://world/walls.gd")
+const Frames := preload("res://world/frames.gd")
 const STEP_RATE := 0.35  # how fast a figure eases onto its cell, per 60th of a second (main.js)
 const TH := 32
 ## Flat things are drawn with the floor; only things that stand up are depth-sorted (as in iso.js).
@@ -28,6 +29,8 @@ const BASE_WEIGHT := 3  # the plain floor.png is this many times as common as ea
 var world := {}
 var web_dir := ""
 var _tex := {}  # path under web/ -> Texture2D, or null when it would not load
+var _frames := {}  # tile id or sprite path -> {"loop": [Texture2D…], "rare": [Texture2D…]} (frames.gd)
+var _moving_art := false  # some art has frames, so the view redraws every frame
 var _order := []  # the standing items, back to front (rebuilt when the world changes)
 var _base := []  # the room light per cell (Vector3)
 var _lights := []  # fixed light sources
@@ -88,7 +91,7 @@ func _process(delta: float) -> void:
 		player["last_auto"] = ""
 	elif player["path"].is_empty():
 		settle_player()
-	if _lights.any(func(l): return l["flicker"]) or Vector2(player["rx"], player["ry"]) != was:
+	if _moving_art or _lights.any(func(l): return l["flicker"]) or Vector2(player["rx"], player["ry"]) != was:
 		queue_redraw()
 
 
@@ -230,6 +233,8 @@ func set_world(w: Dictionary, web: String) -> void:
 	world = w
 	web_dir = web
 	_tex.clear()
+	_frames.clear()
+	_moving_art = world.get("assets", []).any(func(n): return Frames.is_frame_name(str(n)))
 	_self_lit.clear()
 	_order = _standing_order()
 	_base = Lighting.ambient_grid(w)
@@ -292,11 +297,16 @@ func wall_variant_at(x: int, y: int) -> String:
 ## The drop-in file for a wall cell: its variant, then the plain run for a jamb, then wall.png; null
 ## means the drawn wall (or the wall's iso.sprite). As iso.js wallAssetAt.
 func wall_asset_at(x: int, y: int) -> Texture2D:
+	var name := wall_name_at(x, y)
+	return asset(name) if name != "" else null
+
+
+## The name of the drop-in a wall cell uses (wall_left, wall…), or "" when there is none.
+func wall_name_at(x: int, y: int) -> String:
 	for name in Walls.chain(wall_variant_at(x, y)):
-		var a := asset(name)
-		if a:
-			return a
-	return null
+		if asset(name):
+			return name
+	return ""
 
 
 ## A tile's sprite: its drop-in asset, else its iso.sprite. [texture, is_asset]
@@ -306,6 +316,67 @@ func sprite_for(id: String) -> Array:
 		return [a, true]
 	var iso := iso_of(id)
 	return [texture(str(iso.get("sprite", ""))), false]
+
+
+## A tile's sprite as drawn at `cell` now: the frame of its drop-in that is playing there
+## (frames.gd), else sprite_for(). `cell` is the place whose phase it takes: a piece's first cell, so
+## all of a fireplace's cells move together. [texture, is_asset]
+func sprite_at(id: String, cell: Vector2i) -> Array:
+	var s := sprite_for(id)
+	if s[1]:
+		var t := Frames.pick(frames_of(id), time, cell)
+		if t:
+			s[0] = t
+	return s
+
+
+## The first cell of the piece `cell` belongs to (a footprint group), else the cell itself: the place
+## whose phase its frames take.
+func piece_of(cell: Vector2i) -> Vector2i:
+	for item in _order:
+		if item.get("group", false) and cell in item["cells"]:
+			return item["cells"][0]
+	return cell
+
+
+## Seconds since the tile at `cell` last played its rare frames, or INF (none, or it has none).
+func since_rare(cell: Vector2i) -> float:
+	var id := id_at(cell.x, cell.y)
+	if id == "" or not asset(id):
+		return INF
+	var piece := piece_of(cell)
+	return Frames.since_rare(time, frames_of(id)["rare"].size(), piece.x, piece.y)
+
+
+## A drop-in's frames: the loop (<id>.png, <id>_f1.png…) and the rare ones (<id>_r1.png…).
+func frames_of(id: String) -> Dictionary:
+	if not _frames.has(id):
+		_frames[id] = {"loop": [asset(id)] + _numbered(func(n): return asset("%s_f%d" % [id, n])),
+			"rare": _numbered(func(n): return asset("%s_r%d" % [id, n]))}
+	return _frames[id]
+
+
+## A sprite file's frames, found beside it on disk (a figure's iso.sprite: tally.png, tally_f1.png…).
+func frames_of_path(rel: String) -> Dictionary:
+	if not _frames.has(rel):
+		var stem := rel.get_basename()
+		var loop := [texture(rel)] + _numbered(func(n): return texture("%s_f%d.png" % [stem, n]))
+		var rare := _numbered(func(n): return texture("%s_r%d.png" % [stem, n]))
+		_frames[rel] = {"loop": loop, "rare": rare}
+		if loop.size() > 1 or not rare.is_empty():
+			_moving_art = true
+	return _frames[rel]
+
+
+## get(1), get(2)… until one is null.
+func _numbered(get: Callable) -> Array:
+	var out := []
+	for n in range(1, Frames.MAX_FRAMES + 1):
+		var t = get.call(n)
+		if t == null:
+			break
+		out.append(t)
+	return out
 
 
 ## The floor art at (x, y): a drop-in floor.png with its _vN variety picked by position, else the
@@ -382,7 +453,7 @@ func _draw() -> void:
 			_draw_figure(item["e"])
 			continue
 		for cell in item["cells"]:
-			_draw_standing(cell.x, cell.y, id_at(cell.x, cell.y))
+			_draw_standing(cell.x, cell.y, id_at(cell.x, cell.y), item["cells"][0])
 	_glow_layer.queue_redraw()
 
 
@@ -407,7 +478,7 @@ func _draw_floor(x: int, y: int, id: String, iso: Dictionary) -> void:
 
 
 func _draw_flat(x: int, y: int, id: String, iso: Dictionary) -> void:
-	var s := sprite_for(id)
+	var s := sprite_at(id, Vector2i(x, y))
 	if s[0]:
 		_draw_sprite(s[0], at_anchor(id, s), View.to_screen(x, y), _factor(id, s, _light[y][x]))
 		return
@@ -415,7 +486,9 @@ func _draw_flat(x: int, y: int, id: String, iso: Dictionary) -> void:
 	_diamond(View.to_screen(x, y), 0.8, Lighting.lit(Palette.col(iso.get("color", "iron")), _light[y][x]))
 
 
-func _draw_standing(x: int, y: int, id: String) -> void:
+## `piece` is the first cell of the piece this cell belongs to (its own cell when alone): the
+## place whose phase its frames take.
+func _draw_standing(x: int, y: int, id: String, piece: Vector2i = Vector2i(-1, -1)) -> void:
 	var iso := iso_of(id)
 	var hide_for: String = str(iso.get("hideWhenSprite", ""))
 	if hide_for != "" and sprite_for(hide_for)[0]:
@@ -429,11 +502,12 @@ func _draw_standing(x: int, y: int, id: String) -> void:
 	# Tall things in front of the owner are faded and cut down, so the owner never vanishes behind a wall.
 	var ahead: float = x + y - (player["rx"] + player["ry"])
 	var cut := h > 20 and ahead > 0 and ahead <= 7 and absf(x - y - (player["rx"] - player["ry"])) <= 3 + ahead * 0.5
-	var s := sprite_for(id)
-	if id == "wall":
-		var piece := wall_asset_at(x, y)
-		if piece:
-			s = [piece, true]
+	var place := piece if piece.x >= 0 else Vector2i(x, y)
+	var s := sprite_at(id, place)
+	if id == "wall":  # the wall piece by its neighbours (walls.gd), with its own frames (a mouse hole)
+		var name := wall_name_at(x, y)
+		if name != "":
+			s = [Frames.pick(frames_of(name), time, place), true]
 	if s[0]:
 		var factor := _factor(id, s, light)
 		if cut:
@@ -581,6 +655,10 @@ func _draw_figure(e: Dictionary) -> void:
 		var pivot := Vector2(at.x, at.y - h - 3)
 		draw_set_transform_matrix(Transform2D(-PI / 2 * 0.86, Vector2(0.92, 0.92), 0.0, pivot) * Transform2D(0.0, -Vector2(at.x, at.y - 22)))
 	var tex := texture(str(iso.get("sprite", "")))
+	if tex and not e["moving"]:  # standing still, a figure breathes and blinks (its sprite's frames)
+		var t := Frames.pick(frames_of_path(str(iso["sprite"])), time, Vector2i(absi(str(e["kind"]).hash()) % 997, 1))
+		if t:
+			tex = t
 	var bob := absf(sin(time * 14)) * 2.0 if e["moving"] else (0.0 if how != "" else sin(time * 2 + e["rx"]) * 0.6)
 	if tex:
 		var k := float(iso.get("scale", 1.0))

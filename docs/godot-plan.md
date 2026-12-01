@@ -31,6 +31,10 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
 
 ### Details
 
+- **Moving art** (branch `godot/animated-tiles`): `world/frames.gd` picks a drop-in's loop or rare frame
+  from the clock and the place; `world_view.gd` `sprite_at`, `frames_of`, `frames_of_path`. Naming in
+  docs/tile-spec.md, "Moving art". Groundwork only: frames arrive with the art.
+
 - **Done:** step 1, the contract (PR #57, branch `godot/1-contract`). Step 2, the Godot shell
   (branch `godot/2-shell`, built on step 1): server `--client` mode (free port, session token,
   handshake line, single-instance lock, stops when stdin closes, log in `server.log`); `godot/` project

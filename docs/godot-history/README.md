@@ -151,3 +151,7 @@ The errand imp: it runs out of the vault with each errand's brief, comes back in
 Vellum on laps: a sleepy cat may pick the lap of someone sitting, as fond as it is of them; it sleeps there until they stand, then hops down, offended (here on Tally's lap in the chair by the pool).
 
 ![Laps](pr93-lap.png)
+
+## PR #94: Moving art (2026-12-01)
+
+Any drop-in can move: frames beside it (`<id>_f1.png`… loop, `<id>_r1.png`… play now and then) are played by the client, each place in its own phase and a piece's cells together; figures breathe and blink the same way. Groundwork only, no pictures yet.

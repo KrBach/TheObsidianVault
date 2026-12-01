@@ -9,6 +9,9 @@ const Poses := preload("res://world/poses.gd")
 const Shelves := preload("res://world/shelves.gd")
 const POSE_VERB := {"sit": "Sit", "lie": "Lie down", "walk": "Walk"}
 
+## Seconds after a piece's rare frames began in which inspecting it still says so (tiles' descStir).
+const STIR_FRESH := 30.0
+
 
 ## The menu for `cell`, or {} off the map.
 static func options(view: Node2D, cell: Vector2i) -> Dictionary:
@@ -95,7 +98,11 @@ static func describe(view: Node2D, cell: Vector2i) -> String:
 			return note
 	var name := str(t.get("name", ""))
 	name = name.substr(0, 1).to_upper() + name.substr(1)
-	return "%s. %s" % [name, t["desc"]] if t.has("desc") else name
+	var text := "%s. %s" % [name, t["desc"]] if t.has("desc") else name
+	# a moving piece's own line, while what it did now and then is still fresh (the curtain stirred)
+	if t.has("descStir") and view.has_method("since_rare") and view.since_rare(cell) < STIR_FRESH:
+		text += " " + str(t["descStir"])
+	return text
 
 
 static func look_around(view: Node2D, cell: Vector2i) -> String:

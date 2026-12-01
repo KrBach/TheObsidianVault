@@ -412,6 +412,9 @@ func _load_world() -> void:
 		_res.cat.merge({"x": 22, "y": 3, "rx": 22.0, "ry": 3.0, "lap": "tally", "sleeping": true, "path": [],
 				"lift": _res.lap_lift(_world.tally)}, true)
 		_world.queue_redraw()
+	if GameSettings.arg("at") != "":  # --at x,y: stand there (art previews: docs/tile-spec.md)
+		var at := GameSettings.arg("at").split(",")
+		_world.place_player(Vector2i(int(at[0]), int(at[1])))
 	if GameSettings.arg("scenario") == "board":  # the notice board open (scripts/godot_check.py)
 		open_board()
 	if GameSettings.arg("scenario") == "board_image":  # a PNG from "Claude outputs" open on the board
