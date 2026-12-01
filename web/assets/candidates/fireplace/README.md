@@ -113,5 +113,5 @@ behind the arch). Side by side, playing: `preview-wide16-dx3-vs-dx5.gif`.
 - Frame by frame (Kristian): stray dark pixels inside the opening (from the animation, and dark bits
   next to the logs) are now background, and the back wall's glow has one fixed shape for all frames
   (one centre, the dither in place); it pulses by dimming whole shades. So nothing crawls, the wall
-  just breathes. `tools/` holds the scripts that build `anim16_dx5/` (`anim.py`, with `mantel.py`
-  for the ornaments and cells and `shiftl.py` for the move), for the next change.
+  just breathes. The frames are built by
+  scripts in Builder's scratch space (shift, fire layer, glow, ornaments, slicing), not kept here.
