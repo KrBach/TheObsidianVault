@@ -69,3 +69,9 @@ The ledger: what waits for OWNER, each change shown, to approve, schedule or rej
 Vellum the cat and Brass live in the Godot client again: Vellum sits by a brazier near the front door, in its own colours.
 
 ![Vellum and Brass](residents-world.png)
+
+## PR #75: The notice board (2026-12-01)
+
+The notice board: errand reports, pages from 'Claude outputs' and pinned links, opened with B or at the board in the Entrance Hall.
+
+![The notice board](pr75-board.png)

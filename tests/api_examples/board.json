@@ -7,6 +7,21 @@
     "title": "Errand queue",
     "updated": 0,
     "where": "0 running \u00b7 0 scheduled"
+   },
+   {
+    "id": "p0eeef7fb9e68",
+    "kind": "link",
+    "title": "The vault's map",
+    "updated": 1796000000.0,
+    "url": "https://example.com/vault-map",
+    "where": "A link Tally pinned."
+   },
+   {
+    "id": "f307963b0108267a7",
+    "kind": "note",
+    "title": "reading lamps",
+    "updated": 1796000000.0,
+    "where": "Claude outputs/reading-lamps.md"
    }
   ]
  },

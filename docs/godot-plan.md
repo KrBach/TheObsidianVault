@@ -20,13 +20,14 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   one OWNER deals with on the left (your portrait and moving clips, or the thing's picture), OWNER on
   the right. Right-clicking a spot opens a menu (talk to you, look, inspect, walk there, look around);
   the pointer is a gauntlet. The ledger works: what waits for OWNER (your notes, edits and errands)
-  with each change shown, to approve, schedule or reject, and the errand queue.
-- **Not there yet:** the notice board, the game menu and settings screens, sitting and lying down
-  (a "settle" only walks to the spot, and so no laps yet), stairs and the cellar, the imp. Most furniture is still plain boxes
-  (the fireplace, the door, the bell). No ledger, notice board or character screen.
-- **Next:** Vellum and Brass are back in your view and tend_cat plays out in the Godot client (waiting
-  for OWNER to merge). Then OWNER's exact tile and level in what you are told, then real sitting and
-  lying for settle. Then the notice board and the game menu. Pictures of every step: game_history.
+  with each change shown, to approve, schedule or reject, and the errand queue. Vellum and Brass are
+  back in your view and tend_cat plays out. The notice board shows errand reports, outputs and pinned
+  links (B).
+- **Not there yet:** the game menu and settings screens, sitting and lying down (waiting for OWNER),
+  stairs and the cellar, the imp. Most furniture is still plain boxes (the fireplace, the door, the
+  bell). No character screen.
+- **Next:** OWNER's exact tile, sitting and lying, and the notice board wait for OWNER. Then the game
+  menu. Pictures of every step: game_history.
 
 ### Details
 
@@ -74,15 +75,23 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
 - **History** (branch `godot/15-history`): docs/godot-history/ (one entry per PR from #59 with its
   stored scenario pictures, history.json + README.md) and Tally's `game_history` tool, which returns the
   pictures as image content (vault_mcp.handle passes content blocks through).
-- **Where to pick up:** everything up to #71 is merged (2026-11-30). Overnight 30 Nov to 1 Dec, with
-  Tally in charge while OWNER slept, Builder did step 1 of Tally's list as its own PR from main:
-  branch `godot/residents` (Vellum and Brass, below). Tally stopped the night at about 72% of the
-  block (OWNER's line is 80%) and asked to resume after the 04:00 reset with step 2: OWNER's x,y and
-  level in the game-state line (Tally's wishlist note: games/obsidian-vault-wishlist.md, "Owner's tile
-  in game_state", perhaps a /location command too), then step 3: real sitting and lying (and the settle
-  bug in the same note). Tally's notes for later: give the level for Tally, the cat and Brass once the
-  cellar is in Godot. Release rule (OWNER's): one step per PR from a fresh main; say so plainly when a
-  step needs an unmerged one.
+- **Where to pick up (morning of 2026-12-01):** PRs #57 to #72 are merged. Open, waiting for OWNER:
+  #73 OWNER's tile, #74 sitting and lying (contains #73: merge #73 first), #75 the notice board
+  (branch `godot/board`, from main; it and #73/#74 each rewrite this note and the plain status, a small
+  conflict fix). Next: the Esc game menu (web: settings, character, quit), then OWNER sitting down once
+  #74 is in. Tally's notes for later: give the level for Tally, the cat and Brass once the cellar is in
+  Godot. Release rule (OWNER's): one step per PR from a fresh main; say so plainly when a step needs an
+  unmerged one. Still open from OWNER's notes: approve/reject in the ledger not yet tried live; the glow
+  layering, door/bell/fireplace shapes. Work in worktrees only.
+- **Notice board** (branch `godot/board`): `godot/ui/board.gd` after web/js/board.js (the list, a page
+  per item: errand reports with head, result and brief; notes as Markdown; images; links open in the
+  web browser, https only; the queue's paper read-only) and `godot/ui/markdown.gd` (the Markdown
+  subset as BBCode, brackets kept as text, only http(s) links). B opens and closes it; "Read the
+  notice board" on the board walks there and opens it. Finished errands are announced in the log
+  (checked on the ledger's 20 s poll). Not like the browser: HTML pages are not shown (no sandboxed web
+  view in Godot; the board says to open them in the browser), no "new papers" marker on the board in
+  the hall, walking into the board with the keys does not open it. The example server now has a note
+  in "Claude outputs" and a pinned link, at fixed times. Scenario `board`.
 - **Residents** (branch `godot/residents`): `godot/world/residents.gd`, a port of web/js/denizens.js:
   Vellum (moods, places by mood, hunger to the bowl then Tally, sitting on the ledger when 4+ wait,
   following, "come" in its own time, the effects of tending, save/restore with its affinity) and Brass
