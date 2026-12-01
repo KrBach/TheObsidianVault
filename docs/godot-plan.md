@@ -51,6 +51,11 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
 
 ### Details
 
+- **Tally looks closer** (branch `godot/tally-looks`, built on #98): vault_mcp `look_closer` (no
+  coordinates: within two steps of Tally's saved place; with them: that spot): each piece's name,
+  desc, light (kind, colours, reach), what stands on it, and its sprite enlarged ×3 as an image
+  (obsidian_vault/pngscale.py, standard library). Context: the-vault-game.md says so.
+
 - **No new browser work (OWNER, 1 Dec 2026 evening):** new features go in the Godot client and the
   server only; web/js stays as it is (working, not extended). Tests that pin Godot to the browser's
   numbers stay for what both already have.

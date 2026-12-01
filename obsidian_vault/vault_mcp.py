@@ -243,6 +243,16 @@ GAME_TOOLS = [
         "inputSchema": _schema({"pr": {"type": "integer", "description": "Optional: a pull request number from the list."}}, []),
     },
     {
+        "name": "look_closer",
+        "description": (
+            "Look closely at the things around you as you walk the vault: furniture, bric-à-brac, lights. Without x and "
+            "y: what stands within two steps of where you are. With them: that spot. You get each thing's name, what "
+            "it looks like (its description and its picture, enlarged), its light (kind and colour) and what stands "
+            "on it. Use it to see what you placed, or before you describe or rearrange a room."
+        ),
+        "inputSchema": _schema({"x": {"type": "integer"}, "y": {"type": "integer"}, "level": LEVEL}, []),
+    },
+    {
         "name": "place_furniture",
         "description": (
             "Put a piece of furniture on a floor tile, or swap one for another. The vault is yours to arrange. "
@@ -329,6 +339,81 @@ def game_history(pr=None, folder: Path = HISTORY):
     return blocks
 
 
+LIGHT_WORDS = {"steady": "a steady light", "flicker": "a flickering light", "pulse": "a light that swells and fades slowly",
+               "strobe": "a light that flashes sharply now and then", "shift": "a light drifting between two colours"}
+NOT_THINGS = {"wall", "floor", "floor_glint"}
+WEB = Path(__file__).resolve().parent.parent / "web"
+
+
+def _picture(tid: str, tile: dict) -> bytes | None:
+    """The piece's sprite as the game draws it (its drop-in in web/assets/, else its iso.sprite), enlarged."""
+    from .pngscale import enlarged
+    for path in (WEB / "assets" / f"{tid}.png", WEB / str(tile.get("iso", {}).get("sprite") or "-")):
+        if path.is_file():
+            try:
+                return enlarged(path.read_bytes(), 3)
+            except (OSError, ValueError):
+                return None
+    return None
+
+
+def _light_text(tile: dict) -> str:
+    light = tile.get("iso", {}).get("light")
+    if not isinstance(light, dict):
+        return ""
+    kind = light.get("kind", "flicker" if light.get("flicker") else "steady")
+    colours = " and ".join(str(c) for c in (light.get("color"), light.get("color2")) if c)
+    return f" It gives {LIGHT_WORDS.get(kind, 'light')} ({colours}), reaching about {light.get('radius', 1)} steps."
+
+
+def look_closer(world: World, x=None, y=None, level=None):
+    """What stands at (x, y), or within two steps of Tally: text and enlarged pictures (image blocks)."""
+    from .world import floor_of, level_of
+    w = world.load()
+    if x is None or y is None:
+        saved = world.tally() or {}
+        if "x" not in saved:
+            return "You have no place in the game yet (it has not saved one); give x and y."
+        x, y, level = int(saved["x"]), int(saved["y"]), saved.get("level", 0)
+        cells = [(x + dx, y + dy) for dy in range(-2, 3) for dx in range(-2, 3) if abs(dx) + abs(dy) <= 2]
+        where = f"Around you at ({x},{y})"
+    else:
+        x, y = int(x), int(y)
+        cells, where = [(x, y)], f"At ({x},{y})"
+    level = level_of(level)
+    f = floor_of(w, level)
+    if f is None:
+        return f"There is no level {level}."
+    grid, legend, tiles = f["map"], w["legend"], w["tiles"]
+    on = {(o["x"], o["y"]): o["item"] for o in w.get("on", []) if o["level"] == level}
+    blocks, seen, pictures = [], set(), 0
+    for cx, cy in cells:
+        if not (0 <= cy < len(grid) and 0 <= cx < len(grid[cy])):
+            continue
+        tid = legend.get(grid[cy][cx], "")
+        tile = tiles.get(tid, {})
+        if not tid or tid in NOT_THINGS or (tid in seen and (cx, cy) not in on):
+            continue
+        text = f"{tile.get('name', tid)} at ({cx},{cy})."
+        if tile.get("desc"):
+            text += " " + tile["desc"]
+        text += _light_text(tile)
+        item = on.get((cx, cy))
+        if item:
+            it = tiles.get(item, {})
+            text += f" On it: {it.get('name', item)}." + (f" {it['desc']}" if it.get("desc") else "") + _light_text(it)
+        blocks.append({"type": "text", "text": text})
+        for pid, ptile in ([(tid, tile)] if tid not in seen else []) + ([(item, tiles.get(item, {}))] if item else []):
+            png = _picture(pid, ptile) if pictures < 4 else None
+            if png:
+                pictures += 1
+                blocks.append({"type": "image", "data": base64.b64encode(png).decode("ascii"), "mimeType": "image/png"})
+        seen.add(tid)
+    if not blocks:
+        return f"{where}: bare floor and walls, nothing to look at closely."
+    return [{"type": "text", "text": f"{where}{'' if level == 0 else f' on level {level}'}:"}] + blocks
+
+
 def call_game(world: World, name: str, args: dict):
     if name == "go_to":
         return world.set_intent("go", args.get("place", ""), args.get("why", ""), args.get("minutes") or 0)
@@ -348,6 +433,8 @@ def call_game(world: World, name: str, args: dict):
         return godot_plan_text()
     if name == "game_history":
         return game_history(args.get("pr"))
+    if name == "look_closer":
+        return look_closer(world, args.get("x"), args.get("y"), args.get("level"))
     if name == "place_furniture":
         return world.place(args.get("item", ""), args.get("x"), args.get("y"), args.get("level") or 0) + " OWNER sees it when your reply ends."
     if name == "clear_furniture":
