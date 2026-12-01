@@ -69,3 +69,9 @@ The ledger: what waits for OWNER, each change shown, to approve, schedule or rej
 Vellum the cat and Brass live in the Godot client again: Vellum sits by a brazier near the front door, in its own colours.
 
 ![Vellum and Brass](residents-world.png)
+
+## PR #76: The game menu (2026-12-01)
+
+The game menu (Esc), with the browser's entries: a new conversation, the ledger, and quitting with Tally's handoff; the screens the Godot client does not have yet are greyed out, with why.
+
+![The game menu](pr76-game_menu.png)

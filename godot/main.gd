@@ -13,6 +13,7 @@ const TALK_RANGE := 2  # how near Tally the owner must be to talk (main.js)
 const TallyMind := preload("res://world/tally_mind.gd")
 const PortraitCard := preload("res://ui/portrait_card.gd")
 const Ledger := preload("res://ui/ledger.gd")
+const GameMenu := preload("res://ui/game_menu.gd")
 const Residents := preload("res://world/residents.gd")
 const RESIDENT_STEP := 0.15  # seconds: the residents' moments (denizens.js: every 150 ms)
 const BRASS_POLL := 4.0
@@ -23,7 +24,10 @@ const Menu := preload("res://world/context_menu.gd")
 const SAVE_EVERY := 5.0  # seconds between saves of Tally's place, when it changed
 const IDLE_STOP_MS := 30 * 60 * 1000  # no check-ins after this long without input
 
-var _menu: Control
+var _menu: Control  # the start screen: connecting, or why it failed
+var _game_menu: PanelContainer  # ui/game_menu.gd: Esc in the game
+var _game_menu_layer: CanvasLayer
+var _quitting := false
 var _status: Label
 var _mode: OptionButton
 var _retry: Button
@@ -174,9 +178,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("ui_cancel") and _world:
-		_menu.visible = not _menu.visible
+		if _game_menu_layer.visible:
+			_close_game_menu()
+		else:
+			_game_menu.show_entries(_vault_status())
+			_game_menu_layer.visible = true
+		get_viewport().set_input_as_handled()
 		return
-	if _world == null or _menu.visible:
+	if _world == null or _menu.visible or _game_menu_layer.visible:
+		return
+	if event is InputEventKey and event.pressed and event.keycode == KEY_N and not _talking:
+		new_conversation()
+		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and event.pressed and event.keycode in [KEY_T, KEY_ENTER]:
 		start_talking()
@@ -265,6 +278,7 @@ func _load_world() -> void:
 	_setup_cards(res["body"])
 	_start_residents(res["body"])
 	_setup_ledger()
+	_setup_game_menu()
 	var room: Dictionary = _world.room_at(spawn.x, spawn.y)
 	say("[color=#f0b43a]%s[/color]" % room.get("name", "The vault"))
 	say("[color=#8a8098]Walk with the arrow keys or by clicking. T talks to Tally when you are near. Esc opens the menu.[/color]")
@@ -282,6 +296,9 @@ func _load_world() -> void:
 		await get_tree().process_frame
 		await _ledger.refresh()
 		_ledger._show_entry(_ledger.items[0]["id"])
+	if GameSettings.arg("scenario") == "game_menu":  # Esc in the game (scripts/godot_check.py)
+		_game_menu.show_entries(_vault_status())
+		_game_menu_layer.visible = true
 	if GameSettings.arg("scenario") == "talk":  # stand beside Tally and say hello (scripts/godot_check.py)
 		_world.place_player(talk_spots()[0])
 		start_talking()
@@ -701,6 +718,88 @@ static func _image(web: String, rel: String) -> Image:
 	if rel == "" or not FileAccess.file_exists(web.path_join(rel)):
 		return null
 	return Image.load_from_file(web.path_join(rel))
+
+
+# ---------- the game menu ----------
+
+func _setup_game_menu() -> void:
+	_game_menu_layer = CanvasLayer.new()
+	_game_menu_layer.layer = 6
+	_game_menu_layer.visible = false
+	add_child(_game_menu_layer)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_game_menu_layer.add_child(center)
+	_game_menu = GameMenu.new()
+	_game_menu.theme = game_theme()
+	_game_menu.chosen.connect(_on_game_menu)
+	center.add_child(_game_menu)
+
+
+func _close_game_menu() -> void:
+	if not _quitting:
+		_game_menu_layer.visible = false
+
+
+## The vault's status line in the menu (the browser's "THE VAULT").
+func _vault_status() -> String:
+	return "%s. %s" % [Backend.message.trim_suffix(".") if Backend.message != "" else "Connected", "Nothing waits in the ledger." if _waiting == 0 else "%d waiting in the ledger." % _waiting]
+
+
+func _on_game_menu(action: String) -> void:
+	match action:
+		"close":
+			_close_game_menu()
+		"ledger":
+			_close_game_menu()
+			open_ledger()
+		"new":
+			_close_game_menu()
+			new_conversation()
+		"quit":
+			quit_game()
+		"close_game":
+			get_tree().quit()
+
+
+## A fresh conversation: Tally's last turn writes a handoff, then a new one starts (main.js newConversation).
+func new_conversation() -> void:
+	say("[color=#a89a78]Tally finishes the page in the ledger before turning it…[/color]")
+	var res := await Backend.request("POST", "/api/reset", {})
+	if res["status"] != 200:
+		var why = res["body"].get("error", res["status"]) if res["body"] is Dictionary else res["status"]
+		say("[color=#ff6a6a]%s[/color]" % _escape("Tally could not turn the page: %s" % why))
+		return
+	if str(res["body"].get("said", "")) != "":
+		say("[color=#f0b43a]Tally:[/color] %s" % _escape(str(res["body"]["said"])))
+	say("[color=#a89a78]You turn to a fresh page in the ledger. Tally starts a new conversation.[/color]")
+
+
+## Quit: Tally gets one last turn (an interaction-log line and a handoff), then the server stops and
+## the game closes (main.js leaveVault).
+func quit_game() -> void:
+	if _quitting:
+		return
+	_quitting = true
+	if _mind:
+		_save_tally()
+	_game_menu.show_message("QUIT", "You put the vault away for now. Tally finishes the page in the ledger…")
+	var res := await Backend.request("POST", "/api/quit", {"cue": "quit"})
+	var body: Dictionary = res["body"] if res["body"] is Dictionary else {}
+	if res["status"] != 200:
+		_quitting = false
+		_game_menu.show_message("QUIT", "The vault would not close: %s" % body.get("error", "status %s" % res["status"]), "Back", "close")
+		return
+	_game_menu.show_message("THE VAULT IS CLOSED", quit_text(body), "Close the game", "close_game")
+
+
+## What the closed screen says, from /api/quit's answer.
+static func quit_text(body: Dictionary) -> String:
+	var said := "Tally: \u201c%s\u201d\n\n" % body["said"] if str(body.get("said", "")) != "" else ""
+	var note := "There was no conversation to close." if not body.get("closed", false) \
+		else "Tally left a handoff for next time." if body.get("handoff") \
+		else "Tally could not finish a new handoff%s; the last one is kept." % (" (%s)" % body["error"] if str(body.get("error", "")) != "" else "")
+	return "%s%s\n\nThe game has stopped." % [said, note]
 
 
 # ---------- the ledger ----------

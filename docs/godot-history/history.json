@@ -98,5 +98,14 @@
   "pictures": [
    "residents-world.png"
   ]
+ },
+ {
+  "pr": 76,
+  "date": "2026-12-01",
+  "title": "The game menu",
+  "what": "The game menu (Esc), with the browser's entries: a new conversation, the ledger, and quitting with Tally's handoff; the screens the Godot client does not have yet are greyed out, with why.",
+  "pictures": [
+   "pr76-game_menu.png"
+  ]
  }
 ]
