@@ -36,17 +36,31 @@ export function variantName(id, n) {
 
 // tile id -> path, for every tile that has a file in the listing (and its _v1.._v9 files, when the
 // plain file is there).
-export function assetPlan(tiles, files) {
+// Where a drop-in file is: web/assets/, or the chosen art version's folder (world.asset_paths).
+export function assetPath(name, paths) {
+  return (paths && paths[name]) || ASSET_DIR + name;
+}
+
+// The id whose file a tile draws: its own, else its iso.assetFrom's (the fireplace's right cheek
+// borrows the left one's), else "".
+export function assetFromId(id, tiles, have) {
+  if (have.has(assetName(id))) return id;
+  const from = tiles && tiles[id] && tiles[id].iso && tiles[id].iso.assetFrom;
+  return from && have.has(assetName(from)) ? from : "";
+}
+
+export function assetPlan(tiles, files, paths) {
   const have = new Set(files || []);
   const plan = {};
   const ids = Object.keys(tiles || {});
   if (ids.includes("wall")) ids.push(...WALL_VARIANTS); // wall_left.png and so on (see above)
   for (const id of ids) {
-    if (!have.has(assetName(id))) continue;
-    plan[id] = ASSET_DIR + assetName(id);
+    const from = assetFromId(id, tiles, have);
+    if (!from) continue;
+    plan[id] = assetPath(assetName(from), paths);
     for (let n = 1; n <= MAX_VARIANTS; n++) {
       const v = variantName(id, n);
-      if (have.has(assetName(v))) plan[v] = ASSET_DIR + assetName(v);
+      if (have.has(assetName(v))) plan[v] = assetPath(assetName(v), paths);
     }
   }
   return plan;
@@ -123,13 +137,14 @@ export function wallVariants(map, legend) {
 }
 
 // tile id -> mask path, for every tile that has both a sprite and a mask in the listing.
-export function glowPlan(tiles, files) {
+export function glowPlan(tiles, files, paths) {
   const have = new Set(files || []);
   const plan = {};
   const ids = Object.keys(tiles || {});
   if (ids.includes("wall")) ids.push(...WALL_VARIANTS); // wall_left_glow.png and so on
   for (const id of ids) {
-    if (have.has(assetName(id)) && have.has(glowName(id))) plan[id] = ASSET_DIR + glowName(id);
+    const from = assetFromId(id, tiles, have);
+    if (from && have.has(glowName(from))) plan[id] = assetPath(glowName(from), paths);
   }
   return plan;
 }

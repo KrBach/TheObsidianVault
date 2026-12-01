@@ -13,19 +13,41 @@ and free of technical detail. With every PR that changes the look, add its pictu
 docs/godot-history/ (history.json and README.md): Tally sees them with the game_history tool.
 
 - **Works in the Godot client:** the vault drawn and lit like the browser game. OWNER walks, talks to
+  you (T), sits and lies down (x, z). You live as in the browser: check-ins, go, stay, follow, your
+  round, sitting and lying. Right-click menu, the ledger, the notice board (B), the game menu (Esc)
+  with the Character and Settings windows and the test room (F9). Vellum (also on laps), Brass and the
+  errand imp. Shelves say what is on them. Art moves (frames that loop or play now and then) and is
+  kept in versions you can show OWNER and swap live (art_versions, use_art). Each piece brings its own
+  light wherever you put it (steady, flicker, pulse, flash, colour shift, a halo): a blue scrying orb,
+  an arcane lamp post. Small things stand on furniture: a small orb and trinkets (a cat figurine, a
+  teapot, candles, a clock, a plant) on tables, desks and shelves; place_furniture sets them there.
+- **Not there yet:** stairs and the cellar, the glow layering. Most furniture is still plain boxes;
+  the fireplace is in, and the door, bell and notice board have versions waiting for OWNER's eye.
+- **Next:** OWNER tries everything with you; moving-art pieces as OWNER picks them; stairs and the
+  cellar. Pictures of every step: game_history.
+
+### Details"): keep them short
+and free of technical detail. With every PR that changes the look, add its pictures to
+docs/godot-history/ (history.json and README.md): Tally sees them with the game_history tool.
+
+- **Works in the Godot client:** the vault drawn and lit like the browser game. OWNER walks, talks to
   you (T), sits and lies down (x, z); your line says so. You live as in the browser: check-ins, go,
   stay, follow, your round, sitting and lying. Right-click menu, gauntlet pointer, the ledger, the
   notice board (B), the game menu (Esc) with the Character and Settings windows and the test room
   (F9). Vellum (also on laps), Brass and the errand imp, who carries briefs out and reports back to
+  the board and fetches Brass. Shelves say what is on them. Art moves (frames that loop or play now
+  and then; inspecting a thing that just stirred says so) and is kept in versions you can show OWNER
+  and swap live (art_versions, use_art). Each piece brings its own light wherever you put it (steady,
+  flicker, pulse, flash, colour shift, a halo): a blue scrying orb, an arcane lamp post.
   the board and fetches Brass. Shelves say what is on them. Art can move now: drop-in frames loop
   (fire, candles) or play now and then (a curtain, a face at a window), and inspecting a thing that
   just stirred says so. Each piece brings its own light wherever you put it (steady, flicker, pulse,
   flash, colour shift, a halo): a blue scrying orb, an arcane lamp post. Small things stand on
   furniture (a small orb on a table, desk or shelf); you set them there the same way.
 - **Not there yet:** stairs and the cellar, the glow layering. Most furniture is still plain boxes.
-  The fireplace art is chosen (joined, moving fire, a lit back wall, things on the mantel) and waits
-  to be installed; the door, bell and notice board art wait for OWNER's eye.
-- **Next:** install the fireplace; OWNER tries everything in the game with you; then moving-art
+  The fireplace is in (joined, moving fire, a lit back wall, things on the mantel); the door, bell,
+  notice board, mats and papers have versions waiting for OWNER's eye.
+- **Next:** OWNER tries everything in the game with you; then moving-art
   pieces as OWNER picks them, and stairs and the cellar. Pictures of every step: game_history.
 
 ### Details"): keep them short
@@ -51,6 +73,14 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
 
 ### Details
 
+- **Art versions** (branch `godot/art-versions`): obsidian_vault/art.py (versions in
+  web/assets/candidates/<piece>/<version>/version.json, the choice in <state>/art.json, `resolve` gives
+  `asset_paths`), GET/POST `/api/art`, Tally's `art_versions` (with preview images) and `use_art` (the
+  talk stream sends `world` after a swap), world_view.gd `asset_path` / `asset_id` (`iso.assetFrom`),
+  the browser's assetPlan/glowPlan the same, the test room's row of versions. The joined fireplace is
+  installed (web/assets/fireplace*.png) with a `fireplace_side_e` tile at (27, 1). First catalogue:
+  fireplace (joined, single-a, single-b), bell, notice_board, door, mat, papers, compass_rose.
+  Scenario `testroom_art`. Not yet: placing a piece on a new spot (a map edit, through the ledger).
 - **Tally looks closer** (branch `godot/tally-looks`, built on #98): vault_mcp `look_closer` (no
   coordinates: within two steps of Tally's saved place; with them: that spot): each piece's name,
   desc, light (kind, colours, reach), what stands on it, and its sprite enlarged ×3 as an image
@@ -132,9 +162,8 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   start is 960x540. Until this change the aspect was `expand`: a window between steps showed more of
   the world instead of bars.
 - **Where to pick up (2026-12-01 evening):** PRs #57 to #94 are merged (#79 closed as a duplicate of
-  #78; #88 squash-merged). Next: install the fireplace (`web/assets/candidates/fireplace/anim16_dx5/`
-  into web/assets/, and a `fireplace_side_e` tile like `fireplace_side` at map cell (27, 1): OWNER
-  said yes to the joined one), then whatever OWNER's live test turns up. Moving-art ideas wait for
+  #78; #88 squash-merged); then art versions (the fireplace installed). Next: whatever OWNER's live
+  test turns up; placing pieces on new spots (a map edit through the ledger) when OWNER wants it. Moving-art ideas wait for
   OWNER's pick (docs/tile-spec.md, "Moving art"). Tally's notes for later: give the level for Tally,
   the cat and Brass once the cellar is in Godot. Release rule (OWNER's): one step per PR from a fresh
   main. Still open: approve/reject in the ledger not yet tried live; the glow layering. Art: OWNER
