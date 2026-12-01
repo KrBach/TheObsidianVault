@@ -22,12 +22,12 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   with each change shown, to approve, schedule or reject, and the errand queue. Vellum and Brass are
   back in your view and tend_cat plays out. You are told OWNER's exact tile and level. When you
   settle, you really sit, lie down or walk in place. The notice board shows errand reports, outputs
-  and pinned links (B). Esc opens the game menu (new conversation, board, ledger, quit); F9 opens
-  the test room for judging sprites.
-- **Not there yet:** the settings and character screens, OWNER sitting down, laps, stairs and the
-  cellar, the imp. Most furniture is still plain boxes (the fireplace, the door, the bell).
-- **Next:** OWNER sitting down, then the character and settings screens. Pictures of every step:
-  game_history.
+  and pinned links (B). Esc opens the game menu (new conversation, board, ledger, quit). OWNER can
+  sit and lie down (x, z, the menu); your line says so.
+- **Not there yet:** the settings and character screens, laps, stairs and the cellar, the imp, the
+  test room. Most furniture is still plain boxes (the fireplace, the door, the bell).
+- **Next:** the character and settings screens, the test room, the first sprites. Pictures of every
+  step: game_history.
 
 ### Details
 
@@ -83,14 +83,33 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   start is 960x540. Until this change the aspect was `expand`: a window between steps showed more of
   the world instead of bars.
 - **Where to pick up (2026-12-01 afternoon):** PRs #57 to #82 are merged (#79 closed as a duplicate
-  of #78). Open, each from main: #83 the board fix, #84 OWNER sitting down, #85 the Character window,
-  #86 the Settings window, #87 the test room (each touches this note, the plain status, the scenario
-  lists and some the game menu: small conflict fixes). Next, in Tally's order: the first PixelLab
-  sprites (fireplace first, 40 generations at most), then the imp. Tally's notes
+  of #78). Open: #83 the board fix, #84 OWNER sitting down. Next, in Tally's order: the character
+  and settings screens, the test room (web/js/testroom.js), the first PixelLab sprites (fireplace
+  first, 40 generations at most), then the imp. Tally's notes
   for later: give the level for Tally, the cat and Brass once the cellar is in Godot. Release rule
   (OWNER's): one step per PR from a fresh main; say so plainly when a step needs an unmerged one.
   Still open from OWNER's notes: approve/reject in the ledger not yet tried live; the glow layering,
   door/bell/fireplace shapes. Work in worktrees only.
+- **OWNER sits** (branch `godot/owner-sit`): world_view.gd `rest_key` (x sits, z lies down: here, or
+  at the nearest place within 12 steps; again to get up), `rest_at` (the menu's "Sit on the chair",
+  "Lie down on the couch", "Sit down here", "Lie down there", walking there first), `get_up`, and
+  `settle_player` (stopping on furniture sits you, unless you just got up there), as main.js restKey,
+  restAt and the frame. A step gets up. The log says it ("You sit down in the chair by the still
+  pool."), the menu's head says "You, sitting", and Tally's line gives OWNER's posture. Not yet: the
+  cat taking your seat first (main.js sits you beside it), poses on other levels. Scenario
+  `owner_sit`.
+- **Character window** (branch `godot/character`): `godot/ui/character.gd` after web/js/character.js:
+  names, time zone, portrait (a native file dialog; PNG, JPEG or WebP up to 3 MB, sent as a data URL)
+  or none, and the password (the new one twice). GET/POST `/api/character`. Saving closes it, sets
+  the names and portraits again from a fresh /api/world and says so in the log (the browser reloads
+  the page). The game menu's "Character" entry opens it; Esc closes it. Scenario `character`.
+- **Settings window** (branch `godot/settings`): `godot/ui/settings.gd` after web/js/settings.js: the
+  private and Work vault folders (with "✓ found" or "✗ not found"), the errands browser, the idle
+  minutes and the usage limits, GET/POST `/api/settings`, the server's notes shown after saving. A
+  new vault folder: the browser reloads, here it says to start the game again for the new shelves.
+  Its link to Character opens that window once the Character PR is in (`open_character`), else says
+  to use the browser. No recorded example (it shows the owner's paths): scenario `settings` fills it
+  with made-up values.
 - **Test room** (branch `godot/testroom`): `godot/ui/testroom.gd` after web/js/testroom.js, drawn by a
   second WorldView in sample mode (`sample_id`): `sample_lights` (gloom, bright, each by the first
   fire one tile away, as iso.js sampleLights), `draw_sample` (the tile alone at a zoom under a light,
