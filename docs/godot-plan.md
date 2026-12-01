@@ -12,6 +12,24 @@ words first are what Tally is told (persona.py reads everything above "### Detai
 and free of technical detail. With every PR that changes the look, add its pictures to
 docs/godot-history/ (history.json and README.md): Tally sees them with the game_history tool.
 
+- **Works in the Godot client:** the vault drawn and lit like the browser game. OWNER walks, talks to
+  you (T), sits and lies down (x, z); your line says so. You live as in the browser: check-ins, go,
+  stay, follow, your round, sitting and lying. Right-click menu, gauntlet pointer, the ledger, the
+  notice board (B), the game menu (Esc) with the Character and Settings windows and the test room
+  (F9). Vellum (also on laps), Brass and the errand imp, who carries briefs out and reports back to
+  the board and fetches Brass. Shelves say what is on them. Art can move now: drop-in frames loop
+  (fire, candles) or play now and then (a curtain, a face at a window), and inspecting a thing that
+  just stirred says so.
+- **Not there yet:** stairs and the cellar, the glow layering. Most furniture is still plain boxes.
+  The fireplace art is chosen (joined, moving fire, a lit back wall, things on the mantel) and waits
+  to be installed; the door, bell and notice board art wait for OWNER's eye.
+- **Next:** install the fireplace; OWNER tries everything in the game with you; then moving-art
+  pieces as OWNER picks them, and stairs and the cellar. Pictures of every step: game_history.
+
+### Details"): keep them short
+and free of technical detail. With every PR that changes the look, add its pictures to
+docs/godot-history/ (history.json and README.md): Tally sees them with the game_history tool.
+
 - **Works in the Godot client:** the vault drawn and lit like the browser game (each room's light,
   firelight, OWNER's lantern). OWNER walks with the keys or by clicking. OWNER can talk to Tally (T
   near Tally); the reply appears as it is written. Tally lives as in the browser: the check-ins and
@@ -86,14 +104,14 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   `settings.cfg` (`window/size`) on close and when switching to borderless or fullscreen; the first
   start is 960x540. Until this change the aspect was `expand`: a window between steps showed more of
   the world instead of bars.
-- **Where to pick up (2026-12-01 afternoon):** PRs #57 to #82 are merged (#79 closed as a duplicate
-  of #78). Open: #83 the board fix, #84 OWNER sitting down. Next, in Tally's order: the character
-  and settings screens, the test room (web/js/testroom.js), the first PixelLab sprites (fireplace
-  first, 40 generations at most), then the imp. Tally's notes
-  for later: give the level for Tally, the cat and Brass once the cellar is in Godot. Release rule
-  (OWNER's): one step per PR from a fresh main; say so plainly when a step needs an unmerged one.
-  Still open from OWNER's notes: approve/reject in the ledger not yet tried live; the glow layering,
-  door/bell/fireplace shapes. Work in worktrees only.
+- **Where to pick up (2026-12-01 evening):** PRs #57 to #94 are merged (#79 closed as a duplicate of
+  #78; #88 squash-merged). Next: install the fireplace (`web/assets/candidates/fireplace/anim16_dx5/`
+  into web/assets/, and a `fireplace_side_e` tile like `fireplace_side` at map cell (27, 1): OWNER
+  said yes to the joined one), then whatever OWNER's live test turns up. Moving-art ideas wait for
+  OWNER's pick (docs/tile-spec.md, "Moving art"). Tally's notes for later: give the level for Tally,
+  the cat and Brass once the cellar is in Godot. Release rule (OWNER's): one step per PR from a fresh
+  main. Still open: approve/reject in the ledger not yet tried live; the glow layering. Art: OWNER
+  judges, PixelLab is not rationed (about 2000 generations a month). Work in worktrees only.
 - **OWNER sits** (branch `godot/owner-sit`): world_view.gd `rest_key` (x sits, z lies down: here, or
   at the nearest place within 12 steps; again to get up), `rest_at` (the menu's "Sit on the chair",
   "Lie down on the couch", "Sit down here", "Lie down there", walking there first), `get_up`, and
