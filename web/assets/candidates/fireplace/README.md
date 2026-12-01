@@ -99,3 +99,10 @@ makes the eye take the middle of the whole block.
   The fireplace still lights the room as before (its light in world/tiles.json).
 - **`anim15/`** replaces `anim14/`: ready to drop into `web/assets/`, the same names.
   `preview-wide15-fire.gif` (x4), `preview-hearth-wide15.png` (frame 0 in the game).
+
+## Round five: the fire deeper in (Kristian, 1 Dec)
+
+The fire (flames, logs, embers) slides right inside the opening with y unchanged, so it sits further back;
+what would land on the arch is hidden behind it, and the back wall's glow fills the space it leaves.
+Two amounts to choose from: **`anim16_dx3/`** (3 px) and **`anim16_dx5/`** (5 px; more of the logs go
+behind the arch). Side by side, playing: `preview-wide16-dx3-vs-dx5.gif`.
