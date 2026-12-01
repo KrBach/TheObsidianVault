@@ -343,6 +343,9 @@ func _load_world() -> void:
 		_world.tally.merge({"x": seat.x, "y": seat.y, "rx": float(seat.x), "ry": float(seat.y)}, true)
 		_mind.set_pose("lie" if seat.x == 20 else "sit")
 		_world.place_player(Vector2i(23, 5))
+	if GameSettings.arg("at") != "":  # --at x,y: stand there (art previews: docs/tile-spec.md)
+		var at := GameSettings.arg("at").split(",")
+		_world.place_player(Vector2i(int(at[0]), int(at[1])))
 	if GameSettings.arg("scenario") == "board":  # the notice board open (scripts/godot_check.py)
 		open_board()
 	if GameSettings.arg("scenario") == "board_image":  # a PNG from "Claude outputs" open on the board
