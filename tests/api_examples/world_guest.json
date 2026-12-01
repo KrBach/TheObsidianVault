@@ -27,7 +27,11 @@
    "floor.png",
    "floor_glint.png",
    "floor_glint_glow.png",
-   "floor_v1.png"
+   "floor_v1.png",
+   "lamp_post.png",
+   "lamp_post_glow.png",
+   "scrying_orb.png",
+   "scrying_orb_glow.png"
   ],
   "brass": {
    "board": [
@@ -52,7 +56,7 @@
     "tally": 0.15
    },
    "asleep": false,
-   "fed_at": 1796101569.3779662,
+   "fed_at": 1796149410.1132102,
    "fondness": {
     "owner": "keeps a polite distance from",
     "tally": "keeps a polite distance from"
@@ -219,8 +223,10 @@
    "C": "compass_rose",
    "F": "fireplace",
    "H": "chair_ne",
+   "L": "lamp_post",
    "M": "map_table",
    "N": "notice_board",
+   "O": "scrying_orb",
    "P": "column",
    "R": "table",
    "S": "shelf",
@@ -800,6 +806,7 @@
      "pillow": "#c8c0b0",
      "shape": "bed"
     },
+    "movable": true,
     "name": "bed",
     "solid": false,
     "use": {
@@ -842,6 +849,7 @@
      "h": 8,
      "shape": "chair"
     },
+    "movable": true,
     "name": "bench",
     "solid": false,
     "use": {
@@ -871,6 +879,7 @@
      "sprite": "sprites/brazier.png"
     },
     "lamp": true,
+    "movable": true,
     "name": "brazier",
     "solid": true
    },
@@ -893,6 +902,7 @@
      "shape": "flame"
     },
     "lamp": true,
+    "movable": true,
     "name": "reading candle",
     "solid": false
    },
@@ -924,7 +934,9 @@
      "h": 9,
      "shape": "chair"
     },
+    "movable": true,
     "name": "chair",
+    "placeHint": "back to the north-west",
     "solid": false,
     "use": {
      "h": 9,
@@ -947,7 +959,9 @@
      "h": 9,
      "shape": "chair"
     },
+    "movable": true,
     "name": "chair",
+    "placeHint": "back to the north-east",
     "solid": false,
     "use": {
      "h": 9,
@@ -967,6 +981,7 @@
      "h": 56,
      "shape": "column"
     },
+    "movable": true,
     "name": "stone column",
     "solid": true
    },
@@ -1000,6 +1015,7 @@
      "h": 7,
      "shape": "chair"
     },
+    "movable": true,
     "name": "couch",
     "solid": false,
     "use": {
@@ -1023,6 +1039,7 @@
      "shape": "cushion",
      "sprite": "sprites/cushion.png"
     },
+    "movable": true,
     "name": "cushion",
     "solid": false,
     "use": {
@@ -1167,6 +1184,7 @@
      "floor": "glass",
      "shape": "edge"
     },
+    "movable": true,
     "name": "link",
     "solid": false
    },
@@ -1186,6 +1204,7 @@
      },
      "shape": "orb"
     },
+    "movable": true,
     "name": "note",
     "solid": false
    },
@@ -1201,6 +1220,7 @@
      "h": 12,
      "shape": "hammock"
     },
+    "movable": true,
     "name": "hammock",
     "solid": false,
     "use": {
@@ -1210,6 +1230,34 @@
       "sit"
      ]
     }
+   },
+   "lamp_post": {
+    "bg": "#0a0710",
+    "desc": "A black iron post crowned with a green crystal. Its light drifts between leaf-green and a paler, sharper green, never quite still.",
+    "fg": "#3fe07a",
+    "glyph": "\u2020",
+    "iso": {
+     "color": "iron",
+     "f": 0.2,
+     "h": 80,
+     "light": {
+      "color": "#2ee06a",
+      "color2": "#a8ff6a",
+      "halo": {
+       "alpha": 0.5,
+       "at": 88,
+       "radius": 26
+      },
+      "kind": "shift",
+      "period": 7,
+      "radius": 6,
+      "strength": 1.0
+     },
+     "shape": "column"
+    },
+    "movable": true,
+    "name": "arcane lamp post",
+    "solid": true
    },
    "map_table": {
     "bg": "#2a2014",
@@ -1223,6 +1271,7 @@
      "h": 12,
      "shape": "box"
     },
+    "movable": true,
     "name": "the great map table",
     "solid": true
    },
@@ -1236,6 +1285,7 @@
      "floor": "glass",
      "shape": "mat"
     },
+    "movable": true,
     "name": "welcome mat",
     "solid": false
    },
@@ -1264,6 +1314,7 @@
      "floor": "glass",
      "shape": "papers"
     },
+    "movable": true,
     "name": "loose pages",
     "solid": false
    },
@@ -1283,6 +1334,7 @@
      },
      "shape": "pool"
     },
+    "movable": true,
     "name": "still pool",
     "solid": true
    },
@@ -1311,7 +1363,36 @@
      "ledger": true,
      "shape": "box"
     },
+    "movable": true,
     "name": "slanted writing desk",
+    "solid": true
+   },
+   "scrying_orb": {
+    "bg": "#0a0710",
+    "desc": "A ball of deep blue glass on a dark pedestal. Light turns slowly inside it, swelling and fading like breath; look long enough and it seems to look back.",
+    "fg": "#4a8cff",
+    "glyph": "\u25c9",
+    "iso": {
+     "color": "#2a3a8a",
+     "f": 0.35,
+     "h": 30,
+     "light": {
+      "color": "#4a8cff",
+      "depth": 0.55,
+      "halo": {
+       "alpha": 0.5,
+       "at": 37,
+       "radius": 22
+      },
+      "kind": "pulse",
+      "period": 5,
+      "radius": 4.5,
+      "strength": 0.9
+     },
+     "shape": "column"
+    },
+    "movable": true,
+    "name": "scrying orb",
     "solid": true
    },
    "shelf": {
@@ -1369,6 +1450,7 @@
      "h": 13,
      "shape": "box"
     },
+    "movable": true,
     "name": "table",
     "solid": true
    },
@@ -1385,6 +1467,7 @@
      "rail": "#6a6a78",
      "shape": "treadmill"
     },
+    "movable": true,
     "name": "treadmill",
     "solid": false,
     "use": {

@@ -165,6 +165,15 @@ TOOLS = [
 I = {"type": "integer"}
 LEVEL = {"type": "integer", "description": "Which level: 0 the ground floor (the default), -1 the cellar."}
 
+def _movable_defs() -> dict:
+    """The movable furniture's tile definitions (world.movable_ids), for place_furniture's description."""
+    from .world import _tile_defs, movable_ids
+    defs = _tile_defs()
+    return {tid: defs[tid] for tid in movable_ids(defs)}
+
+
+_MOVABLE_DEFS = _movable_defs()
+
 GAME_TOOLS = [
     {
         "name": "go_to",
@@ -239,11 +248,12 @@ GAME_TOOLS = [
             "Put a piece of furniture on a floor tile, or swap one for another. The vault is yours to arrange. "
             "The change is checked against the map rules (every room reachable, doors open, braziers against a wall) "
             "and refused with the reason if it breaks one. Walls, doors, shelves and your desk cannot be moved. "
+            "Each piece brings its own light wherever it goes (a brazier's orange, an orb's blue). "
             "A column is a free-standing stone pillar: solid like a wall, allowed next to walls, for framing an arch or a doorway."
         ),
         "inputSchema": _schema({
-            "item": {**S, "description": "One of: candle, brazier, papers, mat, pool, scribe_desk, map_table, graph_node, graph_edge, "
-                                         "chair (back to the north-west), chair_ne (back to the north-east), bench, couch, table, hammock, bed, treadmill, cushion, column."},
+            "item": {**S, "description": "One of: " + ", ".join(
+                f"{tid} ({t['placeHint']})" if t.get("placeHint") else tid for tid, t in _MOVABLE_DEFS.items()) + "."},
             "x": I, "y": I, "level": LEVEL,
         }, ["item", "x", "y"]),
     },

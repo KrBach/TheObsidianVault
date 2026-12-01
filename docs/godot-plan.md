@@ -19,7 +19,9 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   (F9). Vellum (also on laps), Brass and the errand imp, who carries briefs out and reports back to
   the board and fetches Brass. Shelves say what is on them. Art can move now: drop-in frames loop
   (fire, candles) or play now and then (a curtain, a face at a window), and inspecting a thing that
-  just stirred says so.
+  just stirred says so. Each piece brings its own light wherever you put it: steady, flickering,
+  pulsing, a rare flash, or a slow colour shift, with a halo; the first two are a blue scrying orb and
+  an arcane lamp post with a green crystal.
 - **Not there yet:** stairs and the cellar, the glow layering. Most furniture is still plain boxes.
   The fireplace art is chosen (joined, moving fire, a lit back wall, things on the mantel) and waits
   to be installed; the door, bell and notice board art wait for OWNER's eye.
@@ -48,6 +50,14 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   step: game_history.
 
 ### Details
+
+- **Furniture brings its own light** (branch `godot/furniture-lights`): `iso.light.kind` (steady,
+  flicker, pulse, strobe, shift; any #hex, `color2` for shift) in lighting.gd `light_now` and
+  palette.js `lightNow` (the same numbers, checked against each other), `iso.light.halo` for any lit
+  piece (world_view.gd `halo_of`, iso.js `halo`), movable pieces from tiles.json (`"movable": true`,
+  `placeHint`) instead of world.py's list, place_furniture's description built from them. New pieces:
+  `scrying_orb` (pulse, blue) and `lamp_post` (shift, greens), art in web/assets/ with masks. `--time t`
+  sets the clock for preview shots. Light ideas for later (sweep, wave, gobo, god rays): tile-spec.md.
 
 - **Moving art** (branch `godot/animated-tiles`): `world/frames.gd` picks a drop-in's loop or rare frame
   from the clock and the place; `world_view.gd` `sprite_at`, `frames_of`, `frames_of_path`. Naming in

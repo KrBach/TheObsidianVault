@@ -65,6 +65,33 @@ export const AMBIENT_WARM = [0.34, 0.19, 0.08];
 export const CREATURE_MIN = [0.5, 0.46, 0.52];
 
 // Hex (or a palette name) to [r, g, b]. rgba() strings are not resolved here; draw them directly.
+// A light at time t (docs/tile-spec.md, "Light kinds"): [how much of its strength it gives, [r, g, b]].
+// `l` is a light from findLights: x, y, kind (steady, flicker, pulse, strobe, shift; a bare
+// `flicker: true` means flicker), period, depth, every, flash, rgb and rgb2. From the clock and the
+// position only. The same numbers as Lighting.light_now in godot/world/lighting.gd.
+export function lightNow(l, t) {
+  const x = l.x, y = l.y, kind = l.kind || (l.flicker ? "flicker" : "steady");
+  if (kind === "flicker") return [0.88 + 0.12 * Math.sin(t * 4.5 + x * 3.1) * Math.sin(t * 2.85 + y * 1.7), l.rgb];
+  if (kind === "pulse") {
+    const swell = 0.5 - 0.5 * Math.cos((2 * Math.PI * t) / (l.period ?? 4) + x * 1.3 + y * 0.7);
+    return [1 - (l.depth ?? 0.35) * (1 - swell), l.rgb];
+  }
+  if (kind === "strobe") {
+    const every = l.every ?? 8;
+    const u = t + (((x * 7 + y * 3) % every) + every) % every;
+    const n = Math.floor(u / every);
+    const v = Math.sin(n * 12.9898 + x * 78.233 + y * 37.719) * 43758.5453;
+    const dt = u - (n * every + (v - Math.floor(v)) * every * 0.6);
+    return [1 + (dt >= 0 && dt < 0.5 ? (l.flash ?? 1.5) * Math.exp(-dt / 0.08) : 0), l.rgb];
+  }
+  if (kind === "shift") {
+    const m = 0.5 - 0.5 * Math.cos((2 * Math.PI * t) / (l.period ?? 6) + x * 1.3 + y * 0.7);
+    const a = l.rgb, b = l.rgb2 || l.rgb;
+    return [1, [a[0] + (b[0] - a[0]) * m, a[1] + (b[1] - a[1]) * m, a[2] + (b[2] - a[2]) * m]];
+  }
+  return [1, l.rgb];
+}
+
 export function toRgb(colour) {
   const hex = colour && colour[0] !== "#" ? PALETTE[colour] || "#ff00ff" : colour || "#ff00ff";
   const n = parseInt(hex.slice(1), 16);

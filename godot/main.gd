@@ -415,6 +415,9 @@ func _load_world() -> void:
 	if GameSettings.arg("at") != "":  # --at x,y: stand there (art previews: docs/tile-spec.md)
 		var at := GameSettings.arg("at").split(",")
 		_world.place_player(Vector2i(int(at[0]), int(at[1])))
+	if GameSettings.arg("time") != "":  # --time t: the clock at t seconds (art previews: a light's pulse, frames)
+		_world.time = float(GameSettings.arg("time"))
+		_world.queue_redraw()
 	if GameSettings.arg("scenario") == "board":  # the notice board open (scripts/godot_check.py)
 		open_board()
 	if GameSettings.arg("scenario") == "board_image":  # a PNG from "Claude outputs" open on the board

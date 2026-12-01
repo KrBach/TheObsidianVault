@@ -34,6 +34,7 @@ var _moving_art := false  # some art has frames, so the view redraws every frame
 var _order := []  # the standing items, back to front (rebuilt when the world changes)
 var _base := []  # the room light per cell (Vector3)
 var _lights := []  # fixed light sources
+var _light_by_cell := {}  # Vector2i -> the fixed light on that cell, for its halo
 var _wall_variants := {}  # "x,y" -> the wall piece by its neighbours (walls.gd)
 var extra_lights := []  # moving ones (the owner's lantern…): Lighting.make_light() dictionaries
 var time := 0.0  # seconds, for the flicker; stands still in test runs, so pictures repeat exactly
@@ -239,6 +240,9 @@ func set_world(w: Dictionary, web: String) -> void:
 	_order = _standing_order()
 	_base = Lighting.ambient_grid(w)
 	_lights = Lighting.find_lights(w)
+	_light_by_cell.clear()
+	for l in _lights:
+		_light_by_cell[Vector2i(int(l["x"]), int(l["y"]))] = l
 	_wall_variants = Walls.all(w)
 	var saved = w.get("tally_saved")
 	var at: Array = w.get("tally", [0, 0])
@@ -499,6 +503,9 @@ func _draw_standing(x: int, y: int, id: String, piece: Vector2i = Vector2i(-1, -
 	if iso.get("shape") == "flame":  # a flame lights what is around it (iso.js glow())
 		var flick := 0.8 + 0.2 * sin(time * 13 + x) * sin(time * 9 + y)
 		_glows.append([at - Vector2(0, float(iso.get("glowAt", (h if h > 0 else 14.0) + 6))), 30.0 * flick, Palette.col("emberGlow"), 0.5])
+	var lit = iso.get("light")
+	if lit is Dictionary and lit.get("halo") and _light_by_cell.has(Vector2i(x, y)):
+		_glows.append(halo_of(_light_by_cell[Vector2i(x, y)], lit, at, h))
 	# Tall things in front of the owner are faded and cut down, so the owner never vanishes behind a wall.
 	var ahead: float = x + y - (player["rx"] + player["ry"])
 	var cut := h > 20 and ahead > 0 and ahead <= 7 and absf(x - y - (player["rx"] - player["ry"])) <= 3 + ahead * 0.5
@@ -810,6 +817,19 @@ func _draw_cat(e: Dictionary, at: Vector2, iso: Dictionary, light: Vector3) -> v
 const SAMPLE_LABEL := 26.0  # two lines: "2x dark, by a fire" and the column
 
 
+## A lit piece's halo (iso.light.halo: true, or {radius, alpha, at}) as a glow: [centre, radius, colour,
+## alpha], in the light's colour now and swelling with its strength now (its kind), so an orb's halo
+## breathes with its light and a strobe's flashes. Drawn by the GlowLayer, added to what is beneath.
+func halo_of(l: Dictionary, lit: Dictionary, at: Vector2, h: float) -> Array:
+	var spec = lit.get("halo")
+	var o: Dictionary = spec if spec is Dictionary else {}
+	var k: float = float(l.get("k", l["strength"])) / maxf(float(l["strength"]), 0.001)
+	var rgb: Vector3 = l.get("rgb_t", l["rgb"])
+	var up := float(o.get("at", float(lit.get("glowAt", (h if h > 0 else 14.0) + 6))))
+	return [at - Vector2(0, up), float(o.get("radius", 24.0)) * clampf(0.75 + 0.25 * k, 0.5, 1.6),
+		Color(rgb.x, rgb.y, rgb.z), float(o.get("alpha", 0.45)) * clampf(k, 0.0, 2.0)]
+
+
 ## The lights the test room compares: the world's gloom and bright presets, and each with the first
 ## fire in the map one tile away. [[name, light]]
 func sample_lights() -> Array:
@@ -819,7 +839,7 @@ func sample_lights() -> Array:
 	var bright := Lighting.base_light(Lighting.room_light({"preset": "bright"}, presets))
 	var src = null
 	for l in _lights:
-		if l["flicker"]:
+		if l["kind"] == "flicker":
 			src = l
 			break
 	if src == null and not _lights.is_empty():
