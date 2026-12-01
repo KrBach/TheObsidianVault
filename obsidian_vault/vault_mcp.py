@@ -259,11 +259,15 @@ GAME_TOOLS = [
             "reply ends. Swap when OWNER asks, or to show them a version they wanted to see."
         ),
         "inputSchema": _schema({"piece": S, "version": {**S, "description": "A version id, 'drawn' or ''."}}, ["piece", "version"]),
+    },
+    {
         "name": "look_closer",
+        "description": (
             "Look closely at the things around you as you walk the vault: furniture, bric-à-brac, lights. Without x and "
             "y: what stands within two steps of where you are. With them: that spot. You get each thing's name, what "
             "it looks like (its description and its picture, enlarged), its light (kind and colour) and what stands "
             "on it. Use it to see what you placed, or before you describe or rearrange a room."
+        ),
         "inputSchema": _schema({"x": {"type": "integer"}, "y": {"type": "integer"}, "level": LEVEL}, []),
     },
     {
@@ -377,6 +381,8 @@ def art_versions(state: Path, piece: str = ""):
                 continue
             blocks.append({"type": "image", "data": base64.b64encode(data).decode("ascii"), "mimeType": "image/png"})
     return blocks
+
+
 LIGHT_WORDS = {"steady": "a steady light", "flicker": "a flickering light", "pulse": "a light that swells and fades slowly",
                "strobe": "a light that flashes sharply now and then", "shift": "a light drifting between two colours"}
 NOT_THINGS = {"wall", "floor", "floor_glint"}
@@ -388,6 +394,7 @@ def _picture(tid: str, tile: dict) -> bytes | None:
     from .pngscale import enlarged
     for path in (WEB / "assets" / f"{tid}.png", WEB / str(tile.get("iso", {}).get("sprite") or "-")):
         if path.is_file():
+            try:
                 return enlarged(path.read_bytes(), 3)
             except (OSError, ValueError):
                 return None
