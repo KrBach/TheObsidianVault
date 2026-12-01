@@ -1,0 +1,643 @@
+extends RefCounted
+## The vault's other residents: a port of web/js/denizens.js (keep them in step). Scripted, no model
+## calls. Time is passed in (`t`, milliseconds; `clock`, wall-clock milliseconds) and the dice seeded,
+## so the tests can drive it.
+##
+## Vellum, the cat Tally designed. It always has a mood: sleepy about half the time, otherwise curious
+## or playful, and hungry from three hours after its last meal. The mood picks where it goes. Tending it
+## (pet, feed, play, call) goes through the server (cat.py), which decides how it takes it; this plays
+## out what the server says happened. It never settles in or by a doorway, by the bell or on the mat.
+##
+## Brass, the Artificer, potters about between jobs; for a code errand he works at the Outbox table and
+## pins his report to the notice board. The server says which stage he is at (brass.py).
+##
+## Not yet (docs/godot-plan.md): laps (they need sitting), the imp (Brass is told "fetched" at once).
+
+const Walking := preload("res://world/walking.gd")
+
+const STEPS4 := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+const STEPS8 := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]
+const WARM := ["brazier", "fireplace", "fireplace_side"]
+const SOFT := {"cushion": 6, "hammock": 4, "couch": 2}  # where it likes to sleep, and how much
+const LIFT := {"desk": 17, "map_table": 13, "hammock": 10, "couch": 6, "cushion": 3}
+const CAT_STEP_MS := 520
+const BRASS_STEP_MS := 430
+const BOARD_PAUSE_MS := 5000
+const HUNGRY_MS := 3 * 3600 * 1000
+const S := 1000.0
+
+var world := {}
+var people := {}  # "player" / "tally" -> their entity dictionaries (x, y)
+var on_log := func(_text: String): pass
+var on_brass_seen := func(_errand: String): pass
+var on_brass_fetched := func(_errand: String): pass
+var rng := RandomNumberGenerator.new()
+var cat_name := "the cat"
+
+var cat := {"kind": "cat", "x": 0, "y": 0, "rx": 0.0, "ry": 0.0, "moving": false, "path": [], "pace": CAT_STEP_MS,
+	"next_step": 0.0, "rest_until": 0.0, "mood": "sleepy", "sleeping": false, "batting": false, "perch": "",
+	"lift": 0, "on_desk": false, "goal": {}, "follow": {}, "come": {}, "hunger": "", "purr_until": 0.0,
+	"pounce_until": 0.0, "fed_at": 0.0, "affinity": {"player": 0.0, "tally": 0.0},
+	"stay_odds": {"player": 0.0, "tally": 0.0}, "fondness_text": ""}
+var brass := {"kind": "brass", "x": 0, "y": 0, "rx": 0.0, "ry": 0.0, "moving": false, "path": [], "hidden": true,
+	"next_step": 0.0, "want": {"present": false}, "goal": "", "arrived": false, "pause_until": 0.0, "tinker": false,
+	"pinned": "", "told": {}, "wander_at": null, "rest_until": 0.0, "fetched": {}}
+
+var _last_room := {}
+var _last_dist := {}
+var _nearing_until := {}
+var _last_arrived := "player"
+
+
+func _init(w: Dictionary, ppl: Dictionary, t: float, clock: float, seed_value: int = 0) -> void:
+	world = w
+	people = ppl
+	rng.seed = seed_value if seed_value != 0 else Time.get_ticks_usec()
+	cat_name = str(w.get("creatures", {}).get("cat", {}).get("call", "the cat"))
+	var warm := cells_where(func(c): return can_settle(c) and by(c, WARM))
+	var start: Vector2i = pick(warm) if not warm.is_empty() else _vec(w.get("spawn", [0, 0]))
+	cat.merge({"x": start.x, "y": start.y, "rx": float(start.x), "ry": float(start.y), "rest_until": t + 15 * S, "fed_at": clock}, true)
+
+
+# ---------- the map, as the residents see it ----------
+
+func id_at(c: Vector2i) -> String:
+	var map: Array = world.get("map", [])
+	if c.y < 0 or c.y >= map.size() or c.x < 0 or c.x >= String(map[c.y]).length():
+		return ""
+	return str(world.get("legend", {}).get(String(map[c.y])[c.x], ""))
+
+
+func open_cell(c: Vector2i) -> bool:
+	var t := Walking.tile_at(world, c.x, c.y)
+	return not t.is_empty() and not t.get("solid", false)
+
+
+func by(c: Vector2i, ids: Array, steps: Array = STEPS8) -> bool:
+	return steps.any(func(d): return id_at(c + d) in ids)
+
+
+func near_door(c: Vector2i) -> bool:
+	return id_at(c) == "door" or STEPS4.any(func(d): return id_at(c + d) == "door")
+
+
+func forbidden(c: Vector2i) -> bool:
+	if near_door(c) or id_at(c) == "mat" or by(c, ["bell"]):
+		return true
+	for key in ["spawn", "exit", "tally"]:
+		var a = world.get(key)
+		if a is Array and a.size() == 2 and Vector2i(a[0], a[1]) == c:
+			return true
+	return false
+
+
+func can_settle(c: Vector2i) -> bool:
+	return open_cell(c) and not forbidden(c)
+
+
+func cells_where(pred: Callable) -> Array:
+	var out := []
+	var map: Array = world.get("map", [])
+	for y in map.size():
+		for x in String(map[y]).length():
+			if pred.call(Vector2i(x, y)):
+				out.append(Vector2i(x, y))
+	return out
+
+
+func around(c: Vector2i, ok: Callable = Callable()) -> Array:
+	var test := ok if ok.is_valid() else can_settle
+	return STEPS8.map(func(d): return c + d).filter(func(n): return test.call(n))
+
+
+static func dist(a: Vector2i, b: Vector2i) -> int:
+	return maxi(absi(a.x - b.x), absi(a.y - b.y))
+
+
+func pick(list: Array):
+	return list[rng.randi() % list.size()] if not list.is_empty() else null
+
+
+func weighted(list: Array):
+	var total := 0.0
+	for p in list:
+		total += p["w"]
+	if total <= 0:
+		return null
+	var r := rng.randf() * total
+	for p in list:
+		r -= p["w"]
+		if r <= 0:
+			return p
+	return list[-1]
+
+
+func span(a: float, b: float) -> float:
+	return (a + rng.randf() * (b - a)) * S
+
+
+func cat_cell() -> Vector2i:
+	return Vector2i(cat["x"], cat["y"])
+
+
+func person_cell(who: String) -> Vector2i:
+	var p: Dictionary = people[who]
+	return Vector2i(p["x"], p["y"])
+
+
+func free_cell(c: Vector2i) -> bool:
+	return people.keys().all(func(w): return person_cell(w) != c)
+
+
+func room_at(c: Vector2i) -> Dictionary:
+	for q in world.get("rooms", []):
+		var r: Array = q["rect"]
+		if c.x >= r[0] and c.x < r[0] + r[2] and c.y >= r[1] and c.y < r[1] + r[3]:
+			return q
+	return {}
+
+
+# ---------- the cat ----------
+
+func _watch_arrivals(t: float) -> void:
+	for who in ["player", "tally"]:
+		if not people.has(who):
+			continue
+		var r := str(room_at(person_cell(who)).get("id", ""))
+		if _last_room.has(who) and _last_room[who] != r:
+			_last_arrived = who
+		_last_room[who] = r
+		var d := dist(cat_cell(), person_cell(who))
+		if _last_dist.has(who) and d < _last_dist[who] and d <= 8:
+			_nearing_until[who] = t + 4 * S
+		_last_dist[who] = d
+
+
+## Affinity from the server (cat.py: it keeps how much the cat likes OWNER and Tally).
+func set_affinity(src) -> void:
+	if not (src is Dictionary) or not (src.get("affinity") is Dictionary):
+		return
+	var a: Dictionary = src["affinity"]
+	var s: Dictionary = src.get("stay_odds", {}) if src.get("stay_odds") is Dictionary else {}
+	cat["affinity"] = {"player": float(a.get("owner", 0)), "tally": float(a.get("tally", 0))}
+	cat["stay_odds"] = {"player": float(s.get("owner", 0)), "tally": float(s.get("tally", 0))}
+	cat["fondness_text"] = str(src.get("fondness_text", ""))
+
+
+func favourite() -> String:
+	var here := ["player", "tally"].filter(func(w): return people.has(w))
+	if here.is_empty():
+		return ""
+	var who: String = here[0]
+	for w in here:
+		if cat["affinity"][w] > cat["affinity"][who]:
+			who = w
+	return who if cat["affinity"][who] > 0.2 else ""
+
+
+func hungry(clock: float) -> bool:
+	return clock - cat["fed_at"] >= HUNGRY_MS
+
+
+func pick_mood() -> String:
+	var r := rng.randf()
+	return "sleepy" if r < 0.5 else "curious" if r < 0.78 else "playful"
+
+
+## Where it might go in a mood: [{at, w, sleep?, bat?, perch?, watch?, fav?}]
+func places(mood: String) -> Array:
+	var list := []
+	var spread := func(cells: Array, w: float, extra: Dictionary) -> void:
+		for at in cells:
+			var p := {"at": at, "w": w / cells.size()}
+			p.merge(extra)
+			list.append(p)
+	var fav := favourite()
+	var fond: float = cat["affinity"][fav] if fav != "" else 0.0
+	if mood == "sleepy":
+		spread.call(cells_where(func(c): return can_settle(c) and by(c, WARM)), 5.0, {"sleep": true})
+		for kind in SOFT:
+			spread.call(cells_where(func(c): return id_at(c) == kind and can_settle(c)), SOFT[kind], {"sleep": true})
+		if fav != "":
+			spread.call(around(person_cell(fav)), 5.0 * fond, {"sleep": true})
+		var desk = world.get("tally")
+		if cat["affinity"]["tally"] >= 0.6 and desk is Array:
+			spread.call(around(Vector2i(desk[0], desk[1])), 3.0 * cat["affinity"]["tally"], {"sleep": true})
+	elif mood == "curious":
+		if fav != "":
+			spread.call(around(person_cell(fav)), 5.0 * fond, {"watch": fav, "fav": true})
+		spread.call(cells_where(func(c): return can_settle(c) and by(c, ["pool"], STEPS4)), 3.0, {})
+		if people.has(_last_arrived):
+			spread.call(around(person_cell(_last_arrived)), 4.0, {"watch": _last_arrived})
+		var tables := []
+		for w in ["player", "tally"]:
+			if people.has(w):
+				tables.append_array(around(person_cell(w), func(c): return id_at(c) == "map_table"))
+		spread.call(tables, 5.0, {"perch": true})
+	elif mood == "playful":
+		spread.call(cells_where(func(c): return id_at(c) == "papers" and can_settle(c)), 3.0, {"bat": true})
+		spread.call(cells_where(func(c): return id_at(c) == "quill_toy" and can_settle(c)), 3.0, {"bat": true})
+	return list.filter(func(p): return p.get("perch", false) or (p["at"] != cat_cell() and free_cell(p["at"])))
+
+
+func go(target: Dictionary, t: float, pace: float = CAT_STEP_MS) -> bool:
+	var goals := around(target["at"], open_cell) if target.get("perch", false) else [target["at"]]
+	var path = Walking.bfs(cat_cell(), goals, open_cell)
+	if path == null:
+		cat["rest_until"] = t + 20 * S
+		return false
+	cat["path"] = path
+	cat["goal"] = target
+	cat["pace"] = pace
+	if path.is_empty():
+		arrive(t)
+	return true
+
+
+func _leave_perch() -> void:
+	if cat["perch"] == "":
+		return
+	var off = around(cat_cell(), func(c): return open_cell(c) and free_cell(c))
+	if not off.is_empty():
+		cat["x"] = off[0].x
+		cat["y"] = off[0].y
+	cat["perch"] = ""
+	cat["on_desk"] = false
+	cat["lift"] = 0
+
+
+func choose(t: float, busy: bool) -> void:
+	if busy and cat["mood"] != "hungry":  # the ledger is busiest: go and sit on it
+		var desks := cells_where(func(c): return id_at(c) == "desk")
+		if not desks.is_empty():
+			go({"at": desks[desks.size() / 2], "perch": true, "desk": true}, t)
+			return
+	if cat["mood"] == "hungry":  # the bowl first; after waiting a while there, Tally; then the bowl again
+		if cat["hunger"] == "bowl" and people.has("tally"):
+			cat["hunger"] = "tally"
+			go({"at": person_cell("tally"), "perch": true, "near_only": true, "hungry": true}, t)
+			return
+		var bowls := cells_where(func(c): return id_at(c) == "cat_bowl")
+		cat["hunger"] = "bowl"
+		if not bowls.is_empty():
+			go({"at": bowls[0], "perch": true, "near_only": true, "hungry": true}, t)
+			return
+	var opts := places(cat["mood"])
+	if opts.is_empty():
+		opts = places("sleepy")
+	var target = weighted(opts)
+	if target == null:
+		cat["rest_until"] = t + 30 * S
+		return
+	go(target, t)
+
+
+func arrive(t: float) -> void:
+	var g: Dictionary = cat["goal"]
+	cat["goal"] = {}
+	if g.get("perch", false) and not g.get("near_only", false):  # onto the desk or the map table
+		cat["x"] = g["at"].x
+		cat["y"] = g["at"].y
+		cat["perch"] = id_at(cat_cell())
+		cat["on_desk"] = g.get("desk", false)
+	elif not free_cell(cat_cell()) and cat["follow"].is_empty():
+		var off = around(cat_cell(), func(c): return can_settle(c) and free_cell(c))
+		if off.is_empty():
+			off = around(cat_cell(), func(c): return open_cell(c) and free_cell(c))
+		if not off.is_empty():
+			cat["x"] = off[0].x
+			cat["y"] = off[0].y
+		cat.merge({"lift": 0, "sleeping": false, "batting": false, "rest_until": t + span(10, 25)}, true)
+		return
+	elif forbidden(cat_cell()) and cat["follow"].is_empty():  # never settle by a doorway, the bell or the mat
+		var next = Walking.bfs(cat_cell(), cells_where(can_settle), open_cell)
+		if next != null and not next.is_empty():
+			cat["path"] = next
+			cat["goal"] = {"settle_only": true}
+			return
+	cat["lift"] = LIFT.get(id_at(cat_cell()), 0)
+	cat["sleeping"] = g.get("sleep", false) and cat["mood"] == "sleepy" and rng.randf() < 0.85
+	cat["batting"] = g.get("bat", false)
+	cat["rest_until"] = t + (60 * S if g.get("desk", false) else 120 * S if g.get("hungry", false) else span(90, 210) if cat["sleeping"] else span(15, 35) if cat["batting"] else span(25, 60))
+	var fond: float = cat["affinity"].get(g.get("watch", ""), 0.0) if g.get("fav", false) else 0.0
+	if fond >= 0.6 and rng.randf() < 0.3 * fond:  # very fond: sometimes it tags along for a few steps
+		cat["follow"] = {"who": g["watch"], "until": t + span(12, 30)}
+
+
+## One of the cat's moments (every 150 ms in the browser). `busy`: four or more wait in the ledger.
+func cat_step(t: float, clock: float, busy: bool) -> void:
+	_watch_arrivals(t)
+	if hungry(clock) and cat["mood"] != "hungry" and cat["follow"].is_empty():
+		cat["mood"] = "hungry"
+		cat["hunger"] = ""
+		if not cat["sleeping"] and cat["path"].is_empty():
+			cat["rest_until"] = minf(cat["rest_until"], t + 5 * S)
+	elif not hungry(clock) and cat["mood"] == "hungry":
+		cat["mood"] = "playful"
+		cat["hunger"] = ""
+	if not cat["come"].is_empty() and t >= cat["come"]["at"]:  # it heard you, and pretends it didn't
+		var who: String = cat["come"]["who"]
+		cat["come"] = {}
+		if people.has(who):
+			_leave_perch()
+			cat.merge({"sleeping": false, "batting": false, "mood": "curious"}, true)
+			go({"at": person_cell(who), "perch": true, "near_only": true}, t, CAT_STEP_MS * 1.7)
+		return
+	if not cat["path"].is_empty():
+		if t < cat["next_step"]:
+			return
+		cat["next_step"] = t + cat["pace"] * (0.8 + rng.randf() * 0.5)
+		var c: Vector2i = cat["path"].pop_front()
+		cat["x"] = c.x
+		cat["y"] = c.y
+		cat["lift"] = 0
+		if cat["path"].is_empty():
+			arrive(t)
+		return
+	if not cat["follow"].is_empty():
+		var w: String = cat["follow"]["who"]
+		if t > cat["follow"]["until"] or not people.has(w):
+			cat["follow"] = {}
+			cat["rest_until"] = t + span(20, 40)
+			return
+		if dist(cat_cell(), person_cell(w)) > 1:
+			var path = Walking.bfs(cat_cell(), around(person_cell(w), open_cell), open_cell)
+			if path != null and not path.is_empty():
+				cat["path"] = path.slice(0, 3)
+				cat["pace"] = CAT_STEP_MS * 0.7
+				cat["goal"] = {"follow_step": true}
+		return
+	if t < cat["rest_until"]:
+		return
+	if cat["perch"] == "desk" and busy:
+		cat["rest_until"] = t + 30 * S
+		return
+	var coming := ["player", "tally"].filter(func(w): return t < _nearing_until.get(w, 0.0))
+	if not coming.is_empty() and cat["mood"] != "hungry":
+		var odds := 0.0
+		for w in coming:
+			odds = maxf(odds, cat["stay_odds"][w])
+		if rng.randf() < odds:  # someone it likes is coming over: it may wait for them
+			cat["rest_until"] = t + span(10, 25)
+			return
+	var woke: bool = cat["sleeping"]
+	_leave_perch()
+	cat["sleeping"] = false
+	cat["batting"] = false
+	if cat["mood"] != "hungry":
+		cat["mood"] = "playful" if woke and rng.randf() < 0.5 else pick_mood()
+	choose(t, busy)
+
+
+## What the server said happened when someone tended the cat (cat.py), played out here.
+func apply(res: Dictionary, who: String, t: float, clock: float) -> void:
+	if not res.get("ok", true) and not res.has("effect"):
+		return
+	set_affinity(res["cat"] if res.get("cat") is Dictionary and res["cat"].has("affinity") else res)
+	if res.get("cat") is Dictionary and res["cat"].get("fed_at"):
+		cat["fed_at"] = float(res["cat"]["fed_at"]) * 1000.0
+	match str(res.get("effect", "")):
+		"purr":
+			cat["purr_until"] = t + 6 * S
+			cat["rest_until"] = maxf(cat["rest_until"], t + 20 * S)
+		"blink":
+			cat["purr_until"] = 0.0
+		"walk_off":
+			cat.merge({"sleeping": false, "batting": false, "mood": "curious"}, true)
+			_leave_perch()
+			var far := (places("sleepy") + places("curious")).filter(func(p): return not p.get("perch", false) and dist(p["at"], cat_cell()) > 4)
+			var target = weighted(far)
+			if target != null:
+				target["sleep"] = false
+				go(target, t)
+		"fed":
+			if not (res.get("cat") is Dictionary and res["cat"].get("fed_at")):
+				cat["fed_at"] = clock
+			cat.merge({"mood": "playful", "hunger": "", "sleeping": false, "batting": false, "path": []}, true)
+			_leave_perch()
+			cat["follow"] = {"who": who, "until": t + float(res.get("follow_seconds", 60)) * S}
+		"pounce":
+			cat["pounce_until"] = t + 2500
+			cat["batting"] = true
+			cat["rest_until"] = maxf(cat["rest_until"], t + 20 * S)
+		"come":
+			cat["come"] = {"who": who, "at": t + span(1.5, 3.5)}
+
+
+## Where it is, in words, for Tally's game_state and the look text (denizens.js whereWord).
+func where_word() -> String:
+	if cat["perch"] == "desk":
+		return "on the desk, sitting squarely on the open ledger"
+	if cat["perch"] == "map_table":
+		return "on the map table"
+	var here := id_at(cat_cell())
+	match here:
+		"cushion":
+			return "on its cushion"
+		"hammock":
+			return "in the hammock"
+		"couch":
+			return "on the couch"
+		"papers":
+			return "among the loose pages"
+		"quill_toy":
+			return "by the quill on a string"
+	if by(cat_cell(), ["cat_bowl"]):
+		return "by its bowl"
+	if by(cat_cell(), ["fireplace", "fireplace_side"]):
+		return "by the fireplace"
+	if by(cat_cell(), ["brazier"]):
+		return "by a brazier"
+	if by(cat_cell(), ["pool"], STEPS4):
+		return "at the pool's edge, watching the water"
+	return ""
+
+
+func doing_word() -> String:
+	if not cat["path"].is_empty() or not cat["come"].is_empty():
+		return "following someone about" if not cat["follow"].is_empty() else "on its way somewhere, with purpose"
+	if cat["sleeping"]:
+		return "asleep, curled up nose to tail"
+	if cat["batting"]:
+		return "batting at things with one paw"
+	if cat["mood"] == "hungry":
+		if cat["hunger"] == "tally":
+			return "hungry, and staring at Tally about it"
+		return "hungry, and waiting by its bowl" if where_word() == "by its bowl" else "hungry"
+	return {"sleepy": "drowsy", "curious": "sitting and watching, curious", "playful": "playful, tail twitching"}.get(cat["mood"], "sitting")
+
+
+## What the game saves for the cat, and sends with talk and check-ins (cat.py reads it).
+func snapshot() -> Dictionary:
+	return {"x": cat["x"], "y": cat["y"], "level": 0, "mood": cat["mood"], "asleep": cat["sleeping"], "on": where_word(), "lap": ""}
+
+
+## The cat, in Tally's game_state (main.js catText, without laps): where, how, how far from Tally.
+func cat_text(tally_cell: Vector2i, clock: float) -> String:
+	var r := room_at(cat_cell())
+	var where := where_word()
+	var steps := dist(cat_cell(), tally_cell)  # the same rule as steps() in cat.py
+	var s := " %s, the vault cat, is %s%s, in %s at (%d,%d)," % [cat_name, doing_word(), (", " + where) if where != "" else "",
+			r.get("name", "the vault"), cat["x"], cat["y"]]
+	s += " right next to you (you can tend it with tend_cat)." if steps <= 1 else " %d steps from you." % steps
+	if hungry(clock):
+		s += " It has not been fed for over three hours."
+	if str(cat["fondness_text"]) != "":
+		s += " " + str(cat["fondness_text"])
+	return s
+
+
+func restore(saved, t: float) -> bool:
+	if not (saved is Dictionary):
+		return false
+	if saved.get("fed_at"):
+		cat["fed_at"] = float(saved["fed_at"]) * 1000.0
+	set_affinity(saved)
+	if saved.get("x") == null or not can_settle(Vector2i(int(saved["x"]), int(saved["y"]))):
+		return false
+	var at := Vector2i(int(saved["x"]), int(saved["y"]))
+	cat.merge({"x": at.x, "y": at.y, "rx": float(at.x), "ry": float(at.y), "mood": str(saved.get("mood", "sleepy"))}, true)
+	cat["sleeping"] = bool(saved.get("asleep", false)) and cat["mood"] == "sleepy"
+	cat["lift"] = LIFT.get(id_at(at), 0)
+	cat["rest_until"] = t + span(20, 60)
+	return true
+
+
+# ---------- Brass ----------
+
+func brass_ok(c: Vector2i) -> bool:
+	return open_cell(c) and not forbidden(c) and id_at(c) != "cushion"
+
+
+func station(goal: String):
+	var a = world.get("brass", {}).get(goal)
+	return Vector2i(a[0], a[1]) if a is Array else null
+
+
+func _wander_spots() -> Array:
+	var out := []
+	var ob = station("outbox")
+	if ob != null:
+		out.append_array([ob, ob, ob])  # his bench, more often than not
+	out.append_array(cells_where(func(c): return brass_ok(c) and (by(c, WARM) or by(c, ["pool", "map_table", "shelf", "archive_shelf", "scribe_desk", "bed"], STEPS4))))
+	return out.filter(func(c): return brass_ok(c) and c != cat_cell())
+
+
+func _new_wander() -> void:
+	var here := Vector2i(brass["x"], brass["y"])
+	var spots := _wander_spots().filter(func(c): return dist(c, here) > 3)
+	brass["wander_at"] = pick(spots) if not spots.is_empty() else station("outbox")
+
+
+func _stand_cell(goal: String):
+	if goal == "wander":
+		if brass["wander_at"] == null:
+			_new_wander()
+		return brass["wander_at"]
+	var a = station(goal)
+	if a == null:
+		return null
+	if brass_ok(a):
+		return a
+	for r in range(1, 4):
+		var ring := []
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				var c: Vector2i = a + Vector2i(dx, dy)
+				if maxi(absi(dx), absi(dy)) == r and brass_ok(c):
+					ring.append(c)
+		if not ring.is_empty():
+			ring.sort_custom(func(p, q): return absi(p.x - a.x) + absi(p.y - a.y) < absi(q.x - a.x) + absi(q.y - a.y))
+			return ring[0]
+	return null
+
+
+## Where the server says Brass should be (/api/brass).
+func brass_set(st) -> void:
+	brass["want"] = st if st is Dictionary else {"present": false}
+
+
+func _brass_goal() -> String:
+	var w: Dictionary = brass["want"]
+	if not w.get("present", false):
+		return "wander"
+	if w.get("stage") == "reporting" and brass["pinned"] == w.get("errand"):
+		return str(w.get("then", "wander"))
+	return str(w.get("goes", "wander"))
+
+
+func brass_step(t: float) -> void:
+	var w: Dictionary = brass["want"]
+	if w.get("present", false) and w.get("stage") == "fetching" and not brass["fetched"].has(w.get("errand")):
+		brass["fetched"][w["errand"]] = true  # no imp yet: he is fetched at once
+		on_brass_fetched.call(str(w["errand"]))
+	if brass["hidden"]:
+		if not w.get("present", false) and brass["wander_at"] == null:
+			_new_wander()
+		var at = brass["wander_at"] if not w.get("present", false) else _stand_cell(_brass_goal())
+		if at == null:
+			return
+		brass.merge({"x": at.x, "y": at.y, "rx": float(at.x), "ry": float(at.y), "hidden": false, "goal": _brass_goal(), "arrived": true}, true)
+		brass["rest_until"] = t + span(20, 80)
+		brass["tinker"] = station("outbox") != null and dist(at, station("outbox")) <= 1
+		return
+	var goal := _brass_goal()
+	if goal == "wander" and brass["goal"] == "wander" and brass["arrived"] and t >= brass["rest_until"]:
+		_new_wander()
+		brass["goal"] = ""
+	if goal != brass["goal"]:
+		if goal == "wander" and brass["goal"] not in ["", "wander"]:
+			_new_wander()
+		brass.merge({"goal": goal, "arrived": false, "tinker": false}, true)
+		var to = _stand_cell(goal)
+		var path = Walking.bfs(Vector2i(brass["x"], brass["y"]), [to], open_cell) if to != null else null
+		brass["path"] = path if path != null else []
+	if not brass["path"].is_empty():
+		if t < brass["next_step"]:
+			return
+		brass["next_step"] = t + BRASS_STEP_MS
+		var c: Vector2i = brass["path"].pop_front()
+		brass["x"] = c.x
+		brass["y"] = c.y
+		return
+	if not brass["arrived"]:
+		brass["arrived"] = true
+		_brass_arrive(goal, t)
+	if goal == "board" and w.get("stage") == "reporting" and brass["pinned"] != w.get("errand") and t >= brass["pause_until"]:
+		brass["pinned"] = w["errand"]
+		if not brass["told"].has(w["errand"]):
+			brass["told"][w["errand"]] = true
+			on_brass_seen.call(str(w["errand"]))
+
+
+func _brass_arrive(goal: String, t: float) -> void:
+	var w: Dictionary = brass["want"]
+	var title := str(w.get("title", "an errand"))
+	brass["tinker"] = goal == "outbox"
+	if goal == "outbox":
+		on_log.call("Brass spreads his tools on the Outbox table and gets to work on \"%s\"." % title)
+	elif goal == "board":
+		on_log.call("Brass pins a note to the notice board: \"%s\" %s." % [title, "failed" if w.get("outcome") == "failed" else "is done"])
+		brass["pause_until"] = t + BOARD_PAUSE_MS
+	else:
+		var ob = station("outbox")
+		brass["tinker"] = ob != null and dist(Vector2i(brass["x"], brass["y"]), ob) <= 1
+		brass["rest_until"] = t + span(40, 140)
+
+
+## Brass, in Tally's game_state (denizens.js brassText).
+func brass_text() -> String:
+	if brass["hidden"]:
+		return ""
+	var w: Dictionary = brass["want"]
+	if brass["goal"] == "wander" or not w.get("present", false):
+		return "Brass is between jobs, pottering about %s%s." % [room_at(Vector2i(brass["x"], brass["y"])).get("name", "the vault"), " at his Outbox table" if brass["tinker"] else ""]
+	if w.get("stage") == "fetching":
+		return "Brass is at the Outbox table, working on \"%s\"." % w.get("title", "") if brass["arrived"] and brass["goal"] == "outbox" else "Brass is on his way to the Outbox table to work on \"%s\"." % w.get("title", "")
+	if brass["pinned"] == w.get("errand"):
+		return "Brass has pinned his report and is moving on."
+	return str(w.get("say", "") if brass["arrived"] else w.get("going", ""))
+
+
+static func _vec(a) -> Vector2i:
+	return a if a is Vector2i else Vector2i(int(a[0]), int(a[1]))

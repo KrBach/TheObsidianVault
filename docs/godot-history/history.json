@@ -91,6 +91,15 @@
   ]
  },
  {
+  "pr": "residents",
+  "date": "2026-12-01",
+  "title": "Vellum and Brass",
+  "what": "Vellum the cat and Brass live in the Godot client again: Vellum sits by a brazier near the front door, in its own colours.",
+  "pictures": [
+   "residents-world.png"
+  ]
+ },
+ {
   "pr": 74,
   "date": "2026-12-01",
   "title": "Sitting and lying",
