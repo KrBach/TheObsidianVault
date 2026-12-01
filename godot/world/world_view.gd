@@ -885,6 +885,14 @@ func _draw_on(cell: Vector2i) -> void:
 		_glows.append(halo_of(_on_light[cell], lit, at, float(iso.get("h", 0))))
 
 
+## The cells of the piece `cell` belongs to (a footprint group: the map table's 18), else just `cell`.
+func piece_cells(cell: Vector2i) -> Array:
+	for item in _order:
+		if item.get("group", false) and cell in item["cells"]:
+			return item["cells"]
+	return [cell]
+
+
 ## What stands on the furniture at `cell`, or "".
 func on_at(cell: Vector2i) -> String:
 	return str(_on.get(cell, ""))
