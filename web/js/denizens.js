@@ -26,7 +26,7 @@
 
 const STEPS4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const STEPS8 = [...STEPS4, [1, 1], [1, -1], [-1, 1], [-1, -1]];
-const WARM = new Set(["brazier", "fireplace", "fireplace_side"]);
+const WARM = new Set(["brazier", "fireplace", "fireplace_side", "fireplace_side_e"]);
 const SOFT = { cushion: 6, hammock: 4, couch: 2 }; // where it likes to sleep, and how much
 const LIFT = { desk: 17, map_table: 13, hammock: 10, couch: 6, cushion: 3 }; // how high it sits on each
 const CAT_STEP_MS = 520, IMP_STEP_MS = 190, BRASS_STEP_MS = 430, BOARD_PAUSE_MS = 5000;
@@ -409,7 +409,7 @@ export function createDenizens(world, api) {
     if (here === "papers") return "among the loose pages";
     if (here === "quill_toy") return "by the quill on a string";
     if (by(cat.x, cat.y, new Set(["cat_bowl"]))) return "by its bowl";
-    if (by(cat.x, cat.y, new Set(["fireplace", "fireplace_side"]))) return "by the fireplace";
+    if (by(cat.x, cat.y, new Set(["fireplace", "fireplace_side", "fireplace_side_e"]))) return "by the fireplace";
     if (by(cat.x, cat.y, new Set(["brazier"]))) return "by a brazier";
     if (by(cat.x, cat.y, new Set(["pool"]), STEPS4)) return "at the pool's edge, watching the water";
     return "";
@@ -563,7 +563,7 @@ export function createDenizens(world, api) {
   const stationOf = (goal) => (world.brass || {})[goal];
   // Between jobs he lives in the vault and potters about (scripted, no model calls): the Outbox
   // table, a brazier, the pool's edge, the map table, a reading chair. Earned autonomy can come later.
-  const WARM_B = new Set(["brazier", "fireplace", "fireplace_side"]), BY_B = new Set(["pool", "map_table", "shelf", "archive_shelf", "scribe_desk", "bed"]);
+  const WARM_B = new Set(["brazier", "fireplace", "fireplace_side", "fireplace_side_e"]), BY_B = new Set(["pool", "map_table", "shelf", "archive_shelf", "scribe_desk", "bed"]);
   function wanderSpots() {
     const out = [];
     const ob = stationOf("outbox");

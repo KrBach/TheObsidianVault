@@ -168,6 +168,14 @@ The second sprite test: the brass bell, the notice board and, from one sheet, do
 
 ![Sprites: the bell, the notice board, the door](pr89-hall.png)
 
+## PR #96: Art versions (2026-12-01)
+
+Candidate art is kept in versions and swapped live: the test room (F9) has a row of buttons for the piece (installed, each version, drawn), and Tally can show the versions' pictures and swap them. The joined fireplace with its moving fire is installed in the Hearth.
+
+![The test room on the fireplace, its versions in a row](pr96-testroom_art.png)
+
+![The fireplace in the Hearth](pr96-hearth.png)
+
 ## PR #97: Furniture brings its own light (2026-12-01)
 
 Each piece carries its light wherever Tally puts it: steady, flickering, pulsing, a rare flash or a slow colour shift, in any colour, with a halo. The first two new pieces, in the dark Archive: a blue scrying orb that breathes and an arcane lamp post whose green crystal drifts between two greens.
