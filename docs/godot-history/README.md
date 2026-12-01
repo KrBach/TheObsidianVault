@@ -89,3 +89,11 @@ The notice board: errand reports, pages from 'Claude outputs' and pinned links, 
 The game menu (Esc), with the browser's entries: a new conversation, the ledger, and quitting with Tally's handoff; the screens the Godot client does not have yet are greyed out, with why.
 
 ![The game menu](pr76-game_menu.png)
+
+## PR #81: 960x540, in whole steps (2026-12-01)
+
+The picture stays 960x540 and grows only in whole steps (twice on a 1920x1080 screen, as here), with dark bars when the window is a size in between, and shrinks to fit a smaller window; the window keeps its size between runs. At its own size it looks the same as before.
+
+![960x540, in whole steps](pr81-x2-talk.png)
+
+![960x540, in whole steps](pr81-x2-board.png)
