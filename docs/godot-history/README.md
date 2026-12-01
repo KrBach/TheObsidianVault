@@ -64,3 +64,8 @@ The ledger: what waits for OWNER, each change shown, to approve, schedule or rej
 
 ![The ledger](pr70-ledger.png)
 ![The ledger](pr70-ledger_entry.png)
+## Vellum and Brass (2026-12-01, branch godot/residents)
+
+Vellum the cat and Brass live in the Godot client again: Vellum sits by a brazier near the front door, in its own colours.
+
+![Vellum and Brass](residents-world.png)

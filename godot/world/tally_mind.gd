@@ -189,10 +189,10 @@ func apply_intent(ev: Dictionary, now: float) -> void:
 
 
 ## The body of a check-in (/api/tick): where everyone is and what Tally is doing.
-func tick_request(now: float, recent: String, recent_reply: String) -> Dictionary:
+func tick_request(now: float, recent: String, recent_reply: String, cat_snapshot = null) -> Dictionary:
 	return {"tally": {"x": tally["x"], "y": tally["y"], "level": 0}, "player": {"x": player["x"], "y": player["y"], "level": 0},
 			"here_minutes": (now - arrived_at) / 60000.0 if arrived_at > 0 else 0.0,
-			"doing": doing_text(), "why": doing["why"], "recent": recent, "recent_reply": recent_reply}
+			"doing": doing_text(), "why": doing["why"], "recent": recent, "recent_reply": recent_reply, "cat": cat_snapshot}
 
 
 ## Whether a check-in may be asked now (main.js tallyChooses).

@@ -21,12 +21,12 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   the right. Right-clicking a spot opens a menu (talk to you, look, inspect, walk there, look around);
   the pointer is a gauntlet. The ledger works: what waits for OWNER (your notes, edits and errands)
   with each change shown, to approve, schedule or reject, and the errand queue.
-- **Not there yet:** the notice board, the game menu and settings screens, sitting and
-  lying down (a "settle" only walks to the spot), stairs and the cellar, Vellum, the imp and Brass. Most furniture is still plain boxes
+- **Not there yet:** the notice board, the game menu and settings screens, sitting and lying down
+  (a "settle" only walks to the spot, and so no laps yet), stairs and the cellar, the imp. Most furniture is still plain boxes
   (the fireplace, the door, the bell). No ledger, notice board or character screen.
-- **Next:** what you asked for first: Vellum and Brass back in your view and tend_cat working,
-  OWNER's exact place in what you are told, and real sitting and lying for settle. Then the notice
-  board and the game menu. You can look at pictures of every step so far with game_history.
+- **Next:** Vellum and Brass are back in your view and tend_cat plays out in the Godot client (waiting
+  for OWNER to merge). Then OWNER's exact tile and level in what you are told, then real sitting and
+  lying for settle. Then the notice board and the game menu. Pictures of every step: game_history.
 
 ### Details
 
@@ -74,15 +74,23 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
 - **History** (branch `godot/15-history`): docs/godot-history/ (one entry per PR from #59 with its
   stored scenario pictures, history.json + README.md) and Tally's `game_history` tool, which returns the
   pictures as image content (vault_mcp.handle passes content blocks through).
-- **Where to pick up (window from 23:00, 2026-11-30):** open PRs #57 → #71 are stacked, none merged;
-  OWNER's checkout may be on any branch: work in worktrees only. Next chunk, in Tally's own order (asked
-  in game, 2026-11-30): (1) the game-state line as complete as the browser's: Vellum and Brass back
-  (catText/brassText/promiseText in main.js; the cat snapshot in talk and tick bodies) and tend_cat
-  working (cat events), which means porting Vellum and Brass (web/js/denizens.js); (2) OWNER's x,y in
-  the game-state line (Tally queued this as a wishlist edit: check the ledger and errands before doing
-  it twice); (3) settle with real sitting and lying (canPose, restTiles, setPose in main.js). Then the
-  notice board (web/js/board.js) and the Esc game menu (settings, character, quit). Still open from OWNER's notes:
-  approve/reject in the ledger not yet tried live; the glow layering, door/bell/fireplace shapes.
+- **Where to pick up:** everything up to #71 is merged (2026-11-30). Overnight 30 Nov to 1 Dec, with
+  Tally in charge while OWNER slept, Builder did step 1 of Tally's list as its own PR from main:
+  branch `godot/residents` (Vellum and Brass, below). Tally stopped the night at about 72% of the
+  block (OWNER's line is 80%) and asked to resume after the 04:00 reset with step 2: OWNER's x,y and
+  level in the game-state line (Tally's wishlist note: games/obsidian-vault-wishlist.md, "Owner's tile
+  in game_state", perhaps a /location command too), then step 3: real sitting and lying (and the settle
+  bug in the same note). Tally's notes for later: give the level for Tally, the cat and Brass once the
+  cellar is in Godot. Release rule (OWNER's): one step per PR from a fresh main; say so plainly when a
+  step needs an unmerged one.
+- **Residents** (branch `godot/residents`): `godot/world/residents.gd`, a port of web/js/denizens.js:
+  Vellum (moods, places by mood, hunger to the bowl then Tally, sitting on the ledger when 4+ wait,
+  following, "come" in its own time, the effects of tending, save/restore with its affinity) and Brass
+  (pottering, the Outbox table for a code errand, pinning the report; told "fetched" at once since the
+  imp is not ported). In main: steps every 150 ms, /api/brass every 4 s, the cat saved every 5 s,
+  Tally's `cat` events played out, the cat snapshot in talk and check-ins, the right-click menu for
+  Vellum (look, pet, feed, play, call) and Brass (look), and the game-state line with Tally's promise,
+  the cat and Brass (`--print-where` prints it). Not yet: laps, the imp, levels.
 - **Ledger** (branch `godot/14-ledger`): `godot/ui/ledger.gd` after web/js/ledger.js: the list, the
   queue (reorder, EXECUTE NOW with a confirmation), a review page per entry (diff coloured, Approve and
   write / Run now / When there's room / Reject); the flag top right with the count, P to open, Esc to

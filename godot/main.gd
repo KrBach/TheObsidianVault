@@ -13,6 +13,10 @@ const TALK_RANGE := 2  # how near Tally the owner must be to talk (main.js)
 const TallyMind := preload("res://world/tally_mind.gd")
 const PortraitCard := preload("res://ui/portrait_card.gd")
 const Ledger := preload("res://ui/ledger.gd")
+const Residents := preload("res://world/residents.gd")
+const RESIDENT_STEP := 0.15  # seconds: the residents' moments (denizens.js: every 150 ms)
+const BRASS_POLL := 4.0
+const CAT_SAVE := 5.0
 const LEDGER_POLL := 20.0  # seconds between looks at what waits in the ledger
 const SHOW_FOR := 12.0  # seconds the dialogue stays up after a look or an inspect
 const Menu := preload("res://world/context_menu.gd")
@@ -41,6 +45,11 @@ var _ledger_layer: CanvasLayer
 var _ledger_flag: Button  # top right: how many entries wait
 var _waiting := 0
 var _ledger_acc := 0.0
+var _res: RefCounted  # world/residents.gd: Vellum and Brass
+var _res_acc := 0.0
+var _brass_acc := 0.0
+var _cat_acc := 0.0
+var _last_cat := ""
 var _ctx: PanelContainer  # the right-click menu (a panel in the UI, not a popup window)
 var _ctx_opts := []
 var _talk_on_arrival := false  # "Talk to Tally" from afar: open the talk line once beside them
@@ -197,6 +206,7 @@ func _process(delta: float) -> void:
 		_camera.position = Vector2(Walking.ease(_camera.position.x, target.x, CAMERA_RATE, delta),
 				Walking.ease(_camera.position.y, target.y, CAMERA_RATE, delta))
 	_tally_life(delta)
+	_residents_life(delta)
 	_ledger_acc += delta
 	if _ledger_acc >= LEDGER_POLL and not GameSettings.testing:
 		_ledger_acc = 0.0
@@ -253,10 +263,15 @@ func _load_world() -> void:
 	_menu.visible = false
 	_start_mind(res["body"])
 	_setup_cards(res["body"])
+	_start_residents(res["body"])
 	_setup_ledger()
 	var room: Dictionary = _world.room_at(spawn.x, spawn.y)
 	say("[color=#f0b43a]%s[/color]" % room.get("name", "The vault"))
 	say("[color=#8a8098]Walk with the arrow keys or by clicking. T talks to Tally when you are near. Esc opens the menu.[/color]")
+	if GameSettings.flag("print-where"):  # the game-state line Tally would get now, for checking it
+		print("WHERE " + _where())
+		get_tree().quit()
+		return
 	if GameSettings.arg("scenario") == "menu":  # the right-click menu open on Tally
 		_world.place_player(talk_spots()[0])
 		open_menu(Vector2i(_world.tally["x"], _world.tally["y"]), Vector2(560, 180))
@@ -439,7 +454,11 @@ func send(text: String) -> void:
 	_log.append_text("[color=#3ff5df]Tally:[/color] ")
 	_reply_from = -1
 	_left.set_state("thinking")
-	await Backend.talk(text, _where(), {"tally": {"x": _world.tally["x"], "y": _world.tally["y"]}}, _on_talk_event)
+	_save_cat()  # so Tally's tools (tend_cat) see where everyone is now
+	var extra := {"tally": {"x": _world.tally["x"], "y": _world.tally["y"]}}
+	if _res:
+		extra["cat"] = _res.snapshot()
+	await Backend.talk(text, _where(), extra, _on_talk_event)
 	_log.append_text("\n")
 	_left.set_state("idle")
 	_check_ledger(true)  # Tally may have set something on the desk
@@ -464,6 +483,13 @@ func _on_talk_event(ev: Dictionary) -> void:
 			_log.append_text("\n[color=#ff6a6a]%s[/color]" % _escape(str(ev.get("text", ""))))
 		"parser":
 			_log.append_text(_escape(str(ev.get("reply", ev.get("text", "")))))
+		"cat":  # Tally tended the cat: the server decided how it took it; play that out
+			for c in ev.get("events", []):
+				if c is Dictionary and str(c.get("text", "")) != "":
+					_log.append_text("\n[color=#a89a78]%s[/color]\n" % _escape(str(c["text"]).replace("You need", "Tally needs")))
+				if _res and c is Dictionary:
+					_res.apply(c, "tally", Time.get_ticks_msec(), Time.get_unix_time_from_system() * 1000.0)
+			_save_cat()
 		"world":  # Tally changed the room: draw it again
 			var res := await Backend.get_world()
 			if res["status"] == 200:
@@ -481,7 +507,15 @@ func _where() -> String:
 	var desk: Array = _world.world.get("tally", [])
 	var at_desk: bool = desk.size() == 2 and t["x"] == desk[0] and t["y"] == desk[1]
 	var you := "at your desk in the Hearth" if at_desk else "in %s" % t_room.get("name", "the vault")
-	return _fill("OWNER is in the new Godot client (being built; see your context). OWNER is standing in %s, next to you. You are %s, at (%d,%d)." % [room.get("name", "the vault"), you, t["x"], t["y"]])
+	var line := "OWNER is in the new Godot client (being built; see your context). OWNER is standing in %s, next to you. You are %s, at (%d,%d)." % [room.get("name", "the vault"), you, t["x"], t["y"]]
+	if _mind:  # what Tally is doing and why (main.js promiseText)
+		line += " You are %s%s." % [_mind.doing_text(), " (why: %s)" % _mind.doing["why"] if str(_mind.doing["why"]) != "" else ""]
+	if _res:
+		line += _res.cat_text(Vector2i(t["x"], t["y"]), Time.get_unix_time_from_system() * 1000.0)
+		var b: String = _res.brass_text()
+		if b != "":
+			line += " " + b
+	return _fill(line)
 
 
 static func _escape(text: String) -> String:
@@ -543,7 +577,7 @@ func _check_in() -> void:
 	if _checking or not _mind.may_check_in(now) or now - _last_input > IDLE_STOP_MS:
 		return
 	_checking = true
-	var res := await Backend.request("POST", "/api/tick", _mind.tick_request(now, _last_said, _last_reply))
+	var res := await Backend.request("POST", "/api/tick", _mind.tick_request(now, _last_said, _last_reply, _res.snapshot() if _res else null))
 	_checking = false
 	if res["status"] == 200 and res["body"] is Dictionary and not _busy and not _talking:
 		_mind.apply_tick(res["body"], Time.get_ticks_msec())
@@ -596,6 +630,9 @@ func open_menu(cell: Vector2i, at: Vector2) -> void:
 func _on_menu(i: int) -> void:
 	var o: Array = _ctx_opts[i]
 	var cell: Vector2i = o[2]
+	if str(o[1]).begins_with("cat:"):
+		_tend_cat(str(o[1]).substr(4))
+		return
 	match o[1]:
 		"talk":
 			if maxi(absi(_world.player["x"] - cell.x), absi(_world.player["y"] - cell.y)) <= TALK_RANGE:
@@ -612,6 +649,10 @@ func _on_menu(i: int) -> void:
 			var id: String = _world.id_at(cell.x, cell.y)
 			_show_dialog({"name": str(_world.world.get("tiles", {}).get(id, {}).get("name", id)), "sprite": _world.sprite_for(id)[0]})
 			say(_escape(Menu.describe(_world, cell)))
+		"look_cat":
+			say(_escape("%s is %s%s." % [_res.cat_name.capitalize(), _res.doing_word(), (", " + _res.where_word()) if _res.where_word() != "" else ""]))
+		"look_brass":
+			say(_escape("Brass, the Artificer: a stocky clockmaker in a leather apron, goggles pushed up. " + _res.brass_text()))
 		"look_tally":
 			_show_dialog("tally")
 			say(_escape(_fill("Tally: the vault's archivist, in a plain dark coat, ink on their fingers, the ledger under one arm. Tally is %s." % (_mind.doing_text() if _mind else "here"))))
@@ -718,3 +759,74 @@ func _check_ledger(after_reply: bool) -> void:
 	if after_reply and n > _waiting:
 		say("[color=#a89a78]Tally sets %s on the desk for you to look at (P opens the ledger).[/color]" % ("a page" if n - _waiting == 1 else "some pages"))
 	_set_waiting(n)
+
+
+# ---------- Vellum and Brass ----------
+
+func _start_residents(w: Dictionary) -> void:
+	var now := Time.get_ticks_msec()
+	_res = Residents.new(w, {"player": _world.player, "tally": _world.tally}, now, Time.get_unix_time_from_system() * 1000.0,
+			1 if GameSettings.testing else 0)  # test runs: the same cat every time
+	_res.on_log = func(t: String): say("[color=#a89a78]%s[/color]" % _escape(t))
+	_res.on_brass_seen = func(e: String): _brass_tell("/api/brass/seen", e)
+	_res.on_brass_fetched = func(e: String): _brass_tell("/api/brass/fetched", e)
+	_res.restore(w.get("cat_saved"), now)
+	_res.brass_set(w.get("brass_saved"))
+	_res.brass_step(now)
+	_world.residents = _res
+
+
+func _residents_life(delta: float) -> void:
+	if _res == null or GameSettings.testing:
+		return
+	var now := Time.get_ticks_msec()
+	_res_acc += delta
+	while _res_acc >= RESIDENT_STEP:
+		_res_acc -= RESIDENT_STEP
+		_res.cat_step(now, Time.get_unix_time_from_system() * 1000.0, _waiting >= 4)
+		_res.brass_step(now)
+	_brass_acc += delta
+	if _brass_acc >= BRASS_POLL:
+		_brass_acc = 0.0
+		_poll_brass()
+	_cat_acc += delta
+	if _cat_acc >= CAT_SAVE:
+		_cat_acc = 0.0
+		_save_cat()
+
+
+func _poll_brass() -> void:
+	var res := await Backend.request("GET", "/api/brass")
+	if res["status"] == 200 and _res:
+		_res.brass_set(res["body"])
+
+
+func _brass_tell(path: String, errand: String) -> void:
+	var res := await Backend.request("POST", path, {"errand": errand})
+	if res["status"] == 200 and _res:
+		_res.brass_set(res["body"])
+
+
+## Where the cat is and its mood, kept across sessions (the owner's game; cat.py reads it).
+func _save_cat() -> void:
+	if _res == null or GameSettings.testing:
+		return
+	var body: Dictionary = _res.snapshot()
+	var key := JSON.stringify(body)
+	if key == _last_cat:
+		return
+	_last_cat = key
+	var res := await Backend.request("POST", "/api/cat", body)
+	if res["status"] != 200:
+		_last_cat = ""
+
+
+## OWNER tends the cat from the menu: the server (cat.py) decides how it takes it.
+func _tend_cat(action: String) -> void:
+	var p: Dictionary = _world.player
+	var res := await Backend.request("POST", "/api/cat/" + action, {"at": [p["x"], p["y"]], "cat": _res.snapshot()})
+	var body: Dictionary = res["body"] if res["body"] is Dictionary else {}
+	say(_escape(str(body.get("text", body.get("error", "The cat is not listening just now.")))))
+	if res["status"] == 200:
+		_res.apply(body, "player", Time.get_ticks_msec(), Time.get_unix_time_from_system() * 1000.0)
+		_save_cat()
