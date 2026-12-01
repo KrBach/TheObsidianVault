@@ -115,3 +115,7 @@ The picture stays 960x540 and grows only in whole steps (twice on a 1920x1080 sc
 A wider, taller talk box with a Close button and the keys in its frame (Esc: close, Enter: send, Shift+Enter: new line); the text gets smaller where the window is scaled up enough to keep it crisp, and E makes the box larger still.
 
 ![A bigger talk box](pr82-talk.png)
+
+## PR #94: Moving art (2026-12-01)
+
+Any drop-in can move: frames beside it (`<id>_f1.png`… loop, `<id>_r1.png`… play now and then) are played by the client, each place in its own phase and a piece's cells together; figures breathe and blink the same way. Groundwork only, no pictures yet.
