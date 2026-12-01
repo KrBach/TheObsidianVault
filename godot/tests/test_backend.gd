@@ -38,3 +38,18 @@ func test_the_world_example_has_what_a_renderer_needs() -> void:
 func test_settings_window_modes() -> void:
 	var gs = load("res://game_settings.gd")
 	eq(gs.WINDOW_MODES, ["windowed", "borderless", "fullscreen"])
+
+
+func test_settings_base_scaling() -> void:
+	var gs = load("res://game_settings.gd")
+	eq(gs.BASE, Vector2i(960, 540))
+	eq(gs.whole_scale(Vector2i(960, 540)), 1)
+	eq(gs.whole_scale(Vector2i(1920, 1080)), 2)  # borderless on his screen: x2, no bars
+	eq(gs.whole_scale(Vector2i(1700, 1000)), 1)  # a dragged window: x1 with bars
+	eq(gs.whole_scale(Vector2i(2000, 1100)), 2)
+	eq(gs.whole_scale(Vector2i(2880, 1620)), 3)
+	eq(gs.whole_scale(Vector2i(600, 340)), 1)
+	eq(gs.stretch_for(Vector2i(960, 540)), Window.CONTENT_SCALE_STRETCH_INTEGER)
+	eq(gs.stretch_for(Vector2i(1500, 900)), Window.CONTENT_SCALE_STRETCH_INTEGER)
+	eq(gs.stretch_for(Vector2i(800, 600)), Window.CONTENT_SCALE_STRETCH_FRACTIONAL)  # smaller: fit, not crop
+	eq(gs.stretch_for(Vector2i(1200, 500)), Window.CONTENT_SCALE_STRETCH_FRACTIONAL)
