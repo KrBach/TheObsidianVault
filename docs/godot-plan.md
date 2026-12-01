@@ -21,6 +21,7 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   light wherever you put it (steady, flicker, pulse, flash, colour shift, a halo): a blue scrying orb,
   an arcane lamp post. Small things stand on furniture: a small orb and trinkets (a cat figurine, a
   teapot, candles, a clock, a plant) on tables, desks and shelves; place_furniture sets them there.
+  look_closer shows you what is around you, with each thing's picture, light and what stands on it.
 - **Not there yet:** stairs and the cellar, the glow layering. Most furniture is still plain boxes;
   the fireplace is in, and the door, bell and notice board have versions waiting for OWNER's eye.
 - **Next:** OWNER tries everything with you; moving-art pieces as OWNER picks them; stairs and the
@@ -81,6 +82,11 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   installed (web/assets/fireplace*.png) with a `fireplace_side_e` tile at (27, 1). First catalogue:
   fireplace (joined, single-a, single-b), bell, notice_board, door, mat, papers, compass_rose.
   Scenario `testroom_art`. Not yet: placing a piece on a new spot (a map edit, through the ledger).
+- **Tally looks closer** (branch `godot/tally-looks`, built on #98): vault_mcp `look_closer` (no
+  coordinates: within two steps of Tally's saved place; with them: that spot): each piece's name,
+  desc, light (kind, colours, reach), what stands on it, and its sprite enlarged ×3 as an image
+  (obsidian_vault/pngscale.py, standard library). Context: the-vault-game.md says so.
+
 - **No new browser work (OWNER, 1 Dec 2026 evening):** new features go in the Godot client and the
   server only; web/js stays as it is (working, not extended). Tests that pin Godot to the browser's
   numbers stay for what both already have.
@@ -156,13 +162,13 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   `settings.cfg` (`window/size`) on close and when switching to borderless or fullscreen; the first
   start is 960x540. Until this change the aspect was `expand`: a window between steps showed more of
   the world instead of bars.
-- **Where to pick up (2026-12-01 evening):** PRs #57 to #94 are merged (#79 closed as a duplicate of
-  #78; #88 squash-merged); then art versions (the fireplace installed). Next: whatever OWNER's live
-  test turns up; placing pieces on new spots (a map edit through the ledger) when OWNER wants it. Moving-art ideas wait for
-  OWNER's pick (docs/tile-spec.md, "Moving art"). Tally's notes for later: give the level for Tally,
-  the cat and Brass once the cellar is in Godot. Release rule (OWNER's): one step per PR from a fresh
-  main. Still open: approve/reject in the ledger not yet tried live; the glow layering. Art: OWNER
-  judges, PixelLab is not rationed (about 2000 generations a month). Work in worktrees only.
+- **Where to pick up (2026-12-01 night):** PRs #57 to #99 are merged (#79 closed as a duplicate of
+  #78; #88 squash-merged). New since the afternoon: art versions (#96), furniture lights (#97), things
+  on furniture (#98), Tally's look_closer (#99). OWNER: no new browser work. Next: whatever OWNER's live
+  test turns up; the fireplace ornaments as separate pieces (the mantel as a surface); moving-art pieces
+  as OWNER picks them; stairs and the cellar; the glow layering. Tally's notes for later: give the
+  level for Tally, the cat and Brass once the cellar is in Godot. Release rule (OWNER's): one step per
+  PR from a fresh main. Art: OWNER judges, PixelLab is not rationed. Work in worktrees only.
 - **OWNER sits** (branch `godot/owner-sit`): world_view.gd `rest_key` (x sits, z lies down: here, or
   at the nearest place within 12 steps; again to get up), `rest_at` (the menu's "Sit on the chair",
   "Lie down on the couch", "Sit down here", "Lie down there", walking there first), `get_up`, and
