@@ -74,6 +74,10 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
 
 ### Details
 
+- **Sprite run 4: library shelves** (branch `godot/sprites-shelves`): four bookcase versions over a
+  guide in the cell's shape (candidates/shelf/), one of them a built-in stone alcove ("the wall
+  variant"). Not yet: wall art itself (the wall pieces by neighbour), and the archive shelves.
+
 - **Art versions** (branch `godot/art-versions`): obsidian_vault/art.py (versions in
   web/assets/candidates/<piece>/<version>/version.json, the choice in <state>/art.json, `resolve` gives
   `asset_paths`), GET/POST `/api/art`, Tally's `art_versions` (with preview images) and `use_art` (the
