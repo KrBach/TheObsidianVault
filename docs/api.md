@@ -27,7 +27,7 @@ required field). Adding an optional key is not a new version.
   call except `health` and `login` needs it. Two roles: `owner` and `guest`.
 - **Owner only** (403 for a guest): every path starting with `/api/board`, `/api/errands`,
   `/api/pending`, `/api/tally`, `/api/character`, `/api/settings`, `/api/brass`, `/api/queue`,
-  `/api/quit`, `/api/vault`.
+  `/api/quit`, `/api/vault`, `/api/client`.
 - **No push channel:** the client polls (`/api/world`, `/api/brass`, `/api/pending`, `/api/board`,
   `/api/vault/stamp`). Only `/api/talk` streams.
 
@@ -95,6 +95,15 @@ where the two sides can disagree.
 | `POST /api/activity` | `{}`: the owner did something; the idle timer starts again. |
 | `POST /api/tick` | Owner only in effect. The game state (`tally`, `player`, `here_minutes`, `doing`, `why`, `recent`, `recent_reply`, `cat`); a small model answers `{"go", "at", "say", …}` with where Tally goes next. `{"skipped": "off"}` when check-ins are off. |
 | `POST /api/quit` | Owner only. `{"cue": "quit" \| "door"}`: close the conversation, answer, then the server stops. |
+| `POST /api/quit_when_done` | Owner only, client mode (404 otherwise). `{"cue"?: "quit" \| "door"}`: "Quit when done". The server starts no new errand, closes the conversation in the background when a cue is given, and once the client's end of stdin closes it stops as soon as the running errands have finished (at most the errand timeout plus 5 minutes). Answers `{"ok", "running": [{"id", "title"}]}`. |
+| `POST /api/client/attach` | Client mode only. A client reopened while the server was finishing: it stays, and the queue runs again. Sent by the relay (below). |
+| `POST /api/client/gone` | Client mode only. The attached client has closed: the same as the first client's stdin closing. |
+
+**Reopening while the server finishes.** A client-mode server writes `client.json` (port and token,
+mode 0600) in the state folder and removes it when it stops. A second `--client` start that finds the
+state folder locked reads it, checks `/api/health`, calls `/api/client/attach` and sends that server's
+port and token as its own handshake, then stays as a relay: when its stdin closes it calls
+`/api/client/gone`. No second server starts, and the running one is not killed.
 
 ## Ledger, errands and the board (owner only)
 

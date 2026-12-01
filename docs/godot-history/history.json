@@ -128,6 +128,15 @@
   ]
  },
  {
+  "pr": 78,
+  "date": "2026-12-01",
+  "title": "Pictures on the notice board",
+  "what": "Pictures from 'Claude outputs' open on the notice board instead of an empty paper, scaled to fit the panel (here a cushion).",
+  "pictures": [
+   "pr78-board_image.png"
+  ]
+ },
+ {
   "pr": 81,
   "date": "2026-12-01",
   "title": "960x540, in whole steps",

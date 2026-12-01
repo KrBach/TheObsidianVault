@@ -90,6 +90,18 @@ The game menu (Esc), with the browser's entries: a new conversation, the ledger,
 
 ![The game menu](pr76-game_menu.png)
 
+## Board and menu buttons (2026-12-01)
+
+Two buttons under the ledger flag at the top right, in its style and size: the notice board (as B) and the game menu (as Esc). Top to bottom: ledger, board, menu.
+
+![The ledger, board and menu buttons](hud-buttons-world.png)
+
+## PR #78: Pictures on the notice board (2026-12-01)
+
+Pictures from 'Claude outputs' open on the notice board instead of an empty paper, scaled to fit the panel (here a cushion).
+
+![Pictures on the notice board](pr78-board_image.png)
+
 ## PR #81: 960x540, in whole steps (2026-12-01)
 
 The picture stays 960x540 and grows only in whole steps (twice on a 1920x1080 screen, as here), with dark bars when the window is a size in between, and shrinks to fit a smaller window; the window keeps its size between runs. At its own size it looks the same as before.
