@@ -11,7 +11,12 @@ extends RefCounted
 ## Brass, the Artificer, potters about between jobs; for a code errand he works at the Outbox table and
 ## pins his report to the notice board. The server says which stage he is at (brass.py).
 ##
-## Not yet (docs/godot-plan.md): laps (they need sitting), the imp (Brass is told "fetched" at once).
+## The imp is the errand runner. When an errand starts it leaves Tally's desk and runs out of the
+## vault; when the errand is done it comes back in with the report and pins it to the notice board. A
+## code errand is Brass's: then the imp runs to fetch him from wherever he is, and leaves by the front
+## door once it has reached him.
+##
+## Not yet (docs/godot-plan.md): laps (they need sitting).
 
 const Walking := preload("res://world/walking.gd")
 
@@ -22,6 +27,8 @@ const SOFT := {"cushion": 6, "hammock": 4, "couch": 2}  # where it likes to slee
 const LIFT := {"desk": 17, "map_table": 13, "hammock": 10, "couch": 6, "cushion": 3}
 const CAT_STEP_MS := 520
 const BRASS_STEP_MS := 430
+const IMP_STEP_MS := 190
+const FLOURISH_MS := 1400  # the imp's hop and paper flutter at the notice board, once per report
 const BOARD_PAUSE_MS := 5000
 const HUNGRY_MS := 3 * 3600 * 1000
 const S := 1000.0
@@ -41,7 +48,12 @@ var cat := {"kind": "cat", "x": 0, "y": 0, "rx": 0.0, "ry": 0.0, "moving": false
 	"stay_odds": {"player": 0.0, "tally": 0.0}, "fondness_text": ""}
 var brass := {"kind": "brass", "x": 0, "y": 0, "rx": 0.0, "ry": 0.0, "moving": false, "path": [], "hidden": true,
 	"next_step": 0.0, "want": {"present": false}, "goal": "", "arrived": false, "pause_until": 0.0, "tinker": false,
-	"pinned": "", "told": {}, "wander_at": null, "rest_until": 0.0, "fetched": {}}
+	"pinned": "", "told": {}, "wander_at": null, "rest_until": 0.0, "fetched": {}, "fetch_asked": {}}
+var imp := {"kind": "imp", "x": 0, "y": 0, "rx": 0.0, "ry": 0.0, "moving": false, "path": [], "hidden": true,
+	"alpha": 0.0, "job": {}, "next_step": 0.0, "carrying": false, "flourish_at": -1.0}
+var imp_out := []  # errands the imp is to run out with ({errand, title} or {fetch: true, …})
+var imp_back := []  # reports waiting to be brought in
+var brass_live := false  # the owner's game: code errands are Brass's, so the imp fetches him
 
 var _last_room := {}
 var _last_dist := {}
@@ -569,8 +581,12 @@ func _brass_goal() -> String:
 func brass_step(t: float) -> void:
 	var w: Dictionary = brass["want"]
 	if w.get("present", false) and w.get("stage") == "fetching" and not brass["fetched"].has(w.get("errand")):
-		brass["fetched"][w["errand"]] = true  # no imp yet: he is fetched at once
-		on_brass_fetched.call(str(w["errand"]))
+		if brass["hidden"] or not brass_live:
+			brass["fetched"][w["errand"]] = true  # nobody inside to fetch: he is told at once
+			on_brass_fetched.call(str(w["errand"]))
+		elif not brass["fetch_asked"].has(w["errand"]):  # send the imp to him (denizens.js brassStep)
+			brass["fetch_asked"][w["errand"]] = true
+			imp_out.append({"fetch": true, "errand": str(w["errand"]), "title": str(w.get("title", ""))})
 	if brass["hidden"]:
 		if not w.get("present", false) and brass["wander_at"] == null:
 			_new_wander()
@@ -623,6 +639,132 @@ func _brass_arrive(goal: String, t: float) -> void:
 		var ob = station("outbox")
 		brass["tinker"] = ob != null and dist(Vector2i(brass["x"], brass["y"]), ob) <= 1
 		brass["rest_until"] = t + span(40, 140)
+
+
+# ---------- the imp (denizens.js) ----------
+
+## An errand started (board.gd's check): the imp runs out with it, unless it is Brass's code errand
+## (then brass_step sends the imp to fetch him).
+func errand_out(e: Dictionary) -> void:
+	if not (brass_live and e.get("kind") == "code"):
+		imp_out.append({"errand": str(e.get("id", "")), "title": str(e.get("title", ""))})
+
+
+## An errand came back: the imp brings the report in and pins it to the board.
+func errand_back(e: Dictionary) -> void:
+	imp_back.append({"errand": str(e.get("id", "")), "title": str(e.get("title", ""))})
+
+
+## The floor cell just inside the way out.
+func exit_in() -> Vector2i:
+	var ex := _vec(world.get("exit", world.get("spawn", [0, 0])))
+	for d in STEPS4:
+		if open_cell(ex + d):
+			return ex + d
+	return _vec(world.get("spawn", [0, 0]))
+
+
+func board_side():
+	for c in cells_where(func(c): return id_at(c) == "notice_board"):
+		for d in STEPS4:
+			if open_cell(c + d):
+				return c + d
+	return null
+
+
+func desk_side() -> Vector2i:
+	return _vec(world.get("tally", [0, 0])) + Vector2i(0, 1)
+
+
+func _imp_go(from: Vector2i, goals: Array, job: Dictionary) -> void:
+	var path = Walking.bfs(from, goals, open_cell) if not goals.is_empty() else null
+	imp.merge({"x": from.x, "y": from.y, "rx": float(from.x), "ry": float(from.y), "path": path if path != null else [],
+		"job": job, "hidden": false, "alpha": 1.0}, true)
+
+
+func imp_step(t: float) -> void:
+	if imp["hidden"]:
+		if not imp_back.is_empty():
+			var e: Dictionary = imp_back.pop_front()
+			var side = board_side()
+			_imp_go(exit_in(), [side if side != null else desk_side()], {"kind": "pin", "errand": e})
+			imp["carrying"] = true
+			on_log.call("The door opens and the imp scurries in with a rolled-up report: \"%s\"." % e["title"])
+		elif not imp_out.is_empty():
+			var e: Dictionary = imp_out.pop_front()
+			imp["carrying"] = false
+			if e.get("fetch", false):
+				var stop := Vector2i(brass["x"], brass["y"]) if brass["path"].is_empty() else Vector2i(brass["path"][-1])
+				var beside := around(stop, func(c): return can_settle(c) and id_at(c) != "cushion")
+				_imp_go(desk_side(), beside if not beside.is_empty() else around(stop, open_cell), {"kind": "fetch", "errand": e})
+				on_log.call("An imp hops off Tally's desk and runs to fetch Brass for \"%s\"." % e["title"])
+			else:
+				_imp_go(desk_side(), [exit_in()], {"kind": "out", "errand": e})
+				on_log.call("An imp hops down from Tally's desk with the brief for \"%s\" and runs for the door." % e["title"])
+		return
+	if not imp["path"].is_empty():
+		if t < imp["next_step"]:
+			return
+		imp["next_step"] = t + IMP_STEP_MS
+		var c: Vector2i = imp["path"].pop_front()
+		imp["x"] = c.x
+		imp["y"] = c.y
+		return
+	var job: Dictionary = imp["job"]
+	match str(job.get("kind", "")):
+		"fetch":
+			var e: Dictionary = job["errand"]
+			var w: Dictionary = brass["want"]
+			if w.get("present", false) and str(w.get("errand")) == e["errand"] and w.get("stage") == "fetching":
+				on_log.call("The imp tugs at Brass's apron, points towards the Outbox table, and scampers off for the door.")
+			else:
+				on_log.call("The imp finds Brass already on the move, shrugs, and scampers off for the door.")
+			if not brass["fetched"].has(e["errand"]):
+				brass["fetched"][e["errand"]] = true
+				on_brass_fetched.call(e["errand"])
+			_imp_leave()
+		"pin":  # a small flourish at the board (a hop, the paper fluttering up to the cork), then away
+			on_log.call("The imp hops, slaps the report onto the notice board with a flourish, bows to nobody in particular, and leaves.")
+			imp["carrying"] = false
+			imp["flourish_at"] = t
+			imp["job"] = {"kind": "flourish", "until": t + FLOURISH_MS}
+		"flourish":
+			if t < float(job["until"]):
+				return
+			imp["flourish_at"] = -1.0
+			_imp_leave()
+		_:  # out of the door: fade away
+			imp["alpha"] = float(imp["alpha"]) - 0.08
+			if imp["alpha"] <= 0.0:
+				imp["hidden"] = true
+				imp["job"] = {}
+
+
+func _imp_leave() -> void:
+	imp["job"] = {"kind": "leave"}
+	var path = Walking.bfs(Vector2i(imp["x"], imp["y"]), [exit_in()], open_cell)
+	imp["path"] = path if path != null else []
+
+
+func look_at_imp() -> String:
+	return "A small soot-coloured imp with a rolled-up report under one arm. It is in a hurry." if imp["carrying"] \
+			else "A small soot-coloured imp, the vault's errand runner. It is in a hurry."
+
+
+## The imp, in Tally's game_state, while it is about.
+func imp_text() -> String:
+	if imp["hidden"]:
+		return ""
+	var job: Dictionary = imp["job"]
+	var title: String = str(job.get("errand", {}).get("title", "")) if job.get("errand") is Dictionary else ""
+	match str(job.get("kind", "")):
+		"out":
+			return "The imp is running out of the vault with the brief for \"%s\"." % title
+		"fetch":
+			return "The imp is running to fetch Brass for \"%s\"." % title
+		"pin", "flourish":
+			return "The imp is pinning the report on \"%s\" to the notice board." % title if title != "" else "The imp is at the notice board."
+	return "The imp is on its way out."
 
 
 ## Brass, in Tally's game_state (denizens.js brassText).
