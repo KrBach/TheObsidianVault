@@ -201,8 +201,8 @@ GAME_TOOLS = [
             "Sit, lie down or walk on a piece of furniture, or sit or lie on the floor, when your reply ends. "
             "how: 'sit', 'lie' or 'walk' (a treadmill). item: optional furniture kind (chair, bench, couch, hammock, "
             "bed, cushion, treadmill), or 'floor' to sit or lie on the floor. place: optional place id to go to "
-            "first (e.g. 'pool' to sit on the floor by the pool); without it, the nearest suitable piece, or the "
-            "floor where you stand. It holds like stay_here: until the game next asks you, or for the minutes you give."
+            "first (e.g. 'pool' to sit on the floor by the pool); without it, the nearest suitable piece (another "
+            "one if you are already settled that way), or the floor where you stand. It holds like stay_here: until the game next asks you, or for the minutes you give."
         ),
         "inputSchema": _schema({
             "how": {**S, "description": "sit, lie or walk."},

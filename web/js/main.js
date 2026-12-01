@@ -366,6 +366,20 @@ function restPlace(x, y) {
   return `on the floor ${spot ? spot.name.replace(/^(at|in|on|by|among|along|sorting) /, "$1 ") : `in ${room ? room.name : "the vault"}`}`;
 }
 
+// A figure's exact tile and level for Tally's game-state line: "at (29,11), level 0 (the ground floor)".
+// Tally asked for it (building talk: "put the pillar here" needs the tile, not just the room).
+function tileText(e) {
+  const n = levelOf(e);
+  return `at (${e.x},${e.y}), level ${n} (${floorOf(n).name || `level ${n}`})`;
+}
+
+// How far the owner is from Tally, in steps (8-way), or that they are on another level.
+function apartText(a, b) {
+  if (levelOf(a) !== levelOf(b)) return levelOf(a) > levelOf(b) ? "upstairs from you" : "downstairs from you";
+  const d = Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+  return d <= 1 ? "next to you" : `${d} steps from you`;
+}
+
 function poseText(e) {
   return e.pose ? `${POSE_WORD[e.pose.how]} ${restPlace(e.x, e.y)}` : "";
 }
@@ -639,7 +653,11 @@ function settleHere(ev, firm) {
   } else if (item === "floor" || (!item && !restTiles(how).length)) {
     goal = [t.x, t.y];
   } else {
-    const path = tallyRoute(freeSpots(restTiles(how, item), others));
+    let spots = freeSpots(restTiles(how, item), others);
+    // already settled here in this pose: asking to settle again means somewhere else (Tally's wishlist,
+    // 2026-11-30: "settle without a place while already seated did not move me")
+    if (t.pose?.how === how && spots.length > 1) spots = spots.filter(([x, y]) => x !== t.x || y !== t.y);
+    const path = tallyRoute(spots);
     goal = path === null ? null : path.length ? path[path.length - 1] : [t.x, t.y];
   }
   if (!goal) { log("Tally looks about for somewhere to settle, and finds nothing free.", "action"); return; }
@@ -1266,8 +1284,9 @@ async function say(text) {
   const where = isGuest()
     // a guest's Tally hears nothing of why Tally is where they are: those reasons can be the owner's business
     ? `A guest (not OWNER) is ${state.player.pose ? poseText(state.player) : `standing in ${room ? room.name : "the vault"}`}, next to you. ${youAre}.`
-    : `OWNER is ${state.player.pose ? poseText(state.player) : `standing in ${room ? room.name : "the vault"}`}, next to you. ` +
-      `${youAre}, at (${state.tally.x},${state.tally.y}).` + promiseText() + catText() + brassText();
+    : `OWNER is ${state.player.pose ? poseText(state.player) : `standing in ${room ? room.name : "the vault"}`}` +
+      ` ${tileText(state.player)}, ${apartText(state.player, state.tally)}. ` +
+      `${youAre}, ${tileText(state.tally)}.` + promiseText() + catText() + brassText();
   state.lastSaid = text;
   saveCat(); saveTally(); // so Tally's tools (tend_cat) see where everyone is now
   try {

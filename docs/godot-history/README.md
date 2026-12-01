@@ -64,11 +64,19 @@ The ledger: what waits for OWNER, each change shown, to approve, schedule or rej
 
 ![The ledger](pr70-ledger.png)
 ![The ledger](pr70-ledger_entry.png)
+
 ## Vellum and Brass (2026-12-01, branch godot/residents)
 
 Vellum the cat and Brass live in the Godot client again: Vellum sits by a brazier near the front door, in its own colours.
 
 ![Vellum and Brass](residents-world.png)
+
+## PR #74: Sitting and lying (2026-12-01)
+
+Tally really sits, lies down and walks in place when settling (here lying on the couch, and sitting in the chair by the still pool).
+
+![Sitting and lying](pr74-settle.png)
+![Sitting and lying](pr74-settle_sit.png)
 
 ## PR #75: The notice board (2026-12-01)
 

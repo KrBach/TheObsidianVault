@@ -349,11 +349,23 @@ func _draw_sprite(tex: Texture2D, anchor_scale: Array, at: Vector2, factor: Colo
 
 ## A sprite multiplied by `factor` (above 1 brightens, as the browser's "lighter" pass), then its
 ## self-lit pixels, if it has a _glow.png, at full colour on top.
-func _draw_lit(tex: Texture2D, pos: Vector2, k: float, factor: Color) -> void:
-	draw_texture_rect(tex, Rect2(pos, tex.get_size() * k), false, factor)
+## A sprite at `pos`, scaled by k and lit; with `cut`, only what lies above that screen y (a seat's
+## front edge).
+func _draw_lit(tex: Texture2D, pos: Vector2, k: float, factor: Color, cut: float = INF) -> void:
+	var size := tex.get_size() * k
+	if cut < pos.y + size.y:
+		var keep := maxf(cut - pos.y, 0.0)
+		var dest := Rect2(pos, Vector2(size.x, keep))
+		var src := Rect2(Vector2.ZERO, Vector2(tex.get_width(), keep / k))
+		draw_texture_rect_region(tex, dest, src, factor)
+		var g := _self_lit_of(tex)
+		if g and factor != Color.WHITE:
+			draw_texture_rect_region(g, dest, src)
+		return
+	draw_texture_rect(tex, Rect2(pos, size), false, factor)
 	var glow := _self_lit_of(tex)
 	if glow and factor != Color.WHITE:
-		draw_texture_rect(glow, Rect2(pos, tex.get_size() * k), false)
+		draw_texture_rect(glow, Rect2(pos, size), false)
 
 
 ## The sprite cut to its _glow.png mask's alpha, or null. Only drop-ins have masks (tile-spec.md);
@@ -416,18 +428,35 @@ func _draw_figure(e: Dictionary) -> void:
 	if e["kind"] == "cat":
 		_draw_cat(e, at - Vector2(0, float(e.get("lift", 0))), iso, light)
 		return
-	if iso.has("ring"):
+	# Poses are placeholders until there are sprites for them (as iso.js drawCreature): sitting sinks
+	# the figure onto the seat and cuts what would show below its front edge; lying turns the figure on
+	# its side; walking in place bobs.
+	var pose: Dictionary = e.get("pose", {}) if e.get("pose") is Dictionary and not e["moving"] else {}
+	var how := str(pose.get("how", ""))
+	var h := float(pose.get("h", 0.0))
+	var cut := INF
+	if how == "sit":
+		cut = at.y - h + (2.0 if pose["floor"] else 4.0)
+	if iso.has("ring") and how != "lie":
 		var ring := Palette.col(iso["ring"])
 		ring.a = 0.85
 		_ellipse_outline(at, Vector2(15, 7.5), ring, 2.0)
 	_ellipse(at, Vector2(10, 5), Color(0, 0, 0, 0.4))
+	if how == "sit":
+		at.y += 17.0 if pose["floor"] else roundf(h * 1.1)
+	elif how == "walk":
+		at.y += -h - absf(sin(time * 9)) * 2.0
+	elif how == "lie":
+		var pivot := Vector2(at.x, at.y - h - 3)
+		draw_set_transform_matrix(Transform2D(-PI / 2 * 0.86, Vector2(0.92, 0.92), 0.0, pivot) * Transform2D(0.0, -Vector2(at.x, at.y - 22)))
 	var tex := texture(str(iso.get("sprite", "")))
-	var bob := absf(sin(time * 14)) * 2.0 if e["moving"] else sin(time * 2 + e["rx"]) * 0.6
+	var bob := absf(sin(time * 14)) * 2.0 if e["moving"] else (0.0 if how != "" else sin(time * 2 + e["rx"]) * 0.6)
 	if tex:
 		var k := float(iso.get("scale", 1.0))
 		var a = iso.get("anchor")
 		var anchor := Vector2(a[0], a[1]) if a is Array else Vector2(tex.get_width() / 2.0, tex.get_height())
-		_draw_lit(tex, at - Vector2(0, 0 if e["moving"] else bob) - anchor * k, k, Lighting.sprite_factor(light))
+		_draw_lit(tex, at - Vector2(0, 0 if e["moving"] else bob) - anchor * k, k, Lighting.sprite_factor(light), cut)
+		draw_set_transform_matrix(Transform2D.IDENTITY)
 		return
 	var base := Palette.col(iso.get("color", "#cccccc"))
 	var top := at.y - 34 - bob
@@ -435,6 +464,7 @@ func _draw_figure(e: Dictionary) -> void:
 	draw_colored_polygon(PackedVector2Array([Vector2(sx - 9, at.y - 2), Vector2(sx + 9, at.y - 2), Vector2(sx + 5, top + 12), Vector2(sx - 5, top + 12)]), Lighting.lit(base, light, 0.75))
 	draw_colored_polygon(PackedVector2Array([Vector2(sx + 2, at.y - 2), Vector2(sx + 9, at.y - 2), Vector2(sx + 5, top + 12), Vector2(sx + 1, top + 12)]), Lighting.lit(base, light, 0.5))
 	draw_circle(Vector2(sx, top + 7), 5, Lighting.lit(Palette.col(iso.get("skin", "#d9b48a")), light, 1.0))
+	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
 func _ellipse(c: Vector2, r: Vector2, colour: Color) -> void:

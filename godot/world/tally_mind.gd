@@ -10,10 +10,12 @@ extends RefCounted
 ## check-in (/api/tick). They hold until the next check-in asks again (or longer, for a firm promise);
 ## meanwhile the round does not move Tally. If check-ins are off or paused, they lapse after a while.
 ##
-## Time is passed in (`now`, milliseconds) and the dice are seeded, so the tests can drive it. Not yet:
-## sitting and lying (poses: "settle" walks to the spot), stairs and other levels.
+## Time is passed in (`now`, milliseconds) and the dice are seeded, so the tests can drive it. Sitting,
+## lying and walking in place (poses.gd): "settle" takes Tally to a spot and the pose is taken on
+## arrival; any step clears it. Not yet: stairs and other levels.
 
 const Walking := preload("res://world/walking.gd")
+const Poses := preload("res://world/poses.gd")
 
 const STEP_MS := 380  # one of Tally's steps (TALLY_STEP_MS)
 const NOTICE_RANGE := 3  # the owner this close: Tally waits rather than walks off
@@ -34,6 +36,7 @@ var busy := false  # a reply is being written
 var talking := false  # the owner has the talk line open
 var on_log := func(_text: String): pass  # action lines for the log
 var rng := RandomNumberGenerator.new()
+var want_pose := ""  # the pose to take on arriving (from a settle)
 
 
 func _init(w: Dictionary, t: Dictionary, p: Dictionary, seed_value: int = 0) -> void:
@@ -106,6 +109,7 @@ func tick(now: float) -> void:
 			wait_until = now + rng.randf_range(dwell[0], dwell[1]) * 1000.0
 			post = goal
 			arrived_at = now
+			_take_wanted_pose()
 		return
 	if not plan.is_empty() and now >= wait_until and not doing["firm_until"] > now:
 		var nxt: Dictionary = plan.pop_front()
@@ -130,6 +134,50 @@ func tick(now: float) -> void:
 func _step(c: Vector2i) -> void:
 	tally["x"] = c.x
 	tally["y"] = c.y
+	tally["pose"] = {}  # a step clears a pose
+
+
+## The pose Tally has now ("" when standing).
+func pose_how() -> String:
+	var p = tally.get("pose")
+	return str(p["how"]) if p is Dictionary and not p.is_empty() else ""
+
+
+func set_pose(how: String) -> void:
+	tally["pose"] = Poses.pose_on(world, tally["x"], tally["y"], how) if how != "" else {}
+
+
+func _take_wanted_pose() -> void:
+	if want_pose != "" and Poses.can_pose(world, tally["x"], tally["y"], want_pose):
+		set_pose(want_pose)
+	want_pose = ""
+
+
+## Tally sits, lies or walks in place (main.js settleTally): at a named place, on the nearest piece
+## that suits, or on the floor where they stand.
+func settle(ev: Dictionary, firm: float, now: float) -> void:
+	if int(ev.get("level", 0)) != 0:
+		on_log.call("Tally can't reach %s from here yet." % ev.get("name", "that place"))
+		return
+	var g := Poses.settle_goal(world, cell(), pose_how(), ev, [Vector2i(player["x"], player["y"])], route)
+	if g.is_empty():
+		on_log.call("Tally looks about for somewhere to settle, and finds nothing free.")
+		return
+	var at: Vector2i = g["at"]
+	var how := str(ev.get("how", "sit"))
+	var name := Poses.rest_place(world, at.x, at.y)
+	if at == cell():
+		path = []
+		plan = []
+		set_doing("go", str(ev.get("why", "")), now, {"name": name, "firm_until": now + firm if firm > 0 else 0.0})
+		goal = {"at": at, "name": name, "room": "", "dwell": [60, 120]}
+		want_pose = g["how"]
+		_take_wanted_pose()
+		return
+	if send(at, name, str(Poses.room_at(world, at.x, at.y).get("id", "")), str(ev.get("why", "")), firm, now):
+		want_pose = g["how"]
+		if not path.is_empty():
+			on_log.call("Tally goes %s, %s." % ["to lie down" if how == "lie" else "to the treadmill" if how == "walk" else "to sit", name])
 
 
 func _follow_step() -> void:
@@ -167,12 +215,13 @@ func send(at: Vector2i, name: String, room: String, why: String, firm_ms: float,
 func apply_intent(ev: Dictionary, now: float) -> void:
 	var firm := float(ev.get("minutes", 0)) * 60000.0
 	match str(ev.get("kind", "")):
-		"go", "settle":  # settle: to the spot for now (no sitting or lying yet)
+		"go":
 			if ev.get("at") is Array:
+				want_pose = ""
 				if send(_vec(ev["at"]), str(ev.get("name", "")), str(ev.get("room", "")), str(ev.get("why", "")), firm, now) and not path.is_empty():
 					on_log.call("Tally sets off, %s." % ev.get("name", ""))
-			elif ev["kind"] == "settle":
-				set_doing("stay", str(ev.get("why", "settling in")), now, {"firm_until": now + firm if firm > 0 else 0.0})
+		"settle":
+			settle(ev, firm, now)
 		"stay":
 			path = []
 			plan = []
@@ -209,6 +258,11 @@ func apply_tick(res: Dictionary, now: float) -> void:
 	if res.get("say", "") != "":
 		on_log.call("Tally: %s" % res["say"])
 	var new_plan: Array = res.get("plan", []) if res.get("plan") is Array else []
+	var rest := str(res.get("rest", "")) if res.get("rest") is String else ""
+	if rest != "" and (res.get("go") == "stay" or not (res.get("at") is Array)):
+		settle({"how": rest, "why": res.get("why", "settling in")}, 0, now)
+		plan = new_plan
+		return
 	if res.get("go") == "stay" or not (res.get("at") is Array):
 		if doing["kind"] == "round":
 			set_doing("stay", str(res.get("why", "chose to stay a while")), now)
@@ -225,17 +279,24 @@ func apply_tick(res: Dictionary, now: float) -> void:
 		set_doing("go", str(res.get("why", "")), now, {"name": str(res.get("name", ""))})
 		plan = new_plan
 		return
+	if rest != "":
+		settle({"how": rest, "why": res.get("why", ""), "at": res["at"], "level": res.get("level", 0), "name": res.get("name", ""), "room": res.get("room", "")}, 0, now)
+		plan = new_plan
+		return
 	if send(at, str(res.get("name", "")), str(res.get("room", "")), str(res.get("why", "")), 0, now) and str(res.get("say", "")) == "":
 		on_log.call("Tally sets off, %s." % res.get("name", ""))
 	plan = new_plan
 
 
 func doing_text() -> String:
+	var posed := Poses.pose_text(world, tally)
 	match doing["kind"]:
 		"go":
-			return "on your way %s" % doing.get("name", "") if not path.is_empty() else "where you went, %s" % doing.get("name", "")
+			if not path.is_empty():
+				return "on your way %s" % doing.get("name", "")
+			return posed if posed != "" else "where you went, %s" % doing.get("name", "")
 		"stay":
-			return "staying where you are"
+			return "%s, as you chose" % posed if posed != "" else "staying where you are"
 		"follow":
 			return "walking with OWNER"
 	return "on the round"
@@ -244,7 +305,7 @@ func doing_text() -> String:
 ## What the game saves for Tally (/api/tally), as main.js tallySnapshot (wall-clock seconds for firm).
 func snapshot(now: float, unix_now: float) -> Dictionary:
 	var firm_left: float = doing["firm_until"] - now
-	return {"x": tally["x"], "y": tally["y"], "level": 0, "pose": null,
+	return {"x": tally["x"], "y": tally["y"], "level": 0, "pose": pose_how() if pose_how() != "" else null,
 			"doing": {"kind": doing["kind"], "why": doing["why"], "name": doing.get("name", ""),
 				"firm_until": unix_now + firm_left / 1000.0 if firm_left > 0 else 0},
 			"goal": {"at": [goal["at"].x, goal["at"].y], "level": 0, "name": goal.get("name", ""), "room": goal.get("room", "")} if doing["kind"] == "go" and not goal.is_empty() else null,
@@ -268,6 +329,9 @@ func restore(saved: Dictionary, now: float, unix_now: float) -> void:
 			if p != null:
 				path = p
 	plan = saved.get("plan", []) if saved.get("plan") is Array else []
+	var how := str(saved.get("pose", "")) if saved.get("pose") is String else ""
+	if how != "" and path.is_empty() and Poses.can_pose(world, tally["x"], tally["y"], how):
+		set_pose(how)
 
 
 static func _vec(a) -> Vector2i:

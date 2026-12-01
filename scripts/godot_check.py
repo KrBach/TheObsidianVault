@@ -33,7 +33,7 @@ PROJECT = ROOT / "godot"
 KNOWN_GOOD = PROJECT / "tests" / "scenarios"
 OUT = PROJECT / ".check"
 EXAMPLES = ROOT / "tests" / "api_examples"
-SCENARIOS = ["world", "talk", "menu", "ledger", "ledger_entry", "board"]  # the main scene, offline ("world"); add a name here and a known-good picture (--update) for each new scenario
+SCENARIOS = ["world", "talk", "menu", "ledger", "ledger_entry", "settle", "board"]  # the main scene, offline ("world"); add a name here and a known-good picture (--update) for each new scenario
 SIZE = "960x540"
 TIMEOUT = 120
 
