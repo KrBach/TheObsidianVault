@@ -338,6 +338,60 @@
       "title": "Loose papers 4"
      }
     ]
+   },
+   "pool": {
+    "chosen": "",
+    "versions": [
+     {
+      "files": [
+       "pool.png"
+      ],
+      "id": "deep-blue",
+      "note": "Deep blue water with a pale highlight; the cells show as repeating bands.",
+      "preview": "assets/candidates/pool/deep-blue/preview.png",
+      "tiles": [
+       "pool"
+      ],
+      "title": "Deep blue water"
+     },
+     {
+      "files": [
+       "pool.png"
+      ],
+      "id": "ink-swirl",
+      "note": "Dark water with violet and teal ink swirls (calmed from neon); each cell has a stone frame.",
+      "preview": "assets/candidates/pool/ink-swirl/preview.png",
+      "tiles": [
+       "pool"
+      ],
+      "title": "Ink swirls, framed"
+     },
+     {
+      "files": [
+       "pool.png",
+       "pool_f1.png",
+       "pool_f1_glow.png",
+       "pool_f2.png",
+       "pool_f2_glow.png",
+       "pool_f3.png",
+       "pool_f3_glow.png",
+       "pool_f4.png",
+       "pool_f4_glow.png",
+       "pool_f5.png",
+       "pool_f5_glow.png",
+       "pool_f6.png",
+       "pool_f6_glow.png",
+       "pool_glow.png"
+      ],
+      "id": "obsidian-veins",
+      "note": "Black obsidian under still water with faint cyan ink veins; the tiles join into one surface; a slow shimmer (6 frames), the veins self-lit.",
+      "preview": "assets/candidates/pool/obsidian-veins/preview.png",
+      "tiles": [
+       "pool"
+      ],
+      "title": "Obsidian with ink veins"
+     }
+    ]
    }
   }
  },

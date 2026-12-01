@@ -74,6 +74,9 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
 
 ### Details
 
+- **Sprite run 6: the pool** (branch `godot/sprites-pool`): three versions (candidates/pool/);
+  `obsidian-veins` joins into one surface and shimmers (6 frames, its veins self-lit).
+
 - **Art versions** (branch `godot/art-versions`): obsidian_vault/art.py (versions in
   web/assets/candidates/<piece>/<version>/version.json, the choice in <state>/art.json, `resolve` gives
   `asset_paths`), GET/POST `/api/art`, Tally's `art_versions` (with preview images) and `use_art` (the
