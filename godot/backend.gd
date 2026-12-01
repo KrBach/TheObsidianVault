@@ -157,14 +157,26 @@ func stop() -> void:
 	_set_state("stopped", "")
 
 
+## Quit when done: let the server outlive the window. Close our end of its stdin (it sees the client gone
+## and, after POST /api/quit_when_done, stops once its running errands are finished) without waiting
+## for it or killing it, as stop() would.
+func detach() -> void:
+	if _stdio:
+		_stdio.close()
+		_stdio = null
+	pid = -1
+	_set_state("stopped", "")
+
+
 ## One call to the server: {"status": int, "body": Variant}. status 0 means it was not reachable.
-func request(method: String, path: String, body = null) -> Dictionary:
+func request(method: String, path: String, body = null, timeout: float = 0.0) -> Dictionary:
 	if not offline.is_empty():
 		var key := "%s %s" % [method, path]
 		return offline[key].duplicate(true) if offline.has(key) else {"status": 404, "body": {"error": "no example for " + key}}
 	if port == 0:
 		return {"status": 0, "body": {"error": "not connected"}}
 	var http := HTTPRequest.new()
+	http.timeout = timeout  # 0: none; on a timeout the status is 0, as for a server that is not there
 	add_child(http)
 	var headers := PackedStringArray(["%s: %s" % [TOKEN_HEADER, token], "Content-Type: application/json"])
 	var m := HTTPClient.METHOD_POST if method == "POST" else HTTPClient.METHOD_GET

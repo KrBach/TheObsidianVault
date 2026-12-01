@@ -16,6 +16,7 @@ const PortraitCard := preload("res://ui/portrait_card.gd")
 const Ledger := preload("res://ui/ledger.gd")
 const Board := preload("res://ui/board.gd")
 const GameMenu := preload("res://ui/game_menu.gd")
+const QuitDialog := preload("res://ui/quit_dialog.gd")
 const Residents := preload("res://world/residents.gd")
 const RESIDENT_STEP := 0.15  # seconds: the residents' moments (denizens.js: every 150 ms)
 const BRASS_POLL := 4.0
@@ -30,6 +31,10 @@ var _menu: Control  # the start screen: connecting, or why it failed
 var _game_menu: PanelContainer  # ui/game_menu.gd: Esc in the game
 var _game_menu_layer: CanvasLayer
 var _quitting := false
+var _quit_layer: CanvasLayer  # "Errands are currently running!" (ui/quit_dialog.gd)
+var _quit_dialog: QuitDialog
+var _quit_then: Callable  # what quitting means where it was asked for (the menu's Quit, the window's close)
+var _quit_cue := ""
 var _status: Label
 var _mode: OptionButton
 var _retry: Button
@@ -94,6 +99,7 @@ func _ready() -> void:
 	theme = game_theme()
 	RenderingServer.set_default_clear_color(Color("#030206"))  # the void outside the map (PALETTE.void)
 
+	get_tree().set_auto_accept_quit(false)  # closing the window asks first when errands run (request_quit)
 	add_child(_vignette())
 	add_child(_talk_box())
 	var layer := CanvasLayer.new()  # the menu above everything
@@ -143,7 +149,7 @@ func _ready() -> void:
 	buttons.add_child(_retry)
 	var quit := Button.new()
 	quit.text = "Quit"
-	quit.pressed.connect(func(): get_tree().quit())
+	quit.pressed.connect(func(): request_quit(func(): get_tree().quit()))
 	buttons.add_child(quit)
 
 	Backend.state_changed.connect(_on_state)
@@ -164,6 +170,11 @@ func _touched() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _quit_layer and _quit_layer.visible:
+		if event.is_action_pressed("ui_cancel"):  # Esc: keep playing
+			_quit_layer.visible = false
+		get_viewport().set_input_as_handled()
+		return
 	if _board_layer and _board_layer.visible:
 		if event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.pressed and event.keycode == KEY_B):
 			_board_layer.visible = false
@@ -816,7 +827,7 @@ func _on_game_menu(action: String) -> void:
 			_close_game_menu()
 			new_conversation()
 		"quit":
-			quit_game()
+			request_quit(quit_game, "quit")
 		"close_game":
 			get_tree().quit()
 
@@ -850,6 +861,73 @@ func quit_game() -> void:
 		_game_menu.show_message("QUIT", "The vault would not close: %s" % body.get("error", "status %s" % res["status"]), "Back", "close")
 		return
 	_game_menu.show_message("THE VAULT IS CLOSED", quit_text(body), "Close the game", "close_game")
+
+
+## The window's close button, Cmd+Q (where macOS sends it as a close request): ask first, as Quit does.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		request_quit(func(): get_tree().quit())
+
+
+## Every way out comes here. With errands running on the server, "Errands are currently running!"
+## asks first; otherwise `then` runs at once. If the server cannot be asked (not started, offline,
+## no answer in 3 s), it never blocks quitting. `cue`: the conversation's close for Quit when done.
+func request_quit(then: Callable, cue: String = "") -> void:
+	if _quit_layer and _quit_layer.visible:
+		return
+	if _quitting:  # already on the way out (the closed screen, say): the window may just close
+		then.call()
+		return
+	var running := await running_errands()
+	if running.is_empty():
+		then.call()
+		return
+	_quit_then = then
+	_quit_cue = cue
+	if _quit_layer == null:
+		_quit_layer = CanvasLayer.new()
+		_quit_layer.layer = 8  # above the game menu
+		add_child(_quit_layer)
+		var center := CenterContainer.new()
+		center.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_quit_layer.add_child(center)
+		_quit_dialog = QuitDialog.new()
+		_quit_dialog.theme = game_theme()
+		_quit_dialog.chosen.connect(_on_quit_choice)
+		center.add_child(_quit_dialog)
+	_quit_dialog.show_running(running)
+	_quit_layer.visible = true
+
+
+## The errands running on the server now ([{"id", "title"}]); empty when it cannot be asked.
+func running_errands() -> Array:
+	if Backend.state != "ready" or not Backend.offline.is_empty():
+		return []
+	var res := await Backend.request("GET", "/api/errands", null, 3.0)
+	if res["status"] != 200 or not (res["body"] is Dictionary):
+		return []
+	return (res["body"].get("errands", []) as Array).filter(func(e): return e is Dictionary and e.get("status") == "running")
+
+
+func _on_quit_choice(action: String) -> void:
+	_quit_layer.visible = false
+	match action:
+		"now":
+			_quit_then.call()
+		"when_done":
+			quit_when_done(_quit_cue)
+
+
+## Quit when done: the server finishes the running errands (and, from the menu, Tally's last turn) on its
+## own, starts no new one and then stops; the window closes now. If the server does not take it (an
+## older one), closing the window stops it, as Quit now would.
+func quit_when_done(cue: String) -> void:
+	_quitting = true
+	if _mind:
+		_save_tally()
+	await Backend.request("POST", "/api/quit_when_done", {"cue": cue} if cue != "" else {}, 5.0)
+	Backend.detach()
+	get_tree().quit()
 
 
 ## What the closed screen says, from /api/quit's answer.
