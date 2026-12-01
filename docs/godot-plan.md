@@ -117,6 +117,13 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   it matches the map. Tiles with a file first. F9 or the game menu; Esc or F9 closes it. Cells are
   120 wide (the browser's 80 overlapped the labels). Not yet: the wall variants (Godot draws none).
   Scenario `testroom` (the glint floor and its mask).
+- **The imp** (branch `godot/imp`): residents.gd after denizens.js: `errand_out` / `errand_back` (fed
+  by board.gd's errand check, the browser's rule: newly running, or scheduled to running; and back
+  from running), `imp_step` (out of the door with the brief, in by the door with the report to the
+  board, a flourish, then away; it fades out at the door), and for a code errand it runs to Brass
+  and tells the server he is fetched once it reaches him (before, Brass was told at once). Drawn as
+  iso.js drawImp (body, horns, ember eyes, the rolled report, the fluttering paper). "Look at the
+  imp" in the menu; Tally's line says what the imp is doing. Scenario `imp`.
 - **Board and menu buttons** (branch `errand/36f79ee957`): two buttons under the ledger flag, same
   style and size, opening the notice board (as B) and the game menu (as Esc); they take no keyboard
   focus. Shown in every scenario picture.

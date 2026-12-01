@@ -3,6 +3,7 @@ extends RefCounted
 ## web/js/main.js (keep them in step). Returns {head, opts: [[label, action, cell]]}; main.gd carries
 ## the actions out. Sitting and lying: "rest:sit", "rest:lie", "rest:walk" (rest_at) and "get_up".
 ## Not yet: the imp, the shelves' notes.
+## the actions out. Not yet: sitting and lying, the shelves' notes.
 
 const Walking := preload("res://world/walking.gd")
 const Poses := preload("res://world/poses.gd")
@@ -28,6 +29,8 @@ static func options(view: Node2D, cell: Vector2i) -> Dictionary:
 		var o := [["Look at %s" % n, "look_cat", cell], ["Pet %s" % n, "cat:pet", cell], ["Feed %s" % n, "cat:feed", cell],
 				["Play with %s (the quill on a string)" % n, "cat:play", cell], ["Call %s (\"pspsps\")" % n, "cat:call", cell]]
 		return {"head": n, "opts": o}
+	if res and not res.imp["hidden"] and Vector2i(res.imp["x"], res.imp["y"]) == cell:
+		return {"head": "an imp", "opts": [["Look at the imp", "look_imp", cell]]}
 	if res and not res.brass["hidden"] and Vector2i(res.brass["x"], res.brass["y"]) == cell:
 		return {"head": "Brass", "opts": [["Look at Brass", "look_brass", cell]]}
 	if occupied:

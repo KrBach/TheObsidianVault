@@ -190,5 +190,14 @@
   "pictures": [
    "pr87-testroom.png"
   ]
+ },
+ {
+  "pr": 90,
+  "date": "2026-12-01",
+  "title": "The errand imp",
+  "what": "The errand imp: it runs out of the vault with each errand's brief, comes back in with the report and pins it to the notice board with a flourish, and fetches Brass for code errands (here crossing the Entrance Hall with a report).",
+  "pictures": [
+   "pr90-imp.png"
+  ]
  }
 ]

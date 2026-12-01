@@ -71,7 +71,7 @@ func _process(delta: float) -> void:
 	if Vector2(tally["rx"], tally["ry"]) != tally_was:
 		queue_redraw()
 	if residents:  # the residents ease a little slower (denizens: 0.25)
-		for e in [residents.cat, residents.brass]:
+		for e in [residents.cat, residents.brass, residents.imp]:
 			var e_was := Vector2(e["rx"], e["ry"])
 			e["rx"] = Walking.ease(e["rx"], e["x"], 0.25, delta)
 			e["ry"] = Walking.ease(e["ry"], e["y"], 0.25, delta)
@@ -247,6 +247,8 @@ func figures() -> Array:
 		out.append(residents.cat)
 		if not residents.brass["hidden"]:
 			out.append(residents.brass)
+		if not residents.imp["hidden"]:
+			out.append(residents.imp)
 	return out
 
 
@@ -532,6 +534,9 @@ func _draw_figure(e: Dictionary) -> void:
 	if e["kind"] == "cat":
 		_draw_cat(e, at - Vector2(0, float(e.get("lift", 0))), iso, light)
 		return
+	if e["kind"] == "imp":
+		_draw_imp(e, at, iso, light)
+		return
 	# Poses are placeholders until there are sprites for them (as iso.js drawCreature): sitting sinks
 	# the figure onto the seat and cuts what would show below its front edge; lying turns the figure on
 	# its side; walking in place bobs.
@@ -641,6 +646,40 @@ class GlowLayer extends Node2D:
 
 ## Vellum, drawn small in its own colours (iso: color, eyes, paw, tip): curled up asleep, else sitting
 ## with its tail up. A simple stand-in for the browser's drawCat until there is a sprite.
+## The errand imp until it has a sprite (iso.js drawImp): small, soot-coloured, horned, in a hurry; a
+## rolled report when it brings one back, and a hop with the paper fluttering up at the board.
+func _draw_imp(e: Dictionary, at: Vector2, iso: Dictionary, light: Vector3) -> void:
+	var a := clampf(float(e.get("alpha", 1.0)), 0.0, 1.0)
+	var fl := (time * 1000.0 - float(e["flourish_at"])) / 1400.0 if float(e.get("flourish_at", -1.0)) >= 0.0 else -1.0
+	var flourish := fl >= 0.0 and fl < 1.0
+	var hop := absf(sin(fl * PI * 2)) * 6.0 if flourish else (absf(sin(time * 20)) * 3.0 if e["moving"] else sin(time * 3) * 0.5)
+	_ellipse(at, Vector2(6, 3), Color(0, 0, 0, 0.35 * a))
+	var y0 := at.y - hop
+	var body := Lighting.lit(Palette.col(iso.get("color", "#6a2a20")), light, 1.3)
+	body.a = a
+	_ellipse(Vector2(at.x, y0 - 7), Vector2(4.5, 6), body)
+	draw_circle(Vector2(at.x, y0 - 15), 3.6, body)
+	var horn := Lighting.lit(Color8(200, 180, 150), light, 1.0)
+	horn.a = a
+	draw_colored_polygon(PackedVector2Array([Vector2(at.x - 3, y0 - 17), Vector2(at.x - 4.5, y0 - 22), Vector2(at.x - 1.5, y0 - 18)]), horn)
+	draw_colored_polygon(PackedVector2Array([Vector2(at.x + 3, y0 - 17), Vector2(at.x + 4.5, y0 - 22), Vector2(at.x + 1.5, y0 - 18)]), horn)
+	var eye := Palette.col("emberCore")
+	eye.a = a
+	draw_rect(Rect2(at.x - 2, y0 - 16, 1.3, 1.3), eye)
+	draw_rect(Rect2(at.x + 0.8, y0 - 16, 1.3, 1.3), eye)
+	var paper := Lighting.lit(Color8(226, 216, 192), light, 1.0)
+	paper.a = a
+	if e.get("carrying", false):
+		draw_set_transform(Vector2(at.x + 5, y0 - 9), -0.6)
+		draw_rect(Rect2(-1.5, -5, 3, 10), paper)
+		draw_set_transform(Vector2.ZERO)
+	if flourish:  # the report, unrolled, fluttering up and away from its paws
+		paper.a = a * (1.0 - fl * 0.6)
+		draw_set_transform(Vector2(at.x + 4 + fl * 6, at.y - 14 - fl * 14), sin(fl * 18) * 0.5, Vector2(1, 0.6 + 0.4 * absf(cos(fl * 14))))
+		draw_rect(Rect2(-3, -4, 6, 8), paper)
+		draw_set_transform(Vector2.ZERO)
+
+
 func _draw_cat(e: Dictionary, at: Vector2, iso: Dictionary, light: Vector3) -> void:
 	var body := Lighting.lit(Palette.col(iso.get("color", "#4a525c")), light, 1.6)
 	var dark := Lighting.lit(Palette.col(iso.get("color", "#4a525c")), light, 1.1)
