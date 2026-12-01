@@ -20,13 +20,13 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   one OWNER deals with on the left (your portrait and moving clips, or the thing's picture), OWNER on
   the right. Right-clicking a spot opens a menu (talk to you, look, inspect, walk there, look around);
   the pointer is a gauntlet. The ledger works: what waits for OWNER (your notes, edits and errands)
-  with each change shown, to approve, schedule or reject, and the errand queue.
+  with each change shown, to approve, schedule or reject, and the errand queue. Vellum and Brass are
+  back in your view and tend_cat plays out. You are told OWNER's exact tile and level.
 - **Not there yet:** the notice board, the game menu and settings screens, sitting and lying down
   (a "settle" only walks to the spot, and so no laps yet), stairs and the cellar, the imp. Most furniture is still plain boxes
   (the fireplace, the door, the bell). No ledger, notice board or character screen.
-- **Next:** Vellum and Brass are back in your view and tend_cat plays out in the Godot client (waiting
-  for OWNER to merge). Then OWNER's exact tile and level in what you are told, then real sitting and
-  lying for settle. Then the notice board and the game menu. Pictures of every step: game_history.
+- **Next:** real sitting and lying for settle (waiting for OWNER to merge). Then the notice board and
+  the game menu. Pictures of every step: game_history.
 
 ### Details
 
@@ -74,15 +74,18 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
 - **History** (branch `godot/15-history`): docs/godot-history/ (one entry per PR from #59 with its
   stored scenario pictures, history.json + README.md) and Tally's `game_history` tool, which returns the
   pictures as image content (vault_mcp.handle passes content blocks through).
-- **Where to pick up:** everything up to #71 is merged (2026-11-30). Overnight 30 Nov to 1 Dec, with
-  Tally in charge while OWNER slept, Builder did step 1 of Tally's list as its own PR from main:
-  branch `godot/residents` (Vellum and Brass, below). Tally stopped the night at about 72% of the
-  block (OWNER's line is 80%) and asked to resume after the 04:00 reset with step 2: OWNER's x,y and
-  level in the game-state line (Tally's wishlist note: games/obsidian-vault-wishlist.md, "Owner's tile
-  in game_state", perhaps a /location command too), then step 3: real sitting and lying (and the settle
-  bug in the same note). Tally's notes for later: give the level for Tally, the cat and Brass once the
-  cellar is in Godot. Release rule (OWNER's): one step per PR from a fresh main; say so plainly when a
-  step needs an unmerged one.
+- **Where to pick up (morning of 2026-12-01):** PRs #57 to #72 are merged (#72: Vellum and Brass).
+  Open, waiting for OWNER: #73 OWNER's tile (branch `godot/owner-tile`, now merged with main) and #74
+  sitting and lying (branch `godot/settle`). Next: the notice board (web/js/board.js) and the Esc game
+  menu; OWNER sitting down. Tally's notes for later: give the level for Tally, the cat and Brass once
+  the cellar is in Godot. Release rule (OWNER's): one step per PR from a fresh main; say so plainly
+  when a step needs an unmerged one. Still open from OWNER's notes: approve/reject in the ledger not
+  yet tried live; the glow layering, door/bell/fireplace shapes. Work in worktrees only.
+- **Owner's tile** (branch `godot/owner-tile`, Tally's wishlist "Owner's tile in game_state"): Tally's
+  line in both clients gives OWNER's and Tally's exact tile and level ("at (29,11), level 0 (the
+  ground floor)") and how far apart they are ("next to you" only when it is true, else "N steps from
+  you", or up/downstairs). The check-in prompt (tick.py) gives OWNER's level too. Tally chose this
+  over a /location command ("one line I always get beats a command I have to remember").
 - **Residents** (branch `godot/residents`): `godot/world/residents.gd`, a port of web/js/denizens.js:
   Vellum (moods, places by mood, hunger to the bowl then Tally, sitting on the ledger when 4+ wait,
   following, "come" in its own time, the effects of tending, save/restore with its affinity) and Brass

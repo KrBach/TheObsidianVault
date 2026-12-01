@@ -366,6 +366,20 @@ function restPlace(x, y) {
   return `on the floor ${spot ? spot.name.replace(/^(at|in|on|by|among|along|sorting) /, "$1 ") : `in ${room ? room.name : "the vault"}`}`;
 }
 
+// A figure's exact tile and level for Tally's game-state line: "at (29,11), level 0 (the ground floor)".
+// Tally asked for it (building talk: "put the pillar here" needs the tile, not just the room).
+function tileText(e) {
+  const n = levelOf(e);
+  return `at (${e.x},${e.y}), level ${n} (${floorOf(n).name || `level ${n}`})`;
+}
+
+// How far the owner is from Tally, in steps (8-way), or that they are on another level.
+function apartText(a, b) {
+  if (levelOf(a) !== levelOf(b)) return levelOf(a) > levelOf(b) ? "upstairs from you" : "downstairs from you";
+  const d = Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+  return d <= 1 ? "next to you" : `${d} steps from you`;
+}
+
 function poseText(e) {
   return e.pose ? `${POSE_WORD[e.pose.how]} ${restPlace(e.x, e.y)}` : "";
 }
@@ -1266,8 +1280,9 @@ async function say(text) {
   const where = isGuest()
     // a guest's Tally hears nothing of why Tally is where they are: those reasons can be the owner's business
     ? `A guest (not OWNER) is ${state.player.pose ? poseText(state.player) : `standing in ${room ? room.name : "the vault"}`}, next to you. ${youAre}.`
-    : `OWNER is ${state.player.pose ? poseText(state.player) : `standing in ${room ? room.name : "the vault"}`}, next to you. ` +
-      `${youAre}, at (${state.tally.x},${state.tally.y}).` + promiseText() + catText() + brassText();
+    : `OWNER is ${state.player.pose ? poseText(state.player) : `standing in ${room ? room.name : "the vault"}`}` +
+      ` ${tileText(state.player)}, ${apartText(state.player, state.tally)}. ` +
+      `${youAre}, ${tileText(state.tally)}.` + promiseText() + catText() + brassText();
   state.lastSaid = text;
   saveCat(); saveTally(); // so Tally's tools (tend_cat) see where everyone is now
   try {
