@@ -174,6 +174,8 @@ code per piece. (The browser shows the plain file.)
 - **Phase:** each place starts its loop at its own point, so two candles don't flicker in step. All
   the cells of one piece (a footprint group: the fireplace) share the first cell's phase, so they
   move together; make their frames in step.
+- **Wall pieces** too: frames beside the piece a wall cell uses (`wall_left_r1.png`…) play there: the
+  mouse hole is a wall piece with rare frames.
 - **Figures** move the same way: frames beside a creature's `iso.sprite` (`tally_f1.png`…) play while
   it stands still: breathing, a blink.
 - Pictures from `godot_check.py` stand still at time 0, so they show frame 0.

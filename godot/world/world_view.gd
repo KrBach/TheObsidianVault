@@ -91,7 +91,6 @@ func _process(delta: float) -> void:
 		player["last_auto"] = ""
 	elif player["path"].is_empty():
 		settle_player()
-	if _lights.any(func(l): return l["flicker"]) or Vector2(player["rx"], player["ry"]) != was:
 	if _moving_art or _lights.any(func(l): return l["flicker"]) or Vector2(player["rx"], player["ry"]) != was:
 		queue_redraw()
 
@@ -298,11 +297,16 @@ func wall_variant_at(x: int, y: int) -> String:
 ## The drop-in file for a wall cell: its variant, then the plain run for a jamb, then wall.png; null
 ## means the drawn wall (or the wall's iso.sprite). As iso.js wallAssetAt.
 func wall_asset_at(x: int, y: int) -> Texture2D:
+	var name := wall_name_at(x, y)
+	return asset(name) if name != "" else null
+
+
+## The name of the drop-in a wall cell uses (wall_left, wall…), or "" when there is none.
+func wall_name_at(x: int, y: int) -> String:
 	for name in Walls.chain(wall_variant_at(x, y)):
-		var a := asset(name)
-		if a:
-			return a
-	return null
+		if asset(name):
+			return name
+	return ""
 
 
 ## A tile's sprite: its drop-in asset, else its iso.sprite. [texture, is_asset]
@@ -498,12 +502,12 @@ func _draw_standing(x: int, y: int, id: String, piece: Vector2i = Vector2i(-1, -
 	# Tall things in front of the owner are faded and cut down, so the owner never vanishes behind a wall.
 	var ahead: float = x + y - (player["rx"] + player["ry"])
 	var cut := h > 20 and ahead > 0 and ahead <= 7 and absf(x - y - (player["rx"] - player["ry"])) <= 3 + ahead * 0.5
-	var s := sprite_for(id)
-	if id == "wall":
-		var piece := wall_asset_at(x, y)
-		if piece:
-			s = [piece, true]
-	var s := sprite_at(id, piece if piece.x >= 0 else Vector2i(x, y))
+	var place := piece if piece.x >= 0 else Vector2i(x, y)
+	var s := sprite_at(id, place)
+	if id == "wall":  # the wall piece by its neighbours (walls.gd), with its own frames (a mouse hole)
+		var name := wall_name_at(x, y)
+		if name != "":
+			s = [Frames.pick(frames_of(name), time, place), true]
 	if s[0]:
 		var factor := _factor(id, s, light)
 		if cut:
