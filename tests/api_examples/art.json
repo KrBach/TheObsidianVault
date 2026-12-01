@@ -1,0 +1,349 @@
+{
+ "body": {
+  "pieces": {
+   "bell": {
+    "chosen": "",
+    "versions": [
+     {
+      "files": [
+       "bell.png"
+      ],
+      "id": "brass-gallows",
+      "note": "A brass bell hanging from a small wooden gallows stand on a slab.",
+      "preview": "assets/candidates/bell/brass-gallows/preview.png",
+      "tiles": [
+       "bell"
+      ],
+      "title": "Brass bell on a gallows stand"
+     }
+    ]
+   },
+   "compass_rose": {
+    "chosen": "",
+    "versions": [
+     {
+      "files": [
+       "compass_rose.png"
+      ],
+      "id": "sheet-1",
+      "note": "Compass rose 1 of 4 from one PixelLab sheet (flat, 64 \u00d7 64 with the diamond in rows 16 to 47).",
+      "preview": "assets/candidates/compass_rose/sheet-1/preview.png",
+      "tiles": [
+       "compass_rose"
+      ],
+      "title": "Compass rose 1"
+     },
+     {
+      "files": [
+       "compass_rose.png"
+      ],
+      "id": "sheet-2",
+      "note": "Compass rose 2 of 4 from one PixelLab sheet (flat, 64 \u00d7 64 with the diamond in rows 16 to 47).",
+      "preview": "assets/candidates/compass_rose/sheet-2/preview.png",
+      "tiles": [
+       "compass_rose"
+      ],
+      "title": "Compass rose 2"
+     },
+     {
+      "files": [
+       "compass_rose.png"
+      ],
+      "id": "sheet-3",
+      "note": "Compass rose 3 of 4 from one PixelLab sheet (flat, 64 \u00d7 64 with the diamond in rows 16 to 47).",
+      "preview": "assets/candidates/compass_rose/sheet-3/preview.png",
+      "tiles": [
+       "compass_rose"
+      ],
+      "title": "Compass rose 3"
+     },
+     {
+      "files": [
+       "compass_rose.png"
+      ],
+      "id": "sheet-4",
+      "note": "Compass rose 4 of 4 from one PixelLab sheet (flat, 64 \u00d7 64 with the diamond in rows 16 to 47).",
+      "preview": "assets/candidates/compass_rose/sheet-4/preview.png",
+      "tiles": [
+       "compass_rose"
+      ],
+      "title": "Compass rose 4"
+     }
+    ]
+   },
+   "door": {
+    "chosen": "",
+    "versions": [
+     {
+      "files": [
+       "door.png"
+      ],
+      "id": "sheet-1",
+      "note": "Door threshold 1 of 4 from one PixelLab sheet (flat, 64 \u00d7 64 with the diamond in rows 16 to 47).",
+      "preview": "assets/candidates/door/sheet-1/preview.png",
+      "tiles": [
+       "door"
+      ],
+      "title": "Door threshold 1"
+     },
+     {
+      "files": [
+       "door.png"
+      ],
+      "id": "sheet-2",
+      "note": "Door threshold 2 of 4 from one PixelLab sheet (flat, 64 \u00d7 64 with the diamond in rows 16 to 47).",
+      "preview": "assets/candidates/door/sheet-2/preview.png",
+      "tiles": [
+       "door"
+      ],
+      "title": "Door threshold 2"
+     },
+     {
+      "files": [
+       "door.png"
+      ],
+      "id": "sheet-3",
+      "note": "Door threshold 3 of 4 from one PixelLab sheet (flat, 64 \u00d7 64 with the diamond in rows 16 to 47).",
+      "preview": "assets/candidates/door/sheet-3/preview.png",
+      "tiles": [
+       "door"
+      ],
+      "title": "Door threshold 3"
+     },
+     {
+      "files": [
+       "door.png"
+      ],
+      "id": "sheet-4",
+      "note": "Door threshold 4 of 4 from one PixelLab sheet (flat, 64 \u00d7 64 with the diamond in rows 16 to 47).",
+      "preview": "assets/candidates/door/sheet-4/preview.png",
+      "tiles": [
+       "door"
+      ],
+      "title": "Door threshold 4"
+     }
+    ]
+   },
+   "fireplace": {
+    "chosen": "",
+    "versions": [
+     {
+      "files": [
+       "fireplace.png",
+       "fireplace_f1.png",
+       "fireplace_f1_glow.png",
+       "fireplace_f2.png",
+       "fireplace_f2_glow.png",
+       "fireplace_f3.png",
+       "fireplace_f3_glow.png",
+       "fireplace_f4.png",
+       "fireplace_f4_glow.png",
+       "fireplace_f5.png",
+       "fireplace_f5_glow.png",
+       "fireplace_f6.png",
+       "fireplace_f6_glow.png",
+       "fireplace_glow.png",
+       "fireplace_side.png",
+       "fireplace_side_e.png",
+       "fireplace_side_e_f1.png",
+       "fireplace_side_e_f1_glow.png",
+       "fireplace_side_e_f2.png",
+       "fireplace_side_e_f2_glow.png",
+       "fireplace_side_e_f3.png",
+       "fireplace_side_e_f3_glow.png",
+       "fireplace_side_e_f4.png",
+       "fireplace_side_e_f4_glow.png",
+       "fireplace_side_e_f5.png",
+       "fireplace_side_e_f5_glow.png",
+       "fireplace_side_e_f6.png",
+       "fireplace_side_e_f6_glow.png",
+       "fireplace_side_e_glow.png",
+       "fireplace_side_f1.png",
+       "fireplace_side_f1_glow.png",
+       "fireplace_side_f2.png",
+       "fireplace_side_f2_glow.png",
+       "fireplace_side_f3.png",
+       "fireplace_side_f3_glow.png",
+       "fireplace_side_f4.png",
+       "fireplace_side_f4_glow.png",
+       "fireplace_side_f5.png",
+       "fireplace_side_f5_glow.png",
+       "fireplace_side_f6.png",
+       "fireplace_side_f6_glow.png",
+       "fireplace_side_glow.png"
+      ],
+      "id": "joined",
+      "note": "One fireplace across three cells: the fire set back in the arch, flames moving (6 frames), the back wall lit and pulsing, a cat, teapot, clock, candles and a plant on the mantel. Kristian's choice (1 Dec).",
+      "preview": "assets/candidates/fireplace/joined/preview.png",
+      "tiles": [
+       "fireplace",
+       "fireplace_side",
+       "fireplace_side_e"
+      ],
+      "title": "Joined, moving fire"
+     },
+     {
+      "files": [
+       "fireplace.png",
+       "fireplace_glow.png",
+       "fireplace_side.png"
+      ],
+      "id": "single-a",
+      "note": "Three separate cells: an arched fireplace (grey stone, straight wooden mantel) between two plain stone blocks. Reads as three pieces, not one.",
+      "preview": "assets/candidates/fireplace/single-a/preview.png",
+      "tiles": [
+       "fireplace",
+       "fireplace_side",
+       "fireplace_side_e"
+      ],
+      "title": "Single cells A"
+     },
+     {
+      "files": [
+       "fireplace.png",
+       "fireplace_glow.png",
+       "fireplace_side.png"
+      ],
+      "id": "single-b",
+      "note": "Three separate cells: darker stone, a glowing gold rim, a brighter fire, between two plain stone blocks.",
+      "preview": "assets/candidates/fireplace/single-b/preview.png",
+      "tiles": [
+       "fireplace",
+       "fireplace_side",
+       "fireplace_side_e"
+      ],
+      "title": "Single cells B"
+     }
+    ]
+   },
+   "mat": {
+    "chosen": "",
+    "versions": [
+     {
+      "files": [
+       "mat.png"
+      ],
+      "id": "sheet-1",
+      "note": "Mat 1 of 4 from one PixelLab sheet (flat, 64 \u00d7 64 with the diamond in rows 16 to 47).",
+      "preview": "assets/candidates/mat/sheet-1/preview.png",
+      "tiles": [
+       "mat"
+      ],
+      "title": "Mat 1"
+     },
+     {
+      "files": [
+       "mat.png"
+      ],
+      "id": "sheet-2",
+      "note": "Mat 2 of 4 from one PixelLab sheet (flat, 64 \u00d7 64 with the diamond in rows 16 to 47).",
+      "preview": "assets/candidates/mat/sheet-2/preview.png",
+      "tiles": [
+       "mat"
+      ],
+      "title": "Mat 2"
+     },
+     {
+      "files": [
+       "mat.png"
+      ],
+      "id": "sheet-3",
+      "note": "Mat 3 of 4 from one PixelLab sheet (flat, 64 \u00d7 64 with the diamond in rows 16 to 47).",
+      "preview": "assets/candidates/mat/sheet-3/preview.png",
+      "tiles": [
+       "mat"
+      ],
+      "title": "Mat 3"
+     },
+     {
+      "files": [
+       "mat.png"
+      ],
+      "id": "sheet-4",
+      "note": "Mat 4 of 4 from one PixelLab sheet (flat, 64 \u00d7 64 with the diamond in rows 16 to 47).",
+      "preview": "assets/candidates/mat/sheet-4/preview.png",
+      "tiles": [
+       "mat"
+      ],
+      "title": "Mat 4"
+     }
+    ]
+   },
+   "notice_board": {
+    "chosen": "",
+    "versions": [
+     {
+      "files": [
+       "notice_board.png"
+      ],
+      "id": "cork-on-posts",
+      "note": "A framed cork board with cream papers on two posts and a stone footing, facing lower right.",
+      "preview": "assets/candidates/notice_board/cork-on-posts/preview.png",
+      "tiles": [
+       "notice_board"
+      ],
+      "title": "Cork board on two posts"
+     }
+    ]
+   },
+   "papers": {
+    "chosen": "",
+    "versions": [
+     {
+      "files": [
+       "papers.png"
+      ],
+      "id": "sheet-1",
+      "note": "Loose papers 1 of 4 from one PixelLab sheet (flat, 64 \u00d7 64 with the diamond in rows 16 to 47).",
+      "preview": "assets/candidates/papers/sheet-1/preview.png",
+      "tiles": [
+       "papers"
+      ],
+      "title": "Loose papers 1"
+     },
+     {
+      "files": [
+       "papers.png"
+      ],
+      "id": "sheet-2",
+      "note": "Loose papers 2 of 4 from one PixelLab sheet (flat, 64 \u00d7 64 with the diamond in rows 16 to 47).",
+      "preview": "assets/candidates/papers/sheet-2/preview.png",
+      "tiles": [
+       "papers"
+      ],
+      "title": "Loose papers 2"
+     },
+     {
+      "files": [
+       "papers.png"
+      ],
+      "id": "sheet-3",
+      "note": "Loose papers 3 of 4 from one PixelLab sheet (flat, 64 \u00d7 64 with the diamond in rows 16 to 47).",
+      "preview": "assets/candidates/papers/sheet-3/preview.png",
+      "tiles": [
+       "papers"
+      ],
+      "title": "Loose papers 3"
+     },
+     {
+      "files": [
+       "papers.png"
+      ],
+      "id": "sheet-4",
+      "note": "Loose papers 4 of 4 from one PixelLab sheet (flat, 64 \u00d7 64 with the diamond in rows 16 to 47).",
+      "preview": "assets/candidates/papers/sheet-4/preview.png",
+      "tiles": [
+       "papers"
+      ],
+      "title": "Loose papers 4"
+     }
+    ]
+   }
+  }
+ },
+ "method": "GET",
+ "path": "/api/art",
+ "request": null,
+ "role": "owner",
+ "status": 200
+}
