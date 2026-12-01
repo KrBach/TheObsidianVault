@@ -74,6 +74,14 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
 
 ### Details
 
+- **Tally's test notes, 1 Dec evening** (denizens/builder/test-report-2026-12-01.md; branch
+  `godot/tally-notes-bugs`): look_closer's "around you" is a 5 x 5 square (the lamp post two across
+  and one up was missed); OWNER's inspect names what stands on any cell of a long piece
+  (world_view.gd `piece_cells`; the map table is 18 cells); look_closer(piece=…) previews a placeable
+  piece. Vellum's "stale" position: every source sends the live cell (the talk, the check-in, the saved
+  cat); the record shows Tally fed it just before, which sends it to the bowl, so most likely it really
+  walked. Still to do from the notes: the sprite run (Tally's order), the plan's real usage figure (last).
+
 - **Art versions** (branch `godot/art-versions`): obsidian_vault/art.py (versions in
   web/assets/candidates/<piece>/<version>/version.json, the choice in <state>/art.json, `resolve` gives
   `asset_paths`), GET/POST `/api/art`, Tally's `art_versions` (with preview images) and `use_art` (the

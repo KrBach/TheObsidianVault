@@ -30,3 +30,19 @@ func test_inspecting_the_table_says_what_is_on_it() -> void:
 	var v := view()
 	eq(Menu.describe(v, Vector2i(2, 1)), "Table. A plain table. On it: a small scrying orb. Blue glass.")
 	v.free()
+
+
+## OWNER's inspect on any cell of a long table names what stands on another of its cells (Tally's test
+## report, 1 Dec: the small orb on the map table did not show).
+func test_inspecting_any_cell_of_a_long_table_names_what_is_on_it() -> void:
+	var v = WorldView.new()
+	v.set_world({"level": 0, "map": ["######", "#mmmm#", "#mmmm#", "######"], "legend": {"#": "wall", "m": "map_table"},
+		"tiles": {"wall": {"solid": true, "iso": {"shape": "block", "h": 56}},
+			"map_table": {"name": "map table", "desc": "Maps.", "solid": true, "surface": {"top": 12},
+				"iso": {"shape": "box", "h": 12, "footprint": "map_table"}},
+			"small_orb": {"name": "small scrying orb", "desc": "Blue glass.", "place": "surface", "iso": {"h": 10}}},
+		"on": [{"x": 4, "y": 2, "level": 0, "item": "small_orb"}]}, "")
+	eq(v.piece_cells(Vector2i(1, 1)).size(), 8, "the whole table")
+	eq(Menu.describe(v, Vector2i(1, 1)), "Map table. Maps. On it: a small scrying orb.")
+	check(Menu.options(v, Vector2i(1, 1))["opts"].any(func(o): return o[1] == "inspect"), "Inspect is offered")
+	v.free()
