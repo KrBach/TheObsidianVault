@@ -16,16 +16,15 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   firelight, OWNER's lantern). OWNER walks with the keys or by clicking. OWNER can talk to Tally (T
   near Tally); the reply appears as it is written. Tally lives as in the browser: the check-ins and
   your replies' choices (go, stay, follow) move you, the game keeps your place, and with check-ins off
-  you walk the default round. The dialogue appears only while OWNER talks or looks at something: the
-  one OWNER deals with on the left (your portrait and moving clips, or the thing's picture), OWNER on
-  the right. Right-clicking a spot opens a menu (talk to you, look, inspect, walk there, look around);
+  you walk the default round. The dialogue shows only while OWNER talks or looks at something, with
+  portraits on both sides. Right-clicking a spot opens a menu (talk to you, look, inspect, walk there, look around);
   the pointer is a gauntlet. The ledger works: what waits for OWNER (your notes, edits and errands)
   with each change shown, to approve, schedule or reject, and the errand queue. Vellum and Brass are
-  back in your view and tend_cat plays out. You are told OWNER's exact tile and level. When you
-  settle, you really sit, lie down or walk in place. The notice board shows errand reports, outputs
+  back in your view and tend_cat plays out; the imp runs the errands. You are told OWNER's exact tile
+  and level. When you settle, you really sit, lie down or walk in place. The notice board shows errand reports, outputs
   and pinned links (B). Esc opens the game menu (new conversation, board, ledger, quit).
 - **Not there yet:** the settings and character screens, OWNER sitting down, laps, stairs and the
-  cellar, the imp. Most furniture is still plain boxes (the fireplace, the door, the bell).
+  cellar. Most furniture is still plain boxes (the fireplace, the door, the bell).
 - **Next:** OWNER sitting down, then the character and settings screens. Pictures of every step:
   game_history.
 
@@ -82,12 +81,23 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   `settings.cfg` (`window/size`) on close and when switching to borderless or fullscreen; the first
   start is 960x540. Until this change the aspect was `expand`: a window between steps showed more of
   the world instead of bars.
-- **Where to pick up (2026-12-01):** PRs #57 to #76 are merged; nothing open. Next: OWNER sitting
-  down (x/z keys, the menu's sit and lie entries); the character and settings screens. Tally's notes
+- **Where to pick up (2026-12-01 evening):** PRs #57 to #82 are merged (#79 closed as a duplicate
+  of #78). Open, each from main: #83 the board fix, #84 OWNER sitting down, #85 the Character window,
+  #86 the Settings window, #87 the test room, #88 and #89 sprite candidates (nothing installed; #88
+  needs a `fireplace_side_e` tile id to install the joined fireplace), #90 the imp. They each touch
+  this note, the plain status, the scenario lists or the history: small conflict fixes. Tally keeps
+  the last 15 of the 40 generations until OWNER has judged #88 and #89. Tally's notes
   for later: give the level for Tally, the cat and Brass once the cellar is in Godot. Release rule
   (OWNER's): one step per PR from a fresh main; say so plainly when a step needs an unmerged one.
   Still open from OWNER's notes: approve/reject in the ledger not yet tried live; the glow layering,
   door/bell/fireplace shapes. Work in worktrees only.
+- **The imp** (branch `godot/imp`): residents.gd after denizens.js: `errand_out` / `errand_back` (fed
+  by board.gd's errand check, the browser's rule: newly running, or scheduled to running; and back
+  from running), `imp_step` (out of the door with the brief, in by the door with the report to the
+  board, a flourish, then away; it fades out at the door), and for a code errand it runs to Brass
+  and tells the server he is fetched once it reaches him (before, Brass was told at once). Drawn as
+  iso.js drawImp (body, horns, ember eyes, the rolled report, the fluttering paper). "Look at the
+  imp" in the menu; Tally's line says what the imp is doing. Scenario `imp`.
 - **Board and menu buttons** (branch `errand/36f79ee957`): two buttons under the ledger flag, same
   style and size, opening the notice board (as B) and the game menu (as Esc); they take no keyboard
   focus. Shown in every scenario picture.

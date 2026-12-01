@@ -320,6 +320,9 @@ func _load_world() -> void:
 	_start_residents(res["body"])
 	_setup_ledger()
 	_setup_board()
+	if _res:  # the imp runs errands out and brings reports back as the board sees them change
+		_board.errand_out.connect(_res.errand_out)
+		_board.errand_back.connect(_res.errand_back)
 	_setup_game_menu()
 	var room: Dictionary = _world.room_at(spawn.x, spawn.y)
 	say("[color=#f0b43a]%s[/color]" % room.get("name", "The vault"))
@@ -343,6 +346,16 @@ func _load_world() -> void:
 		_world.tally.merge({"x": seat.x, "y": seat.y, "rx": float(seat.x), "ry": float(seat.y)}, true)
 		_mind.set_pose("lie" if seat.x == 20 else "sit")
 		_world.place_player(Vector2i(23, 5))
+	if GameSettings.arg("scenario") == "imp":  # the imp crossing the Entrance Hall with a report for the board
+		_world.place_player(Vector2i(23, 12))
+		_res.errand_back({"id": "e1", "title": "Compare two lamps", "status": "done"})
+		var t := 0.0
+		_res.imp_step(t)
+		while _res.imp["path"].size() > 4:
+			t += 200.0
+			_res.imp_step(t)
+		_res.imp.merge({"rx": float(_res.imp["x"]), "ry": float(_res.imp["y"])}, true)
+		_world.queue_redraw()
 	if GameSettings.arg("scenario") == "board":  # the notice board open (scripts/godot_check.py)
 		open_board()
 	if GameSettings.arg("scenario") == "board_image":  # a PNG from "Claude outputs" open on the board
@@ -680,6 +693,9 @@ func _where() -> String:
 		var b: String = _res.brass_text()
 		if b != "":
 			line += " " + b
+		var i: String = _res.imp_text()
+		if i != "":
+			line += " " + i
 	return _fill(line)
 
 
@@ -839,6 +855,8 @@ func _on_menu(i: int) -> void:
 			say(_escape(Menu.describe(_world, cell)))
 		"look_cat":
 			say(_escape("%s is %s%s." % [_res.cat_name.capitalize(), _res.doing_word(), (", " + _res.where_word()) if _res.where_word() != "" else ""]))
+		"look_imp":
+			say(_escape(_res.look_at_imp()))
 		"look_brass":
 			say(_escape("Brass, the Artificer: a stocky clockmaker in a leather apron, goggles pushed up. " + _res.brass_text()))
 		"look_tally":
@@ -1168,6 +1186,7 @@ func _start_residents(w: Dictionary) -> void:
 	_res.on_log = func(t: String): say("[color=#a89a78]%s[/color]" % _escape(t))
 	_res.on_brass_seen = func(e: String): _brass_tell("/api/brass/seen", e)
 	_res.on_brass_fetched = func(e: String): _brass_tell("/api/brass/fetched", e)
+	_res.brass_live = true  # the owner's game: the imp fetches Brass for his code errands
 	_res.restore(w.get("cat_saved"), now)
 	_res.brass_set(w.get("brass_saved"))
 	_res.brass_step(now)
@@ -1183,6 +1202,7 @@ func _residents_life(delta: float) -> void:
 		_res_acc -= RESIDENT_STEP
 		_res.cat_step(now, Time.get_unix_time_from_system() * 1000.0, _waiting >= 4)
 		_res.brass_step(now)
+		_res.imp_step(now)
 	_brass_acc += delta
 	if _brass_acc >= BRASS_POLL:
 		_brass_acc = 0.0
