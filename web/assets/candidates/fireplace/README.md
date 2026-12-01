@@ -51,3 +51,22 @@ Kristian to decide. Then: `wide3_cell_mid.png` → `fireplace.png` (+ `_glow`), 
 
 `preview-testroom-B.png`: candidate B in the Godot test room (#87): in the dark the fire stays bright
 (the mask) and the stone dark.
+
+## Round two: the missing corner, more detail, things on the mantel (Kristian, 1 Dec)
+
+Kristian chose the joined fireplace, but the back corner of `wide3`'s top (towards the wall) is cut flat
+in the sprite itself: rows 7 to 10 are empty where the point should be.
+
+- `wide5`–`wide8` (128 × 112, the guide with 14 rows of room above it, a richer prompt, strength 35–60):
+  **rejected**. Plainer than wide3, and the top still comes back flat (`contact-wide-rejected.png`).
+- So the start image became **wide3 with its corner filled by hand** (the point in the top's own grey), with
+  "keep exactly this shape, add much more detail":
+  `wide9` (strength 150) keeps the corner and adds stone joints and chips; `wide10` (100) adds a stray
+  pot on top; `wide11` (220) went flat on top again.
+- `ornaments1.png`: one sheet of mantel things (a black cat figurine, a teapot, a candlestick, a candle, a
+  clock, a potted plant). Their grey base plates were dropped and they were set by hand along the mantel
+  of wide9: **`wide9_mantel.png`**, the one to look at (`contact-wide-detail.png`: wide3, wide9,
+  wide9_mantel).
+- `wide9_mantel` is cut into the cells like wide3: `wide9_mantel_cell_w` / `_mid` / `_e`, each with a
+  `_glow` mask (fire, embers and candle flames) (`contact-wide9-mantel-cells.png`). It installs the same
+  way as wide3, and needs the same `fireplace_side_e` id.

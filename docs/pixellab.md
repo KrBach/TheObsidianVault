@@ -77,6 +77,7 @@ any PixelLab call, together with [tile-spec.md](tile-spec.md) for sizes and anch
 | Glint sheet with the floor's palette (16 flat tiles) | 10 |
 | Fireplace: 3 single-cell tries, 3 side cheeks (`create_image_pixflux`) | 6 |
 | Fireplace: one wide three-cell piece over a drawn guide, 4 tries | 4 |
+| Fireplace round two: 4 padded-guide tries, 3 detail passes over wide3, 1 ornament sheet | 8 |
 
 ## Furniture lessons (the fireplace, 2026-12-01)
 
@@ -87,6 +88,11 @@ any PixelLab call, together with [tile-spec.md](tile-spec.md) for sizes and anch
   64 × (h + 32) canvas at its screen offset: along x, +32 right and +16 down per cell), pass it as
   `init_image`, and cut the result back into the cells' canvases. `init_image_strength` **45**
   painted it well; 80 stayed plain, 120 and 220 barely changed the guide.
+- **A generated top can come back cut flat** where the guide's point is. A padded guide didn't help. What did:
+  fill the point by hand in the image you like and use *that* as `init_image` at strength ~150 with "keep
+  exactly this shape, add more detail" (220 flattened it again).
+- **For small things on furniture, generate them as a separate sheet and set them by hand.** Asking the
+  model to add them to a finished piece gives stray blobs.
 - Cells that share a tile id share one file, so a sliced piece whose ends differ needs an id per
   end (see web/assets/candidates/fireplace/README.md).
 - The self-lit mask is just the ember colours of the forced palette.
