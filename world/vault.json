@@ -3,7 +3,7 @@
  "level": 0,
  "map": [
   "###################################################################################",
-  "#,..,....,....,...#~~~..ufFfv..,...#.....,.....,..#..,i.....i...,.i.#i.....i.....i#",
+  "#,..,....,....,...#~~~..ufFEv..,...#.....,.....,..#..,i.....i...,.i.#i.....i.....i#",
   "#.SSSSS....SSSSS..#~~~...,....q....#..o---o....Y..#..w..w..w..w..w..#.z..z..z..z..#",
   "#........i........#...h...T........#..|....\\......+.....h...........+.............#",
   "#.SSSSS....SSSSS..#.c....ede.....,.#..o.....o--o..#..w..w..w..w..w..#.z..z..z..z..#",
@@ -50,7 +50,7 @@
   "R": "table",
   "z": "bed",
   "W": "treadmill",
-  "u": "cushion", "N": "notice_board", "F": "fireplace", "f": "fireplace_side", "O": "scrying_orb", "L": "lamp_post",
+  "u": "cushion", "N": "notice_board", "F": "fireplace", "f": "fireplace_side", "E": "fireplace_side_e", "O": "scrying_orb", "L": "lamp_post",
   "v": "cat_bowl", "q": "quill_toy", "P": "column",
   ">": "stairs_down", "<": "stairs_up"
  },

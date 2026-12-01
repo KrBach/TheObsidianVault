@@ -31,6 +31,7 @@ CALLS = [
     ("login_status", None, "GET", "/api/login", None),
     ("world_owner", "owner", "GET", "/api/world", None),
     ("world_guest", "guest", "GET", "/api/world", None),
+    ("art", "owner", "GET", "/api/art", None),
     ("character", "owner", "GET", "/api/character", None),
     ("pending", "owner", "GET", "/api/pending", None),
     ("board", "owner", "GET", "/api/board", None),

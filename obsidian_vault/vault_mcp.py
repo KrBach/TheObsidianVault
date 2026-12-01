@@ -243,6 +243,24 @@ GAME_TOOLS = [
         "inputSchema": _schema({"pr": {"type": "integer", "description": "Optional: a pull request number from the list."}}, []),
     },
     {
+        "name": "art_versions",
+        "description": (
+            "Read-only: the art versions kept for the game's pieces (the fireplace, the bell, the door…), and which one "
+            "shows. Without a piece: every piece with its versions. With a piece: its versions with their preview "
+            "pictures, so you can see them. Use it before use_art, or when OWNER asks what art there is."
+        ),
+        "inputSchema": _schema({"piece": {**S, "description": "Optional: a piece from the list, e.g. 'fireplace'."}}, []),
+    },
+    {
+        "name": "use_art",
+        "description": (
+            "Swap the art a piece shows, live: one of its versions (art_versions), 'drawn' for the game's plain drawn "
+            "shape, or '' for the installed art. Nothing is thrown away; swap back any time. OWNER sees it when your "
+            "reply ends. Swap when OWNER asks, or to show them a version they wanted to see."
+        ),
+        "inputSchema": _schema({"piece": S, "version": {**S, "description": "A version id, 'drawn' or ''."}}, ["piece", "version"]),
+    },
+    {
         "name": "place_furniture",
         "description": (
             "Put a piece of furniture on a floor tile, or swap one for another. The vault is yours to arrange. "
@@ -329,6 +347,32 @@ def game_history(pr=None, folder: Path = HISTORY):
     return blocks
 
 
+def art_versions(state: Path, piece: str = ""):
+    """The art versions as text, or one piece's versions with their preview pictures (image blocks)."""
+    from .art import ArtChoice, CANDIDATES
+    pieces = ArtChoice(state).summary()
+    if not pieces:
+        return "No art versions are kept yet (web/assets/candidates/<piece>/<version>/version.json)."
+    def shows(p):
+        c = pieces[p]["chosen"]
+        return "the installed art" if not c else ("its drawn shape" if c == "drawn" else c)
+    if not piece:
+        return "\n".join(f"{p}: shows {shows(p)}; versions: " + ", ".join(f"{v['id']} ({v['title']})" for v in d["versions"])
+                         for p, d in pieces.items()) + "\n\nAsk for one piece to see its versions' pictures."
+    if piece not in pieces:
+        return f"No versions for '{piece}'. Pieces: {', '.join(pieces)}."
+    blocks = [{"type": "text", "text": f"{piece}: shows {shows(piece)}."}]
+    for v in pieces[piece]["versions"]:
+        blocks.append({"type": "text", "text": f"{v['id']}: {v['title']}. {v['note']}".strip()})
+        if v["preview"]:
+            try:
+                data = (CANDIDATES.parent.parent / v["preview"]).read_bytes()
+            except OSError:
+                continue
+            blocks.append({"type": "image", "data": base64.b64encode(data).decode("ascii"), "mimeType": "image/png"})
+    return blocks
+
+
 def call_game(world: World, name: str, args: dict):
     if name == "go_to":
         return world.set_intent("go", args.get("place", ""), args.get("why", ""), args.get("minutes") or 0)
@@ -348,6 +392,14 @@ def call_game(world: World, name: str, args: dict):
         return godot_plan_text()
     if name == "game_history":
         return game_history(args.get("pr"))
+    if name == "art_versions":
+        return art_versions(world.state, str(args.get("piece") or ""))
+    if name == "use_art":
+        from .art import ArtChoice, ArtError
+        try:
+            return ArtChoice(world.state).set(str(args.get("piece", "")), str(args.get("version") or "")) + " OWNER sees it when your reply ends."
+        except ArtError as e:
+            raise WorldError(str(e))
     if name == "place_furniture":
         return world.place(args.get("item", ""), args.get("x"), args.get("y"), args.get("level") or 0) + " OWNER sees it when your reply ends."
     if name == "clear_furniture":

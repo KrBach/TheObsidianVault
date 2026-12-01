@@ -289,8 +289,24 @@ func texture(rel: String) -> Texture2D:
 func asset(id: String) -> Texture2D:
 	if no_assets:
 		return null
-	var name := id + ".png"
-	return texture("assets/" + name) if name in world.get("assets", []) else null
+	var from := asset_id(id)
+	return texture(asset_path(from + ".png")) if from != "" else null
+
+
+## Where a drop-in file is, under web/: web/assets/, or the chosen art version's folder
+## (world.asset_paths, obsidian_vault/art.py).
+func asset_path(name: String) -> String:
+	return str(world.get("asset_paths", {}).get(name, "assets/" + name))
+
+
+## The id whose file a tile draws: its own, else its iso.assetFrom's (the fireplace's right cheek uses
+## the left one's when it has none), else "".
+func asset_id(id: String) -> String:
+	var have: Array = world.get("assets", [])
+	if id + ".png" in have:
+		return id
+	var from := str(world.get("tiles", {}).get(id, {}).get("iso", {}).get("assetFrom", ""))
+	return from if from != "" and from + ".png" in have else ""
 
 
 ## The wall piece at (x, y) by its neighbours (walls.gd), or "wall".
@@ -355,8 +371,11 @@ func since_rare(cell: Vector2i) -> float:
 ## A drop-in's frames: the loop (<id>.png, <id>_f1.png…) and the rare ones (<id>_r1.png…).
 func frames_of(id: String) -> Dictionary:
 	if not _frames.has(id):
-		_frames[id] = {"loop": [asset(id)] + _numbered(func(n): return asset("%s_f%d" % [id, n])),
-			"rare": _numbered(func(n): return asset("%s_r%d" % [id, n]))}
+		var from := asset_id(id)
+		if from == "":
+			from = id
+		_frames[id] = {"loop": [asset(from)] + _numbered(func(n): return asset("%s_f%d" % [from, n])),
+			"rare": _numbered(func(n): return asset("%s_r%d" % [from, n]))}
 	return _frames[id]
 
 
@@ -584,9 +603,9 @@ func _self_lit_of(tex: Texture2D) -> Texture2D:
 		return _self_lit[tex]
 	_self_lit[tex] = null
 	for name in world.get("assets", []):
-		if not name.ends_with("_glow.png") or texture("assets/" + name.replace("_glow.png", ".png")) != tex:
+		if not name.ends_with("_glow.png") or texture(asset_path(name.replace("_glow.png", ".png"))) != tex:
 			continue
-		var mask := Image.load_from_file(web_dir.path_join("assets/" + name))
+		var mask := Image.load_from_file(web_dir.path_join(asset_path(name)))
 		var img := tex.get_image()
 		if mask == null or mask.get_size() != img.get_size():
 			break

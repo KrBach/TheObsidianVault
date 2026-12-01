@@ -19,13 +19,15 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   (F9). Vellum (also on laps), Brass and the errand imp, who carries briefs out and reports back to
   the board and fetches Brass. Shelves say what is on them. Art can move now: drop-in frames loop
   (fire, candles) or play now and then (a curtain, a face at a window), and inspecting a thing that
+  just stirred says so. Art is kept in versions: you can show OWNER any piece's versions and swap
+  them live (art_versions, use_art); OWNER swaps them in the test room.
   just stirred says so. Each piece brings its own light wherever you put it: steady, flickering,
   pulsing, a rare flash, or a slow colour shift, with a halo; the first two are a blue scrying orb and
   an arcane lamp post with a green crystal.
 - **Not there yet:** stairs and the cellar, the glow layering. Most furniture is still plain boxes.
-  The fireplace art is chosen (joined, moving fire, a lit back wall, things on the mantel) and waits
-  to be installed; the door, bell and notice board art wait for OWNER's eye.
-- **Next:** install the fireplace; OWNER tries everything in the game with you; then moving-art
+  The fireplace is in (joined, moving fire, a lit back wall, things on the mantel); the door, bell,
+  notice board, mats and papers have versions waiting for OWNER's eye.
+- **Next:** OWNER tries everything in the game with you; then moving-art
   pieces as OWNER picks them, and stairs and the cellar. Pictures of every step: game_history.
 
 ### Details"): keep them short
@@ -51,6 +53,14 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
 
 ### Details
 
+- **Art versions** (branch `godot/art-versions`): obsidian_vault/art.py (versions in
+  web/assets/candidates/<piece>/<version>/version.json, the choice in <state>/art.json, `resolve` gives
+  `asset_paths`), GET/POST `/api/art`, Tally's `art_versions` (with preview images) and `use_art` (the
+  talk stream sends `world` after a swap), world_view.gd `asset_path` / `asset_id` (`iso.assetFrom`),
+  the browser's assetPlan/glowPlan the same, the test room's row of versions. The joined fireplace is
+  installed (web/assets/fireplace*.png) with a `fireplace_side_e` tile at (27, 1). First catalogue:
+  fireplace (joined, single-a, single-b), bell, notice_board, door, mat, papers, compass_rose.
+  Scenario `testroom_art`. Not yet: placing a piece on a new spot (a map edit, through the ledger).
 - **Furniture brings its own light** (branch `godot/furniture-lights`): `iso.light.kind` (steady,
   flicker, pulse, strobe, shift; any #hex, `color2` for shift) in lighting.gd `light_now` and
   palette.js `lightNow` (the same numbers, checked against each other), `iso.light.halo` for any lit
@@ -118,9 +128,8 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   start is 960x540. Until this change the aspect was `expand`: a window between steps showed more of
   the world instead of bars.
 - **Where to pick up (2026-12-01 evening):** PRs #57 to #94 are merged (#79 closed as a duplicate of
-  #78; #88 squash-merged). Next: install the fireplace (`web/assets/candidates/fireplace/anim16_dx5/`
-  into web/assets/, and a `fireplace_side_e` tile like `fireplace_side` at map cell (27, 1): OWNER
-  said yes to the joined one), then whatever OWNER's live test turns up. Moving-art ideas wait for
+  #78; #88 squash-merged); then art versions (the fireplace installed). Next: whatever OWNER's live
+  test turns up; placing pieces on new spots (a map edit through the ledger) when OWNER wants it. Moving-art ideas wait for
   OWNER's pick (docs/tile-spec.md, "Moving art"). Tally's notes for later: give the level for Tally,
   the cat and Brass once the cellar is in Godot. Release rule (OWNER's): one step per PR from a fresh
   main. Still open: approve/reject in the ledger not yet tried live; the glow layering. Art: OWNER
