@@ -11,7 +11,10 @@ extends RefCounted
 ## Brass, the Artificer, potters about between jobs; for a code errand he works at the Outbox table and
 ## pins his report to the notice board. The server says which stage he is at (brass.py).
 ##
-## Not yet (docs/godot-plan.md): laps (they need sitting), the imp (Brass is told "fetched" at once).
+## A sleepy cat may pick the lap of someone sitting; on a lap it shares their cell, and if they stand it
+## hops down, offended.
+##
+## Not yet (docs/godot-plan.md): the imp (Brass is told "fetched" at once).
 
 const Walking := preload("res://world/walking.gd")
 
@@ -19,6 +22,7 @@ const STEPS4 := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1
 const STEPS8 := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]
 const WARM := ["brazier", "fireplace", "fireplace_side"]
 const SOFT := {"cushion": 6, "hammock": 4, "couch": 2}  # where it likes to sleep, and how much
+const LAP_LIFT := 4  # a little above the seat (or the floor), onto the knees
 const LIFT := {"desk": 17, "map_table": 13, "hammock": 10, "couch": 6, "cushion": 3}
 const CAT_STEP_MS := 520
 const BRASS_STEP_MS := 430
@@ -38,7 +42,8 @@ var cat := {"kind": "cat", "x": 0, "y": 0, "rx": 0.0, "ry": 0.0, "moving": false
 	"next_step": 0.0, "rest_until": 0.0, "mood": "sleepy", "sleeping": false, "batting": false, "perch": "",
 	"lift": 0, "on_desk": false, "goal": {}, "follow": {}, "come": {}, "hunger": "", "purr_until": 0.0,
 	"pounce_until": 0.0, "fed_at": 0.0, "affinity": {"player": 0.0, "tally": 0.0},
-	"stay_odds": {"player": 0.0, "tally": 0.0}, "fondness_text": ""}
+	"stay_odds": {"player": 0.0, "tally": 0.0}, "fondness_text": "", "lap_odds": {"player": 0.0, "tally": 0.0},
+	"hop_text": "", "lap": ""}  # lap: "player" or "tally" while it sleeps on their lap (it shares their cell then)
 var brass := {"kind": "brass", "x": 0, "y": 0, "rx": 0.0, "ry": 0.0, "moving": false, "path": [], "hidden": true,
 	"next_step": 0.0, "want": {"present": false}, "goal": "", "arrived": false, "pause_until": 0.0, "tinker": false,
 	"pinned": "", "told": {}, "wander_at": null, "rest_until": 0.0, "fetched": {}}
@@ -182,6 +187,10 @@ func set_affinity(src) -> void:
 	cat["affinity"] = {"player": float(a.get("owner", 0)), "tally": float(a.get("tally", 0))}
 	cat["stay_odds"] = {"player": float(s.get("owner", 0)), "tally": float(s.get("tally", 0))}
 	cat["fondness_text"] = str(src.get("fondness_text", ""))
+	var l: Dictionary = src.get("lap_odds", {}) if src.get("lap_odds") is Dictionary else {}
+	cat["lap_odds"] = {"player": float(l.get("owner", 0)), "tally": float(l.get("tally", 0))}
+	if str(src.get("hop_down_text", "")) != "":
+		cat["hop_text"] = str(src["hop_down_text"])
 
 
 func favourite() -> String:
@@ -254,7 +263,59 @@ func go(target: Dictionary, t: float, pace: float = CAT_STEP_MS) -> bool:
 	return true
 
 
+# ---------- laps (denizens.js) ----------
+# Odds by how fond it is of them (cat.py lap_odds: mostly when fond, rarely when friendly, never when
+# wary). If they stand, move or walk, it hops down beside them, offended; nothing is said to the server,
+# so its liking does not change.
+
+static func seated(p) -> bool:
+	return p is Dictionary and p.get("pose") is Dictionary and p["pose"].get("how") == "sit" and not p.get("moving", false)
+
+
+static func lap_lift(p: Dictionary) -> int:
+	var pose: Dictionary = p.get("pose", {})
+	return (0 if pose.get("floor", false) else int(pose.get("h", 0))) + LAP_LIFT
+
+
+func lap_target():
+	var who := ["player", "tally"]
+	if rng.randf() < 0.5:
+		who.reverse()
+	for w in who:
+		var p = people.get(w)
+		if seated(p) and rng.randf() < float(cat["lap_odds"].get(w, 0.0)):
+			return {"at": person_cell(w), "lap": w, "sleep": true}
+	return null
+
+
+## The same rule as stays_on_lap() in cat.py.
+func still_on_lap() -> bool:
+	var p = people.get(cat["lap"])
+	return p is Dictionary and person_cell(cat["lap"]) == cat_cell() and p.get("pose") is Dictionary and p["pose"].get("how") == "sit"
+
+
+## Off the lap, onto a free cell beside the sitter. Spoken only when it is offended (they got up).
+func leave_lap(offended: bool, t: float = 0.0) -> void:
+	if cat["lap"] == "":
+		return
+	var who: String = cat["lap"]
+	cat.merge({"lap": "", "sleeping": false, "lift": 0}, true)
+	var cells := around(cat_cell(), func(c): return can_settle(c) and free_cell(c))
+	if cells.is_empty():
+		cells = around(cat_cell(), func(c): return open_cell(c) and free_cell(c))
+	if not cells.is_empty():
+		cat["x"] = cells[0].x
+		cat["y"] = cells[0].y
+	if offended:
+		if who == "player" or (people.has("player") and room_at(person_cell("player")) == room_at(cat_cell())):
+			on_log.call(cat["hop_text"] if str(cat["hop_text"]) != "" else "%s hops down, offended." % cat_name.capitalize())
+		cat["rest_until"] = t + span(15, 40)
+
+
 func _leave_perch() -> void:
+	if cat["lap"] != "":
+		leave_lap(false)
+		return
 	if cat["perch"] == "":
 		return
 	var off = around(cat_cell(), func(c): return open_cell(c) and free_cell(c))
@@ -282,6 +343,9 @@ func choose(t: float, busy: bool) -> void:
 		if not bowls.is_empty():
 			go({"at": bowls[0], "perch": true, "near_only": true, "hungry": true}, t)
 			return
+	var lap = lap_target() if cat["mood"] == "sleepy" else null
+	if lap != null and go(lap, t):
+		return
 	var opts := places(cat["mood"])
 	if opts.is_empty():
 		opts = places("sleepy")
@@ -295,6 +359,18 @@ func choose(t: float, busy: bool) -> void:
 func arrive(t: float) -> void:
 	var g: Dictionary = cat["goal"]
 	cat["goal"] = {}
+	if g.get("lap", "") != "":
+		var p = people.get(g["lap"])
+		if seated(p) and person_cell(g["lap"]) == cat_cell() and cat["mood"] == "sleepy":  # still sitting: onto the lap
+			cat.merge({"lap": g["lap"], "sleeping": true, "batting": false, "lift": lap_lift(p), "rest_until": t + span(150, 360)}, true)
+			return
+		if not free_cell(cat_cell()):  # they got up on the way: never share a cell with someone who is not a lap
+			var off := around(cat_cell(), func(c): return open_cell(c) and free_cell(c))
+			if not off.is_empty():
+				cat["x"] = off[0].x
+				cat["y"] = off[0].y
+		cat.merge({"lift": 0, "sleeping": false, "rest_until": t + span(10, 25)}, true)
+		return
 	if g.get("perch", false) and not g.get("near_only", false):  # onto the desk or the map table
 		cat["x"] = g["at"].x
 		cat["y"] = g["at"].y
@@ -327,6 +403,9 @@ func arrive(t: float) -> void:
 ## One of the cat's moments (every 150 ms in the browser). `busy`: four or more wait in the ledger.
 func cat_step(t: float, clock: float, busy: bool) -> void:
 	_watch_arrivals(t)
+	if cat["lap"] != "" and not still_on_lap():  # they stood up, moved or walked off
+		leave_lap(true, t)
+		return
 	if hungry(clock) and cat["mood"] != "hungry" and cat["follow"].is_empty():
 		cat["mood"] = "hungry"
 		cat["hunger"] = ""
@@ -426,6 +505,8 @@ func apply(res: Dictionary, who: String, t: float, clock: float) -> void:
 
 ## Where it is, in words, for Tally's game_state and the look text (denizens.js whereWord).
 func where_word() -> String:
+	if cat["lap"] != "":
+		return "on Tally's lap" if cat["lap"] == "tally" else "on OWNER's lap"
 	if cat["perch"] == "desk":
 		return "on the desk, sitting squarely on the open ledger"
 	if cat["perch"] == "map_table":
@@ -469,7 +550,8 @@ func doing_word() -> String:
 
 ## What the game saves for the cat, and sends with talk and check-ins (cat.py reads it).
 func snapshot() -> Dictionary:
-	return {"x": cat["x"], "y": cat["y"], "level": 0, "mood": cat["mood"], "asleep": cat["sleeping"], "on": where_word(), "lap": ""}
+	return {"x": cat["x"], "y": cat["y"], "level": 0, "mood": cat["mood"], "asleep": cat["sleeping"], "on": where_word(),
+		"lap": "owner" if cat["lap"] == "player" else cat["lap"]}
 
 
 ## The cat, in Tally's game_state (main.js catText, without laps): where, how, how far from Tally.
@@ -477,6 +559,13 @@ func cat_text(tally_cell: Vector2i, clock: float) -> String:
 	var r := room_at(cat_cell())
 	var where := where_word()
 	var steps := dist(cat_cell(), tally_cell)  # the same rule as steps() in cat.py
+	if cat["lap"] != "":  # asleep on someone's lap: the words are lap_text() in cat.py
+		var near := " You can tend it with tend_cat." if cat["lap"] == "tally" else (" It is right next to you." if steps <= 1 else " It is %d steps from you." % steps)
+		var lap := " %s is asleep on %s lap. In %s at (%d,%d).%s" % [cat_name, "your" if cat["lap"] == "tally" else "OWNER's",
+				r.get("name", "the vault"), cat["x"], cat["y"], near]
+		if hungry(clock):
+			lap += " It has not been fed for over three hours."
+		return lap + (" " + str(cat["fondness_text"]) if str(cat["fondness_text"]) != "" else "")
 	var s := " %s, the vault cat, is %s%s, in %s at (%d,%d)," % [cat_name, doing_word(), (", " + where) if where != "" else "",
 			r.get("name", "the vault"), cat["x"], cat["y"]]
 	s += " right next to you (you can tend it with tend_cat)." if steps <= 1 else " %d steps from you." % steps
@@ -496,8 +585,15 @@ func restore(saved, t: float) -> bool:
 	if saved.get("x") == null or not can_settle(Vector2i(int(saved["x"]), int(saved["y"]))):
 		return false
 	var at := Vector2i(int(saved["x"]), int(saved["y"]))
+	var asleep := bool(saved.get("asleep", false))
+	if str(saved.get("lap", "")) != "":  # the lap went when the session did: it wakes beside where it was
+		var off := around(at)
+		if off.is_empty():
+			return false
+		at = off[0]
+		asleep = false
 	cat.merge({"x": at.x, "y": at.y, "rx": float(at.x), "ry": float(at.y), "mood": str(saved.get("mood", "sleepy"))}, true)
-	cat["sleeping"] = bool(saved.get("asleep", false)) and cat["mood"] == "sleepy"
+	cat["sleeping"] = asleep and cat["mood"] == "sleepy"
 	cat["lift"] = LIFT.get(id_at(at), 0)
 	cat["rest_until"] = t + span(20, 60)
 	return true
