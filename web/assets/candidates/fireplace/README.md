@@ -87,3 +87,15 @@ makes the eye take the middle of the whole block.
   with `_f1`–`_f6` frames and a `_glow` mask per frame.
 - `preview-wide14-fire.gif`: the flame playing (x4). `preview-hearth-wide14.png`: frame 0 in the Hearth
   in the game (a world copy with `fireplace_side_e` at (27, 1)): the cells join, the corner is whole.
+
+## Round four: a little left, and the back of the fireplace lit (Kristian, 1 Dec)
+
+- `wide15_shift.png`: wide14's opening moved 6 px back left along the front (the strip it leaves takes
+  the stone 12 px to its right), so the fire sits a little left of the block's middle.
+- The inside back wall was flat black. Now, in every frame, it is lit by the fire: four stepped
+  shades of ember orange, dithered, brightest next to the flames and fading towards the arch, and
+  pulsing with the flame (brighter on the tall frames, dimmer on the low ones). The shades are in
+  each frame's `_glow` mask, so the inside stays lit in a dark room (it is lit by its own fire).
+  The fireplace still lights the room as before (its light in world/tiles.json).
+- **`anim15/`** replaces `anim14/`: ready to drop into `web/assets/`, the same names.
+  `preview-wide15-fire.gif` (x4), `preview-hearth-wide15.png` (frame 0 in the game).
