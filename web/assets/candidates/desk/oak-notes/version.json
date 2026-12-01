@@ -1,0 +1,10 @@
+{
+ "title": "Dark oak, loose notes",
+ "note": "A plain dark oak desk: the ledger open, a black inkpot with a golden quill, a few loose notes.",
+ "tiles": [
+  "desk",
+  "desk_side",
+  "desk_side_e"
+ ],
+ "preview": "preview.png"
+}

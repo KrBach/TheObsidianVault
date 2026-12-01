@@ -1,0 +1,9 @@
+{
+ "title": "Rush-seat chair",
+ "note": "A plain old wooden chair with a ladder back and a woven rush seat (both facings).",
+ "tiles": [
+  "chair",
+  "chair_ne"
+ ],
+ "preview": "preview.png"
+}

@@ -1,0 +1,9 @@
+{
+ "title": "Red armchair",
+ "note": "A carved dark armchair with a padded red seat and a tall back (both facings).",
+ "tiles": [
+  "chair",
+  "chair_ne"
+ ],
+ "preview": "preview.png"
+}

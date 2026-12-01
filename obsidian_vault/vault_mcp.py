@@ -264,11 +264,13 @@ GAME_TOOLS = [
         "name": "look_closer",
         "description": (
             "Look closely at the things around you as you walk the vault: furniture, bric-à-brac, lights. Without x and "
-            "y: what stands within two steps of where you are. With them: that spot. You get each thing's name, what "
+            "y: what stands within two cells of where you are in any direction, diagonals too (a 5 x 5 square). With them: that spot. You get each thing's name, what "
             "it looks like (its description and its picture, enlarged), its light (kind and colour) and what stands "
-            "on it. Use it to see what you placed, or before you describe or rearrange a room."
+            "on it. Use it to see what you placed, or before you describe or rearrange a room. With piece (e.g. "
+            "'lamp_post', 'teapot'): that piece as it would look, before you place it anywhere."
         ),
-        "inputSchema": _schema({"x": {"type": "integer"}, "y": {"type": "integer"}, "level": LEVEL}, []),
+        "inputSchema": _schema({"x": {"type": "integer"}, "y": {"type": "integer"}, "level": LEVEL,
+                                "piece": {**S, "description": "Optional: a piece you can place, to preview it."}}, []),
     },
     {
         "name": "place_furniture",
@@ -410,16 +412,36 @@ def _light_text(tile: dict) -> str:
     return f" It gives {LIGHT_WORDS.get(kind, 'light')} ({colours}), reaching about {light.get('radius', 1)} steps."
 
 
-def look_closer(world: World, x=None, y=None, level=None):
-    """What stands at (x, y), or within two steps of Tally: text and enlarged pictures (image blocks)."""
+def preview_piece(w: dict, piece: str):
+    """A placeable piece before it is placed: its name, look, light, where it goes, and its picture."""
+    from .world import movable_ids, on_surface
+    tiles = w["tiles"]
+    pid = str(piece).strip().lower().replace(" ", "_")
+    if pid not in movable_ids(tiles):
+        return f"'{piece}' is not a piece you can place. You can place: {', '.join(movable_ids(tiles))}."
+    t = tiles[pid]
+    goes = "It stands on furniture (a table, desk or shelf)." if on_surface(t) else "It stands on the floor."
+    text = f"{t.get('name', pid)} ({pid}). {t.get('desc', '')} {goes}{_light_text(t)}".replace("  ", " ")
+    blocks = [{"type": "text", "text": text}]
+    png = _picture(pid, t)
+    blocks.append({"type": "image", "data": base64.b64encode(png).decode("ascii"), "mimeType": "image/png"} if png else
+                  {"type": "text", "text": "It has no picture yet: the game draws it as a plain shape."})
+    return blocks
+
+
+def look_closer(world: World, x=None, y=None, level=None, piece=None):
+    """What stands at (x, y), or within two cells of Tally: text and enlarged pictures (image blocks). With
+    a piece: that piece before it is placed (preview_piece)."""
     from .world import floor_of, level_of
     w = world.load()
+    if piece:
+        return preview_piece(w, piece)
     if x is None or y is None:
         saved = world.tally() or {}
         if "x" not in saved:
             return "You have no place in the game yet (it has not saved one); give x and y."
         x, y, level = int(saved["x"]), int(saved["y"]), saved.get("level", 0)
-        cells = [(x + dx, y + dy) for dy in range(-2, 3) for dx in range(-2, 3) if abs(dx) + abs(dy) <= 2]
+        cells = [(x + dx, y + dy) for dy in range(-2, 3) for dx in range(-2, 3)]  # a 5 x 5 square, diagonals too
         where = f"Around you at ({x},{y})"
     else:
         x, y = int(x), int(y)
@@ -486,7 +508,7 @@ def call_game(world: World, name: str, args: dict):
         except ArtError as e:
             raise WorldError(str(e))
     if name == "look_closer":
-        return look_closer(world, args.get("x"), args.get("y"), args.get("level"))
+        return look_closer(world, args.get("x"), args.get("y"), args.get("level"), args.get("piece"))
     if name == "place_furniture":
         return world.place(args.get("item", ""), args.get("x"), args.get("y"), args.get("level") or 0) + " OWNER sees it when your reply ends."
     if name == "clear_furniture":

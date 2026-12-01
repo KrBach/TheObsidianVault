@@ -18,6 +18,166 @@
      }
     ]
    },
+   "bench": {
+    "chosen": "",
+    "versions": [
+     {
+      "files": [
+       "bench.png"
+      ],
+      "id": "planks",
+      "note": "A long backless bench of thick dark planks.",
+      "preview": "assets/candidates/bench/planks/preview.png",
+      "tiles": [
+       "bench"
+      ],
+      "title": "Plank bench"
+     }
+    ]
+   },
+   "brazier": {
+    "chosen": "",
+    "versions": [
+     {
+      "files": [
+       "brazier.png",
+       "brazier_f1.png",
+       "brazier_f1_glow.png",
+       "brazier_f2.png",
+       "brazier_f2_glow.png",
+       "brazier_f3.png",
+       "brazier_f3_glow.png",
+       "brazier_f4.png",
+       "brazier_f4_glow.png",
+       "brazier_f5.png",
+       "brazier_f5_glow.png",
+       "brazier_f6.png",
+       "brazier_f6_glow.png",
+       "brazier_glow.png"
+      ],
+      "id": "iron-bowl",
+      "note": "A round iron fire bowl on three curved legs over a stone slab, full of coals and a lively fire (6 frames).",
+      "preview": "assets/candidates/brazier/iron-bowl/preview.png",
+      "tiles": [
+       "brazier"
+      ],
+      "title": "Iron bowl on three legs"
+     },
+     {
+      "files": [
+       "brazier.png",
+       "brazier_f1.png",
+       "brazier_f1_glow.png",
+       "brazier_f2.png",
+       "brazier_f2_glow.png",
+       "brazier_f3.png",
+       "brazier_f3_glow.png",
+       "brazier_f4.png",
+       "brazier_f4_glow.png",
+       "brazier_f5.png",
+       "brazier_f5_glow.png",
+       "brazier_f6.png",
+       "brazier_f6_glow.png",
+       "brazier_glow.png"
+      ],
+      "id": "stone-basin",
+      "note": "A square carved stone basin on a short pillar, coals and a tall flame with sparks (6 frames).",
+      "preview": "assets/candidates/brazier/stone-basin/preview.png",
+      "tiles": [
+       "brazier"
+      ],
+      "title": "Stone basin"
+     }
+    ]
+   },
+   "candle": {
+    "chosen": "",
+    "versions": [
+     {
+      "files": [
+       "candle.png",
+       "candle_f1.png",
+       "candle_f1_glow.png",
+       "candle_f2.png",
+       "candle_f2_glow.png",
+       "candle_f3.png",
+       "candle_f3_glow.png",
+       "candle_f4.png",
+       "candle_f4_glow.png",
+       "candle_f5.png",
+       "candle_f5_glow.png",
+       "candle_f6.png",
+       "candle_f6_glow.png",
+       "candle_glow.png"
+      ],
+      "id": "candelabrum",
+      "note": "A brass floor candelabrum with three lit candles, their flames flickering out of step (6 frames).",
+      "preview": "assets/candidates/candle/candelabrum/preview.png",
+      "tiles": [
+       "candle"
+      ],
+      "title": "Brass candelabrum"
+     },
+     {
+      "files": [
+       "candle.png",
+       "candle_f1.png",
+       "candle_f1_glow.png",
+       "candle_f2.png",
+       "candle_f2_glow.png",
+       "candle_f3.png",
+       "candle_f3_glow.png",
+       "candle_f4.png",
+       "candle_f4_glow.png",
+       "candle_f5.png",
+       "candle_f5_glow.png",
+       "candle_f6.png",
+       "candle_f6_glow.png",
+       "candle_glow.png"
+      ],
+      "id": "iron-stand",
+      "note": "A thick cream candle on a slender black iron stand with a drip tray, its flame flickering (6 frames).",
+      "preview": "assets/candidates/candle/iron-stand/preview.png",
+      "tiles": [
+       "candle"
+      ],
+      "title": "Tall candle on an iron stand"
+     }
+    ]
+   },
+   "chair": {
+    "chosen": "",
+    "versions": [
+     {
+      "files": [
+       "chair.png",
+       "chair_ne.png"
+      ],
+      "id": "red-armchair",
+      "note": "A carved dark armchair with a padded red seat and a tall back (both facings).",
+      "preview": "assets/candidates/chair/red-armchair/preview.png",
+      "tiles": [
+       "chair",
+       "chair_ne"
+      ],
+      "title": "Red armchair"
+     },
+     {
+      "files": [
+       "chair.png",
+       "chair_ne.png"
+      ],
+      "id": "rush-chair",
+      "note": "A plain old wooden chair with a ladder back and a woven rush seat (both facings).",
+      "preview": "assets/candidates/chair/rush-chair/preview.png",
+      "tiles": [
+       "chair",
+       "chair_ne"
+      ],
+      "title": "Rush-seat chair"
+     }
+    ]
+   },
    "compass_rose": {
     "chosen": "",
     "versions": [
@@ -68,6 +228,109 @@
        "compass_rose"
       ],
       "title": "Compass rose 4"
+     }
+    ]
+   },
+   "couch": {
+    "chosen": "",
+    "versions": [
+     {
+      "files": [
+       "couch.png"
+      ],
+      "id": "green-velvet",
+      "note": "A small two-seat settee in faded green velvet on dark wooden legs.",
+      "preview": "assets/candidates/couch/green-velvet/preview.png",
+      "tiles": [
+       "couch"
+      ],
+      "title": "Green velvet settee"
+     }
+    ]
+   },
+   "cushion": {
+    "chosen": "",
+    "versions": [
+     {
+      "files": [
+       "cushion.png"
+      ],
+      "id": "wine-velvet",
+      "note": "A plump floor cushion of faded wine-red velvet with gold tassels (it fills its cell).",
+      "preview": "assets/candidates/cushion/wine-velvet/preview.png",
+      "tiles": [
+       "cushion"
+      ],
+      "title": "Wine-red velvet cushion"
+     }
+    ]
+   },
+   "desk": {
+    "chosen": "",
+    "versions": [
+     {
+      "files": [
+       "desk.png",
+       "desk_side.png",
+       "desk_side_e.png"
+      ],
+      "id": "dark-brass",
+      "note": "A long dark desk with brass corner fittings: the ledger open in the middle, a brass candlestick and a brass inkwell with a quill.",
+      "preview": "assets/candidates/desk/dark-brass/preview.png",
+      "tiles": [
+       "desk",
+       "desk_side",
+       "desk_side_e"
+      ],
+      "title": "Dark wood, brass fittings"
+     },
+     {
+      "files": [
+       "desk.png",
+       "desk_side.png",
+       "desk_side_e.png"
+      ],
+      "id": "mahogany-drawers",
+      "note": "A warm mahogany desk with three drawers: the ledger open with a red ribbon, a quill in an inkwell, a candle on a little stack of books.",
+      "preview": "assets/candidates/desk/mahogany-drawers/preview.png",
+      "tiles": [
+       "desk",
+       "desk_side",
+       "desk_side_e"
+      ],
+      "title": "Mahogany with drawers"
+     },
+     {
+      "files": [
+       "desk.png",
+       "desk_side.png",
+       "desk_side_e.png"
+      ],
+      "id": "oak-notes",
+      "note": "A plain dark oak desk: the ledger open, a black inkpot with a golden quill, a few loose notes.",
+      "preview": "assets/candidates/desk/oak-notes/preview.png",
+      "tiles": [
+       "desk",
+       "desk_side",
+       "desk_side_e"
+      ],
+      "title": "Dark oak, loose notes"
+     },
+     {
+      "files": [
+       "desk.png",
+       "desk_side.png",
+       "desk_side_e.png"
+      ],
+      "id": "panelled",
+      "note": "A panelled dark desk with brass corners: the ledger open, a brass inkpot and quill, a candle in a brass holder.",
+      "preview": "assets/candidates/desk/panelled/preview.png",
+      "tiles": [
+       "desk",
+       "desk_side",
+       "desk_side_e"
+      ],
+      "title": "Panelled, brass corners"
      }
     ]
    },
@@ -213,6 +476,64 @@
        "fireplace_side_e"
       ],
       "title": "Single cells B"
+     }
+    ]
+   },
+   "hammock": {
+    "chosen": "",
+    "versions": [
+     {
+      "files": [
+       "hammock.png"
+      ],
+      "id": "rope-frame",
+      "note": "A cream cloth hammock slung between two posts on a low wooden frame, a folded blanket in it.",
+      "preview": "assets/candidates/hammock/rope-frame/preview.png",
+      "tiles": [
+       "hammock"
+      ],
+      "title": "Hammock on a frame"
+     }
+    ]
+   },
+   "map_table": {
+    "chosen": "",
+    "versions": [
+     {
+      "files": [
+       "map_table.png"
+      ],
+      "id": "parchment",
+      "note": "An old parchment map with ink coastlines and rivers on dark wood. Each cell has a faint frame, so the table reads as panels.",
+      "preview": "assets/candidates/map_table/parchment/preview.png",
+      "tiles": [
+       "map_table"
+      ],
+      "title": "Parchment map"
+     },
+     {
+      "files": [
+       "map_table.png"
+      ],
+      "id": "sea-chart",
+      "note": "A sea chart on a dark oak table with brass-studded edges. Each cell has a strong frame and brass corners.",
+      "preview": "assets/candidates/map_table/sea-chart/preview.png",
+      "tiles": [
+       "map_table"
+      ],
+      "title": "Sea chart, brass studs"
+     },
+     {
+      "files": [
+       "map_table.png"
+      ],
+      "id": "vault-plan",
+      "note": "A pale vellum plan of a vault (corridors, rooms, a grid) on dark wood. Its cells join into one surface.",
+      "preview": "assets/candidates/map_table/vault-plan/preview.png",
+      "tiles": [
+       "map_table"
+      ],
+      "title": "Plan of the vault"
      }
     ]
    },
@@ -390,6 +711,59 @@
        "pool"
       ],
       "title": "Obsidian with ink veins"
+     }
+    ]
+   },
+   "shelf": {
+    "chosen": "",
+    "versions": [
+     {
+      "files": [
+       "shelf.png"
+      ],
+      "id": "black-iron",
+      "note": "A black-stained bookcase with iron fittings: ancient tomes, scrolls, a cobweb.",
+      "preview": "assets/candidates/shelf/black-iron/preview.png",
+      "tiles": [
+       "shelf"
+      ],
+      "title": "Black with iron fittings"
+     },
+     {
+      "files": [
+       "shelf.png"
+      ],
+      "id": "brass-curios",
+      "note": "A red-wood bookcase with brass trim: books in rich colours, a skull, a candle stub and a potion bottle.",
+      "preview": "assets/candidates/shelf/brass-curios/preview.png",
+      "tiles": [
+       "shelf"
+      ],
+      "title": "Red wood, brass, curios"
+     },
+     {
+      "files": [
+       "shelf.png"
+      ],
+      "id": "dark-oak",
+      "note": "A dark oak bookcase: old leather books, a few lying flat, a scroll.",
+      "preview": "assets/candidates/shelf/dark-oak/preview.png",
+      "tiles": [
+       "shelf"
+      ],
+      "title": "Dark oak"
+     },
+     {
+      "files": [
+       "shelf.png"
+      ],
+      "id": "stone-alcove",
+      "note": "Shelves set into a stone alcove with an arched frame, as if part of the wall.",
+      "preview": "assets/candidates/shelf/stone-alcove/preview.png",
+      "tiles": [
+       "shelf"
+      ],
+      "title": "Built into the wall"
      }
     ]
    }
