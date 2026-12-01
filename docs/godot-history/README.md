@@ -89,3 +89,9 @@ The notice board: errand reports, pages from 'Claude outputs' and pinned links, 
 The game menu (Esc), with the browser's entries: a new conversation, the ledger, and quitting with Tally's handoff; the screens the Godot client does not have yet are greyed out, with why.
 
 ![The game menu](pr76-game_menu.png)
+
+## PR #78: Pictures on the notice board (2026-12-01)
+
+Pictures from 'Claude outputs' open on the notice board instead of an empty paper, scaled to fit the panel (here a cushion).
+
+![Pictures on the notice board](pr78-board_image.png)
