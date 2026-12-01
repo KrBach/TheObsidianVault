@@ -206,8 +206,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _game_menu_layer.visible:
 			_close_game_menu()
 		else:
-			_game_menu.show_entries(_vault_status())
-			_game_menu_layer.visible = true
+			open_game_menu()
 		get_viewport().set_input_as_handled()
 		return
 	if _world == null or _menu.visible or _game_menu_layer.visible:
@@ -336,6 +335,10 @@ func _load_world() -> void:
 		_world.place_player(Vector2i(23, 5))
 	if GameSettings.arg("scenario") == "board":  # the notice board open (scripts/godot_check.py)
 		open_board()
+	if GameSettings.arg("scenario") == "board_image":  # a PNG from "Claude outputs" open on the board
+		open_board()
+		await get_tree().process_frame
+		_board.show_picture("cushion-candidate-1.png", preload("res://tests/sample_png.gd").cushion())
 	if GameSettings.arg("scenario") == "game_menu":  # Esc in the game (scripts/godot_check.py)
 		_game_menu.show_entries(_vault_status())
 		_game_menu_layer.visible = true
@@ -803,6 +806,14 @@ func _setup_game_menu() -> void:
 	center.add_child(_game_menu)
 
 
+## Open the game menu (Esc, or the Menu button under the ledger flag).
+func open_game_menu() -> void:
+	if _game_menu_layer == null or _game_menu_layer.visible:
+		return
+	_game_menu.show_entries(_vault_status())
+	_game_menu_layer.visible = true
+
+
 func _close_game_menu() -> void:
 	if not _quitting:
 		_game_menu_layer.visible = false
@@ -955,6 +966,9 @@ func _setup_ledger() -> void:
 	_ledger_flag.offset_bottom = 38
 	_ledger_flag.pressed.connect(open_ledger)
 	hud.add_child(_ledger_flag)
+	# Under the ledger flag, same size: the notice board (as B) and the game menu (as Esc).
+	_hud_button(hud, "Notice board", 46, open_board)
+	_hud_button(hud, "Menu", 82, open_game_menu)
 	_ledger_layer = CanvasLayer.new()
 	_ledger_layer.layer = 5
 	_ledger_layer.visible = false
@@ -970,6 +984,22 @@ func _setup_ledger() -> void:
 	center.add_child(_ledger)
 	_set_waiting(0)
 	_check_ledger(false)
+
+
+func _hud_button(hud: CanvasLayer, text: String, top: int, action: Callable) -> Button:
+	var b := Button.new()
+	b.theme = game_theme()
+	b.text = text
+	b.anchor_left = 1.0
+	b.anchor_right = 1.0
+	b.offset_left = -150
+	b.offset_right = -10
+	b.offset_top = top
+	b.offset_bottom = top + 28
+	b.focus_mode = Control.FOCUS_NONE  # keys stay with the map
+	b.pressed.connect(action)
+	hud.add_child(b)
+	return b
 
 
 ## Open the ledger over the map (P, or the flag at the top right).
