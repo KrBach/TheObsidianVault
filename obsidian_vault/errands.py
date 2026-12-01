@@ -292,10 +292,14 @@ class Errands:
             return []
         recs = []
         for f in self.dir.glob("*.json"):
+            if not f.stem.isalnum():  # only records (<id>.json); a run's <id>.mcp.json left by a cut-off run is not one
+                continue
             try:
-                recs.append(json.loads(f.read_text(encoding="utf-8")))
+                rec = json.loads(f.read_text(encoding="utf-8"))
             except (OSError, ValueError):
                 continue
+            if isinstance(rec, dict) and rec.get("id"):
+                recs.append(rec)
         return sorted(recs, key=lambda r: r.get("approved", 0), reverse=True)
 
     def close_interrupted(self) -> list[str]:

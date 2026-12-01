@@ -156,6 +156,67 @@
   ]
  },
  {
+  "pr": 84,
+  "date": "2026-12-01",
+  "title": "You sit down",
+  "what": "OWNER sits and lies down: x sits (here, or at the nearest seat), z lies down, again to get up; the right-click menu sits you on a chair or lies you on the couch, and Tally hears your posture (here in the chair by the still pool).",
+  "pictures": [
+   "pr84-owner_sit.png"
+  ]
+ },
+ {
+  "pr": 85,
+  "date": "2026-12-01",
+  "title": "The Character window",
+  "what": "The Character window from the game menu: your name, your companion's name, your portrait (a picture from disk, or none), the time zone and the password; saved names change everywhere at once.",
+  "pictures": [
+   "pr85-character.png"
+  ]
+ },
+ {
+  "pr": 86,
+  "date": "2026-12-01",
+  "title": "The Settings window",
+  "what": "The Settings window from the game menu: the vault folders (found or not), the browser for session errands, when the talk closes when idle, and the usage limits the errand queue keeps to (here with made-up values).",
+  "pictures": [
+   "pr86-settings.png"
+  ]
+ },
+ {
+  "pr": 87,
+  "date": "2026-12-01",
+  "title": "The test room",
+  "what": "The test room (F9, or the game menu): pick a tile and see its drop-in file next to the art drawn without it, at every zoom, in the dark, in bright light and by a fire, with a third column without the file's glow mask (here the glint floor).",
+  "pictures": [
+   "pr87-testroom.png"
+  ]
+ },
+ {
+  "pr": 90,
+  "date": "2026-12-01",
+  "title": "The errand imp",
+  "what": "The errand imp: it runs out of the vault with each errand's brief, comes back in with the report and pins it to the notice board with a flourish, and fetches Brass for code errands (here crossing the Entrance Hall with a report).",
+  "pictures": [
+   "pr90-imp.png"
+  ]
+ },
+ {
+  "pr": 93,
+  "date": "2026-12-01",
+  "title": "Laps",
+  "what": "Vellum on laps: a sleepy cat may pick the lap of someone sitting, as fond as it is of them; it sleeps there until they stand, then hops down, offended (here on Tally's lap in the chair by the pool).",
+  "pictures": [
+   "pr93-lap.png"
+  ]
+ },
+ {
+  "pr": 94,
+  "date": "2026-12-01",
+  "title": "Moving art",
+  "what": "Any drop-in can move: frames beside it (<id>_f1.png… loop, <id>_r1.png… play now and then) are played by the client, each place in its own phase and a piece's cells together; figures breathe and blink the same way. No art yet; this is the groundwork.",
+  "pictures": []
+ },
+ {
   "pr": 88,
   "date": "2026-12-01",
   "title": "The first sprites: the fireplace",
