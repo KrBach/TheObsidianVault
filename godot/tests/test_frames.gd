@@ -74,3 +74,42 @@ func test_the_view_draws_the_frame_playing_at_a_place() -> void:
 	v._tex["assets/lamp.png"] = plain
 	eq(v.sprite_at("lamp", cell)[0], plain, "no frames: the plain file")
 	v.free()
+
+
+func test_since_rare_counts_from_the_latest_play() -> void:
+	eq(Frames.since_rare(50.0, 0, 3, 3), INF, "no rare frames")
+	var t := 0.0
+	var last_start := -1.0
+	var was := -1
+	while t < 400.0:
+		var r := Frames.rare_index(t, 4, 3, 3)
+		if r == 0 and was == -1:
+			last_start = t
+		if last_start >= 0.0:
+			check(absf(Frames.since_rare(t, 4, 3, 3) - (t - last_start)) < 0.05, "at %.2f" % t)
+		was = r
+		t += 1.0 / 32.0
+
+
+func test_inspecting_a_moving_piece_mentions_what_it_just_did() -> void:
+	const Menu := preload("res://world/context_menu.gd")
+	var v = WorldView.new()
+	v.world = {"assets": ["window.png", "window_r1.png", "window_r2.png"], "map": ["w"], "legend": {"w": "window"},
+		"tiles": {"window": {"name": "window", "desc": "You feel a slight draft.", "descStir": "The curtain is still settling.", "solid": true}}}
+	v._tex = {"assets/window.png": _tex(Color.RED), "assets/window_r1.png": _tex(Color.GREEN), "assets/window_r2.png": _tex(Color.BLUE)}
+	var cell := Vector2i(0, 0)
+	var after := -1.0
+	var before := -1.0
+	var t := 0.0
+	while t < 400.0 and (after < 0.0 or before < 0.0):
+		var s := Frames.since_rare(t, 2, 0, 0)
+		if s < 5.0 and after < 0.0:
+			after = t
+		if s > 60.0 and s < INF and before < 0.0:
+			before = t
+		t += 0.5
+	v.time = after
+	eq(Menu.describe(v, cell), "Window. You feel a slight draft. The curtain is still settling.", "just after it stirred")
+	v.time = before
+	eq(Menu.describe(v, cell), "Window. You feel a slight draft.", "long after")
+	v.free()

@@ -177,6 +177,9 @@ code per piece. (The browser shows the plain file.)
 - **Figures** move the same way: frames beside a creature's `iso.sprite` (`tally_f1.png`…) play while
   it stands still: breathing, a blink.
 - Pictures from `godot_check.py` stand still at time 0, so they show frame 0.
+- **Inspect lines:** a moving piece's `desc` in world/tiles.json is said whenever it is inspected ("A
+  window. You feel a slight draft."). An optional `descStir` is added within 30 seconds of its rare
+  frames starting ("The curtain is still settling."), so what you just saw move gets mentioned.
 
 Ideas waiting for art: torches and candles, a grandfather clock's pendulum, a wall with a mouse
 hole where a little imp looks out now and then (rare frames), a painting whose eyes move (rare),

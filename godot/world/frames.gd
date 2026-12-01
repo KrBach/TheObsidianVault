@@ -50,6 +50,22 @@ static func rare_index(t: float, count: int, rx: int, ry: int, fps: float = RARE
 	return mini(int(floor(into * fps)), count - 1)
 
 
+## Seconds since the latest rare play at a place began (it may still be playing), or INF when none
+## has yet. For the inspect line that notices it ("descStir").
+static func since_rare(t: float, count: int, rx: int, ry: int, fps: float = RARE_FPS) -> float:
+	if count <= 0 or t < 0.0:
+		return INF
+	var every := lerpf(RARE_EVERY_MIN, RARE_EVERY_MAX, Palette.cell_hash(rx * 5 + 3, ry * 11 + 7))
+	var length := count / fps
+	var period := int(floor(t / every))
+	while period >= 0:
+		var start := period * every + Palette.cell_hash(rx + period * 131, ry - period * 71) * maxf(every - length, 0.0)
+		if start <= t:
+			return t - start
+		period -= 1
+	return INF
+
+
 ## The phase of a place in [0, 1).
 static func phase_of(cell: Vector2i) -> float:
 	return Palette.cell_hash(cell.x * 13 + 5, cell.y * 17 + 9)

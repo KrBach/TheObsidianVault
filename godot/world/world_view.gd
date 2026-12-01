@@ -206,6 +206,24 @@ func sprite_at(id: String, cell: Vector2i) -> Array:
 	return s
 
 
+## The first cell of the piece `cell` belongs to (a footprint group), else the cell itself: the place
+## whose phase its frames take.
+func piece_of(cell: Vector2i) -> Vector2i:
+	for item in _order:
+		if item.get("group", false) and cell in item["cells"]:
+			return item["cells"][0]
+	return cell
+
+
+## Seconds since the tile at `cell` last played its rare frames, or INF (none, or it has none).
+func since_rare(cell: Vector2i) -> float:
+	var id := id_at(cell.x, cell.y)
+	if id == "" or not asset(id):
+		return INF
+	var piece := piece_of(cell)
+	return Frames.since_rare(time, frames_of(id)["rare"].size(), piece.x, piece.y)
+
+
 ## A drop-in's frames: the loop (<id>.png, <id>_f1.png…) and the rare ones (<id>_r1.png…).
 func frames_of(id: String) -> Dictionary:
 	if not _frames.has(id):
