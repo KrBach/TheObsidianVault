@@ -86,6 +86,9 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   cells, each an art version (candidates/desk/). New tile `desk_side_e` at (27, 4) (`assetFrom`
   desk_side); world_view.gd `hidden_by_sprite`: an end with its own file draws. Next in the run:
   braziers and reading candles, the map table, library shelves with a wall variant, seats, the pool.
+- **Sprite run 2: braziers and reading candles** (branch `godot/sprites-flames`): two versions each
+  (candidates/brazier/, candidates/candle/), every one with a 6-frame flame loop (animate_image on a
+  crop, fire pixels only) and a glow mask per frame. The first real use of the moving-art frames.
 
 - **Art versions** (branch `godot/art-versions`): obsidian_vault/art.py (versions in
   web/assets/candidates/<piece>/<version>/version.json, the choice in <state>/art.json, `resolve` gives
