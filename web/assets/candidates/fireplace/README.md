@@ -110,3 +110,8 @@ behind the arch). Side by side, playing: `preview-wide16-dx3-vs-dx5.gif`.
   logs just outside the moved area) are now left out of the fire, and the glow fills their place.
   **`anim16_dx5/`** is the set to install; `preview-wide16-dx5.gif` plays it, `preview-hearth-wide16.png`
   is frame 0 in the game.
+- Frame by frame (Kristian): stray dark pixels inside the opening (from the animation, and dark bits
+  next to the logs) are now background, and the back wall's glow has one fixed shape for all frames
+  (one centre, the dither in place); it pulses by dimming whole shades. So nothing crawls, the wall
+  just breathes. `tools/` holds the scripts that build `anim16_dx5/` (`anim.py`, with `mantel.py`
+  for the ornaments and cells and `shiftl.py` for the move), for the next change.
