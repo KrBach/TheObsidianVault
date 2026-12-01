@@ -189,3 +189,43 @@ Small things stand on tables, desks and shelves, set there by Tally like any pie
 ![Trinkets on the Scriptorium desks](pr98-trinkets.png)
 
 ![The small orb on the library table](pr98-small-orb.png)
+
+## PR #100: Tally's test notes (2026-12-01)
+
+look_closer looks at a 5 x 5 square around Tally (diagonals too) and previews a placeable piece before it is placed (piece=…); OWNER's inspect names what stands on any cell of a long table.
+
+## PR #101: Tally's desk, four versions (2026-12-01)
+
+Sprite run 1: four desks with the ledger, each painted as one piece over a three-cell guide and cut into cells (a new right-end tile, desk_side_e); swap them with use_art.
+
+![Tally's desk, four versions](pr101-desks.png)
+
+## PR #102: Braziers and candles (2026-12-01)
+
+Sprite run 2: two braziers and two reading candles, every flame a 6-frame loop with a glow mask; the iron-stand candles in the library here.
+
+![Braziers and candles](pr102-candles.png)
+
+## PR #103: The map table (2026-12-01)
+
+Sprite run 3: one map-table cell that tiles across all 18 cells, in three versions; the vault plan in the Map Room here.
+
+![The map table](pr103-map-table.png)
+
+## PR #104: Library shelves (2026-12-01)
+
+Sprite run 4: four bookcase versions, one built into a stone alcove; the brass-and-curios one fills the library here.
+
+![Library shelves](pr104-shelves.png)
+
+## PR #105: Seats (2026-12-01)
+
+Sprite run 5: chairs (each in both facings), a settee, a bench, a hammock and a cushion; the armchair and settee by the pool here.
+
+![Seats](pr105-seats.png)
+
+## PR #106: The obsidian pool (2026-12-01)
+
+Sprite run 6: three pool versions; the obsidian one joins into one surface and shimmers, its ink veins self-lit.
+
+![The obsidian pool](pr106-pool.png)
