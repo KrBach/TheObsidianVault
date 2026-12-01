@@ -24,6 +24,7 @@ var port := 0
 var token := ""
 var pid := -1
 
+var offline_dir := ""  # the examples folder: offline, a file the server would serve is read from <dir>/files<path>
 var offline := {}  # "METHOD path" -> {"status", "body"}, from --offline DIR (tests/api_examples)
 
 var _stdio: FileAccess
@@ -46,6 +47,7 @@ func _ready() -> void:
 ## scenarios and tests run the same every time without a server.
 func load_examples(dir: String) -> void:
 	offline.clear()
+	offline_dir = dir
 	var d := DirAccess.open(dir)
 	if d == null:
 		_set_state("failed", "No examples folder at %s" % dir)
@@ -194,7 +196,10 @@ func request(method: String, path: String, body = null, timeout: float = 0.0) ->
 
 ## A file the server serves as itself (the owner's uploaded portrait): its bytes, or empty.
 func get_bytes(path: String) -> PackedByteArray:
-	if not offline.is_empty() or port == 0:
+	if not offline.is_empty():
+		var f := offline_dir.path_join("files" + path)
+		return FileAccess.get_file_as_bytes(f) if offline_dir != "" and FileAccess.file_exists(f) else PackedByteArray()
+	if port == 0:
 		return PackedByteArray()
 	var http := HTTPRequest.new()
 	add_child(http)

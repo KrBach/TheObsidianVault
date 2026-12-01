@@ -932,6 +932,21 @@
       "surface": {
         "top": 16
       }
+    },
+    "easel": {
+      "movable": true,
+      "glyph": "Ħ",
+      "fg": "#a8784a",
+      "bg": "#0a0710",
+      "solid": true,
+      "name": "easel",
+      "desc": "A painter's easel with a half-finished canvas and a palette. Tally paints here, to mark what happened in the vault.",
+      "iso": {
+        "shape": "column",
+        "h": 40,
+        "f": 0.35,
+        "color": "wood"
+      }
     }
   },
   "creatures": {

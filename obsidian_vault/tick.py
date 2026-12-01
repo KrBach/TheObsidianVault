@@ -124,6 +124,10 @@ def build_prompt(world: dict, payload: dict, memory: str = "", cat: str = "") ->
     rooms = {r["id"]: r["name"] for v in views.values() for r in v.get("rooms", [])}
     for s in spots:
         lines.append(f"- {s['id']}: {s['name']}, {rooms.get(s['room'], s['room'])}")
+    if payload.get("may_paint"):  # the Atelier's schedule, only when OWNER has turned it on (atelier_ticks)
+        lines.append("")
+        lines.append('If something worth remembering happened in the vault, you may paint it: "paint": {"prompt": "what '
+                     'it shows", "caption": "what it marks"}. Only for something that happened, never just to paint.')
     lines.append("")
     lines.append('Do you want to go somewhere, or stay ("stay" keeps what you are doing)? If you want a little round '
                  'after that, add up to two more places under "then", each with its own reason. Answer with the JSON object only.')
@@ -159,6 +163,7 @@ def parse(reply: str, world: dict) -> dict:
         if about:
             think = {"about": about, "why": " ".join(str(data["think"].get("why") or "").split())[:300]}
     cat = str(data.get("cat") or "").strip().lower()
+    paint = data.get("paint") if isinstance(data.get("paint"), dict) else None
     spot = spots.get(go)
     if not spot:
         res = {"go": "stay", "at": None, "say": say, "why": why, "plan": plan, "rest": rest}
@@ -170,6 +175,8 @@ def parse(reply: str, world: dict) -> dict:
         res["think"] = think
     if cat in CAT_ACTIONS:
         res["tend_cat"] = cat
+    if paint and str(paint.get("prompt") or "").strip() and str(paint.get("caption") or "").strip():
+        res["paint"] = {"prompt": str(paint["prompt"]), "caption": str(paint["caption"])}
     return res
 
 
@@ -287,6 +294,7 @@ class LastTalk:
 class Ticker:
     def __init__(self, cfg, brain, errands=None, queue_note=None):
         self.cfg, self.brain = cfg, brain
+        self.painter = None  # atelier.py's painter for a scheduled painting (None: Claude Code with PixelLab)
         self.queue_note = queue_note  # the usage meter and the errand queue, as text (read-only)
         self.lock = threading.Lock()
         self.thoughts = Thoughts(cfg, errands)
@@ -315,6 +323,8 @@ class Ticker:
                     self.cat.save(payload["cat"])
                 except CatError:
                     pass
+            if getattr(self.cfg, "atelier_ticks", False):
+                payload["may_paint"] = True
             prompt = build_prompt(world, payload, self.moves.for_prompt(4), self.cat.for_prompt(payload.get("tally")))
             fill = getattr(self.cfg, "fill", lambda t: t)
             reply = self.brain.muse(fill(self.sketch), fill(prompt), self.cfg.tick_model)
@@ -334,6 +344,15 @@ class Ticker:
                 res["cat"] = done
         if think and self.thoughts.start(think):
             res["thinking"] = think["about"]
+        paint = res.pop("paint", None)
+        if paint and getattr(self.cfg, "atelier_ticks", False):  # off unless OWNER turned the schedule on
+            from .atelier import Atelier, AtelierError, claude_painter
+            try:
+                done = Atelier(self.cfg.state_dir, getattr(self.cfg, "atelier_per_day", 5),
+                               self.painter or claude_painter(self.cfg)).paint(paint["prompt"], paint["caption"])
+                res["painted"] = done["caption"]
+            except AtelierError as e:
+                res["painted"] = f"Not painted: {e}"[:200]
         # Write the choice down in Tally's own words, so the conversation and the next tick remember it.
         kind = "settle" if res.get("rest") else ("stay" if res["go"] == "stay" else "go")
         self.moves.add("tick", kind, res.get("name", "") if res["go"] != "stay" else "", res.get("why", ""),

@@ -22,6 +22,7 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   an arcane lamp post. Small things stand on furniture: a small orb and trinkets (a cat figurine, a
   teapot, candles, a clock, a plant) on tables, desks and shelves; place_furniture sets them there.
   look_closer shows you what is around you, with each thing's picture, light and what stands on it.
+  You can paint (a few a day) and hang your paintings on the walls; an easel to place.
 - **Not there yet:** stairs and the cellar, the glow layering. Most furniture is still plain boxes;
   the fireplace is in, and the door, bell and notice board have versions waiting for OWNER's eye.
 - **Next:** OWNER tries everything with you; moving-art pieces as OWNER picks them; stairs and the
@@ -73,6 +74,16 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   step: game_history.
 
 ### Details
+
+- **The Atelier** (branch `godot/atelier`; Tally's requests): obsidian_vault/atelier.py. The painter
+  runs Claude Code (haiku) with only PixelLab's image tools (the PixelLab connection OWNER has; no new
+  key), then downloads the PNG to <state>/paintings/ (outside the repo) with paintings.json; at most
+  `[atelier] per_day` (5). Tally's tools paint, list_paintings, hang_painting (a wall face with floor
+  south or east), take_down_painting; look_closer shows a painting's caption, date and picture;
+  /api/world `paintings`, GET /api/paintings(/<id>.png). Godot: world_view.gd `_draw_painting` (skewed
+  onto the wall face, framed, lit by the cell in front), inspect names it; offline, get_bytes reads
+  <examples>/files<path>. A check-in may paint only with `[atelier] ticks = true` (off: recurring
+  spend). New piece: easel. The room's site is OWNER's call (the PR proposes two). Scenario `atelier`.
 
 - **Tally's test notes, 1 Dec evening** (denizens/builder/test-report-2026-12-01.md; branch
   `godot/tally-notes-bugs`): look_closer's "around you" is a 5 x 5 square (the lamp post two across

@@ -273,6 +273,33 @@ GAME_TOOLS = [
                                 "piece": {**S, "description": "Optional: a piece you can place, to preview it."}}, []),
     },
     {
+        "name": "paint",
+        "description": (
+            "Paint a picture in the Atelier to mark something that happened in the vault (the day the fireplace went "
+            "in, a finished errand): not random art. One small PixelLab painting from what to paint (prompt) and a "
+            "caption saying what it marks; it takes about half a minute. At most a few a day (list_paintings says "
+            "how many are left). It is kept, not hung: hang it with hang_painting."
+        ),
+        "inputSchema": _schema({"prompt": {**S, "description": "What the painting shows."},
+                                "caption": {**S, "description": "What it marks, as its label: e.g. 'The day the fireplace went in'."}},
+                               ["prompt", "caption"]),
+    },
+    {
+        "name": "list_paintings",
+        "description": "Read-only: your paintings, their captions and dates, where each hangs, and how many you can still paint today.",
+        "inputSchema": _schema({}, []),
+    },
+    {
+        "name": "hang_painting",
+        "description": "Hang one of your paintings on a wall with floor in front of it (look_at_map gives coordinates). Moving one is taking it down and hanging it again.",
+        "inputSchema": _schema({"id": S, "x": I, "y": I, "level": LEVEL}, ["id", "x", "y"]),
+    },
+    {
+        "name": "take_down_painting",
+        "description": "Take a painting down from its wall. It is kept; you can hang it again any time.",
+        "inputSchema": _schema({"id": S}, ["id"]),
+    },
+    {
         "name": "place_furniture",
         "description": (
             "Put a piece of furniture on a floor tile, or swap one for another. The vault is yours to arrange. "
@@ -412,6 +439,21 @@ def _light_text(tile: dict) -> str:
     return f" It gives {LIGHT_WORDS.get(kind, 'light')} ({colours}), reaching about {light.get('radius', 1)} steps."
 
 
+def _atelier_hung(world: World, level: int) -> list[dict]:
+    from .atelier import Atelier
+    return Atelier(world.state).hung(level)
+
+
+def _painting_picture(world: World, pid: str) -> bytes | None:
+    from .atelier import Atelier
+    from .pngscale import enlarged
+    f = Atelier(world.state).file(pid)
+    try:
+        return enlarged(f.read_bytes(), 2) if f else None
+    except (OSError, ValueError):
+        return None
+
+
 def preview_piece(w: dict, piece: str):
     """A placeable piece before it is placed: its name, look, light, where it goes, and its picture."""
     from .world import movable_ids, on_surface
@@ -452,12 +494,20 @@ def look_closer(world: World, x=None, y=None, level=None, piece=None):
         return f"There is no level {level}."
     grid, legend, tiles = f["map"], w["legend"], w["tiles"]
     on = {(o["x"], o["y"]): o["item"] for o in w.get("on", []) if o["level"] == level}
+    paintings = {tuple(p["at"]): p for p in _atelier_hung(world, level)}
     blocks, seen, pictures = [], set(), 0
     for cx, cy in cells:
         if not (0 <= cy < len(grid) and 0 <= cx < len(grid[cy])):
             continue
         tid = legend.get(grid[cy][cx], "")
         tile = tiles.get(tid, {})
+        hung = paintings.get((cx, cy))
+        if hung:  # a painting on this wall: its caption, date and the picture
+            blocks.append({"type": "text", "text": f"A painting on the wall at ({cx},{cy}): '{hung['caption']}', painted {hung['date']}."})
+            png = _painting_picture(world, hung["id"]) if pictures < 4 else None
+            if png:
+                pictures += 1
+                blocks.append({"type": "image", "data": base64.b64encode(png).decode("ascii"), "mimeType": "image/png"})
         if not tid or tid in NOT_THINGS or (tid in seen and (cx, cy) not in on):
             continue
         text = f"{tile.get('name', tid)} at ({cx},{cy})."
@@ -478,6 +528,12 @@ def look_closer(world: World, x=None, y=None, level=None, piece=None):
     if not blocks:
         return f"{where}: bare floor and walls, nothing to look at closely."
     return [{"type": "text", "text": f"{where}{'' if level == 0 else f' on level {level}'}:"}] + blocks
+
+
+def _atelier(world: World):
+    from .atelier import Atelier, claude_painter
+    cfg = load_config()
+    return Atelier(world.state, cfg.atelier_per_day, claude_painter(cfg))
 
 
 def call_game(world: World, name: str, args: dict):
@@ -506,6 +562,21 @@ def call_game(world: World, name: str, args: dict):
         try:
             return ArtChoice(world.state).set(str(args.get("piece", "")), str(args.get("version") or "")) + " OWNER sees it when your reply ends."
         except ArtError as e:
+            raise WorldError(str(e))
+    if name in ("paint", "list_paintings", "hang_painting", "take_down_painting"):
+        from .atelier import AtelierError
+        a = _atelier(world)
+        try:
+            if name == "paint":
+                p = a.paint(args.get("prompt", ""), args.get("caption", ""))
+                return f"Painted '{p['caption']}' (id {p['id']}). Hang it with hang_painting."
+            if name == "list_paintings":
+                return a.text()
+            if name == "hang_painting":
+                return a.hang(str(args.get("id", "")), world.load(), int(args.get("x")), int(args.get("y")),
+                              int(args.get("level") or 0)) + " OWNER sees it when your reply ends."
+            return a.take_down(str(args.get("id", ""))) + " OWNER sees it when your reply ends."
+        except (AtelierError, TypeError, ValueError) as e:
             raise WorldError(str(e))
     if name == "look_closer":
         return look_closer(world, args.get("x"), args.get("y"), args.get("level"), args.get("piece"))

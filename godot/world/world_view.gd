@@ -35,6 +35,8 @@ var _order := []  # the standing items, back to front (rebuilt when the world ch
 var _base := []  # the room light per cell (Vector3)
 var _lights := []  # fixed light sources
 var _light_by_cell := {}  # Vector2i -> the fixed light on that cell, for its halo
+var _paintings := {}  # Vector2i (a wall cell) -> {id, caption, date, face}: Tally's paintings (atelier.py)
+var painting_tex := {}  # painting id -> Texture2D, fetched by main.gd from /api/paintings/<id>.png
 var _on := {}  # Vector2i -> the id of what stands on the furniture there (world.on)
 var _on_light := {}  # Vector2i -> that thing's light, for its halo
 var _wall_variants := {}  # "x,y" -> the wall piece by its neighbours (walls.gd)
@@ -242,6 +244,10 @@ func set_world(w: Dictionary, web: String) -> void:
 	_order = _standing_order()
 	_base = Lighting.ambient_grid(w)
 	_lights = Lighting.find_lights(w)
+	_paintings.clear()
+	for p in w.get("paintings", []):
+		if int(p.get("level", 0)) == int(w.get("level", 0)) and p.get("at") is Array:
+			_paintings[Vector2i(int(p["at"][0]), int(p["at"][1]))] = p
 	_light_by_cell.clear()
 	for l in _lights:
 		_light_by_cell[Vector2i(int(l["x"]), int(l["y"]))] = l
@@ -499,6 +505,8 @@ func _draw() -> void:
 			continue
 		for cell in item["cells"]:
 			_draw_standing(cell.x, cell.y, id_at(cell.x, cell.y), item["cells"][0])
+			if _paintings.has(cell):
+				_draw_painting(cell)
 			if _on.has(cell):
 				_draw_on(cell)
 	_glow_layer.queue_redraw()
@@ -896,6 +904,44 @@ func piece_cells(cell: Vector2i) -> Array:
 ## What stands on the furniture at `cell`, or "".
 func on_at(cell: Vector2i) -> String:
 	return str(_on.get(cell, ""))
+
+
+## The painting on the wall at `cell`, or {} (atelier.py: {id, caption, date, face}).
+func painting_at(cell: Vector2i) -> Dictionary:
+	return _paintings.get(cell, {})
+
+
+## A painting on its wall's face toward the floor (south: the face toward lower left; east: lower
+## right), skewed to the face, framed, and lit by the cell in front of it.
+func _draw_painting(cell: Vector2i) -> void:
+	var p: Dictionary = _paintings[cell]
+	var tex: Texture2D = painting_tex.get(str(p["id"]))
+	var at := View.to_screen(cell.x, cell.y)
+	var south := str(p.get("face", "south")) == "south"
+	var front := cell + (Vector2i(0, 1) if south else Vector2i(1, 0))
+	var light: Vector3 = _light[front.y][front.x] if front.y < _light.size() and front.x < _light[front.y].size() else Lighting.AMBIENT
+	# a point on the face: s across it (0 to 1, left to right on screen), z up the wall
+	var on_face := func(s: float, z: float) -> Vector2:
+		var u := -0.5 + s if south else 0.5
+		var v := 0.5 if south else 0.5 - s
+		return at + Vector2((u - v) * 32.0, (u + v) * 16.0 - z)
+	var s0 := 0.14
+	var s1 := 0.86
+	var z0 := 16.0
+	var z1 := 48.0
+	var frame := PackedVector2Array([on_face.call(s0 - 0.05, z1 + 3), on_face.call(s1 + 0.05, z1 + 3),
+		on_face.call(s1 + 0.05, z0 - 3), on_face.call(s0 - 0.05, z0 - 3)])
+	draw_colored_polygon(frame, Lighting.lit(Color("#3a2414"), light))
+	if tex == null:
+		draw_colored_polygon(PackedVector2Array([on_face.call(s0, z1), on_face.call(s1, z1), on_face.call(s1, z0), on_face.call(s0, z0)]),
+			Lighting.lit(Color("#6a5a48"), light))
+		return
+	var origin: Vector2 = on_face.call(s0, z1)
+	var x_axis: Vector2 = (on_face.call(s1, z1) - origin) / float(tex.get_width())
+	var y_axis: Vector2 = (on_face.call(s0, z0) - origin) / float(tex.get_height())
+	draw_set_transform_matrix(Transform2D(x_axis, y_axis, origin))
+	draw_texture(tex, Vector2.ZERO, Lighting.sprite_factor(light))
+	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
 ## A lit piece's halo (iso.light.halo: true, or {radius, alpha, at}) as a glow: [centre, radius, colour,

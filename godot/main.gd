@@ -353,6 +353,7 @@ func _load_world() -> void:
 	_start_mind(res["body"])
 	_setup_cards(res["body"])
 	_start_residents(res["body"])
+	_fetch_paintings()
 	_setup_ledger()
 	_setup_board()
 	_setup_character()
@@ -420,6 +421,13 @@ func _load_world() -> void:
 	if GameSettings.arg("time") != "":  # --time t: the clock at t seconds (art previews: a light's pulse, frames)
 		_world.time = float(GameSettings.arg("time"))
 		_world.queue_redraw()
+	if GameSettings.arg("scenario") == "atelier":  # a painting on the Hearth's north wall (sample picture)
+		_world.world["paintings"] = [{"id": "sample", "caption": "A sample", "date": "2026-12-02", "at": [23, 0], "level": 0, "face": "south"}]
+		_world.set_world(_world.world, Backend.repo_root().path_join("web"))
+		var img := Image.new()
+		img.load_png_from_buffer(preload("res://tests/sample_png.gd").cushion())
+		_world.painting_tex["sample"] = ImageTexture.create_from_image(img)
+		_world.place_player(Vector2i(23, 3))
 	if GameSettings.arg("scenario") == "board":  # the notice board open (scripts/godot_check.py)
 		open_board()
 	if GameSettings.arg("scenario") == "board_image":  # a PNG from "Claude outputs" open on the board
@@ -1299,6 +1307,19 @@ func _open_game_menu_action(action: String) -> void:
 		say("[color=#8a8098]Your name, portrait and time zone: Character, in the browser game for now.[/color]")
 # ---------- the test room ----------
 
+## Tally's paintings on the walls: fetch each picture once (atelier.py; /api/paintings/<id>.png).
+func _fetch_paintings() -> void:
+	for p in _world.world.get("paintings", []):
+		var pid := str(p.get("id", ""))
+		if pid == "" or _world.painting_tex.has(pid):
+			continue
+		var data := await Backend.get_bytes("/api/paintings/%s.png" % pid)
+		var img := Image.new()
+		if data.size() > 0 and img.load_png_from_buffer(data) == OK:
+			_world.painting_tex[pid] = ImageTexture.create_from_image(img)
+	_world.queue_redraw()
+
+
 ## Fetch the world again and draw it, the owner where they stand (Tally moved furniture, or art changed).
 func _reload_world() -> void:
 	var res := await Backend.get_world()
@@ -1306,6 +1327,7 @@ func _reload_world() -> void:
 		var keep := Vector2i(_world.player["x"], _world.player["y"])
 		_world.set_world(res["body"], Backend.repo_root().path_join("web"))
 		_world.place_player(keep)
+		await _fetch_paintings()
 		if _testroom_layer and _testroom_layer.visible:
 			var shown: String = _testroom._shown
 			await open_testroom(shown)
