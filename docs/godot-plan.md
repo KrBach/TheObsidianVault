@@ -17,13 +17,10 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   stay, follow, your round, sitting and lying. Right-click menu, gauntlet pointer, the ledger, the
   notice board (B), the game menu (Esc) with the Character and Settings windows and the test room
   (F9). Vellum (also on laps), Brass and the errand imp, who carries briefs out and reports back to
-  the board and fetches Brass. Shelves say what is on them. Art can move now: drop-in frames loop
-  (fire, candles) or play now and then (a curtain, a face at a window), and inspecting a thing that
-  just stirred says so. Art is kept in versions: you can show OWNER any piece's versions and swap
-  them live (art_versions, use_art); OWNER swaps them in the test room.
-  just stirred says so. Each piece brings its own light wherever you put it: steady, flickering,
-  pulsing, a rare flash, or a slow colour shift, with a halo; the first two are a blue scrying orb and
-  an arcane lamp post with a green crystal.
+  the board and fetches Brass. Shelves say what is on them. Art moves (frames that loop or play now
+  and then; inspecting a thing that just stirred says so) and is kept in versions you can show OWNER
+  and swap live (art_versions, use_art). Each piece brings its own light wherever you put it (steady,
+  flicker, pulse, flash, colour shift, a halo): a blue scrying orb, an arcane lamp post.
 - **Not there yet:** stairs and the cellar, the glow layering. Most furniture is still plain boxes.
   The fireplace is in (joined, moving fire, a lit back wall, things on the mantel); the door, bell,
   notice board, mats and papers have versions waiting for OWNER's eye.
