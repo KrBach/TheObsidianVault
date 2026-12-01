@@ -145,3 +145,9 @@ The test room (F9, or the game menu): pick a tile and see its drop-in file next 
 The errand imp: it runs out of the vault with each errand's brief, comes back in with the report and pins it to the notice board with a flourish, and fetches Brass for code errands (here crossing the Entrance Hall with a report).
 
 ![The errand imp](pr90-imp.png)
+
+## PR #93: Laps (2026-12-01)
+
+Vellum on laps: a sleepy cat may pick the lap of someone sitting, as fond as it is of them; it sleeps there until they stand, then hops down, offended (here on Tally's lap in the chair by the pool).
+
+![Laps](pr93-lap.png)

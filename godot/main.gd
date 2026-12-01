@@ -405,6 +405,12 @@ func _load_world() -> void:
 			t += 200.0
 			_res.imp_step(t)
 		_res.imp.merge({"rx": float(_res.imp["x"]), "ry": float(_res.imp["y"])}, true)
+	if GameSettings.arg("scenario") == "lap":  # Vellum asleep on Tally's lap in the chair by the pool
+		_world.tally.merge({"x": 22, "y": 3, "rx": 22.0, "ry": 3.0}, true)
+		_mind.set_pose("sit")
+		_world.place_player(Vector2i(23, 5))
+		_res.cat.merge({"x": 22, "y": 3, "rx": 22.0, "ry": 3.0, "lap": "tally", "sleeping": true, "path": [],
+				"lift": _res.lap_lift(_world.tally)}, true)
 		_world.queue_redraw()
 	if GameSettings.arg("scenario") == "board":  # the notice board open (scripts/godot_check.py)
 		open_board()

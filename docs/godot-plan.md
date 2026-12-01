@@ -135,6 +135,12 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   `wall_<piece>.png` when it exists, else the jamb's plain run, else `wall.png`, else the drawn wall,
   with its _glow.png as any drop-in. No wall art exists yet, so nothing changes on screen. Not yet:
   the variants in the Godot test room's list (#87).
+- **Laps** (branch `godot/laps`): residents.gd after denizens.js laps: a sleepy cat may pick the lap
+  of someone sitting (cat.py `lap_odds`, from the server's affinity), shares their cell asleep a
+  little above the seat, and hops down beside them, offended, when they stand or move (spoken when it
+  was OWNER's lap or OWNER is in the room). Tally's line says "asleep on your lap" (lap_text in
+  cat.py); a saved lap wakes beside where it was. Works for anyone with a sitting pose: Tally now,
+  OWNER once #84 (OWNER sits) is in. Scenario `lap`.
 - **Board and menu buttons** (branch `errand/36f79ee957`): two buttons under the ledger flag, same
   style and size, opening the notice board (as B) and the game menu (as Esc); they take no keyboard
   focus. Shown in every scenario picture.
