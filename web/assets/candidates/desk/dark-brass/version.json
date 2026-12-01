@@ -1,0 +1,10 @@
+{
+ "title": "Dark wood, brass fittings",
+ "note": "A long dark desk with brass corner fittings: the ledger open in the middle, a brass candlestick and a brass inkwell with a quill.",
+ "tiles": [
+  "desk",
+  "desk_side",
+  "desk_side_e"
+ ],
+ "preview": "preview.png"
+}

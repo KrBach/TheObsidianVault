@@ -71,6 +71,75 @@
      }
     ]
    },
+   "desk": {
+    "chosen": "",
+    "versions": [
+     {
+      "files": [
+       "desk.png",
+       "desk_side.png",
+       "desk_side_e.png"
+      ],
+      "id": "dark-brass",
+      "note": "A long dark desk with brass corner fittings: the ledger open in the middle, a brass candlestick and a brass inkwell with a quill.",
+      "preview": "assets/candidates/desk/dark-brass/preview.png",
+      "tiles": [
+       "desk",
+       "desk_side",
+       "desk_side_e"
+      ],
+      "title": "Dark wood, brass fittings"
+     },
+     {
+      "files": [
+       "desk.png",
+       "desk_side.png",
+       "desk_side_e.png"
+      ],
+      "id": "mahogany-drawers",
+      "note": "A warm mahogany desk with three drawers: the ledger open with a red ribbon, a quill in an inkwell, a candle on a little stack of books.",
+      "preview": "assets/candidates/desk/mahogany-drawers/preview.png",
+      "tiles": [
+       "desk",
+       "desk_side",
+       "desk_side_e"
+      ],
+      "title": "Mahogany with drawers"
+     },
+     {
+      "files": [
+       "desk.png",
+       "desk_side.png",
+       "desk_side_e.png"
+      ],
+      "id": "oak-notes",
+      "note": "A plain dark oak desk: the ledger open, a black inkpot with a golden quill, a few loose notes.",
+      "preview": "assets/candidates/desk/oak-notes/preview.png",
+      "tiles": [
+       "desk",
+       "desk_side",
+       "desk_side_e"
+      ],
+      "title": "Dark oak, loose notes"
+     },
+     {
+      "files": [
+       "desk.png",
+       "desk_side.png",
+       "desk_side_e.png"
+      ],
+      "id": "panelled",
+      "note": "A panelled dark desk with brass corners: the ledger open, a brass inkpot and quill, a candle in a brass holder.",
+      "preview": "assets/candidates/desk/panelled/preview.png",
+      "tiles": [
+       "desk",
+       "desk_side",
+       "desk_side_e"
+      ],
+      "title": "Panelled, brass corners"
+     }
+    ]
+   },
    "door": {
     "chosen": "",
     "versions": [
