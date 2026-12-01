@@ -88,6 +88,11 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   (OWNER's): one step per PR from a fresh main; say so plainly when a step needs an unmerged one.
   Still open from OWNER's notes: approve/reject in the ledger not yet tried live; the glow layering,
   door/bell/fireplace shapes. Work in worktrees only.
+- **Shelves** (branch `godot/shelves`): `godot/world/shelves.gd` after labelShelves, describe and
+  listText in main.js: the server's `vault_shelves` first, else each row of shelf cells takes the next
+  theme folder, the Scriptorium's the outputs folder, the Archive's archive/. Right-clicking a shelf
+  heads the menu with it ("shelf: games (12 notes)"), Inspect adds what is on it ("On it: …", 25 at
+  most); a note in the graph room gives its links. Not yet: the shelves' colours by theme.
 - **Board and menu buttons** (branch `errand/36f79ee957`): two buttons under the ledger flag, same
   style and size, opening the notice board (as B) and the game menu (as Esc); they take no keyboard
   focus. Shown in every scenario picture.
