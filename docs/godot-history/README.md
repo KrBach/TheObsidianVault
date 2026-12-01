@@ -64,3 +64,10 @@ The ledger: what waits for OWNER, each change shown, to approve, schedule or rej
 
 ![The ledger](pr70-ledger.png)
 ![The ledger](pr70-ledger_entry.png)
+
+## PR #74: Sitting and lying (2026-12-01)
+
+Tally really sits, lies down and walks in place when settling (here lying on the couch, and sitting in the chair by the still pool).
+
+![Sitting and lying](pr74-settle.png)
+![Sitting and lying](pr74-settle_sit.png)

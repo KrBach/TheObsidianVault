@@ -11,6 +11,7 @@ const Walking := preload("res://world/walking.gd")
 const CAMERA_RATE := 0.12  # the camera eases toward the owner, per 60th of a second (iso.js)
 const TALK_RANGE := 2  # how near Tally the owner must be to talk (main.js)
 const TallyMind := preload("res://world/tally_mind.gd")
+const Poses := preload("res://world/poses.gd")
 const PortraitCard := preload("res://ui/portrait_card.gd")
 const Ledger := preload("res://ui/ledger.gd")
 const LEDGER_POLL := 20.0  # seconds between looks at what waits in the ledger
@@ -267,6 +268,11 @@ func _load_world() -> void:
 		await get_tree().process_frame
 		await _ledger.refresh()
 		_ledger._show_entry(_ledger.items[0]["id"])
+	if GameSettings.arg("scenario") in ["settle", "settle_sit"]:  # Tally lying on the couch (or sitting in the chair) by the pool
+		var seat := Vector2i(20, 4) if GameSettings.arg("scenario") == "settle" else Vector2i(22, 3)
+		_world.tally.merge({"x": seat.x, "y": seat.y, "rx": float(seat.x), "ry": float(seat.y)}, true)
+		_mind.set_pose("lie" if seat.x == 20 else "sit")
+		_world.place_player(Vector2i(23, 5))
 	if GameSettings.arg("scenario") == "talk":  # stand beside Tally and say hello (scripts/godot_check.py)
 		_world.place_player(talk_spots()[0])
 		start_talking()
@@ -481,6 +487,9 @@ func _where() -> String:
 	var desk: Array = _world.world.get("tally", [])
 	var at_desk: bool = desk.size() == 2 and t["x"] == desk[0] and t["y"] == desk[1]
 	var you := "at your desk in the Hearth" if at_desk else "in %s" % t_room.get("name", "the vault")
+	var posed := Poses.pose_text(_world.world, t)
+	if posed != "":
+		you = "%s, at your desk" % posed if at_desk else posed
 	return _fill("OWNER is in the new Godot client (being built; see your context). OWNER is standing in %s, next to you. You are %s, at (%d,%d)." % [room.get("name", "the vault"), you, t["x"], t["y"]])
 
 

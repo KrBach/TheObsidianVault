@@ -89,5 +89,15 @@
    "pr70-ledger.png",
    "pr70-ledger_entry.png"
   ]
+ },
+ {
+  "pr": 74,
+  "date": "2026-12-01",
+  "title": "Sitting and lying",
+  "what": "Tally really sits, lies down and walks in place when settling (here lying on the couch, and sitting in the chair by the still pool).",
+  "pictures": [
+   "pr74-settle.png",
+   "pr74-settle_sit.png"
+  ]
  }
 ]

@@ -20,13 +20,12 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   one OWNER deals with on the left (your portrait and moving clips, or the thing's picture), OWNER on
   the right. Right-clicking a spot opens a menu (talk to you, look, inspect, walk there, look around);
   the pointer is a gauntlet. The ledger works: what waits for OWNER (your notes, edits and errands)
-  with each change shown, to approve, schedule or reject, and the errand queue.
-- **Not there yet:** the notice board, the game menu and settings screens, sitting and
-  lying down (a "settle" only walks to the spot), stairs and the cellar, Vellum, the imp and Brass. Most furniture is still plain boxes
+  with each change shown, to approve, schedule or reject, and the errand queue. When you settle, you really sit, lie down or walk in place.
+- **Not there yet:** the notice board, the game menu and settings screens, OWNER sitting
+  down, stairs and the cellar, Vellum, the imp and Brass. Most furniture is still plain boxes
   (the fireplace, the door, the bell). No ledger, notice board or character screen.
-- **Next:** what you asked for first: Vellum and Brass back in your view and tend_cat working,
-  OWNER's exact place in what you are told, and real sitting and lying for settle. Then the notice
-  board and the game menu. You can look at pictures of every step so far with game_history.
+- **Next:** Vellum and Brass, and OWNER's exact place in what you are told (both waiting for
+  OWNER). Then the notice board and the game menu. You can look at pictures of every step so far with game_history.
 
 ### Details
 
@@ -74,15 +73,23 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
 - **History** (branch `godot/15-history`): docs/godot-history/ (one entry per PR from #59 with its
   stored scenario pictures, history.json + README.md) and Tally's `game_history` tool, which returns the
   pictures as image content (vault_mcp.handle passes content blocks through).
-- **Where to pick up (window from 23:00, 2026-11-30):** open PRs #57 → #71 are stacked, none merged;
-  OWNER's checkout may be on any branch: work in worktrees only. Next chunk, in Tally's own order (asked
-  in game, 2026-11-30): (1) the game-state line as complete as the browser's: Vellum and Brass back
-  (catText/brassText/promiseText in main.js; the cat snapshot in talk and tick bodies) and tend_cat
-  working (cat events), which means porting Vellum and Brass (web/js/denizens.js); (2) OWNER's x,y in
-  the game-state line (Tally queued this as a wishlist edit: check the ledger and errands before doing
-  it twice); (3) settle with real sitting and lying (canPose, restTiles, setPose in main.js). Then the
-  notice board (web/js/board.js) and the Esc game menu (settings, character, quit). Still open from OWNER's notes:
-  approve/reject in the ledger not yet tried live; the glow layering, door/bell/fireplace shapes.
+- **Where to pick up (morning of 2026-12-01):** PRs #57 to #71 are merged. Open, each from main and
+  waiting for OWNER, in Tally's order: #72 Vellum and Brass, #73 OWNER's tile in Tally's line, #74
+  sitting and lying (branch `godot/settle`). All three rewrite this note; #72 and #73 both change
+  `_where()` in main.gd, and #74 changes it too (posture), so each later merge needs a small conflict
+  fix. #72 and #74 both touch world_view.gd `_draw_figure` neighbours and the scenario lists. Next:
+  the notice board (web/js/board.js) and the Esc game menu; OWNER sitting down (x/z keys, the menu's
+  sit and lie entries). Still open from OWNER's notes: approve/reject in the ledger not yet tried
+  live; the glow layering, door/bell/fireplace shapes. OWNER's checkout may be on any branch: work in
+  worktrees only.
+- **Sitting and lying** (branch `godot/settle`): `godot/world/poses.gd` after "furniture and resting"
+  in main.js (canPose, poseOn, restPlace, poseText, restTiles, settleHere as `settle_goal`). TallyMind
+  settles from a reply's intent and from a check-in's `rest`, takes the pose on arrival, a step clears
+  it, and the save keeps it (`tally_saved.pose`). Tally's line and `doing_text` say the posture.
+  Drawn as the browser's placeholders (sinking onto the seat with the part below its edge cut, lying
+  turned on the side, walking in place bobbing). The settle bug from Tally's wishlist, in both
+  clients: settling with no place while already in that pose now looks for another spot. Scenario
+  `settle` (and `settle_sit`, not checked). Not yet: OWNER's poses, the cat on laps.
 - **Ledger** (branch `godot/14-ledger`): `godot/ui/ledger.gd` after web/js/ledger.js: the list, the
   queue (reorder, EXECUTE NOW with a confirmation), a review page per entry (diff coloured, Approve and
   write / Run now / When there's room / Reject); the flag top right with the count, P to open, Esc to
