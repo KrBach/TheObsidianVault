@@ -45,6 +45,9 @@ var on_log := func(_text: String): pass  # what the owner does, for the log (mai
 ## in the owner's way like anyone. Their own walking (rounds, intents) comes later.
 var tally := {"kind": "tally", "x": 0, "y": 0, "rx": 0.0, "ry": 0.0, "moving": false, "path": []}
 var residents: RefCounted = null  # world/residents.gd: Vellum and Brass (set by main.gd)
+var sample_id := ""  # the test room (ui/testroom.gd): when set, this view draws only samples of this tile
+var no_assets := false  # drawing a sample "as the game draws it without" its drop-in file
+var no_glow := false  # drawing a sample without its _glow.png mask
 
 
 func _ready() -> void:
@@ -54,7 +57,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if GameSettings.testing:
+	if GameSettings.testing or sample_id != "":
 		return
 	time += delta
 	var was := Vector2(player["rx"], player["ry"])
@@ -270,6 +273,8 @@ func texture(rel: String) -> Texture2D:
 
 ## The drop-in file from web/assets/ for a tile id, if the world lists one.
 func asset(id: String) -> Texture2D:
+	if no_assets:
+		return null
 	var name := id + ".png"
 	return texture("assets/" + name) if name in world.get("assets", []) else null
 
@@ -317,6 +322,9 @@ func id_at(x: int, y: int) -> String:
 
 func _draw() -> void:
 	if world.is_empty():
+		return
+	if sample_id != "":
+		_draw_samples()
 		return
 	var map: Array = world["map"]
 	Lighting.flicker(_lights, time)
@@ -465,6 +473,8 @@ func _draw_lit(tex: Texture2D, pos: Vector2, k: float, factor: Color, cut: float
 ## The sprite cut to its _glow.png mask's alpha, or null. Only drop-ins have masks (tile-spec.md);
 ## a mask of another size is ignored, as in the browser.
 func _self_lit_of(tex: Texture2D) -> Texture2D:
+	if no_glow:
+		return null
 	if _self_lit.has(tex):
 		return _self_lit[tex]
 	_self_lit[tex] = null
@@ -654,3 +664,120 @@ func _draw_cat(e: Dictionary, at: Vector2, iso: Dictionary, light: Vector3) -> v
 	var eyes := Lighting.lit(Palette.col(iso.get("eyes", "#e0a030")), Vector3.ONE, 1.0)
 	draw_rect(Rect2(at + Vector2(0, -16 - bob), Vector2(1, 1)), eyes)
 	draw_rect(Rect2(at + Vector2(3, -16 - bob), Vector2(1, 1)), eyes)
+
+
+# ---------- the test room (iso.js sampleLights, drawSample; web/js/testroom.js) ----------
+
+const SAMPLE_LABEL := 26.0  # two lines: "2x dark, by a fire" and the column
+
+
+## The lights the test room compares: the world's gloom and bright presets, and each with the first
+## fire in the map one tile away. [[name, light]]
+func sample_lights() -> Array:
+	var presets := {"gloom": {"level": 0.3}, "bright": {"level": 2.05, "warm": 0.1, "white": 1}}
+	presets.merge(world.get("lighting", {}).get("presets", {}), true)
+	var dark := Lighting.base_light(Lighting.room_light({"preset": "gloom"}, presets))
+	var bright := Lighting.base_light(Lighting.room_light({"preset": "bright"}, presets))
+	var src = null
+	for l in _lights:
+		if l["flicker"]:
+			src = l
+			break
+	if src == null and not _lights.is_empty():
+		src = _lights[0]
+	var by_fire := func(base: Vector3) -> Vector3:
+		if src == null:
+			return base
+		var near: Dictionary = src.duplicate()
+		near["x"] = 1.0
+		near["y"] = 0.0
+		return Lighting.add_light(base, near, src["strength"], 0, 0)
+	return [["dark", dark], ["bright", bright], ["dark, by a fire", by_fire.call(dark)], ["bright, by a fire", by_fire.call(bright)]]
+
+
+## The sample's columns: the file (with its mask), the file without its mask (only when it has one),
+## and the art the game draws without the file. [[label, with the file, with the glow]]
+func sample_columns(id: String) -> Array:
+	var tex := asset(id)
+	if tex and _self_lit_of(tex):
+		return [["file", true, true], ["file, no glow", true, false], ["current", false, true]]
+	return [["file", true, true], ["current", false, true]]
+
+
+## One cell's size at zoom 1, sized for the sprite (or a wall-height tile without one).
+func sample_cell(id: String) -> Vector2:
+	var tex := asset(id)
+	var w := 64.0 if tex == null else float(tex.get_width())
+	var h := 88.0 if tex == null else float(tex.get_height())
+	return Vector2(maxf(120.0, w + 16.0), maxf(110.0, h + 24.0))  # wider than the browser's 80: the labels fit
+
+
+## The whole test-room picture's size, for the scroll area.
+func sample_size(id: String) -> Vector2:
+	var c := sample_cell(id)
+	var cols := sample_lights().size() * sample_columns(id).size()
+	var h := SAMPLE_LABEL
+	for z in View.ZOOMS:
+		h += c.y * z + SAMPLE_LABEL
+	return Vector2(cols * c.x * View.ZOOMS[-1], h)
+
+
+func _draw_samples() -> void:
+	var id := sample_id
+	var font := ThemeDB.fallback_font
+	var dim := Palette.col("parchmentDim")
+	var c := sample_cell(id)
+	var lights := sample_lights()
+	var cols := sample_columns(id)
+	var size := sample_size(id)
+	draw_rect(Rect2(Vector2.ZERO, size), Palette.col("void"))
+	if asset(id) == null:
+		draw_string(font, Vector2(4, 11), "no assets/%s.png: both columns show the current art" % id, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, dim)
+	var y := SAMPLE_LABEL
+	for z in View.ZOOMS:
+		var h: float = c.y * z + SAMPLE_LABEL
+		var x := 0.0
+		for l in lights:
+			for col in cols:
+				var cw: float = c.x * z
+				draw_string(font, Vector2(x + 4, y + 11), "%dx %s" % [z, l[0]], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, dim)
+				draw_string(font, Vector2(x + 4, y + 23), str(col[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, dim)
+				draw_sample(id, l[1], z, Vector2(x + cw / 2.0, y + h - 20.0 * z), col[1], col[2])
+				x += cw
+		y += h
+
+
+## One tile on its own, its tile centre at `at`, at a whole zoom, under `light`: with its drop-in
+## file or as the game draws it without, with or without the file's self-lit mask.
+func draw_sample(id: String, light: Vector3, zoom: int, at: Vector2, with_file: bool, with_glow: bool) -> void:
+	var keep := [no_assets, no_glow]
+	no_assets = not with_file
+	no_glow = not with_glow
+	draw_set_transform(at, 0.0, Vector2(zoom, zoom))
+	var iso := iso_of(id)
+	var shape: String = str(iso.get("shape", ""))
+	var f := Lighting.sprite_factor(light)
+	if shape != "block":
+		var tex: Texture2D = sprite_for(id)[0] if shape == "inlay" else (sprite_for("floor_glint")[0] if shape == "glint" else null)
+		if tex == null:
+			tex = floor_at(0, 0)
+		if tex:
+			_draw_lit(tex, -tex.get_size() / 2.0, 1.0, f)
+		else:
+			_diamond(Vector2.ZERO, 1.0, Lighting.lit(Palette.col(iso.get("floor", "glass")), light))
+	if shape in FLAT and shape not in ["floor", "inlay", "glint"]:
+		var s := sprite_for(id)
+		if s[0]:
+			_draw_sprite(s[0], at_anchor(id, s), Vector2.ZERO, _factor(id, s, light))
+		else:
+			_diamond(Vector2.ZERO, 0.8, Lighting.lit(Palette.col(iso.get("color", "iron")), light))
+	elif shape not in ["floor", "inlay", "glint"]:
+		var s := sprite_for(id)
+		if s[0]:
+			_draw_sprite(s[0], at_anchor(id, s), Vector2.ZERO, _factor(id, s, light))
+		else:
+			_box(Vector2.ZERO, 1.0 if shape == "block" else float(iso.get("f", 0.6)), float(iso.get("h", 0)),
+					Palette.col(iso.get("color", "iron")), light)
+	draw_set_transform(Vector2.ZERO)
+	no_assets = keep[0]
+	no_glow = keep[1]

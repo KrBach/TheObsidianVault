@@ -133,3 +133,9 @@ The Character window from the game menu: your name, your companion's name, your 
 The Settings window from the game menu: the vault folders (found or not), the browser for session errands, when the talk closes when idle, and the usage limits the errand queue keeps to (here with made-up values).
 
 ![The Settings window](pr86-settings.png)
+
+## PR #87: The test room (2026-12-01)
+
+The test room (F9, or the game menu): pick a tile and see its drop-in file next to the art drawn without it, at every zoom, in the dark, in bright light and by a fire, with a third column without the file's glow mask (here the glint floor).
+
+![The test room](pr87-testroom.png)

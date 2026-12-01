@@ -110,6 +110,13 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   Its link to Character opens that window once the Character PR is in (`open_character`), else says
   to use the browser. No recorded example (it shows the owner's paths): scenario `settings` fills it
   with made-up values.
+- **Test room** (branch `godot/testroom`): `godot/ui/testroom.gd` after web/js/testroom.js, drawn by a
+  second WorldView in sample mode (`sample_id`): `sample_lights` (gloom, bright, each by the first
+  fire one tile away, as iso.js sampleLights), `draw_sample` (the tile alone at a zoom under a light,
+  with or without its drop-in file, with or without its _glow.png mask: `no_assets`, `no_glow`), so
+  it matches the map. Tiles with a file first. F9 or the game menu; Esc or F9 closes it. Cells are
+  120 wide (the browser's 80 overlapped the labels). Not yet: the wall variants (Godot draws none).
+  Scenario `testroom` (the glint floor and its mask).
 - **Board and menu buttons** (branch `errand/36f79ee957`): two buttons under the ledger flag, same
   style and size, opening the notice board (as B) and the game menu (as Esc); they take no keyboard
   focus. Shown in every scenario picture.
