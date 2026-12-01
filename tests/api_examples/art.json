@@ -18,6 +18,116 @@
      }
     ]
    },
+   "brazier": {
+    "chosen": "",
+    "versions": [
+     {
+      "files": [
+       "brazier.png",
+       "brazier_f1.png",
+       "brazier_f1_glow.png",
+       "brazier_f2.png",
+       "brazier_f2_glow.png",
+       "brazier_f3.png",
+       "brazier_f3_glow.png",
+       "brazier_f4.png",
+       "brazier_f4_glow.png",
+       "brazier_f5.png",
+       "brazier_f5_glow.png",
+       "brazier_f6.png",
+       "brazier_f6_glow.png",
+       "brazier_glow.png"
+      ],
+      "id": "iron-bowl",
+      "note": "A round iron fire bowl on three curved legs over a stone slab, full of coals and a lively fire (6 frames).",
+      "preview": "assets/candidates/brazier/iron-bowl/preview.png",
+      "tiles": [
+       "brazier"
+      ],
+      "title": "Iron bowl on three legs"
+     },
+     {
+      "files": [
+       "brazier.png",
+       "brazier_f1.png",
+       "brazier_f1_glow.png",
+       "brazier_f2.png",
+       "brazier_f2_glow.png",
+       "brazier_f3.png",
+       "brazier_f3_glow.png",
+       "brazier_f4.png",
+       "brazier_f4_glow.png",
+       "brazier_f5.png",
+       "brazier_f5_glow.png",
+       "brazier_f6.png",
+       "brazier_f6_glow.png",
+       "brazier_glow.png"
+      ],
+      "id": "stone-basin",
+      "note": "A square carved stone basin on a short pillar, coals and a tall flame with sparks (6 frames).",
+      "preview": "assets/candidates/brazier/stone-basin/preview.png",
+      "tiles": [
+       "brazier"
+      ],
+      "title": "Stone basin"
+     }
+    ]
+   },
+   "candle": {
+    "chosen": "",
+    "versions": [
+     {
+      "files": [
+       "candle.png",
+       "candle_f1.png",
+       "candle_f1_glow.png",
+       "candle_f2.png",
+       "candle_f2_glow.png",
+       "candle_f3.png",
+       "candle_f3_glow.png",
+       "candle_f4.png",
+       "candle_f4_glow.png",
+       "candle_f5.png",
+       "candle_f5_glow.png",
+       "candle_f6.png",
+       "candle_f6_glow.png",
+       "candle_glow.png"
+      ],
+      "id": "candelabrum",
+      "note": "A brass floor candelabrum with three lit candles, their flames flickering out of step (6 frames).",
+      "preview": "assets/candidates/candle/candelabrum/preview.png",
+      "tiles": [
+       "candle"
+      ],
+      "title": "Brass candelabrum"
+     },
+     {
+      "files": [
+       "candle.png",
+       "candle_f1.png",
+       "candle_f1_glow.png",
+       "candle_f2.png",
+       "candle_f2_glow.png",
+       "candle_f3.png",
+       "candle_f3_glow.png",
+       "candle_f4.png",
+       "candle_f4_glow.png",
+       "candle_f5.png",
+       "candle_f5_glow.png",
+       "candle_f6.png",
+       "candle_f6_glow.png",
+       "candle_glow.png"
+      ],
+      "id": "iron-stand",
+      "note": "A thick cream candle on a slender black iron stand with a drip tray, its flame flickering (6 frames).",
+      "preview": "assets/candidates/candle/iron-stand/preview.png",
+      "tiles": [
+       "candle"
+      ],
+      "title": "Tall candle on an iron stand"
+     }
+    ]
+   },
    "compass_rose": {
     "chosen": "",
     "versions": [
@@ -68,6 +178,75 @@
        "compass_rose"
       ],
       "title": "Compass rose 4"
+     }
+    ]
+   },
+   "desk": {
+    "chosen": "",
+    "versions": [
+     {
+      "files": [
+       "desk.png",
+       "desk_side.png",
+       "desk_side_e.png"
+      ],
+      "id": "dark-brass",
+      "note": "A long dark desk with brass corner fittings: the ledger open in the middle, a brass candlestick and a brass inkwell with a quill.",
+      "preview": "assets/candidates/desk/dark-brass/preview.png",
+      "tiles": [
+       "desk",
+       "desk_side",
+       "desk_side_e"
+      ],
+      "title": "Dark wood, brass fittings"
+     },
+     {
+      "files": [
+       "desk.png",
+       "desk_side.png",
+       "desk_side_e.png"
+      ],
+      "id": "mahogany-drawers",
+      "note": "A warm mahogany desk with three drawers: the ledger open with a red ribbon, a quill in an inkwell, a candle on a little stack of books.",
+      "preview": "assets/candidates/desk/mahogany-drawers/preview.png",
+      "tiles": [
+       "desk",
+       "desk_side",
+       "desk_side_e"
+      ],
+      "title": "Mahogany with drawers"
+     },
+     {
+      "files": [
+       "desk.png",
+       "desk_side.png",
+       "desk_side_e.png"
+      ],
+      "id": "oak-notes",
+      "note": "A plain dark oak desk: the ledger open, a black inkpot with a golden quill, a few loose notes.",
+      "preview": "assets/candidates/desk/oak-notes/preview.png",
+      "tiles": [
+       "desk",
+       "desk_side",
+       "desk_side_e"
+      ],
+      "title": "Dark oak, loose notes"
+     },
+     {
+      "files": [
+       "desk.png",
+       "desk_side.png",
+       "desk_side_e.png"
+      ],
+      "id": "panelled",
+      "note": "A panelled dark desk with brass corners: the ledger open, a brass inkpot and quill, a candle in a brass holder.",
+      "preview": "assets/candidates/desk/panelled/preview.png",
+      "tiles": [
+       "desk",
+       "desk_side",
+       "desk_side_e"
+      ],
+      "title": "Panelled, brass corners"
      }
     ]
    },

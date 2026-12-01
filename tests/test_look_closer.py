@@ -65,6 +65,29 @@ class LookCloserTest(unittest.TestCase):
         self.assertIn("scrying orb", " ".join(self.texts(out)))
         self.assertTrue(self.images(out), "its picture")
 
+    def test_around_covers_the_diagonals_too(self):
+        # Tally's test report (1 Dec): from the hammock (47,2) the lamp post at (49,1), two across and one
+        # up, was not listed: "within two steps" counted grid steps. Now it is a 5 x 5 square.
+        world = self.w.load()
+        x, y = next((x, y) for y, row in enumerate(world["map"]) for x, ch in enumerate(row)
+                    if 2 < x < len(row) - 3 and 2 < y < len(world["map"]) - 3 and world["legend"].get(ch) == "floor"
+                    and world["legend"].get(world["map"][y - 1][x + 2]) == "floor")
+        self.w.place("lamp_post", x + 2, y - 1)
+        self.w.tally_file.write_text(json.dumps({"x": x, "y": y, "level": 0}), encoding="utf-8")
+        out = vault_mcp.call_game(self.w, "look_closer", {})
+        self.assertIn("arcane lamp post", " ".join(self.texts(out)))
+
+    def test_a_piece_can_be_previewed_before_it_is_placed(self):
+        out = vault_mcp.call_game(self.w, "look_closer", {"piece": "lamp_post"})
+        text = " ".join(self.texts(out))
+        self.assertIn("arcane lamp post", text)
+        self.assertIn("on the floor", text)
+        self.assertIn("drifting between two colours", text)
+        self.assertTrue(self.images(out))
+        out = vault_mcp.call_game(self.w, "look_closer", {"piece": "teapot"})
+        self.assertIn("on furniture", " ".join(self.texts(out)))
+        self.assertIn("not a piece you can place", vault_mcp.call_game(self.w, "look_closer", {"piece": "wall"}))
+
     def test_no_saved_place_and_bare_floor(self):
         self.assertIn("give x and y", vault_mcp.call_game(self.w, "look_closer", {}))
         world = self.w.load()

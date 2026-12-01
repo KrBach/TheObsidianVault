@@ -74,6 +74,21 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
 
 ### Details
 
+- **Tally's test notes, 1 Dec evening** (denizens/builder/test-report-2026-12-01.md; branch
+  `godot/tally-notes-bugs`): look_closer's "around you" is a 5 x 5 square (the lamp post two across
+  and one up was missed); OWNER's inspect names what stands on any cell of a long piece
+  (world_view.gd `piece_cells`; the map table is 18 cells); look_closer(piece=…) previews a placeable
+  piece. Vellum's "stale" position: every source sends the live cell (the talk, the check-in, the saved
+  cat); the record shows Tally fed it just before, which sends it to the bowl, so most likely it really
+  walked. Still to do from the notes: the sprite run (Tally's order), the plan's real usage figure (last).
+- **Sprite run 1: Tally's desk** (branch `godot/sprites-desk`; Tally's order in
+  denizens/builder/test-report-2026-12-01.md): four desks painted over a three-cell guide and cut into
+  cells, each an art version (candidates/desk/). New tile `desk_side_e` at (27, 4) (`assetFrom`
+  desk_side); world_view.gd `hidden_by_sprite`: an end with its own file draws. Next in the run:
+  braziers and reading candles, the map table, library shelves with a wall variant, seats, the pool.
+- **Sprite run 2: braziers and reading candles** (branch `godot/sprites-flames`): two versions each
+  (candidates/brazier/, candidates/candle/), every one with a 6-frame flame loop (animate_image on a
+  crop, fire pixels only) and a glow mask per frame. The first real use of the moving-art frames.
 - **Sprite run 3: the map table** (branch `godot/sprites-maptable`): one cell that tiles (painted over a
   one-cell guide, the top's rim repainted from further in), three versions (candidates/map_table/).
 
