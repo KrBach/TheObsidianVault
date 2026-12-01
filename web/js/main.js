@@ -653,7 +653,11 @@ function settleHere(ev, firm) {
   } else if (item === "floor" || (!item && !restTiles(how).length)) {
     goal = [t.x, t.y];
   } else {
-    const path = tallyRoute(freeSpots(restTiles(how, item), others));
+    let spots = freeSpots(restTiles(how, item), others);
+    // already settled here in this pose: asking to settle again means somewhere else (Tally's wishlist,
+    // 2026-11-30: "settle without a place while already seated did not move me")
+    if (t.pose?.how === how && spots.length > 1) spots = spots.filter(([x, y]) => x !== t.x || y !== t.y);
+    const path = tallyRoute(spots);
     goal = path === null ? null : path.length ? path[path.length - 1] : [t.x, t.y];
   }
   if (!goal) { log("Tally looks about for somewhere to settle, and finds nothing free.", "action"); return; }
