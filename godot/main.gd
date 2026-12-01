@@ -15,6 +15,7 @@ const Poses := preload("res://world/poses.gd")
 const PortraitCard := preload("res://ui/portrait_card.gd")
 const Ledger := preload("res://ui/ledger.gd")
 const Board := preload("res://ui/board.gd")
+const TestRoom := preload("res://ui/testroom.gd")
 const GameMenu := preload("res://ui/game_menu.gd")
 const QuitDialog := preload("res://ui/quit_dialog.gd")
 const Residents := preload("res://world/residents.gd")
@@ -68,6 +69,8 @@ var _cat_acc := 0.0
 var _last_cat := ""
 var _ctx: PanelContainer  # the right-click menu (a panel in the UI, not a popup window)
 var _ctx_opts := []
+var _testroom: PanelContainer  # ui/testroom.gd, over the map while open
+var _testroom_layer: CanvasLayer
 var _board: PanelContainer  # ui/board.gd, over the map while open
 var _board_layer: CanvasLayer
 var _board_on_arrival := false  # "Read the notice board" from afar: open it once there
@@ -178,6 +181,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _quit_layer and _quit_layer.visible:
 		if event.is_action_pressed("ui_cancel"):  # Esc: keep playing
 			_quit_layer.visible = false
+		get_viewport().set_input_as_handled()
+		return
+	if _testroom_layer and _testroom_layer.visible:
+		if event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.pressed and event.keycode == KEY_F9):
+			_testroom_layer.visible = false
+			get_viewport().set_input_as_handled()
+		return  # the test room is open: the map waits
+	if _world and not _talking and event is InputEventKey and event.pressed and event.keycode == KEY_F9:
+		open_testroom()
 		get_viewport().set_input_as_handled()
 		return
 	if _board_layer and _board_layer.visible:
@@ -343,6 +355,8 @@ func _load_world() -> void:
 		_world.tally.merge({"x": seat.x, "y": seat.y, "rx": float(seat.x), "ry": float(seat.y)}, true)
 		_mind.set_pose("lie" if seat.x == 20 else "sit")
 		_world.place_player(Vector2i(23, 5))
+	if GameSettings.arg("scenario") == "testroom":  # the test room on the glint floor, which has a glow mask
+		open_testroom("floor_glint")
 	if GameSettings.arg("scenario") == "board":  # the notice board open (scripts/godot_check.py)
 		open_board()
 	if GameSettings.arg("scenario") == "board_image":  # a PNG from "Claude outputs" open on the board
@@ -932,6 +946,9 @@ func _on_game_menu(action: String) -> void:
 		"ledger":
 			_close_game_menu()
 			open_ledger()
+		"testroom":
+			_close_game_menu()
+			open_testroom()
 		"board":
 			_close_game_menu()
 			open_board()
@@ -1129,6 +1146,29 @@ func _check_ledger(after_reply: bool) -> void:
 	if after_reply and n > _waiting:
 		say("[color=#a89a78]Tally sets %s on the desk for you to look at (P opens the ledger).[/color]" % ("a page" if n - _waiting == 1 else "some pages"))
 	_set_waiting(n)
+
+
+# ---------- the test room ----------
+
+## Open the test room (F9, or the game menu's "Test room"): judge a drop-in sprite.
+func open_testroom(id: String = "") -> void:
+	if _world == null:
+		return
+	if _testroom_layer == null:
+		_testroom_layer = CanvasLayer.new()
+		_testroom_layer.layer = 5
+		add_child(_testroom_layer)
+		var center := CenterContainer.new()
+		center.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_testroom_layer.add_child(center)
+		_testroom = TestRoom.new()
+		_testroom.theme = game_theme()
+		_testroom.closed.connect(func(): _testroom_layer.visible = false)
+		center.add_child(_testroom)
+	_testroom.setup(_world.world, Backend.repo_root().path_join("web"))  # the files as they are now
+	if id != "":
+		_testroom.show_tile(id)
+	_testroom_layer.visible = true
 
 
 # ---------- the notice board ----------

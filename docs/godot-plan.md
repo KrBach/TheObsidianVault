@@ -16,14 +16,14 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   firelight, OWNER's lantern). OWNER walks with the keys or by clicking. OWNER can talk to Tally (T
   near Tally); the reply appears as it is written. Tally lives as in the browser: the check-ins and
   your replies' choices (go, stay, follow) move you, the game keeps your place, and with check-ins off
-  you walk the default round. The dialogue appears only while OWNER talks or looks at something: the
-  one OWNER deals with on the left (your portrait and moving clips, or the thing's picture), OWNER on
-  the right. Right-clicking a spot opens a menu (talk to you, look, inspect, walk there, look around);
+  you walk the default round. The dialogue shows only while OWNER talks or looks at something, with
+  portraits on both sides. Right-clicking a spot opens a menu (talk to you, look, inspect, walk there, look around);
   the pointer is a gauntlet. The ledger works: what waits for OWNER (your notes, edits and errands)
   with each change shown, to approve, schedule or reject, and the errand queue. Vellum and Brass are
   back in your view and tend_cat plays out. You are told OWNER's exact tile and level. When you
   settle, you really sit, lie down or walk in place. The notice board shows errand reports, outputs
-  and pinned links (B). Esc opens the game menu (new conversation, board, ledger, quit).
+  and pinned links (B). Esc opens the game menu (new conversation, board, ledger, quit); F9 opens
+  the test room for judging sprites.
 - **Not there yet:** the settings and character screens, OWNER sitting down, laps, stairs and the
   cellar, the imp. Most furniture is still plain boxes (the fireplace, the door, the bell).
 - **Next:** OWNER sitting down, then the character and settings screens. Pictures of every step:
@@ -82,12 +82,22 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   `settings.cfg` (`window/size`) on close and when switching to borderless or fullscreen; the first
   start is 960x540. Until this change the aspect was `expand`: a window between steps showed more of
   the world instead of bars.
-- **Where to pick up (2026-12-01):** PRs #57 to #76 are merged; nothing open. Next: OWNER sitting
-  down (x/z keys, the menu's sit and lie entries); the character and settings screens. Tally's notes
+- **Where to pick up (2026-12-01 afternoon):** PRs #57 to #82 are merged (#79 closed as a duplicate
+  of #78). Open, each from main: #83 the board fix, #84 OWNER sitting down, #85 the Character window,
+  #86 the Settings window, #87 the test room (each touches this note, the plain status, the scenario
+  lists and some the game menu: small conflict fixes). Next, in Tally's order: the first PixelLab
+  sprites (fireplace first, 40 generations at most), then the imp. Tally's notes
   for later: give the level for Tally, the cat and Brass once the cellar is in Godot. Release rule
   (OWNER's): one step per PR from a fresh main; say so plainly when a step needs an unmerged one.
   Still open from OWNER's notes: approve/reject in the ledger not yet tried live; the glow layering,
   door/bell/fireplace shapes. Work in worktrees only.
+- **Test room** (branch `godot/testroom`): `godot/ui/testroom.gd` after web/js/testroom.js, drawn by a
+  second WorldView in sample mode (`sample_id`): `sample_lights` (gloom, bright, each by the first
+  fire one tile away, as iso.js sampleLights), `draw_sample` (the tile alone at a zoom under a light,
+  with or without its drop-in file, with or without its _glow.png mask: `no_assets`, `no_glow`), so
+  it matches the map. Tiles with a file first. F9 or the game menu; Esc or F9 closes it. Cells are
+  120 wide (the browser's 80 overlapped the labels). Not yet: the wall variants (Godot draws none).
+  Scenario `testroom` (the glint floor and its mask).
 - **Board and menu buttons** (branch `errand/36f79ee957`): two buttons under the ledger flag, same
   style and size, opening the notice board (as B) and the game menu (as Esc); they take no keyboard
   focus. Shown in every scenario picture.

@@ -574,7 +574,7 @@ func _draw_cat(e: Dictionary, at: Vector2, iso: Dictionary, light: Vector3) -> v
 
 # ---------- the test room (iso.js sampleLights, drawSample; web/js/testroom.js) ----------
 
-const SAMPLE_LABEL := 14.0
+const SAMPLE_LABEL := 26.0  # two lines: "2x dark, by a fire" and the column
 
 
 ## The lights the test room compares: the world's gloom and bright presets, and each with the first
@@ -615,7 +615,7 @@ func sample_cell(id: String) -> Vector2:
 	var tex := asset(id)
 	var w := 64.0 if tex == null else float(tex.get_width())
 	var h := 88.0 if tex == null else float(tex.get_height())
-	return Vector2(maxf(80.0, w + 16.0), maxf(110.0, h + 24.0))
+	return Vector2(maxf(120.0, w + 16.0), maxf(110.0, h + 24.0))  # wider than the browser's 80: the labels fit
 
 
 ## The whole test-room picture's size, for the scroll area.
@@ -646,7 +646,8 @@ func _draw_samples() -> void:
 		for l in lights:
 			for col in cols:
 				var cw: float = c.x * z
-				draw_string(font, Vector2(x + 4, y + 11), "%dx %s: %s" % [z, l[0], col[0]], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, dim)
+				draw_string(font, Vector2(x + 4, y + 11), "%dx %s" % [z, l[0]], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, dim)
+				draw_string(font, Vector2(x + 4, y + 23), str(col[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, dim)
 				draw_sample(id, l[1], z, Vector2(x + cw / 2.0, y + h - 20.0 * z), col[1], col[2])
 				x += cw
 		y += h
