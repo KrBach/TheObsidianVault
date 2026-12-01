@@ -47,7 +47,7 @@ static func options(view: Node2D, cell: Vector2i) -> Dictionary:
 			opts.append(["Get up", "get_up", cell])
 	else:
 		head = describe(view, cell) if "shelf" in id else str(t.get("name", id))
-	if not occupied and (t.has("desc") or "shelf" in id or (view.has_method("on_at") and view.on_at(cell) != "")):
+	if not occupied and (t.has("desc") or "shelf" in id or _on_text(view, cell) != ""):
 		opts.append(["Inspect %s" % the_name(t, id), "inspect", cell])
 	if id == "bell":
 		opts.append(["Ring the bell", "walk", cell])
@@ -106,13 +106,22 @@ static func describe(view: Node2D, cell: Vector2i) -> String:
 	return text
 
 
-## " On it: a small scrying orb. <its desc>", for what stands on the furniture at `cell`, or "".
+## " On it: a small scrying orb. <its desc>" for what stands on the piece of furniture at `cell`: on
+## any of its cells (the map table is 18), or "".
 static func _on_text(view: Node2D, cell: Vector2i) -> String:
-	if not view.has_method("on_at") or view.on_at(cell) == "":
+	if not view.has_method("on_at"):
 		return ""
-	var t: Dictionary = view.world.get("tiles", {}).get(view.on_at(cell), {})
-	var what := str(t.get("name", view.on_at(cell)))
-	return " On it: %s %s.%s" % ["an" if what.substr(0, 1) in ["a", "e", "i", "o", "u"] else "a", what, (" " + str(t["desc"])) if t.has("desc") else ""]
+	var cells: Array = view.piece_cells(cell) if view.has_method("piece_cells") else [cell]
+	var parts := []
+	for c in cells:
+		var id: String = view.on_at(c)
+		if id == "":
+			continue
+		var t: Dictionary = view.world.get("tiles", {}).get(id, {})
+		var what := str(t.get("name", id))
+		parts.append("%s %s%s" % ["an" if what.substr(0, 1) in ["a", "e", "i", "o", "u"] else "a", what,
+				(". " + str(t["desc"]).trim_suffix(".")) if t.has("desc") and cells.size() == 1 else ""])
+	return "" if parts.is_empty() else " On it: %s." % "; ".join(parts)
 
 
 static func look_around(view: Node2D, cell: Vector2i) -> String:
