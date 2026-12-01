@@ -108,5 +108,14 @@
    "pr74-settle.png",
    "pr74-settle_sit.png"
   ]
+ },
+ {
+  "pr": 75,
+  "date": "2026-12-01",
+  "title": "The notice board",
+  "what": "The notice board: errand reports, pages from 'Claude outputs' and pinned links, opened with B or at the board in the Entrance Hall.",
+  "pictures": [
+   "pr75-board.png"
+  ]
  }
 ]

@@ -77,3 +77,9 @@ Tally really sits, lies down and walks in place when settling (here lying on the
 
 ![Sitting and lying](pr74-settle.png)
 ![Sitting and lying](pr74-settle_sit.png)
+
+## PR #75: The notice board (2026-12-01)
+
+The notice board: errand reports, pages from 'Claude outputs' and pinned links, opened with B or at the board in the Entrance Hall.
+
+![The notice board](pr75-board.png)
