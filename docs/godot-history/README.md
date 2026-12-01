@@ -115,3 +115,9 @@ The picture stays 960x540 and grows only in whole steps (twice on a 1920x1080 sc
 A wider, taller talk box with a Close button and the keys in its frame (Esc: close, Enter: send, Shift+Enter: new line); the text gets smaller where the window is scaled up enough to keep it crisp, and E makes the box larger still.
 
 ![A bigger talk box](pr82-talk.png)
+
+## PR #85: The Character window (2026-12-01)
+
+The Character window from the game menu: your name, your companion's name, your portrait (a picture from disk, or none), the time zone and the password; saved names change everywhere at once.
+
+![The Character window](pr85-character.png)
