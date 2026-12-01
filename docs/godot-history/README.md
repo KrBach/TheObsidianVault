@@ -155,3 +155,9 @@ Vellum on laps: a sleepy cat may pick the lap of someone sitting, as fond as it 
 ## PR #94: Moving art (2026-12-01)
 
 Any drop-in can move: frames beside it (`<id>_f1.png`… loop, `<id>_r1.png`… play now and then) are played by the client, each place in its own phase and a piece's cells together; figures breathe and blink the same way. Groundwork only, no pictures yet.
+
+## PR #88: The first sprites: the fireplace (2026-12-01)
+
+The first sprite test: the fireplace. Single cells joined badly (a fireplace between two stone blocks, left); one wide piece painted over a drawn guide and cut into the three cells reads as one fireplace (right, dropped in for the preview). Candidates only, nothing installed.
+
+![The first sprites: the fireplace](pr88-fireplace.png)
