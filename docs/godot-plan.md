@@ -74,6 +74,10 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
 
 ### Details
 
+- **Sprite run 2: braziers and reading candles** (branch `godot/sprites-flames`): two versions each
+  (candidates/brazier/, candidates/candle/), every one with a 6-frame flame loop (animate_image on a
+  crop, fire pixels only) and a glow mask per frame. The first real use of the moving-art frames.
+
 - **Art versions** (branch `godot/art-versions`): obsidian_vault/art.py (versions in
   web/assets/candidates/<piece>/<version>/version.json, the choice in <state>/art.json, `resolve` gives
   `asset_paths`), GET/POST `/api/art`, Tally's `art_versions` (with preview images) and `use_art` (the
