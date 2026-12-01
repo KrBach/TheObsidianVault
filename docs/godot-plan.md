@@ -74,6 +74,11 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
 
 ### Details
 
+- **Vellum's "jump"** (branch `godot/vellum-heading`; Tally's requests, 1 Dec late): from (57,2) to
+  its cushion (24,1) in about a minute is a walk: 32 steps at 520 ms is about 17 s, between two of
+  Tally's looks. Every way the game moves the cat is a path. Tally's line now says where it is going
+  (residents.gd `heading_word`: "on its way to its cushion, in the Hearth, with purpose").
+
 - **Tally's test notes, 1 Dec evening** (denizens/builder/test-report-2026-12-01.md; branch
   `godot/tally-notes-bugs`): look_closer's "around you" is a 5 x 5 square (the lamp post two across
   and one up was missed); OWNER's inspect names what stands on any cell of a long piece
