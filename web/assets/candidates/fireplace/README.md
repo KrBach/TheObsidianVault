@@ -70,3 +70,20 @@ in the sprite itself: rows 7 to 10 are empty where the point should be.
 - `wide9_mantel` is cut into the cells like wide3: `wide9_mantel_cell_w` / `_mid` / `_e`, each with a
   `_glow` mask (fire, embers and candle flames) (`contact-wide9-mantel-cells.png`). It installs the same
   way as wide3, and needs the same `fireplace_side_e` id.
+
+## Round three: the fire moved right, and moving (Kristian, 1 Dec)
+
+The fire read as left of centre. It sat in the middle of the front face, but the right end's side face
+makes the eye take the middle of the whole block.
+
+- `wide9_shift.png`: the opening moved 10 px along the front by hand (rough seams), then redrawn over it:
+  `wide12` (strength 300, clean but plain), `wide13` (200), **`wide14`** (150: an arch of voussoirs,
+  embers under the logs). wide14 lost the back corner again, so it was filled by hand: `wide14_corner.png`;
+  with the ornaments: **`wide14_mantel.png`**.
+- The flame: PixelLab `animate_image` on a 40 × 40 crop of the opening (6 frames). Only the
+  opening's pixels (fire, the dark inside, the logs) are taken from each frame; the stone stays put.
+- **`anim14/`** is ready to drop into `web/assets/`, named as the game loads them (PR #94, "Moving
+  art"): `fireplace.png`, `fireplace_side.png` (left cheek), `fireplace_side_e.png` (right cheek), each
+  with `_f1`–`_f6` frames and a `_glow` mask per frame.
+- `preview-wide14-fire.gif`: the flame playing (x4). `preview-hearth-wide14.png`: frame 0 in the Hearth
+  in the game (a world copy with `fireplace_side_e` at (27, 1)): the cells join, the corner is whole.
