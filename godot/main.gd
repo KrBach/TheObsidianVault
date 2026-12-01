@@ -481,7 +481,21 @@ func _where() -> String:
 	var desk: Array = _world.world.get("tally", [])
 	var at_desk: bool = desk.size() == 2 and t["x"] == desk[0] and t["y"] == desk[1]
 	var you := "at your desk in the Hearth" if at_desk else "in %s" % t_room.get("name", "the vault")
-	return _fill("OWNER is in the new Godot client (being built; see your context). OWNER is standing in %s, next to you. You are %s, at (%d,%d)." % [room.get("name", "the vault"), you, t["x"], t["y"]])
+	return _fill("OWNER is in the new Godot client (being built; see your context). OWNER is standing in %s %s, %s. You are %s, %s." % [
+		room.get("name", "the vault"), tile_text(p), apart_text(p, t), you, tile_text(t)])
+
+
+## A figure's exact tile and level for Tally's line: "at (29,11), level 0 (the ground floor)".
+## The Godot client has only the ground floor so far; the cellar comes later.
+static func tile_text(e: Dictionary) -> String:
+	var n := int(e.get("level", 0))
+	return "at (%d,%d), level %d%s" % [e["x"], e["y"], n, " (the ground floor)" if n == 0 else ""]
+
+
+## How far apart two figures are, in 8-way steps, as Tally reads it.
+static func apart_text(a: Dictionary, b: Dictionary) -> String:
+	var d: int = maxi(absi(int(a["x"]) - int(b["x"])), absi(int(a["y"]) - int(b["y"])))
+	return "next to you" if d <= 1 else "%d steps from you" % d
 
 
 static func _escape(text: String) -> String:
