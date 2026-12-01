@@ -83,3 +83,9 @@ Tally really sits, lies down and walks in place when settling (here lying on the
 The notice board: errand reports, pages from 'Claude outputs' and pinned links, opened with B or at the board in the Entrance Hall.
 
 ![The notice board](pr75-board.png)
+
+## PR #76: The game menu (2026-12-01)
+
+The game menu (Esc), with the browser's entries: a new conversation, the ledger, and quitting with Tally's handoff; the screens the Godot client does not have yet are greyed out, with why.
+
+![The game menu](pr76-game_menu.png)

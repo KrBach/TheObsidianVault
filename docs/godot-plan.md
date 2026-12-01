@@ -23,11 +23,10 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   with each change shown, to approve, schedule or reject, and the errand queue. Vellum and Brass are
   back in your view and tend_cat plays out. You are told OWNER's exact tile and level. When you
   settle, you really sit, lie down or walk in place. The notice board shows errand reports, outputs
-  and pinned links (B).
-- **Not there yet:** the game menu and settings screens, OWNER sitting down, laps, stairs and the
-  cellar, the imp. Most furniture is still plain boxes (the fireplace, the door, the bell). No
-  character screen.
-- **Next:** the game menu (waiting for OWNER), then OWNER sitting down. Pictures of every step:
+  and pinned links (B). Esc opens the game menu (new conversation, board, ledger, quit).
+- **Not there yet:** the settings and character screens, OWNER sitting down, laps, stairs and the
+  cellar, the imp. Most furniture is still plain boxes (the fireplace, the door, the bell).
+- **Next:** OWNER sitting down, then the character and settings screens. Pictures of every step:
   game_history.
 
 ### Details
@@ -76,13 +75,18 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
 - **History** (branch `godot/15-history`): docs/godot-history/ (one entry per PR from #59 with its
   stored scenario pictures, history.json + README.md) and Tally's `game_history` tool, which returns the
   pictures as image content (vault_mcp.handle passes content blocks through).
-- **Where to pick up (morning of 2026-12-01):** PRs #57 to #75 are merged. Open, waiting for OWNER:
-  #76 the Esc game menu (branch `godot/game-menu`, from main). Next: OWNER sitting down (x/z keys, the
-  menu's sit and lie entries); once #76 is in, light up its board entry. Tally's notes for later: give
-  the level for Tally, the cat and Brass once the cellar is in Godot. Release rule (OWNER's): one step
-  per PR from a fresh main; say so plainly when a step needs an unmerged one. Still open from OWNER's
-  notes: approve/reject in the ledger not yet tried live; the glow layering, door/bell/fireplace
-  shapes. Work in worktrees only.
+- **Where to pick up (2026-12-01):** PRs #57 to #76 are merged; nothing open. Next: OWNER sitting
+  down (x/z keys, the menu's sit and lie entries); the character and settings screens. Tally's notes
+  for later: give the level for Tally, the cat and Brass once the cellar is in Godot. Release rule
+  (OWNER's): one step per PR from a fresh main; say so plainly when a step needs an unmerged one.
+  Still open from OWNER's notes: approve/reject in the ledger not yet tried live; the glow layering,
+  door/bell/fireplace shapes. Work in worktrees only.
+- **Game menu** (branch `godot/game-menu`): `godot/ui/game_menu.gd`, the browser's MENU (web/index.html)
+  in its order: window mode, larger talk box, new conversation (N, `POST /api/reset`), notice board,
+  ledger (P), character, settings, log out, quit (asks first; `POST /api/quit` with cue "quit", then
+  the closed screen says what Tally left, `quit_text`), test room; and the controls. Entries without a
+  Godot screen yet are greyed out with why (tooltip). Esc in the game opens it (the start screen's
+  menu stays for connecting). Scenario `game_menu`.
 - **Notice board** (branch `godot/board`): `godot/ui/board.gd` after web/js/board.js (the list, a page
   per item: errand reports with head, result and brief; notes as Markdown; images; links open in the
   web browser, https only; the queue's paper read-only) and `godot/ui/markdown.gd` (the Markdown
