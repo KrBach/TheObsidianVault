@@ -159,6 +159,29 @@ candle tips, glowing cyan and magenta runes.
 - The test room shows a third column, "file, no glow", for a tile with a mask, so the mask's effect
   is side by side under each light.
 
+## Moving art
+
+Any drop-in can move: add frames beside it in `web/assets/` and the Godot client plays them. No
+code per piece. (The browser shows the plain file.)
+
+- **Loop frames:** `<id>.png` is frame 0, then `<id>_f1.png`, `<id>_f2.png`… (up to 24), played round
+  and round at 6 frames a second: fire, candles, torches, a clock's pendulum.
+- **Rare frames:** `<id>_r1.png`, `<id>_r2.png`… play once now and then (every 40 to 140 seconds,
+  picked per place), at 8 frames a second, then the loop carries on: the imp at the mouse hole, a
+  painting's eyes, a blink. A tile can have rare frames and no loop.
+- **Every frame** is the same size as `<id>.png` and uses the same anchor; a frame can have its own
+  mask (`<id>_f1_glow.png`).
+- **Phase:** each place starts its loop at its own point, so two candles don't flicker in step. All
+  the cells of one piece (a footprint group: the fireplace) share the first cell's phase, so they
+  move together; make their frames in step.
+- **Figures** move the same way: frames beside a creature's `iso.sprite` (`tally_f1.png`…) play while
+  it stands still: breathing, a blink.
+- Pictures from `godot_check.py` stand still at time 0, so they show frame 0.
+
+Ideas waiting for art: torches and candles, a grandfather clock's pendulum, a wall with a mouse
+hole where a little imp looks out now and then (rare frames), a painting whose eyes move (rare),
+Tally and the residents breathing and blinking.
+
 ## Transparency
 
 32-bit PNG with alpha. Use hard, 1-bit edges (fully opaque or fully clear) for pixel art; partial

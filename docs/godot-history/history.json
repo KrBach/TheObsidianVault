@@ -154,5 +154,12 @@
   "pictures": [
    "pr82-talk.png"
   ]
+ },
+ {
+  "pr": 0,
+  "date": "2026-12-01",
+  "title": "Moving art",
+  "what": "Any drop-in can move: frames beside it (<id>_f1.png… loop, <id>_r1.png… play now and then) are played by the client, each place in its own phase and a piece's cells together; figures breathe and blink the same way. No art yet; this is the groundwork.",
+  "pictures": []
  }
 ]
