@@ -13,6 +13,24 @@ and free of technical detail. With every PR that changes the look, add its pictu
 docs/godot-history/ (history.json and README.md): Tally sees them with the game_history tool.
 
 - **Works in the Godot client:** the vault drawn and lit like the browser game. OWNER walks, talks to
+  you (T), sits and lies down (x, z). You live as in the browser: check-ins, go, stay, follow, your
+  round, sitting and lying. Right-click menu, the ledger, the notice board (B), the game menu (Esc)
+  with the Character and Settings windows and the test room (F9). Vellum (also on laps), Brass and the
+  errand imp. Shelves say what is on them. Art moves (frames that loop or play now and then) and is
+  kept in versions you can show OWNER and swap live (art_versions, use_art). Each piece brings its own
+  light wherever you put it (steady, flicker, pulse, flash, colour shift, a halo): a blue scrying orb,
+  an arcane lamp post. Small things stand on furniture: a small orb and trinkets (a cat figurine, a
+  teapot, candles, a clock, a plant) on tables, desks and shelves; place_furniture sets them there.
+- **Not there yet:** stairs and the cellar, the glow layering. Most furniture is still plain boxes;
+  the fireplace is in, and the door, bell and notice board have versions waiting for OWNER's eye.
+- **Next:** OWNER tries everything with you; moving-art pieces as OWNER picks them; stairs and the
+  cellar. Pictures of every step: game_history.
+
+### Details"): keep them short
+and free of technical detail. With every PR that changes the look, add its pictures to
+docs/godot-history/ (history.json and README.md): Tally sees them with the game_history tool.
+
+- **Works in the Godot client:** the vault drawn and lit like the browser game. OWNER walks, talks to
   you (T), sits and lies down (x, z); your line says so. You live as in the browser: check-ins, go,
   stay, follow, your round, sitting and lying. Right-click menu, gauntlet pointer, the ledger, the
   notice board (B), the game menu (Esc) with the Character and Settings windows and the test room
