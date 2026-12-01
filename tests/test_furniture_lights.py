@@ -29,6 +29,8 @@ class MovableTest(unittest.TestCase):
     def test_every_movable_piece_has_a_map_letter(self):
         legend = json.loads((ROOT / "world" / "vault.json").read_text(encoding="utf-8"))["legend"]
         for tid in MOVABLE:
+            if TILES[tid].get("place") == "surface":
+                continue  # it stands on furniture, not in the map
             self.assertIn(tid, legend.values(), f"{tid} needs a letter in world/vault.json's legend to be placed")
 
     def test_place_furniture_lists_them_with_their_hints(self):

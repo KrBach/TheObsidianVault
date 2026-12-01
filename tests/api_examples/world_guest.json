@@ -24,14 +24,25 @@
    }
   },
   "assets": [
+   "candlestick.png",
+   "candlestick_glow.png",
+   "cat_figurine.png",
+   "cat_figurine_glow.png",
    "floor.png",
    "floor_glint.png",
    "floor_glint_glow.png",
    "floor_v1.png",
    "lamp_post.png",
    "lamp_post_glow.png",
+   "mantel_clock.png",
+   "potted_plant.png",
    "scrying_orb.png",
-   "scrying_orb_glow.png"
+   "scrying_orb_glow.png",
+   "small_orb.png",
+   "small_orb_glow.png",
+   "stub_candle.png",
+   "stub_candle_glow.png",
+   "teapot.png"
   ],
   "brass": {
    "board": [
@@ -56,7 +67,7 @@
     "tally": 0.15
    },
    "asleep": false,
-   "fed_at": 1796149410.1132102,
+   "fed_at": 1796153236.03456,
    "fondness": {
     "owner": "keeps a polite distance from",
     "tally": "keeps a polite distance from"
@@ -384,6 +395,7 @@
    "owner": "Owner",
    "owner_portrait": ""
   },
+  "on": [],
   "role": "guest",
   "rooms": [
    {
@@ -790,7 +802,10 @@
      "stripe": "#2a5ab8"
     },
     "name": "archive shelf",
-    "solid": true
+    "solid": true,
+    "surface": {
+     "top": 30
+    }
    },
    "bed": {
     "bg": "#0a0710",
@@ -906,6 +921,34 @@
     "name": "reading candle",
     "solid": false
    },
+   "candlestick": {
+    "bg": "#0a0710",
+    "desc": "A red taper in a turned wooden candlestick, burning steadily.",
+    "fg": "#b0402a",
+    "glyph": "i",
+    "iso": {
+     "color": "iron",
+     "f": 0.15,
+     "h": 17,
+     "light": {
+      "color": "candleGlow",
+      "halo": {
+       "alpha": 0.4,
+       "at": 15,
+       "radius": 10
+      },
+      "kind": "flicker",
+      "radius": 2.5,
+      "strength": 0.5
+     },
+     "shape": "column"
+    },
+    "movable": true,
+    "name": "candlestick",
+    "place": "surface",
+    "placeHint": "on a table, desk or shelf",
+    "solid": false
+   },
    "cat_bowl": {
     "bg": "#0a0710",
     "desc": "A shallow clay bowl by the fireplace, for the cat. It is empty more often than the cat thinks it should be.",
@@ -918,6 +961,23 @@
      "shape": "bowl"
     },
     "name": "cat bowl",
+    "solid": false
+   },
+   "cat_figurine": {
+    "bg": "#0a0710",
+    "desc": "A small black cat carved from stone, sitting very upright. Its yellow glass eyes catch the light; it looks unimpressed.",
+    "fg": "#2a2440",
+    "glyph": "c",
+    "iso": {
+     "color": "iron",
+     "f": 0.15,
+     "h": 8,
+     "shape": "column"
+    },
+    "movable": true,
+    "name": "black cat figurine",
+    "place": "surface",
+    "placeHint": "on a table, desk or shelf",
     "solid": false
    },
    "chair": {
@@ -1065,7 +1125,10 @@
      "sprite": "sprites/desk.png"
     },
     "name": "Tally's desk",
-    "solid": true
+    "solid": true,
+    "surface": {
+     "top": 16
+    }
    },
    "desk_side": {
     "bg": "#1a1220",
@@ -1082,7 +1145,10 @@
      "shape": "box"
     },
     "name": "Tally's desk",
-    "solid": true
+    "solid": true,
+    "surface": {
+     "top": 16
+    }
    },
    "door": {
     "bg": "#0a0710",
@@ -1259,6 +1325,23 @@
     "name": "arcane lamp post",
     "solid": true
    },
+   "mantel_clock": {
+    "bg": "#0a0710",
+    "desc": "A wooden mantel clock with a green face. It ticks, but nobody has checked whether it is right.",
+    "fg": "#7a4a2a",
+    "glyph": "o",
+    "iso": {
+     "color": "iron",
+     "f": 0.15,
+     "h": 8,
+     "shape": "column"
+    },
+    "movable": true,
+    "name": "small clock",
+    "place": "surface",
+    "placeHint": "on a table, desk or shelf",
+    "solid": false
+   },
    "map_table": {
     "bg": "#2a2014",
     "desc": "One map covers the whole table: the vault's index and every theme index, with the links between notes drawn in thin ink.",
@@ -1273,7 +1356,10 @@
     },
     "movable": true,
     "name": "the great map table",
-    "solid": true
+    "solid": true,
+    "surface": {
+     "top": 12
+    }
    },
    "mat": {
     "bg": "#0a0710",
@@ -1338,6 +1424,23 @@
     "name": "still pool",
     "solid": true
    },
+   "potted_plant": {
+    "bg": "#0a0710",
+    "desc": "A little plant in a clay pot, greener than anything this far from daylight has a right to be.",
+    "fg": "#5aa050",
+    "glyph": "p",
+    "iso": {
+     "color": "iron",
+     "f": 0.15,
+     "h": 8,
+     "shape": "column"
+    },
+    "movable": true,
+    "name": "potted plant",
+    "place": "surface",
+    "placeHint": "on a table, desk or shelf",
+    "solid": false
+   },
    "quill_toy": {
     "bg": "#0a0710",
     "desc": "An old quill tied to a length of string, for playing with the cat. Right-click the cat to use it.",
@@ -1365,7 +1468,10 @@
     },
     "movable": true,
     "name": "slanted writing desk",
-    "solid": true
+    "solid": true,
+    "surface": {
+     "top": 18
+    }
    },
    "scrying_orb": {
     "bg": "#0a0710",
@@ -1408,7 +1514,40 @@
      "sprite": "sprites/bookshelf.png"
     },
     "name": "shelf",
-    "solid": true
+    "solid": true,
+    "surface": {
+     "top": 46
+    }
+   },
+   "small_orb": {
+    "bg": "#0a0710",
+    "desc": "A little ball of blue glass in a dark wooden cradle, small enough for a table. Its light swells and fades, slow as breathing.",
+    "fg": "#4a8cff",
+    "glyph": "\u2022",
+    "iso": {
+     "color": "#2a3a8a",
+     "f": 0.2,
+     "h": 10,
+     "light": {
+      "color": "#4a8cff",
+      "depth": 0.55,
+      "halo": {
+       "alpha": 0.45,
+       "at": 14,
+       "radius": 12
+      },
+      "kind": "pulse",
+      "period": 5,
+      "radius": 2.5,
+      "strength": 0.55
+     },
+     "shape": "column"
+    },
+    "movable": true,
+    "name": "small scrying orb",
+    "place": "surface",
+    "placeHint": "on a table, desk or shelf",
+    "solid": false
    },
    "stairs_down": {
     "bg": "#05030a",
@@ -1438,6 +1577,34 @@
     "name": "stairs up",
     "solid": false
    },
+   "stub_candle": {
+    "bg": "#0a0710",
+    "desc": "A short candle in a little brass holder, wax pooled around its base.",
+    "fg": "#ffcf70",
+    "glyph": "i",
+    "iso": {
+     "color": "iron",
+     "f": 0.15,
+     "h": 14,
+     "light": {
+      "color": "candleGlow",
+      "halo": {
+       "alpha": 0.35,
+       "at": 12,
+       "radius": 8
+      },
+      "kind": "flicker",
+      "radius": 2,
+      "strength": 0.4
+     },
+     "shape": "column"
+    },
+    "movable": true,
+    "name": "brass candle holder",
+    "place": "surface",
+    "placeHint": "on a table, desk or shelf",
+    "solid": false
+   },
    "table": {
     "bg": "#0a0710",
     "desc": "A small reading table.",
@@ -1452,7 +1619,27 @@
     },
     "movable": true,
     "name": "table",
-    "solid": true
+    "solid": true,
+    "surface": {
+     "top": 13
+    }
+   },
+   "teapot": {
+    "bg": "#0a0710",
+    "desc": "A round copper teapot with a dented lid. Still faintly warm, as if someone meant to come back for it.",
+    "fg": "#9a5a32",
+    "glyph": "t",
+    "iso": {
+     "color": "iron",
+     "f": 0.15,
+     "h": 8,
+     "shape": "column"
+    },
+    "movable": true,
+    "name": "teapot",
+    "place": "surface",
+    "placeHint": "on a table, desk or shelf",
+    "solid": false
    },
    "treadmill": {
     "bg": "#0a0710",

@@ -44,6 +44,18 @@ def movable_ids(tiles: dict) -> list[str]:
     return [tid for tid, t in tiles.items() if isinstance(t, dict) and t.get("movable")]
 
 
+def surface_of(tile: dict):
+    """How high a piece's top is, in pixels above its floor cell (tiles.json "surface": {"top": 13}), or
+    None when nothing can stand on it."""
+    s = tile.get("surface") if isinstance(tile, dict) else None
+    return int(s.get("top", tile.get("iso", {}).get("h", 0))) if isinstance(s, dict) else None
+
+
+def on_surface(tile: dict) -> bool:
+    """A piece that stands on furniture, not the floor (tiles.json "place": "surface")."""
+    return isinstance(tile, dict) and tile.get("place") == "surface"
+
+
 def _tile_defs() -> dict:
     data = json.loads(TILES_FILE.read_text(encoding="utf-8"))
     return data.get("tiles", data)
@@ -123,7 +135,7 @@ class World:
 
     def overlay(self) -> dict:
         data = _read_json(self.file, {})
-        return {"tiles": dict(data.get("tiles", {})), "spots": list(data.get("spots", []))}
+        return {"tiles": dict(data.get("tiles", {})), "spots": list(data.get("spots", [])), "on": dict(data.get("on", {}))}
 
     def base(self) -> dict:
         world = json.loads(WORLD_FILE.read_text(encoding="utf-8"))
@@ -155,6 +167,18 @@ class World:
                 grid[y][x] = ch
         for n, f in floors.items():
             f["map"] = ["".join(r) for r in rows[n]]
+        # What stands on top of furniture (a small orb on a table): kept only where the piece below still
+        # has a surface. [{x, y, level, item}], for the clients and the map.
+        world["on"] = []
+        for key, item in sorted(ov.get("on", {}).items()):
+            cell = parse_key(key)
+            if not cell or cell[2] not in rows or item not in world["tiles"]:
+                continue
+            x, y, n = cell
+            grid = rows[n]
+            host = world["legend"].get(grid[y][x], "") if 0 <= y < len(grid) and 0 <= x < len(grid[y]) else ""
+            if surface_of(world["tiles"].get(host, {})) is not None:
+                world["on"].append({"x": x, "y": y, "level": n, "item": item})
         # A built-in place on a piece of furniture that has since moved points at nothing: drop it.
         built = [s for s in world.get("spots", []) if (*s["at"], s["level"]) not in moved]
         base_ids = {s["id"] for s in built}
@@ -233,6 +257,8 @@ class World:
         x, y, level = int(x), int(y), level_of(level)
         world = self.load()
         here = self._tile(world, x, y, level)
+        if on_surface(world["tiles"][item]):
+            return self._place_on(world, item, here, x, y, level)
         if here not in FLOORS and here not in MOVABLE:
             raise WorldError(f"({x},{y}){self._on(level)} is {here or 'nothing'}; furniture goes on the floor")
         solid = world["tiles"][item].get("solid")
@@ -243,13 +269,35 @@ class World:
         if len(ov["tiles"]) >= MAX_CHANGES:
             raise WorldError("too many changes; clear something first")
         ov["tiles"][tile_key(x, y, level)] = self._char_for(world, item)
+        ov["on"].pop(tile_key(x, y, level), None)  # what stood on the piece that was here goes with it
         room = self.room_at(world, x, y, level)
         self._commit(ov, f"place {item} at ({x},{y}){self._on(level)}")
         return f"Placed a {world['tiles'][item]['name']} at ({x},{y}){self._on(level)} in {room['name'] if room else 'the vault'}."
 
+    def _place_on(self, world: dict, item: str, here: str, x: int, y: int, level: int) -> str:
+        """A piece that stands on furniture: on top of the table, desk or shelf at (x, y)."""
+        host = world["tiles"].get(here, {})
+        if surface_of(host) is None:
+            hosts = sorted({t.get("name", tid) for tid, t in world["tiles"].items() if surface_of(t) is not None})
+            raise WorldError(f"a {world['tiles'][item]['name']} stands on furniture, and ({x},{y}){self._on(level)} is "
+                             f"{host.get('name', here) or 'nothing'}; it can go on: {', '.join(hosts)}")
+        ov = self.overlay()
+        key = tile_key(x, y, level)
+        was = ov["on"].get(key)
+        ov["on"][key] = item
+        self._commit(ov, f"set {item} on the {here} at ({x},{y}){self._on(level)}")
+        swapped = f" in place of the {world['tiles'][was]['name']}" if was and was in world["tiles"] and was != item else ""
+        return f"Set a {world['tiles'][item]['name']} on the {host.get('name', here)} at ({x},{y}){self._on(level)}{swapped}."
+
     def clear(self, x: int, y: int, level=DEFAULT_LEVEL) -> str:
         x, y, level = int(x), int(y), level_of(level)
         world = self.load()
+        ov = self.overlay()
+        on = ov["on"].pop(tile_key(x, y, level), None)
+        if on:  # what stands on top comes off first
+            self._commit(ov, f"take {on} off ({x},{y}){self._on(level)}")
+            name = world["tiles"].get(on, {}).get("name", on)
+            return f"Took the {name} off the {world['tiles'].get(self._tile(world, x, y, level), {}).get('name', 'furniture')} at ({x},{y}){self._on(level)}."
         here = self._tile(world, x, y, level)
         if here not in MOVABLE:
             raise WorldError(f"({x},{y}){self._on(level)} is {here or 'nothing'}, which cannot be moved from here")
@@ -323,8 +371,17 @@ class World:
                                            f"Rooms: {rooms}", f"Stairs: {'; '.join(stairs) or 'none'}",
                                            f"Other levels (pass level to see one): {', '.join(others) or 'none'}",
                                            f"You can place: {', '.join(MOVABLE)}",
+                                           f"On furniture: {', '.join(self._on_text(world, f['level'], x0, y0, w, h)) or 'nothing'}",
                                            "Not on this plan: Vellum the cat, the errand imp and Brass. They move about in the game itself, "
                                            "so where the cat (and Brass, when he is in) is comes with each message, in <game_state>."])
+
+    @staticmethod
+    def _on_text(world: dict, level: int, x0: int, y0: int, w: int, h: int) -> list[str]:
+        out = []
+        for o in world.get("on", []):
+            if o["level"] == level and x0 <= o["x"] < x0 + w and y0 <= o["y"] < y0 + h:
+                out.append(f"{world['tiles'][o['item']]['name']} at ({o['x']},{o['y']})")
+        return out
 
     # ---------- where Tally means to be ----------
 

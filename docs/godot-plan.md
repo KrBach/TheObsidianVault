@@ -19,9 +19,9 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   (F9). Vellum (also on laps), Brass and the errand imp, who carries briefs out and reports back to
   the board and fetches Brass. Shelves say what is on them. Art can move now: drop-in frames loop
   (fire, candles) or play now and then (a curtain, a face at a window), and inspecting a thing that
-  just stirred says so. Each piece brings its own light wherever you put it: steady, flickering,
-  pulsing, a rare flash, or a slow colour shift, with a halo; the first two are a blue scrying orb and
-  an arcane lamp post with a green crystal.
+  just stirred says so. Each piece brings its own light wherever you put it (steady, flicker, pulse,
+  flash, colour shift, a halo): a blue scrying orb, an arcane lamp post. Small things stand on
+  furniture (a small orb on a table, desk or shelf); you set them there the same way.
 - **Not there yet:** stairs and the cellar, the glow layering. Most furniture is still plain boxes.
   The fireplace art is chosen (joined, moving fire, a lit back wall, things on the mantel) and waits
   to be installed; the door, bell and notice board art wait for OWNER's eye.
@@ -50,6 +50,15 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   step: game_history.
 
 ### Details
+
+- **No new browser work (OWNER, 1 Dec 2026 evening):** new features go in the Godot client and the
+  server only; web/js stays as it is (working, not extended). Tests that pin Godot to the browser's
+  numbers stay for what both already have.
+- **On furniture** (branch `godot/surface-layer`, built on #97): tiles.json `"place": "surface"` and
+  `"surface": {"top"}`; world.py `on` overlay (`_place_on`, clear takes it off first, swapping the host
+  drops it), `world["on"]`, map_text lists it; world_view.gd `_draw_on` after the host, `surface_top`,
+  `on_at`, its light and halo; context_menu.gd "On it: …". First piece: `small_orb`. Not yet: the
+  fireplace's ornaments as separate pieces (the mantel as a surface).
 
 - **Furniture brings its own light** (branch `godot/furniture-lights`): `iso.light.kind` (steady,
   flicker, pulse, strobe, shift; any #hex, `color2` for shift) in lighting.gd `light_now` and
