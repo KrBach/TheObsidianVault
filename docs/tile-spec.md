@@ -180,7 +180,8 @@ code per piece. (The browser shows the plain file.)
 
 Ideas waiting for art: torches and candles, a grandfather clock's pendulum, a wall with a mouse
 hole where a little imp looks out now and then (rare frames), a painting whose eyes move (rare),
-Tally and the residents breathing and blinking.
+a window where the curtain stirs in a draught or someone peeks in now and then (rare), Tally and the
+residents breathing and blinking. Small things that make the place feel lived in.
 
 ## Transparency
 
