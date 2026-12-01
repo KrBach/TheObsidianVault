@@ -161,3 +161,9 @@ Any drop-in can move: frames beside it (`<id>_f1.png`… loop, `<id>_r1.png`… 
 The first sprite test: the fireplace. Single cells joined badly (a fireplace between two stone blocks, left); one wide piece painted over a drawn guide and cut into the three cells reads as one fireplace (right, dropped in for the preview). Candidates only, nothing installed.
 
 ![The first sprites: the fireplace](pr88-fireplace.png)
+
+## PR #89: Sprites: the bell, the notice board, the door (2026-12-01)
+
+The second sprite test: the brass bell, the notice board and, from one sheet, door thresholds, the welcome mat, loose papers and compass roses (here dropped into the Entrance Hall). Candidates only, nothing installed.
+
+![Sprites: the bell, the notice board, the door](pr89-hall.png)

@@ -101,3 +101,7 @@ any PixelLab call, together with [tile-spec.md](tile-spec.md) for sizes and anch
   end (see web/assets/candidates/fireplace/README.md).
 - The self-lit mask is just the ember colours of the forced palette.
 
+- **Flat pieces (doors, mats) need `create_tiles_pro`:** pixflux made the door a thick slab. One
+  sheet holds four ideas × four, so put every flat piece you need in it.
+- **Give the palette the object's own colours** (cork, brass, parchment): with only stone and embers
+  the cork came out glowing orange.
