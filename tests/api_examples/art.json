@@ -558,6 +558,59 @@
       "title": "Loose papers 4"
      }
     ]
+   },
+   "shelf": {
+    "chosen": "",
+    "versions": [
+     {
+      "files": [
+       "shelf.png"
+      ],
+      "id": "black-iron",
+      "note": "A black-stained bookcase with iron fittings: ancient tomes, scrolls, a cobweb.",
+      "preview": "assets/candidates/shelf/black-iron/preview.png",
+      "tiles": [
+       "shelf"
+      ],
+      "title": "Black with iron fittings"
+     },
+     {
+      "files": [
+       "shelf.png"
+      ],
+      "id": "brass-curios",
+      "note": "A red-wood bookcase with brass trim: books in rich colours, a skull, a candle stub and a potion bottle.",
+      "preview": "assets/candidates/shelf/brass-curios/preview.png",
+      "tiles": [
+       "shelf"
+      ],
+      "title": "Red wood, brass, curios"
+     },
+     {
+      "files": [
+       "shelf.png"
+      ],
+      "id": "dark-oak",
+      "note": "A dark oak bookcase: old leather books, a few lying flat, a scroll.",
+      "preview": "assets/candidates/shelf/dark-oak/preview.png",
+      "tiles": [
+       "shelf"
+      ],
+      "title": "Dark oak"
+     },
+     {
+      "files": [
+       "shelf.png"
+      ],
+      "id": "stone-alcove",
+      "note": "Shelves set into a stone alcove with an arched frame, as if part of the wall.",
+      "preview": "assets/candidates/shelf/stone-alcove/preview.png",
+      "tiles": [
+       "shelf"
+      ],
+      "title": "Built into the wall"
+     }
+    ]
    }
   }
  },

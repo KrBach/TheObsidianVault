@@ -91,6 +91,9 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   crop, fire pixels only) and a glow mask per frame. The first real use of the moving-art frames.
 - **Sprite run 3: the map table** (branch `godot/sprites-maptable`): one cell that tiles (painted over a
   one-cell guide, the top's rim repainted from further in), three versions (candidates/map_table/).
+- **Sprite run 4: library shelves** (branch `godot/sprites-shelves`): four bookcase versions over a
+  guide in the cell's shape (candidates/shelf/), one of them a built-in stone alcove ("the wall
+  variant"). Not yet: wall art itself (the wall pieces by neighbour), and the archive shelves.
 
 - **Art versions** (branch `godot/art-versions`): obsidian_vault/art.py (versions in
   web/assets/candidates/<piece>/<version>/version.json, the choice in <state>/art.json, `resolve` gives
