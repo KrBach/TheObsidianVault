@@ -298,7 +298,13 @@ func cell_at(point: Vector2) -> Vector2i:
 ## The cell a right-click means: what stands on a piece of furniture is drawn above its cell, over the
 ## cells behind it, so a click on it lands behind (on a small table or a crate the item was missed).
 ## The cells in front are tried first; one whose raised item holds the point wins (Tally's handoff, 2 Dec).
+## A painting is drawn 16-48 px up its wall's face, so the plain pick lands on the wall cell behind it
+## (the Atelier's painting at (1,8) offered only the wall, 2 Dec): a point inside a painting's frame on
+## the shown floor means that painting.
 func thing_at(point: Vector2) -> Vector2i:
+	for pc in _paintings:
+		if Geometry2D.is_point_in_polygon(point, painting_frame(pc)):
+			return pc
 	var c := View.pick_cell(point)
 	for d in [Vector2i(1, 1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(2, 2), Vector2i(2, 1), Vector2i(1, 2)]:
 		var f: Vector2i = c + d
@@ -1440,19 +1446,31 @@ func _draw_window(cell: Vector2i) -> void:
 	_canvas.draw_line(on_face.call(s0, (z0 + z1) / 2.0), on_face.call(s1, (z0 + z1) / 2.0), bar, 1.0)
 
 
+## Where a painting sits on its wall's face: s across it, z up it (pixels).
+const PAINT_S0 := 0.14
+const PAINT_S1 := 0.86
+const PAINT_Z0 := 16.0
+const PAINT_Z1 := 48.0
+
+
+## The painting's frame at `cell` on screen (world pixels): what is drawn, and what a click on it means.
+func painting_frame(cell: Vector2i) -> PackedVector2Array:
+	var on_face := _face_point(cell, str(_paintings.get(cell, {}).get("face", "south")) == "south")
+	return PackedVector2Array([on_face.call(PAINT_S0 - 0.05, PAINT_Z1 + 3), on_face.call(PAINT_S1 + 0.05, PAINT_Z1 + 3),
+		on_face.call(PAINT_S1 + 0.05, PAINT_Z0 - 3), on_face.call(PAINT_S0 - 0.05, PAINT_Z0 - 3)])
+
+
 func _draw_painting(cell: Vector2i) -> void:
 	var p: Dictionary = _paintings[cell]
 	var tex: Texture2D = painting_tex.get(str(p["id"]))
 	var south := str(p.get("face", "south")) == "south"
 	var light := _light_before(cell, south)
 	var on_face := _face_point(cell, south)
-	var s0 := 0.14
-	var s1 := 0.86
-	var z0 := 16.0
-	var z1 := 48.0
-	var frame := PackedVector2Array([on_face.call(s0 - 0.05, z1 + 3), on_face.call(s1 + 0.05, z1 + 3),
-		on_face.call(s1 + 0.05, z0 - 3), on_face.call(s0 - 0.05, z0 - 3)])
-	_canvas.draw_colored_polygon(frame, Lighting.lit(Color("#3a2414"), light))
+	var s0 := PAINT_S0
+	var s1 := PAINT_S1
+	var z0 := PAINT_Z0
+	var z1 := PAINT_Z1
+	_canvas.draw_colored_polygon(painting_frame(cell), Lighting.lit(Color("#3a2414"), light))
 	if tex == null:
 		_canvas.draw_colored_polygon(PackedVector2Array([on_face.call(s0, z1), on_face.call(s1, z1), on_face.call(s1, z0), on_face.call(s0, z0)]),
 			Lighting.lit(Color("#6a5a48"), light))

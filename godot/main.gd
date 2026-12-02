@@ -1663,10 +1663,16 @@ func _save_cat() -> void:
 		_last_cat = ""
 
 
+## The body of OWNER's tend request: where OWNER stands, level and all (a bare [x, y] read as the
+## ground floor, so on any other floor the server said the cat was elsewhere), and the cat as it is now.
+static func tend_body(p: Dictionary, cat: Dictionary) -> Dictionary:
+	return {"at": {"x": p["x"], "y": p["y"], "level": int(p.get("level", 0))}, "cat": cat}
+
+
 ## OWNER tends the cat from the menu: the server (cat.py) decides how it takes it.
 func _tend_cat(action: String) -> void:
 	var p: Dictionary = _world.player
-	var res := await Backend.request("POST", "/api/cat/" + action, {"at": [p["x"], p["y"]], "cat": _res.snapshot()})
+	var res := await Backend.request("POST", "/api/cat/" + action, tend_body(p, _res.snapshot()))
 	var body: Dictionary = res["body"] if res["body"] is Dictionary else {}
 	say(_escape(str(body.get("text", body.get("error", "The cat is not listening just now.")))))
 	if res["status"] == 200:

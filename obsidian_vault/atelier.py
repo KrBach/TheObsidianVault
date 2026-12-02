@@ -147,7 +147,8 @@ class Atelier:
         if not items:
             return f"No paintings yet. You can paint {self.per_day} a day."
         lines = [f"{p['id']}: '{p['caption']}' ({p['date']}), " +
-                 (f"hangs at ({p['hung']['at'][0]},{p['hung']['at'][1]})" if p.get("hung") else "not hung")
+                 (f"hangs at ({p['hung']['at'][0]},{p['hung']['at'][1]}) on level {p['hung'].get('level', 0)}"
+                  if p.get("hung") else "not hung")
                  for p in items]
         return "\n".join(lines) + f"\nPainted today: {self.painted_today()} of {self.per_day}."
 

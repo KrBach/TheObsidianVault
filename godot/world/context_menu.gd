@@ -47,10 +47,12 @@ static func options(view: Node2D, cell: Vector2i) -> Dictionary:
 			opts.append(["Get up", "get_up", cell])
 	else:
 		head = describe(view, cell) if "shelf" in id else str(t.get("name", id))
-	if not occupied and (t.has("desc") or "shelf" in id or _on_text(view, cell) != ""):
-		opts.append(["Inspect %s" % the_name(t, id), "inspect", cell])
-	if view.has_method("painting_at") and not view.painting_at(cell).is_empty():
+	var painting: Dictionary = view.painting_at(cell) if view.has_method("painting_at") else {}
+	if not painting.is_empty():  # Tally's painting heads the menu over its wall, on any floor
+		head = "A painting: '%s'" % painting.get("caption", "")
 		opts.append(["Look at the painting", "painting", cell])
+	if not occupied and (t.has("desc") or "shelf" in id or _on_text(view, cell) != ""):
+		opts.append(["Inspect %s" % ("the painting" if not painting.is_empty() else the_name(t, id)), "inspect", cell])
 	if id == "bell":
 		opts.append(["Ring the bell", "bell", cell])
 	if id == "notice_board":

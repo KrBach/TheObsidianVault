@@ -90,6 +90,20 @@ class LevelMigrationTest(unittest.TestCase):
         self.assertFalse(res["ok"])
         self.assertIn("another level", res["text"])
 
+    def test_owner_and_cat_both_in_the_cellar_can_tend(self):
+        (self.state / "cat.json").write_text(json.dumps({"x": 4, "y": 2, "level": -1, "mood": "content"}), encoding="utf-8")
+        cat = Cat(self.state, rng=lambda: 0.99)
+        res = cat.tend("owner", "pet", {"x": 3, "y": 2, "level": -1})  # what the Godot client sends (main.gd tend_body)
+        self.assertTrue(res["ok"], res)
+        self.assertNotIn("another level", res["text"])
+
+    def test_owner_on_another_level_from_the_cat_gets_the_message(self):
+        (self.state / "cat.json").write_text(json.dumps({"x": 4, "y": 2, "level": -1, "mood": "content"}), encoding="utf-8")
+        res = Cat(self.state).tend("owner", "pet", {"x": 3, "y": 2, "level": 0})
+        self.assertFalse(res["ok"])
+        self.assertIn("another level", res["text"])
+        self.assertNotIn("ground floor", res["text"])
+
 
 CELLAR = -1
 GROUND = json.loads((ROOT / "world" / "vault.json").read_text(encoding="utf-8"))["ground"]

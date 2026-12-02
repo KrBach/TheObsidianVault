@@ -60,6 +60,7 @@ class AtelierTest(unittest.TestCase):
         self.assertEqual(self.a.hung(0), [])
         self.assertEqual([(q["at"], q["level"]) for q in self.a.hung(1)], [([1, 8], 1)])
         self.assertEqual([(q["at"], q["level"]) for q in self.a.hung(None)], [([1, 8], 1)])  # what /api/world sends
+        self.assertIn("hangs at (1,8) on level 1", self.a.text())  # list_paintings tells the floors apart
 
     def test_tally_tools_go_through_the_same_rules(self):
         w = World(self.state)
