@@ -27,6 +27,7 @@ from .ledger import Ledger, LedgerError
 from .moves import MoveLog
 from . import vault_rooms
 from .art import ArtChoice, ArtError
+from .atelier import Atelier, claude_painter
 from .plan_usage import PlanUsage
 from .assets import list_assets
 from .persona import Persona, guest_shelves, load_guest_persona, load_persona, vault_shelves
@@ -63,6 +64,7 @@ class Game:
         self.ticker = Ticker(cfg, self.brain, self.errands, queue_note=self.tick_queue_note, layout=self.layout)
         self.cat = Cat(cfg.state_dir)
         self.art = ArtChoice(cfg.state_dir)  # which version of each piece's art shows (art.py)
+        self.atelier = Atelier(cfg.state_dir, cfg.atelier_per_day, claude_painter(cfg))  # Tally's paintings
         self.vellum = VellumParser(self.cat, companion=cfg.companion)
         self.brass = Brass(cfg.state_dir)
         self.brass_talk = BrassTalk(cfg, self.brain)
@@ -143,6 +145,12 @@ class Game:
             notify("The Obsidian Vault", f"Errand finished: {titles}. The vault's server has stopped.")
         self.shutdown()
 
+    def atelier_version(self) -> float:
+        try:
+            return self.atelier.index.stat().st_mtime
+        except OSError:
+            return 0.0
+
     def world(self, role: str = "owner") -> dict:
         world = self.layout.load()  # the repo's map plus Tally's own changes
         guest = role != "owner"
@@ -154,6 +162,7 @@ class Game:
         # drop-in sprites (docs/tile-spec.md): web/assets/, with the chosen art versions swapped in (art.py)
         world["asset_paths"] = self.art.resolve(list_assets())
         world["assets"] = list(world["asset_paths"])
+        world["paintings"] = [] if guest else self.atelier.hung(0)  # Tally's paintings on the walls (atelier.py)
         cr = world.get("creatures", {})
         if "player" in cr:
             cr["player"] = {**cr["player"], "name": self.cfg.owner}
@@ -334,7 +343,7 @@ def make_handler(game: Game, token: str | None = None):
 
         # Guests may walk around and talk to Tally; the owner's things stay theirs.
         OWNER_ONLY = ("/api/board", "/api/errands", "/api/pending", "/api/tally", "/api/character", "/api/settings",
-                      "/api/brass", "/api/queue", "/api/quit", "/api/vault", "/api/client", "/api/art")
+                      "/api/brass", "/api/queue", "/api/quit", "/api/vault", "/api/client", "/api/art", "/api/paintings")
 
         def _gate(self) -> str | None:
             """The role for an /api/ call, or None after answering 401/403 for it."""
@@ -398,6 +407,14 @@ def make_handler(game: Game, token: str | None = None):
                 return self._json({"stamp": vault_rooms.stamp(game.cfg.core_dir)})
             if self.path == "/api/brass":  # owner only (OWNER_ONLY): Brass follows the owner's code errands
                 return self._json(game.brass_state())
+            if self.path == "/api/paintings":  # owner only: Tally's paintings (atelier.py)
+                return self._json({"paintings": game.atelier.all(), "today": game.atelier.painted_today(),
+                                   "per_day": game.atelier.per_day})
+            if self.path.startswith("/api/paintings/") and self.path.endswith(".png"):
+                f = game.atelier.file(self.path.rsplit("/", 1)[1][:-4])
+                if not f:
+                    return self._json({"error": "no such painting"}, HTTPStatus.NOT_FOUND)
+                return self._bytes(f.read_bytes(), "image/png")
             if self.path == "/api/art":  # the art versions of each piece, and which one shows
                 return self._json({"pieces": game.art.summary()})
             if self.path == "/api/character":
@@ -658,7 +675,7 @@ def make_handler(game: Game, token: str | None = None):
             """Stream one turn to the browser. Returns True if it finished without an error."""
             if not started:
                 self._start_stream()
-            layout_before = (game.layout.version(), game.art.version())
+            layout_before = (game.layout.version(), game.art.version(), game.atelier_version())
             if not guest:
                 game.layout.take_intent()  # an old intent from a reply that never finished does not count
             reply = []
@@ -683,7 +700,7 @@ def make_handler(game: Game, token: str | None = None):
                         cat = game.cat.take_pending()  # Tally tended the cat
                         if cat:
                             self.wfile.write(f"data: {json.dumps({'type': 'cat', 'events': cat})}\n\n".encode())
-                        if (game.layout.version(), game.art.version()) != layout_before:  # the room or its art
+                        if (game.layout.version(), game.art.version(), game.atelier_version()) != layout_before:  # the room, its art or its paintings
                             self.wfile.write(f"data: {json.dumps({'type': 'world'})}\n\n".encode())
                     self.wfile.write(f"data: {json.dumps(event)}\n\n".encode())
                     self.wfile.flush()

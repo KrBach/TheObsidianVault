@@ -28,6 +28,7 @@
    "candlestick_glow.png": "assets/candlestick_glow.png",
    "cat_figurine.png": "assets/cat_figurine.png",
    "cat_figurine_glow.png": "assets/cat_figurine_glow.png",
+   "easel.png": "assets/easel.png",
    "fireplace.png": "assets/fireplace.png",
    "fireplace_f1.png": "assets/fireplace_f1.png",
    "fireplace_f1_glow.png": "assets/fireplace_f1_glow.png",
@@ -91,6 +92,7 @@
    "candlestick_glow.png",
    "cat_figurine.png",
    "cat_figurine_glow.png",
+   "easel.png",
    "fireplace.png",
    "fireplace_f1.png",
    "fireplace_f1_glow.png",
@@ -172,7 +174,7 @@
     "tally": 0.15
    },
    "asleep": false,
-   "fed_at": 1796159082.439735,
+   "fed_at": 1796168898.30607,
    "fondness": {
     "owner": "keeps a polite distance from",
     "tally": "keeps a polite distance from"
@@ -364,6 +366,7 @@
    "u": "cushion",
    "v": "cat_bowl",
    "w": "scribe_desk",
+   "y": "easel",
    "z": "bed",
    "|": "graph_edge",
    "~": "pool"
@@ -503,6 +506,7 @@
    "owner_portrait": ""
   },
   "on": [],
+  "paintings": [],
   "role": "guest",
   "rooms": [
    {
@@ -1290,6 +1294,21 @@
     },
     "name": "doorway",
     "solid": false
+   },
+   "easel": {
+    "bg": "#0a0710",
+    "desc": "A painter's easel with a half-finished canvas and a palette. Tally paints here, to mark what happened in the vault.",
+    "fg": "#a8784a",
+    "glyph": "\u0126",
+    "iso": {
+     "color": "wood",
+     "f": 0.35,
+     "h": 40,
+     "shape": "column"
+    },
+    "movable": true,
+    "name": "easel",
+    "solid": true
    },
    "fireplace": {
     "anim": "flicker",

@@ -124,6 +124,10 @@ def build_prompt(world: dict, payload: dict, memory: str = "", cat: str = "") ->
     rooms = {r["id"]: r["name"] for v in views.values() for r in v.get("rooms", [])}
     for s in spots:
         lines.append(f"- {s['id']}: {s['name']}, {rooms.get(s['room'], s['room'])}")
+    if payload.get("may_paint"):  # the Atelier's schedule, only when OWNER has turned it on (atelier_ticks)
+        lines.append("")
+        lines.append('If something worth remembering happened in the vault, you may paint it: "paint": {"prompt": "what '
+                     'it shows", "caption": "what it marks"}. Only for something that happened, never just to paint.')
     arrived = payload.get("arrived") if isinstance(payload.get("arrived"), dict) else None
     if arrived:
         step, cap = int(payload.get("chain") or 1), int(payload.get("chain_max") or ARRIVAL_CHAIN)
@@ -172,6 +176,7 @@ def parse(reply: str, world: dict) -> dict:
         if about:
             think = {"about": about, "why": " ".join(str(data["think"].get("why") or "").split())[:300]}
     cat = str(data.get("cat") or "").strip().lower()
+    paint = data.get("paint") if isinstance(data.get("paint"), dict) else None
     furnish = None  # an arrival check-in's change to the room: place or clear one piece
     if isinstance(data.get("place"), dict) and str(data["place"].get("item") or "").strip():
         furnish = {"place": str(data["place"]["item"]).strip().lower(), "x": data["place"].get("x"), "y": data["place"].get("y")}
@@ -189,6 +194,8 @@ def parse(reply: str, world: dict) -> dict:
         res["think"] = think
     if cat in CAT_ACTIONS:
         res["tend_cat"] = cat
+    if paint and str(paint.get("prompt") or "").strip() and str(paint.get("caption") or "").strip():
+        res["paint"] = {"prompt": str(paint["prompt"]), "caption": str(paint["caption"])}
     if furnish:
         res["furnish"] = furnish
     if stop:
@@ -313,6 +320,7 @@ ARRIVAL_CHAIN = 8  # arrival check-ins in a row before the normal timer takes ov
 class Ticker:
     def __init__(self, cfg, brain, errands=None, queue_note=None, layout=None):
         self.cfg, self.brain = cfg, brain
+        self.painter = None  # atelier.py's painter for a scheduled painting (None: Claude Code with PixelLab)
         self.layout = layout  # world.World: an arrival check-in looks around (look_closer) and may place or clear
         self.queue_note = queue_note  # the usage meter and the errand queue, as text (read-only)
         self.lock = threading.Lock()
@@ -342,6 +350,8 @@ class Ticker:
                     self.cat.save(payload["cat"])
                 except CatError:
                     pass
+            if getattr(self.cfg, "atelier_ticks", False):
+                payload["may_paint"] = True
             arrived = isinstance(payload.get("arrived"), dict)
             if arrived and self.layout is not None:
                 from .vault_mcp import look_text
@@ -369,6 +379,15 @@ class Ticker:
                 res["cat"] = done
         if think and self.thoughts.start(think):
             res["thinking"] = think["about"]
+        paint = res.pop("paint", None)
+        if paint and getattr(self.cfg, "atelier_ticks", False):  # off unless OWNER turned the schedule on
+            from .atelier import Atelier, AtelierError, claude_painter
+            try:
+                done = Atelier(self.cfg.state_dir, getattr(self.cfg, "atelier_per_day", 5),
+                               self.painter or claude_painter(self.cfg)).paint(paint["prompt"], paint["caption"])
+                res["painted"] = done["caption"]
+            except AtelierError as e:
+                res["painted"] = f"Not painted: {e}"[:200]
         furnish = res.pop("furnish", None)
         arrived = isinstance(payload.get("arrived"), dict)
         if furnish and arrived and self.layout is not None:  # the same rules as place_furniture/clear_furniture

@@ -26,7 +26,7 @@ required field). Adding an optional key is not a new version.
 - **Login:** a session cookie (`HttpOnly`, `SameSite=Strict`) set by `POST /api/login`. Every `/api/`
   call except `health` and `login` needs it. Two roles: `owner` and `guest`.
 - **Owner only** (403 for a guest): every path starting with `/api/board`, `/api/errands`,
-  `/api/pending`, `/api/tally`, `/api/character`, `/api/settings`, `/api/art`, `/api/brass`, `/api/queue`,
+  `/api/pending`, `/api/tally`, `/api/character`, `/api/settings`, `/api/art`, `/api/paintings`, `/api/brass`, `/api/queue`,
   `/api/quit`, `/api/vault`, `/api/client`.
 - **No push channel:** the client polls (`/api/world`, `/api/brass`, `/api/pending`, `/api/board`,
   `/api/vault/stamp`). Only `/api/talk` streams.
@@ -45,7 +45,7 @@ required field). Adding an optional key is not a new version.
 
 | Endpoint | Answer |
 | --- | --- |
-| `GET /api/world` | Everything to draw and run the vault: `map`, `legend`, `tiles`, `creatures`, `rooms`, `places`, `levels`, `stairs`, `lighting`, `ambient`, `shelves`, `assets` (drop-in sprite files) and `asset_paths` (each file's path under web/: web/assets/ or a chosen art version), `names`, `role`, `status` (brain, writes mode, tick minutes, errands on), and where things were left: `cat_saved`, `tally_saved`, `brass_saved`. The owner's copy also has the vault rooms (`graph`, `vault_shelves`); a guest's leaves out Tally's reasons. See `world_owner.json`, `world_guest.json`. |
+| `GET /api/world` | Everything to draw and run the vault: `map`, `legend`, `tiles`, `creatures`, `rooms`, `places`, `levels`, `stairs`, `lighting`, `ambient`, `shelves`, `assets` (drop-in sprite files) and `asset_paths` (each file's path under web/: web/assets/ or a chosen art version), `paintings` (Tally's paintings on the walls: `[{id, caption, date, at, level, face}]`), `names`, `role`, `status` (brain, writes mode, tick minutes, errands on), and where things were left: `cat_saved`, `tally_saved`, `brass_saved`. The owner's copy also has the vault rooms (`graph`, `vault_shelves`); a guest's leaves out Tally's reasons. See `world_owner.json`, `world_guest.json`. |
 | `GET /api/vault/stamp` | `{"stamp": "…"}`. Changes when the vault does; fetch the world again then. |
 
 ## Talking
@@ -124,6 +124,8 @@ port and token as its own handshake, then stays as a relay: when its stdin close
 
 | Endpoint | Answer |
 | --- | --- |
+| `GET /api/paintings` | Tally's paintings (atelier.py): `{paintings: [{id, caption, prompt, made, date, hung: {at, level, face} or null}], today, per_day}`. Owner only. |
+| `GET /api/paintings/<id>.png` | One painting's picture (PNG). Owner only. |
 | `GET /api/art` | The art versions kept for each piece (obsidian_vault/art.py): `{pieces: {piece: {chosen, versions: [{id, title, note, tiles, files, preview}]}}}`. `chosen` is `""` (the installed art), a version id, or `"drawn"`. |
 | `POST /api/art` | `{piece, version}`: show that version (`""` the installed art, `"drawn"` no file). `{"ok", "text", "pieces"}`; 400 when there is no such piece or version. The game then fetches `/api/world` again, whose `asset_paths` say where each drop-in file now is; a reply in which Tally used `use_art` ends with a `world` event, as for furniture. |
 | `GET /api/character` | `{owner, companion, owner_portrait, timezone, uploaded}` |

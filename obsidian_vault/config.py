@@ -173,6 +173,10 @@ class Config:
     state_dir: Path = REPO_ROOT / ".vault-state"
     config_path: Path | None = None
     tick_minutes: float = 6.0
+    # The Atelier (atelier.py): paintings a day at most, and whether check-ins may paint on their own
+    # schedule (off until OWNER turns it on: it is a recurring spend).
+    atelier_per_day: int = 5
+    atelier_ticks: bool = False
     tick_model: str = "haiku"
     thoughts_per_day: int = 3  # think-harder handoffs a tick may start on its own (0: off)
     # Conversation rotation (rotation.py): close the conversation after this long without input (0: never),
@@ -358,6 +362,9 @@ def load_config(path: Path | None = None) -> Config:
         context_limit_tokens=max(0, int(tally.get("context_limit_tokens", 100_000))),
         web=bool(brain.get("web", True)),
     )
+    atelier = data.get("atelier", {})
+    cfg.atelier_per_day = int(atelier.get("per_day", 5))
+    cfg.atelier_ticks = bool(atelier.get("ticks", False))
     errands = data.get("errands", {})
     cfg.errands = bool(errands.get("enabled", True))
     cfg.errand_timeout_minutes = float(errands.get("timeout_minutes", 45))

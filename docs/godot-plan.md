@@ -22,8 +22,9 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   an arcane lamp post. Small things stand on furniture: a small orb and trinkets (a cat figurine, a
   teapot, candles, a clock, a plant) on tables, desks and shelves; place_furniture sets them there.
   look_closer shows you what is around you, with each thing's picture, light and what stands on it.
-  Arriving somewhere you chose, you look around and decide again (up to 8 times in a row).
-- **Not there yet:** stairs and the cellar, the glow layering. Most furniture is still plain boxes;
+  You can paint (a few a day) and hang paintings on walls; an easel to place. Arriving where
+  you chose, you look around and decide again (up to 8 in a row).
+- **Not there yet:** stairs and the cellar. Most furniture is still plain boxes;
   the fireplace is in, and the door, bell and notice board have versions waiting for OWNER's eye.
 - **Next:** OWNER tries everything with you; moving-art pieces as OWNER picks them; stairs and the
   cellar. Pictures of every step: game_history.
@@ -46,7 +47,7 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   just stirred says so. Each piece brings its own light wherever you put it (steady, flicker, pulse,
   flash, colour shift, a halo): a blue scrying orb, an arcane lamp post. Small things stand on
   furniture (a small orb on a table, desk or shelf); you set them there the same way.
-- **Not there yet:** stairs and the cellar, the glow layering. Most furniture is still plain boxes.
+- **Not there yet:** stairs and the cellar. Most furniture is still plain boxes.
   The fireplace is in (joined, moving fire, a lit back wall, things on the mantel); the door, bell,
   notice board, mats and papers have versions waiting for OWNER's eye.
 - **Next:** OWNER tries everything in the game with you; then moving-art
@@ -75,6 +76,15 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
 
 ### Details
 
+- **The Atelier** (branch `godot/atelier`; Tally's requests): obsidian_vault/atelier.py. The painter
+  runs Claude Code (haiku) with only PixelLab's image tools (the PixelLab connection OWNER has; no new
+  key), then downloads the PNG to <state>/paintings/ (outside the repo) with paintings.json; at most
+  `[atelier] per_day` (5). Tally's tools paint, list_paintings, hang_painting (a wall face with floor
+  south or east), take_down_painting; look_closer shows a painting's caption, date and picture;
+  /api/world `paintings`, GET /api/paintings(/<id>.png). Godot: world_view.gd `_draw_painting` (skewed
+  onto the wall face, framed, lit by the cell in front), inspect names it; offline, get_bytes reads
+  <examples>/files<path>. A check-in may paint only with `[atelier] ticks = true` (off: recurring
+  spend). New piece: easel. The room's site is OWNER's call (the PR proposes two). Scenario `atelier`.
 - **Vellum's "jump"** (branch `godot/vellum-heading`; Tally's requests, 1 Dec late): from (57,2) to
   its cushion (24,1) in about a minute is a walk: 32 steps at 520 ms is about 17 s, between two of
   Tally's looks. Every way the game moves the cat is a path. Tally's line now says where it is going

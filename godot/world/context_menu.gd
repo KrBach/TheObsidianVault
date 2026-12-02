@@ -96,6 +96,9 @@ static func describe(view: Node2D, cell: Vector2i) -> String:
 		var note := Shelves.graph_note(view.world, cell.x, cell.y)
 		if note != "":
 			return note
+	if view.has_method("painting_at") and not view.painting_at(cell).is_empty():  # Tally's painting on this wall
+		var p: Dictionary = view.painting_at(cell)
+		return "A painting: '%s', painted %s." % [p.get("caption", ""), p.get("date", "")]
 	var name := str(t.get("name", ""))
 	name = name.substr(0, 1).to_upper() + name.substr(1)
 	var text := "%s. %s" % [name, t["desc"]] if t.has("desc") else name
