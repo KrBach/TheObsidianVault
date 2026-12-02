@@ -171,3 +171,20 @@ func test_the_bell_calls_tally_up_from_the_cellar() -> void:
 	eq(m.level(), 0, "up the stairs")
 	check(maxi(absi(m.cell().x - 43), absi(m.cell().y - 34)) <= 1, "beside the owner: %s" % m.cell())
 	eq(m.answer_bell(now, true), "Tally is right beside you.")
+
+
+func test_each_floor_is_drawn_once_and_kept_for_the_stairs() -> void:
+	var v = WorldView.new()
+	v.set_world(world(), repo().path_join("web"))
+	var chunks := func(): return v.get_children().filter(func(n): return n is WorldView.FloorChunk)
+	var ground: int = chunks.call().size()
+	check(ground > 1, "the ground floor in bands: %d" % ground)
+	check(chunks.call().all(func(n): return n.show_behind_parent), "drawn under the rest")
+	v.show_level(-1)
+	var both: int = chunks.call().size()
+	check(both > ground, "the cellar built on its first visit")
+	v.show_level(0)
+	eq(chunks.call().size(), both, "back upstairs: nothing built again")
+	eq(chunks.call().filter(func(n): return n.visible).size(), ground, "only the floor shown is visible")
+	check(v._special.all(func(c): return v.id_at(c.x, c.y) != "" and str(v.iso_of(v.id_at(c.x, c.y)).get("shape", "")) not in ["floor", "inlay", "glint"]), "the script lights only what is not plain floor")
+	v.free()

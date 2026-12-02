@@ -50,6 +50,14 @@ var extra_lights := []  # moving ones (the owner's lantern…): Lighting.make_li
 var time := 0.0  # seconds, for the flicker; stands still in test runs, so pictures repeat exactly
 var _light := []  # this frame's light per cell
 var _glows := []
+const FLOOR_SHADER := preload("res://world/floor_light.gdshader")
+const CHUNK := 8  # floor chunks: bands of CHUNK rows the map's width, drawn once, culled whole by the engine
+## (bands, not squares: tiles touch at their corners, so they must keep the old row-by-row order)
+const MAX_SHADER_LIGHTS := 64  # floor_light.gdshader MAX_LIGHTS
+var _floor_mat: ShaderMaterial  # lights the floor chunks on the graphics card
+var _floor_levels := {}  # level -> {"chunks": [FloorChunk], "order": standing order}: built on the first visit, kept
+var _floor_atlas := {}  # the level being built: {"tex": ImageTexture, "at": {Texture2D: Rect2}}: one texture, so a band batches
+var _special := []  # cells of the level shown holding anything but plain floor: lit by script each frame
 var stats := {}  # the last _draw: light_us, draw_us, cells, lights, slices; draws counts them (Debug mode)  # this frame's flame glows: [centre, radius, colour, alpha]
 var _self_lit := {}  # texture -> its glowing pixels only, from <id>_glow.png (or null)
 var _canvas: CanvasItem = self  # where the drawing helpers draw: this view, or the Slice being drawn
@@ -74,8 +82,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if GameSettings.testing or sample_id != "":
-		return
+	if (GameSettings.testing and not GameSettings.flag("bench")) or sample_id != "":
+		return  # --bench: run as in the game (flicker, redraws), for timing with --debug
 	time += delta
 	_daylight_clock(delta)
 	var was := Vector2(player["rx"], player["ry"])
@@ -125,6 +133,7 @@ func _daylight_clock(delta: float) -> void:
 	Lighting.hour = h
 	if _lights.any(func(l): return l["kind"] == "daylight") or JSON.stringify(world.get("lighting", {})).contains("daylight"):
 		_base = Lighting.ambient_grid(world)
+		_bake_floor_light()
 
 
 ## Put the owner on a cell at once (the start, a load).
@@ -310,6 +319,7 @@ func set_world(w: Dictionary, web: String) -> void:
 	_frames.clear()
 	_moving_art = w.get("assets", []).any(func(n): return Frames.is_frame_name(str(n)))
 	_self_lit.clear()
+	_drop_floors()
 	show_level(int(player.get("level", 0)))
 	var saved = w.get("tally_saved")
 	var at: Array = w.get("tally", [0, 0])
@@ -327,7 +337,11 @@ func show_level(n: int) -> void:
 	shown = n if floors.has(n) else int(full.get("level", 0))
 	world = floors.get(shown, full)
 	var w: Dictionary = world
-	_order = _standing_order()
+	if _floor_levels.has(shown) and _floor_levels[shown].has("order"):
+		_order = _floor_levels[shown]["order"]  # worked out on the first visit (the stairs hitch)
+	else:
+		_order = _standing_order()
+		_floor_levels[shown] = {"order": _order}
 	_base = Lighting.ambient_grid(w)
 	_lights = Lighting.find_lights(w)
 	_paintings.clear()
@@ -351,6 +365,15 @@ func show_level(n: int) -> void:
 			_lights.append(l)
 			_on_light[cell] = l
 	_wall_variants = Walls.all(w)
+	_special.clear()
+	var map: Array = w["map"]
+	for y in map.size():
+		for x in String(map[y]).length():
+			var id := id_at(x, y)
+			if id != "" and str(iso_of(id).get("shape", "")) not in ["floor", "inlay", "glint"]:
+				_special.append(Vector2i(x, y))
+	_light = _base.map(func(row): return row.duplicate())
+	_show_floor(shown)
 	queue_redraw()
 
 
@@ -562,45 +585,39 @@ func _draw() -> void:
 	var t0 := Time.get_ticks_usec()
 	stats["standing_us"] = 0  # the slices add theirs as they draw, after this
 	Lighting.flicker(_lights, time)
-	# Only what the camera can see is lit and drawn: the whole floor every frame was too slow once the
-	# octagon floor made it 89 x 39 (Kristian, 2 Dec). Cells off screen keep their room's base light.
+	_floor_uniforms_now()
+	# The floor itself is drawn once per level (FloorChunk) and lit by floor_light.gdshader. Here only
+	# the cells holding something else (walls, furniture, flat pieces) and those under the figures are
+	# lit, and only those on screen. A cell off screen keeps the light it had.
 	var view := visible_rect()
 	var seen := {}
 	var c0 := View.pick_cell(view.position)
 	var c1 := View.pick_cell(view.end)
+	var bl := View.pick_cell(Vector2(view.position.x, view.end.y))
+	var tr := View.pick_cell(Vector2(view.end.x, view.position.y))
 	var near := _lights.filter(func(l):  # a light whose reach touches the cells on screen
 		var r := float(l.get("radius", 0)) + 2.0
 		var lx := float(l["x"])
 		var ly := float(l["y"])
-		return lx + ly >= c0.x + c0.y - r and lx + ly <= c1.x + c1.y + r and lx - ly >= View.pick_cell(Vector2(view.position.x, view.end.y)).x - View.pick_cell(Vector2(view.position.x, view.end.y)).y - r and lx - ly <= View.pick_cell(Vector2(view.end.x, view.position.y)).x - View.pick_cell(Vector2(view.end.x, view.position.y)).y + r)
-	_light.resize(map.size())
-	for y in map.size():
-		var row := []
-		for x in String(map[y]).length():
-			if view.has_point(View.to_screen(x, y)):
-				seen[Vector2i(x, y)] = true
-				row.append(Lighting.light_at(x, y, _base[y][x], near, extra_lights))
-			else:
-				row.append(_base[y][x])
-		_light[y] = row
+		return lx + ly >= c0.x + c0.y - r and lx + ly <= c1.x + c1.y + r and lx - ly >= bl.x - bl.y - r and lx - ly <= tr.x - tr.y + r)
+	for c in _special:
+		if view.has_point(View.to_screen(c.x, c.y)):
+			seen[c] = true
+			_light[c.y][c.x] = Lighting.light_at(c.x, c.y, _base[c.y][c.x], near, extra_lights)
+	for e in figures():
+		var fc := Vector2i(roundi(e["rx"]), roundi(e["ry"]))
+		if fc.y >= 0 and fc.y < _light.size() and fc.x >= 0 and fc.x < _light[fc.y].size():
+			_light[fc.y][fc.x] = Lighting.light_at(fc.x, fc.y, _base[fc.y][fc.x], near, extra_lights)
 	stats["light_us"] = Time.get_ticks_usec() - t0
 	stats["cells"] = seen.size()
 	stats["lights"] = near.size()
 	_glows.clear()
-	for y in map.size():
-		for x in String(map[y]).length():
-			if not seen.has(Vector2i(x, y)):
-				continue
-			var id := id_at(x, y)
-			if id == "":
-				continue
-			var iso := iso_of(id)
-			if iso.get("shape") == "block":
-				continue
-			_draw_floor(x, y, id, iso)
-			var shape: String = str(iso.get("shape", ""))
-			if shape in FLAT and shape not in ["floor", "inlay", "glint"]:
-				_draw_flat(x, y, id, iso)
+	for c in seen:
+		var id := id_at(c.x, c.y)
+		var iso := iso_of(id)
+		var shape: String = str(iso.get("shape", ""))
+		if shape in FLAT and shape not in ["floor", "inlay", "glint"]:
+			_draw_flat(c.x, c.y, id, iso)
 	var items := _order.filter(func(it): return it["cells"].any(func(c): return seen.has(c)))
 	for e in figures():
 		var fig := {"depth": e["rx"] + e["ry"] + 0.5, "x": e["rx"], "figure": true, "e": e, "box": View.cell_box(e["rx"], e["ry"])}
@@ -628,6 +645,212 @@ func _draw() -> void:
 	stats["draw_us"] = Time.get_ticks_usec() - t0  # the map's own part; the slices draw after it
 	stats["slices"] = _slices.size()
 	stats["draws"] = int(stats.get("draws", 0)) + 1
+
+
+# ---------- the floor, drawn once per level and lit on the graphics card ----------
+
+## Forget every built floor (a new world, new art): they are built again when shown.
+func _drop_floors() -> void:
+	for lv in _floor_levels.values():
+		for n in lv.get("chunks", []):
+			n.queue_free()
+	_floor_levels.clear()
+
+
+## Show level n's floor (building it the first time) and give the shader its light.
+func _show_floor(n: int) -> void:
+	if _floor_mat == null:
+		_floor_mat = ShaderMaterial.new()
+		_floor_mat.shader = FLOOR_SHADER
+	var lv: Dictionary = _floor_levels.get(n, {})
+	_floor_levels[n] = lv
+	if not lv.has("chunks"):
+		lv["chunks"] = _build_floor_chunks()
+	for other in _floor_levels:
+		for c in _floor_levels[other].get("chunks", []):
+			c.visible = other == n
+	_bake_floor_light()
+
+
+## The floor of the level shown, cut into bands of CHUNK rows: a shaded node (the floor, lit by the
+## shader) and an unshaded one (the self-lit masks of glinting tiles) each.
+func _build_floor_chunks() -> Array:
+	var groups := {}
+	var map: Array = world["map"]
+	for y in map.size():
+		for x in String(map[y]).length():
+			var id := id_at(x, y)
+			if id == "" or str(iso_of(id).get("shape", "")) == "block":
+				continue
+			var key := y / CHUNK
+			if not groups.has(key):
+				groups[key] = []
+			groups[key].append([Vector2i(x, y), id])  # the id with it: a chunk may redraw on another level
+	_floor_atlas = _make_floor_atlas(groups)
+	var out := []
+	for key in groups:
+		var glows: bool = not no_glow and groups[key].any(func(c): return _floor_tex(c[0], c[1]) != null and _self_lit_of(_floor_tex(c[0], c[1])) != null)
+		for glow in ([false, true] if glows else [false]):
+			var n := FloorChunk.new()
+			n.view = self
+			n.cells = groups[key]
+			n.glow = glow
+			n.show_behind_parent = true
+			n.material = null if glow else _floor_mat
+			if not glow and not _floor_atlas.is_empty():
+				n.set_meta("atlas", _floor_atlas["tex"])
+				n.set_meta("atlas_at", _floor_atlas["at"])
+			add_child(n)
+			out.append(n)
+	return out
+
+
+## Every floor picture this level uses, side by side in one texture, and where each lies in it.
+func _make_floor_atlas(groups: Dictionary) -> Dictionary:
+	var texs := []
+	for key in groups:
+		for c in groups[key]:
+			var t: Texture2D = _floor_tex(c[0], c[1])
+			if t and t not in texs:
+				texs.append(t)
+	if texs.is_empty():
+		return {}
+	var w := 0
+	var h := 0
+	for t in texs:
+		w += int(t.get_width()) + 2
+		h = maxi(h, int(t.get_height()))
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	var at := {}
+	var x := 0
+	for t in texs:
+		var src: Image = t.get_image()
+		if src == null:
+			continue
+		src.convert(Image.FORMAT_RGBA8)
+		img.blit_rect(src, Rect2i(Vector2i.ZERO, src.get_size()), Vector2i(x, 0))
+		at[t] = Rect2(x, 0, src.get_width(), src.get_height())
+		x += src.get_width() + 2  # a gap, so nearest sampling never picks up a neighbour
+	return {"tex": ImageTexture.create_from_image(img), "at": at}
+
+
+## The base light per cell (the room, plus every steady light), one pixel per cell, for the shader;
+## and the lights that move, as its arrays. Again when the level, the world or the daylight changes.
+func _bake_floor_light() -> void:
+	if _floor_mat == null:
+		return
+	var map: Array = world["map"]
+	var size := Vector2i(0, map.size())
+	for row in map:
+		size.x = maxi(size.x, String(row).length())
+	if size.x == 0 or size.y == 0:
+		return
+	var baked := _base.map(func(row): return row.duplicate())
+	var moving := []
+	for l in _lights:
+		if str(l.get("kind", "steady")) != "steady":
+			moving.append(l)
+			continue
+		var r: float = l["radius"]
+		for y in range(maxi(0, int(l["y"] - r)), mini(size.y, int(l["y"] + r) + 1)):
+			for x in range(maxi(0, int(l["x"] - r)), mini(String(map[y]).length(), int(l["x"] + r) + 1)):
+				baked[y][x] = Lighting.add_light(baked[y][x], l, l["strength"], x, y)
+	var img := Image.create(size.x, size.y, false, Image.FORMAT_RGBF)
+	for y in size.y:
+		for x in String(map[y]).length():
+			var v: Vector3 = baked[y][x]
+			img.set_pixel(x, y, Color(v.x, v.y, v.z))
+	_floor_mat.set_shader_parameter("base_light", ImageTexture.create_from_image(img))
+	_floor_mat.set_shader_parameter("grid_size", size)
+	_floor_mat.set_shader_parameter("outside", Lighting.AMBIENT)
+	var kinds := {"flicker": 1, "pulse": 2, "strobe": 3, "shift": 4, "daylight": 5}
+	var pos := []
+	var rgb := []
+	var rgb2 := []
+	var par := []
+	for l in moving.slice(0, MAX_SHADER_LIGHTS):
+		pos.append(Vector4(l["x"], l["y"], l["radius"], l["strength"]))
+		rgb.append(Vector4(l["rgb"].x, l["rgb"].y, l["rgb"].z, kinds.get(str(l["kind"]), 0)))
+		rgb2.append(Vector4(l["rgb2"].x, l["rgb2"].y, l["rgb2"].z, l["period"]))
+		par.append(Vector4(l["depth"], l["every"], l["flash"], 0.0))
+	while pos.size() < MAX_SHADER_LIGHTS:
+		for a in [pos, rgb, rgb2, par]:
+			a.append(Vector4.ZERO)
+	_floor_mat.set_shader_parameter("n_lights", mini(moving.size(), MAX_SHADER_LIGHTS))
+	_floor_mat.set_shader_parameter("l_pos", pos)
+	_floor_mat.set_shader_parameter("l_rgb", rgb)
+	_floor_mat.set_shader_parameter("l_rgb2", rgb2)
+	_floor_mat.set_shader_parameter("l_par", par)
+
+
+## What changes every frame: the clock, the daylight, and the lights that move with someone.
+func _floor_uniforms_now() -> void:
+	if _floor_mat == null:
+		return
+	_floor_mat.set_shader_parameter("t", time)
+	_floor_mat.set_shader_parameter("day", Lighting.dayness())
+	var pos := []
+	var rgb := []
+	for l in extra_lights.slice(0, 4):
+		pos.append(Vector4(l["x"], l["y"], l["radius"], l["strength"]))
+		rgb.append(Vector4(l["rgb"].x, l["rgb"].y, l["rgb"].z, 0.0))
+	while pos.size() < 4:
+		pos.append(Vector4.ZERO)
+		rgb.append(Vector4.ZERO)
+	_floor_mat.set_shader_parameter("n_extra", mini(extra_lights.size(), 4))
+	_floor_mat.set_shader_parameter("e_pos", pos)
+	_floor_mat.set_shader_parameter("e_rgb", rgb)
+
+
+## One floor cell, unlit (the shader lights it), on a chunk: its tile with the cell's small brightness
+## difference in the vertex colour; or, for the glow pass, only its self-lit mask.
+## The picture a floor cell draws with (as _draw_floor), or null for the drawn diamond.
+func _floor_tex(c: Vector2i, id: String) -> Texture2D:
+	var shape: String = str(iso_of(id).get("shape", ""))
+	var tex: Texture2D = null
+	if shape == "inlay":
+		tex = sprite_for(id)[0]
+	elif shape == "glint":
+		tex = sprite_for("floor_glint")[0]
+	return tex if tex else floor_at(c.x, c.y)
+
+
+func _draw_floor_cell(canvas: CanvasItem, c: Vector2i, id: String, glow: bool) -> void:
+	var iso := iso_of(id)
+	var at := View.to_screen(c.x, c.y)
+	var tex := _floor_tex(c, id)
+	if glow:
+		var g := _self_lit_of(tex) if tex else null
+		if g:
+			canvas.draw_texture_rect(g, Rect2(at - tex.get_size() / 2.0, tex.get_size()), false)
+		return
+	var k := 0.93 + 0.14 * Palette.cell_hash(c.x * 3 + 1, c.y * 7 + 2)
+	var code := Color(k, c.x / 256.0, c.y / 256.0)  # for floor_light.gdshader: brightness, then the cell
+	if tex:
+		var dest := Rect2(at - tex.get_size() / 2.0, tex.get_size())
+		var region = canvas.get_meta("atlas_at", {}).get(tex)
+		if region is Rect2:
+			canvas.draw_texture_rect_region(canvas.get_meta("atlas"), dest, region, code)
+		else:
+			canvas.draw_texture_rect(tex, dest, false, code)
+		return
+	var was := _canvas
+	_canvas = canvas
+	var base := Palette.col(iso.get("floor", "glass"))
+	_diamond(at, 1.0, Color((0.85 + Palette.cell_hash(c.x, c.y) * 0.3) * (base.r + base.g + base.b) / 4.8, c.x / 256.0, c.y / 256.0))
+	_canvas = was
+
+
+## A piece of the floor, drawn once (its cells, unlit) and lit by floor_light.gdshader; the engine
+## leaves it out when it is off screen.
+class FloorChunk extends Node2D:
+	var view: Node2D
+	var cells := []
+	var glow := false
+
+	func _draw() -> void:
+		for c in cells:
+			view._draw_floor_cell(self, c[0], c[1], glow)
 
 
 ## The part of the map on screen, in this node's coordinates, with a margin for tall things (walls,
@@ -1121,7 +1344,10 @@ func _face_point(cell: Vector2i, south: bool) -> Callable:
 ## The light on the floor in front of a wall face.
 func _light_before(cell: Vector2i, south: bool) -> Vector3:
 	var front := cell + (Vector2i(0, 1) if south else Vector2i(1, 0))
-	return _light[front.y][front.x] if front.y >= 0 and front.y < _light.size() and front.x >= 0 and front.x < _light[front.y].size() else Lighting.AMBIENT
+	if front.y < 0 or front.y >= _base.size() or front.x < 0 or front.x >= _base[front.y].size():
+		return Lighting.AMBIENT
+	# the floor in front is lit on the graphics card, so work its light out here (lights at their flicker now)
+	return Lighting.light_at(front.x, front.y, _base[front.y][front.x], _lights, extra_lights)
 
 
 ## A window (tiles.json: a piece of wall with glass in it): the glass on the face toward the room, in

@@ -487,5 +487,15 @@
   "pictures": [
    "pr127-debug-readout.png"
   ]
+ },
+ {
+  "pr": 128,
+  "date": "2026-12-02",
+  "title": "The floor lit on the graphics card",
+  "what": "The floor is drawn once per level, in bands, and lit by a shader with the same light as before (the room, steady lights baked in, flicker, pulse, daylight, the lantern and Tally's glow worked out on the graphics card). Script work per frame in the Hearth went from about 46 ms to about 15 ms, draw calls from about 930 to 655, and going up or down the stairs reuses a floor already built. Every picture is the same, pixel for pixel.",
+  "pictures": [
+   "pr128-hearth-before.png",
+   "pr128-hearth-after.png"
+  ]
  }
 ]
