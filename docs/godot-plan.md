@@ -434,6 +434,17 @@ Voice: Godot has text-to-speech but no speech recognition; voice input needs a p
   shelves), guest branches in the world, the cat, the parser, ticks and talk, `[server] host/port`, the
   Character window's password fields and the menu's "Leave the vault". The API examples are recorded
   with the token (bad_token replaces the guest and login examples).
+- **A frame budget, and standing things lit on the graphics card** (branches `godot/frame-budget-bench`,
+  `godot/standing-light-gpu`; Tally's performance guardrails, steps 1 and 2): `godot/bench.gd` times a
+  crowded Hearth (`--scenario bench --bench`, cap and V-Sync off) and godot_check's `bench` stage fails
+  past `godot/bench_budget.json`. `standing_light.gdshader` lights walls, furniture and what stands on it
+  with the shared `light_common.gdshaderinc` (the floor's too, now worked out per corner): a draw's
+  vertex colour carries a code (`_code`: unlit, a sprite, or a drawn shape's k with its colour from a
+  palette texture) and the cell. Figures, and walls with a window or a painting, keep script light in
+  their own slices. A shaded slice is drawn again only when `_slice_sig` changes (art frames, a tall
+  piece fading near the owner, the epoch after a world or level change); `_item_moves`, the glow test and
+  figures' fitting (`View.place_among_near`) are worked out once per floor or near only. Bench: drawing
+  18 ms to 3.6 ms, frame ~23 ms to ~9 ms, 834 draw calls (atlases are next).
 - **The floor lit on the graphics card** (branch `godot/floor-light-gpu`; Kristian's lag report and
   the debug log: the Hearth spent ~35 ms a frame re-laying and re-lighting ~1,000 floor cells in
   script): world_view.gd builds each level's floor once (`FloorChunk`, bands of 8 rows the map's

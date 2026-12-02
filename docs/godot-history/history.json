@@ -511,5 +511,12 @@
   "title": "A frame budget",
   "what": "godot_check now times a crowded Hearth (three times its furniture and lights, Tally, Vellum and the owner) with the frame cap off, and fails a change that makes drawing slower or adds draw calls past the budget. First numbers: about 18 ms of drawing and 838 draw calls a frame; Tally's aim is a 16 ms frame.",
   "pictures": []
+ },
+ {
+  "pr": 133,
+  "date": "2026-12-02",
+  "title": "Standing things lit on the graphics card",
+  "what": "Walls, furniture and what stands on it are lit by a shader too, and a slice of the scene is drawn again only when it changes (a flame's frame, a wall fading as the owner passes behind it, a piece moved), not each time a candle flickers. On the crowded bench room: our drawing from about 18 ms to 3.6 ms a frame, the whole frame from about 23 ms to 9 ms. Every picture is the same, pixel for pixel.",
+  "pictures": []
  }
 ]

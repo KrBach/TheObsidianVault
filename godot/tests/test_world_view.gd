@@ -2,6 +2,7 @@ extends "res://tests/test_case.gd"
 ## world/world_view.gd against the recorded world (tests/api_examples/world_owner.json).
 
 const WorldView := preload("res://world/world_view.gd")
+const Lighting := preload("res://world/lighting.gd")
 const Walking := preload("res://world/walking.gd")
 
 
@@ -124,4 +125,22 @@ func test_a_glow_is_drawn_between_its_fire_and_what_stands_in_front() -> void:
 	check(Vector2i(1, 1) in before, "the brazier is drawn before its glow")
 	check(Vector2i(2, 2) in after, "the wall in front of it after: %s" % [after])
 	eq(v._glows.size(), 1)
+	v.free()
+
+
+func test_a_shaded_slice_draws_again_only_when_it_changes() -> void:
+	var v := view()
+	var still: Dictionary = {}
+	for it in v._order:
+		if not it.get("group", false) and v.iso_of(v.id_at(it["cells"][0].x, it["cells"][0].y)).get("light") is Dictionary:
+			still = it  # a lit piece: its light flickers, its picture does not
+			break
+	check(not still.is_empty(), "a lit piece on the map")
+	var sl := {"glow": false, "shaded": true, "items": [still]}
+	var before: String = v._slice_sig(sl)
+	v.time += 5.0
+	Lighting.flicker(v._lights, v.time)
+	eq(v._slice_sig(sl), before, "a flicker is the shader's: nothing to draw again")
+	check(v._is_shaded(still), "a piece is lit on the graphics card")
+	check(not v._is_shaded({"e": v.player, "cells": []}), "a figure keeps script light")
 	v.free()

@@ -169,6 +169,27 @@ static func depth_order(items: Array) -> Array:
 
 
 ## Move s within list (already holding it) to satisfy its before/after constraints.
+## place_among, comparing only things within NEAR of its depth, as depth_order does (things further
+## apart never overlap on screen): a figure fitted into a long list each frame.
+static func place_among_near(list: Array, s: Dictionary) -> int:
+	var at := list.find(s)
+	list.remove_at(at)
+	var lo := -1
+	var hi := list.size()
+	var d: float = s["depth"]
+	for i in list.size():
+		var o: Dictionary = list[i]
+		if absf(float(o["depth"]) - d) > NEAR:
+			continue
+		if draws_before(o, s):
+			lo = maxi(lo, i)
+		elif draws_before(s, o):
+			hi = mini(hi, i)
+	var pos := mini(maxi(at, lo + 1), hi) if lo < hi else at
+	list.insert(pos, s)
+	return pos
+
+
 static func place_among(list: Array, s: Dictionary) -> int:
 	var at := list.find(s)
 	list.remove_at(at)
