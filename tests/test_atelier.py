@@ -54,6 +54,13 @@ class AtelierTest(unittest.TestCase):
         self.assertIn("kept", self.a.take_down(p["id"]))
         self.assertEqual(self.a.hung(0), [])
 
+    def test_paintings_upstairs_reach_the_client(self):
+        p = self.a.paint("the easel", "The day the Atelier opened")
+        self.assertIn("Hung", self.a.hang(p["id"], self.world, 1, 8, 1))  # the Atelier's west wall
+        self.assertEqual(self.a.hung(0), [])
+        self.assertEqual([(q["at"], q["level"]) for q in self.a.hung(1)], [([1, 8], 1)])
+        self.assertEqual([(q["at"], q["level"]) for q in self.a.hung(None)], [([1, 8], 1)])  # what /api/world sends
+
     def test_tally_tools_go_through_the_same_rules(self):
         w = World(self.state)
         with mock.patch.object(atelier_mod, "claude_painter", lambda cfg: (lambda prompt: PNG)), \
