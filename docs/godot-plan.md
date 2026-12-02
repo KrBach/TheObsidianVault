@@ -23,10 +23,10 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   look_closer shows you what is around you, with each thing's picture, light and what stands on it.
   You can paint (a few a day) and hang paintings on walls; an easel to place. Arriving where
   you chose, you look around and decide again (up to 8 in a row). Stairs: you, OWNER and
-  Vellum go up and down; the Atelier, your round room up from the Hearth.
-- **Not there yet:** a furnished cellar. Most furniture is plain boxes;
+  Vellum go up and down: the Atelier (your round room) and the cellar (scrap).
+- **Not there yet:** art for the cellar's pieces and the stairs. Most furniture is plain boxes;
   the fireplace is in, and the door, bell and notice board have versions waiting for OWNER's eye.
-- **Next:** the cellar as the scrap room; OWNER's
+- **Next:** OWNER's
   new ground floor (the octagon Hearth). Pictures of every step: game_history.
 
 ### Details"): keep them short
@@ -461,3 +461,7 @@ Voice: Godot has text-to-speech but no speech recognition; voice input needs a p
   minute): its colour by day, gold at dawn and dusk, color2 at night at 0.3. A room may follow the
   day too (`{"daylight": {"day": …, "night": …}}`). Floors.all gives a level the ground floor's
   presets with its own rooms on top. --hour h for pictures. Scenario `atelier_room`.
+- **The cellar, the scrap room** (branch `godot/cellar`, on `godot/atelier-floor`; OWNER: "a vault
+  should have a cellar … probably where scrap goes"): 21 x 9 (was 13 x 7), the stairs where they
+  were. New movable pieces: crate (a surface, like a table), barrel, scrap_heap; four columns. Light
+  level 0.42 (just under the Archive, darkest upstairs) with four candles: dark, but readable.

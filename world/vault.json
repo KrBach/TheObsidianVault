@@ -52,7 +52,7 @@
   "W": "treadmill",
   "u": "cushion", "N": "notice_board", "F": "fireplace", "f": "fireplace_side", "y": "easel", "D": "desk_side_e", "E": "fireplace_side_e", "O": "scrying_orb", "L": "lamp_post",
   "v": "cat_bowl", "q": "quill_toy", "P": "column",
-  ">": "stairs_down", "<": "stairs_up", "Q": "window", "k": "skylight"
+  ">": "stairs_down", "<": "stairs_up", "Q": "window", "k": "skylight", "X": "crate", "U": "barrel", "&": "scrap_heap"
  },
  "_levels_note": "Levels are separate maps, not stacked. The top-level map is the ground floor (level 0); each entry in 'levels' is a floor of its own with its map, rooms and lighting, sharing the legend. 'stairs' links a stairs tile on one level to the cell you land on in another; every flight needs a way back. Named places say their level in 'spots' (no level: the ground floor). Brass, the cat and the imp stay on the ground floor for now.",
  "stairs": [
@@ -66,22 +66,24 @@
    "level": -1,
    "name": "The Cellar",
    "map": [
-    "#############",
-    "#<.....,...%#",
-    "#...........#",
-    "#..b....R...#",
-    "#......,....#",
-    "#i.........i#",
-    "#############"
+    "#####################",
+    "#<.....X.XX....b..%.#",
+    "#....P.....P.....XX.#",
+    "#.XX.........&&&....#",
+    "#.X...R.i....&&&..U.#",
+    "#.....Pi....P.....U.#",
+    "#..UU..........X....#",
+    "#i...%.....&.......i#",
+    "#####################"
    ],
    "rooms": [
-    {"id": "cellar", "name": "The Cellar", "rect": [0, 0, 13, 7],
-     "desc": "A low, cold room under the Archive, down a narrow flight from its south-west corner. Two candles, a bench and a table, and a few loose pages nobody has filed. It is very quiet down here."}
+    {"id": "cellar", "name": "The Cellar", "rect": [0, 0, 21, 9],
+     "desc": "A low, cold vault under the Archive, down a narrow flight from its south-west corner. This is where scrap goes: crates nobody opens, barrels, heaps of broken things too good to throw away, and stone columns holding the whole vault up. A few candles, a bench and a table, and a few loose pages nobody has filed."}
    ],
    "lighting": {
     "default": {"level": 1.0, "warm": 0.0},
     "presets": {"gloom": {"level": 0.3, "warm": 0.0}},
-    "rooms": {"cellar": {"preset": "gloom"}}
+    "rooms": {"cellar": {"level": 0.42, "warm": 0.05}}
    }
   },
   {

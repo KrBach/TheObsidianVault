@@ -999,6 +999,57 @@
           "strength": 0.45
         }
       }
+    },
+    "crate": {
+      "movable": true,
+      "glyph": "▣",
+      "fg": "#a07a4a",
+      "bg": "#0a0710",
+      "solid": true,
+      "name": "crate",
+      "desc": "A wooden crate, nailed shut long ago. Something inside shifts when you lean on it.",
+      "iso": {
+        "shape": "box",
+        "h": 14,
+        "f": 0.78,
+        "color": "wood",
+        "floor": "glass"
+      },
+      "surface": {
+        "top": 14
+      }
+    },
+    "barrel": {
+      "movable": true,
+      "glyph": "Θ",
+      "fg": "#8a6a3a",
+      "bg": "#0a0710",
+      "solid": true,
+      "name": "barrel",
+      "desc": "An old barrel banded with iron. It smells faintly of ink.",
+      "iso": {
+        "shape": "column",
+        "h": 18,
+        "f": 0.55,
+        "color": "#3e2a18",
+        "floor": "glass"
+      }
+    },
+    "scrap_heap": {
+      "movable": true,
+      "glyph": "&",
+      "fg": "#8a8090",
+      "bg": "#0a0710",
+      "solid": true,
+      "name": "heap of scrap",
+      "desc": "Scrap: a cracked lantern, two chair legs, the gears of something that once ticked. Too good to throw away, too broken to use.",
+      "iso": {
+        "shape": "box",
+        "h": 9,
+        "f": 0.85,
+        "color": "#2c2630",
+        "floor": "glass"
+      }
     }
   },
   "creatures": {

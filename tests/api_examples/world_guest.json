@@ -174,7 +174,7 @@
     "tally": 0.15
    },
    "asleep": false,
-   "fed_at": 1796199378.184403,
+   "fed_at": 1796200113.462209,
    "fondness": {
     "owner": "keeps a polite distance from",
     "tally": "keeps a polite distance from"
@@ -327,6 +327,7 @@
   "legend": {
    "#": "wall",
    "%": "papers",
+   "&": "scrap_heap",
    "*": "brazier",
    "+": "door",
    ",": "floor_glint",
@@ -352,7 +353,9 @@
    "R": "table",
    "S": "shelf",
    "T": "floor",
+   "U": "barrel",
    "W": "treadmill",
+   "X": "crate",
    "Y": "hammock",
    "\\": "graph_edge",
    "b": "bench",
@@ -390,30 +393,33 @@
      },
      "rooms": {
       "cellar": {
-       "preset": "gloom"
+       "level": 0.42,
+       "warm": 0.05
       }
      }
     },
     "map": [
-     "#############",
-     "#<.....,...%#",
-     "#...........#",
-     "#..b....R...#",
-     "#......,....#",
-     "#i.........i#",
-     "#############"
+     "#####################",
+     "#<.....X.XX....b..%.#",
+     "#....P.....P.....XX.#",
+     "#.XX.........&&&....#",
+     "#.X...R.i....&&&..U.#",
+     "#.....Pi....P.....U.#",
+     "#..UU..........X....#",
+     "#i...%.....&.......i#",
+     "#####################"
     ],
     "name": "The Cellar",
     "rooms": [
      {
-      "desc": "A low, cold room under the Archive, down a narrow flight from its south-west corner. Two candles, a bench and a table, and a few loose pages nobody has filed. It is very quiet down here.",
+      "desc": "A low, cold vault under the Archive, down a narrow flight from its south-west corner. This is where scrap goes: crates nobody opens, barrels, heaps of broken things too good to throw away, and stone columns holding the whole vault up. A few candles, a bench and a table, and a few loose pages nobody has filed.",
       "id": "cellar",
       "name": "The Cellar",
       "rect": [
        0,
        0,
-       13,
-       7
+       21,
+       9
       ]
      }
     ]
@@ -1005,6 +1011,22 @@
      "top": 30
     }
    },
+   "barrel": {
+    "bg": "#0a0710",
+    "desc": "An old barrel banded with iron. It smells faintly of ink.",
+    "fg": "#8a6a3a",
+    "glyph": "\u0398",
+    "iso": {
+     "color": "#3e2a18",
+     "f": 0.55,
+     "floor": "glass",
+     "h": 18,
+     "shape": "column"
+    },
+    "movable": true,
+    "name": "barrel",
+    "solid": true
+   },
    "bed": {
     "bg": "#0a0710",
     "desc": "A narrow bed with a grey blanket.",
@@ -1282,6 +1304,25 @@
       "sit",
       "lie"
      ]
+    }
+   },
+   "crate": {
+    "bg": "#0a0710",
+    "desc": "A wooden crate, nailed shut long ago. Something inside shifts when you lean on it.",
+    "fg": "#a07a4a",
+    "glyph": "\u25a3",
+    "iso": {
+     "color": "wood",
+     "f": 0.78,
+     "floor": "glass",
+     "h": 14,
+     "shape": "box"
+    },
+    "movable": true,
+    "name": "crate",
+    "solid": true,
+    "surface": {
+     "top": 14
     }
    },
    "cushion": {
@@ -1703,6 +1744,22 @@
     },
     "name": "quill on a string",
     "solid": false
+   },
+   "scrap_heap": {
+    "bg": "#0a0710",
+    "desc": "Scrap: a cracked lantern, two chair legs, the gears of something that once ticked. Too good to throw away, too broken to use.",
+    "fg": "#8a8090",
+    "glyph": "&",
+    "iso": {
+     "color": "#2c2630",
+     "f": 0.85,
+     "floor": "glass",
+     "h": 9,
+     "shape": "box"
+    },
+    "movable": true,
+    "name": "heap of scrap",
+    "solid": true
    },
    "scribe_desk": {
     "bg": "#1a1220",

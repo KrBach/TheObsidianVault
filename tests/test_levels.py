@@ -130,7 +130,7 @@ class CellarLoadsTest(unittest.TestCase):
         self.assertIsNotNone(cellar)
         self.assertEqual(cellar["name"], "The Cellar")
         self.assertNotEqual(cellar["map"], self.world["map"])
-        self.assertLess(len(cellar["map"]) * len(cellar["map"][0]), len(self.world["map"]) * len(self.world["map"][0]) // 10)
+        self.assertLess(len(cellar["map"]) * len(cellar["map"][0]), len(self.world["map"]) * len(self.world["map"][0]) // 5)
         self.assertEqual([r["id"] for r in cellar["rooms"]], ["cellar"])
         self.assertEqual([s["id"] for s in cellar["spots"]], ["cellar"])
         # the ground floor's own view keeps none of the cellar's places
@@ -151,7 +151,7 @@ class CellarLoadsTest(unittest.TestCase):
         light = floor_of(self.world, CELLAR)["lighting"]
         row = light["rooms"]["cellar"]
         level = {**light["presets"].get(row.get("preset"), {}), **row}.get("level")
-        self.assertLessEqual(level, 0.35)  # gloom: darker than every ground-floor room
+        self.assertLessEqual(level, 0.45)  # dark, but its crates still read by candlelight
         ground = self.world["lighting"]["rooms"]
         self.assertLess(level, min(r["level"] for r in ground.values()))
 
@@ -184,13 +184,9 @@ class ReachabilityAcrossLevelsTest(unittest.TestCase):
 
     def test_a_cut_off_corner_of_the_cellar_is_found(self):
         rows = list(floor_of(self.world, CELLAR)["map"])
-        rows[3] = "#..b....R#..#"  # a wall across ...
-        rows[2] = "#........#..#"
-        rows[1] = "#<.....,.#.%#"
-        rows[4] = "#......,.#..#"
-        rows[5] = "#i.......#.i#"
+        rows = [r if y in (0, len(rows) - 1) else r[:16] + "#" + r[17:] for y, r in enumerate(rows)]  # a wall across the east end
         found = self.problems(self.set_cellar(rows))
-        self.assertTrue(any(p.startswith("The Cellar: (10,") and "cannot be reached from the stairs" in p for p in found), found)
+        self.assertTrue(any(p.startswith("The Cellar: (1") and "cannot be reached from the stairs" in p for p in found), found)
 
     def test_a_cellar_without_stairs_down_to_it_is_unreachable(self):
         world = copy.deepcopy(self.world)
@@ -209,17 +205,17 @@ class ReachabilityAcrossLevelsTest(unittest.TestCase):
         self.assertIn("the stairs at (1,1) on level -1 lead nowhere", found)
         self.assertIn("stairs from level 0 to level -1 have no way back", found)
         world = copy.deepcopy(self.world)
-        world["stairs"][0]["to"] = [8, 3]  # the cellar table
+        world["stairs"][0]["to"] = [6, 4]  # the cellar table
         found = self.problems(world)
-        self.assertTrue(any("land on (8,3) on level -1, which is not clear floor" in p for p in found), found)
+        self.assertTrue(any("land on (6,4) on level -1, which is not clear floor" in p for p in found), found)
 
     def test_a_cellar_place_is_checked_on_the_cellar_map(self):
         world = copy.deepcopy(self.world)
         # (6,2), the cellar place, is a Library shelf on the ground floor
         self.assertTrue(self.tiles[self.world["legend"][self.world["map"][2][6]]]["solid"])
         self.assertEqual(self.problems(world), [])  # so the cellar place must not be checked on that map
-        next(s for s in world["spots"] if s["id"] == "cellar")["at"] = [8, 3]  # on the cellar table
-        self.assertTrue(any("spot 'cellar' at (8,3) cannot be reached" in p for p in self.problems(world)))
+        next(s for s in world["spots"] if s["id"] == "cellar")["at"] = [6, 4]  # on the cellar table
+        self.assertTrue(any("spot 'cellar' at (6,4) cannot be reached" in p for p in self.problems(world)))
 
     def test_the_command_line_check_passes(self):
         self.assertEqual(check_map_main(), 0)
