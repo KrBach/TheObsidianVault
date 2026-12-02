@@ -559,15 +559,32 @@ func _draw() -> void:
 		return
 	var map: Array = world["map"]
 	Lighting.flicker(_lights, time)
+	# Only what the camera can see is lit and drawn: the whole floor every frame was too slow once the
+	# octagon floor made it 89 x 39 (Kristian, 2 Dec). Cells off screen keep their room's base light.
+	var view := visible_rect()
+	var seen := {}
+	var c0 := View.pick_cell(view.position)
+	var c1 := View.pick_cell(view.end)
+	var near := _lights.filter(func(l):  # a light whose reach touches the cells on screen
+		var r := float(l.get("radius", 0)) + 2.0
+		var lx := float(l["x"])
+		var ly := float(l["y"])
+		return lx + ly >= c0.x + c0.y - r and lx + ly <= c1.x + c1.y + r and lx - ly >= View.pick_cell(Vector2(view.position.x, view.end.y)).x - View.pick_cell(Vector2(view.position.x, view.end.y)).y - r and lx - ly <= View.pick_cell(Vector2(view.end.x, view.position.y)).x - View.pick_cell(Vector2(view.end.x, view.position.y)).y + r)
 	_light.resize(map.size())
 	for y in map.size():
 		var row := []
 		for x in String(map[y]).length():
-			row.append(Lighting.light_at(x, y, _base[y][x], _lights, extra_lights))
+			if view.has_point(View.to_screen(x, y)):
+				seen[Vector2i(x, y)] = true
+				row.append(Lighting.light_at(x, y, _base[y][x], near, extra_lights))
+			else:
+				row.append(_base[y][x])
 		_light[y] = row
 	_glows.clear()
 	for y in map.size():
 		for x in String(map[y]).length():
+			if not seen.has(Vector2i(x, y)):
+				continue
 			var id := id_at(x, y)
 			if id == "":
 				continue
@@ -578,7 +595,7 @@ func _draw() -> void:
 			var shape: String = str(iso.get("shape", ""))
 			if shape in FLAT and shape not in ["floor", "inlay", "glint"]:
 				_draw_flat(x, y, id, iso)
-	var items := _order.duplicate()
+	var items := _order.filter(func(it): return it["cells"].any(func(c): return seen.has(c)))
 	for e in figures():
 		var fig := {"depth": e["rx"] + e["ry"] + 0.5, "x": e["rx"], "figure": true, "e": e, "box": View.cell_box(e["rx"], e["ry"])}
 		var at := items.size()
@@ -602,6 +619,19 @@ func _draw() -> void:
 		n.data = _slices[i] if i < _slices.size() else {"glow": false, "items": []}
 		n.set_glow(bool(n.data["glow"]))
 		n.queue_redraw()
+
+
+## The part of the map on screen, in this node's coordinates, with a margin for tall things (walls,
+## shelves) whose cell is just below the bottom edge and for glows reaching in from the sides. Without a
+## viewport (unit tests) it is everything.
+func visible_rect() -> Rect2:
+	var cam := get_viewport().get_camera_2d() if is_inside_tree() else null
+	if cam == null:
+		return Rect2(-1e6, -1e6, 2e6, 2e6)
+	# where the camera is going (main.gd follows the owner), not where it is: it eases behind
+	var centre := View.to_screen(player["rx"], player["ry"]) - Vector2(0, 20)
+	var half := get_viewport_rect().size / (2.0 * cam.zoom)
+	return Rect2(centre - half, half * 2.0).grow_individual(160, 96, 160, 200)
 
 
 ## Cut the standing things (back to front) into slices: runs of pieces, each glowing piece ending its
