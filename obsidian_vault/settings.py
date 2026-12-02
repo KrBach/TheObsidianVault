@@ -24,7 +24,7 @@ CORE_FILES_HINT = "it has no bootstrap.md or soul.md, so Tally's core will not l
 
 
 def view(cfg) -> dict:
-    """What the Settings window shows. The owner's own paths: never send this to a guest."""
+    """What the Settings window shows: the owner's own paths."""
     def folder(p):
         return {"path": home_form(p) if p else "", "exists": bool(p and Path(p).is_dir())}
     return {

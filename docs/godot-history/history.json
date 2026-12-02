@@ -455,5 +455,12 @@
   "title": "The browser client removed",
   "what": "The clean break from the proof of concept: the browser game's code is gone (the git tag browser-client-final keeps it), its art lives in art/ for the Godot client, and the server hands out only pictures and fonts. Nothing on screen changes.",
   "pictures": []
+ },
+ {
+  "pr": 124,
+  "date": "2026-12-02",
+  "title": "No login, no guests",
+  "what": "Whoever starts the game is the owner: the door, the password and the guest Tally are gone (OWNER's choice; a character creator comes later). The Character window loses its password fields and the menu its log-out line.",
+  "pictures": []
  }
 ]

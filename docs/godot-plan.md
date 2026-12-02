@@ -21,7 +21,7 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   at the easel and hang paintings on any floor; OWNER opens them large. The bell calls you. Three
   floors: OWNER's octagon ground floor (the Hearth in the middle, two wings, a Workshop), your Atelier
   upstairs and the cellar (scrap) below.
-- **Not there yet:** guests and the login door are dropped (a character creator comes later). Small
+- **Not there yet:** guests and the login are gone (a character creator comes later). Small
   life (pool ripples, the loose page, the guttering candle) and reading replies aloud are next. Most
   furniture is still plain boxes.
 - **Next:** art with you (stairs, desk, chairs, couch, shelves, tables, window, skylight, benches),
@@ -386,7 +386,8 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
 3. Residents: Tally, Vellum, the imp, Brass (movement, animation, states).
 4. Talk box and the parser, through `Backend`.
 5. Ledger, notice board, menus, the interface skin as a Godot theme.
-6. Character creation and local profiles (replaces guest login): name, portrait, time zone; saved
+6. Character creation and local profiles (OWNER, 2 Dec: guests are dropped; this comes later, so people
+   can try the game on OWNER's machine): name, portrait, time zone; saved
    through `Backend` while the server runs. Keep owner vs visitor: only the owner profile reaches
    the vault; visitors get the guest Tally.
 7. Parity check, then retire the browser client.
@@ -425,8 +426,14 @@ Voice: Godot has text-to-speech but no speech recognition; voice input needs a p
   folder listing, no pages). Tests that ran the browser's JavaScript are retired (test_view.py,
   test_seats.py, and the JS classes in test_sprites, test_lighting, test_levels, test_ambient,
   test_furniture_lights, test_rotation); the Godot tests cover the same rules. The palette check reads
-  godot/world/palette.gd. Next in this step: the login door, the password and guests go (OWNER chose
-  to drop guests; a character creator comes later).
+  godot/world/palette.gd.
+- **No login, no guests** (branch `godot/drop-guests`; OWNER chose option A, 2 Dec): the server runs
+  only for its client (`--client`; without it, it says how to play and stops), answers only the session
+  token, and the token holder is the owner. Gone: auth.py and the password (login.json, sessions),
+  /api/login and /api/logout, the guest Tally (GuestClaudeBrain, context/tally-guest.md, closed
+  shelves), guest branches in the world, the cat, the parser, ticks and talk, `[server] host/port`, the
+  Character window's password fields and the menu's "Leave the vault". The API examples are recorded
+  with the token (bad_token replaces the guest and login examples).
 - **The octagon ground floor** (branch `godot/octagon-ground`; OWNER's sketch, layout draft 4 with Tally's
   fixes): 89 x 39. The Hearth an octagon 23 across in the middle (fire and desk on the north face, pool
   in the centre, braziers on the upper diagonals, a stair bay on each lower diagonal: up (33,25) to the

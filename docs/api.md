@@ -22,24 +22,20 @@ required field). Adding an optional key is not a new version.
 - **Format:** JSON in, JSON out, `Content-Type: application/json`. POST bodies are JSON objects (at
   most 6 MB); a body that is not an object is `400 {"error": "bad request"}`.
 - **Errors:** `{"error": "<text>"}`, or `{"ok": false, "error": "<text>"}` on the POSTs that report
-  `ok`. 400 bad input, 401 not logged in, 403 owner only, 404 unknown, 409 conflict (ledger, queue),
+  `ok`. 400 bad input, 401 no or wrong token, 404 unknown, 409 conflict (ledger, queue),
   413 too large, 502 a model call failed.
-- **Login:** a session cookie (`HttpOnly`, `SameSite=Strict`) set by `POST /api/login`. Every `/api/`
-  call except `health` and `login` needs it. Two roles: `owner` and `guest`.
-- **Owner only** (403 for a guest): every path starting with `/api/board`, `/api/errands`,
-  `/api/pending`, `/api/tally`, `/api/character`, `/api/settings`, `/api/art`, `/api/paintings`, `/api/brass`, `/api/queue`,
-  `/api/quit`, `/api/vault`, `/api/client`.
+- **Token:** the server makes a fresh session token when it starts (`python3 -m obsidian_vault --client`
+  prints it in its handshake line). Every request carries it in `X-Vault-Token`; without it the answer
+  is 401 `{"error": "bad token"}`. The token holder is the owner: there are no other roles (guests and
+  the login were dropped on 2 Dec 2026).
 - **No push channel:** the client polls (`/api/world`, `/api/brass`, `/api/pending`, `/api/board`,
   `/api/vault/stamp`). Only `/api/talk` streams.
 
-## Without a login
+## Basics
 
 | Endpoint | Answer |
 | --- | --- |
 | `GET /api/health` | `{"ok": true, "server": "the-obsidian-vault", "api_version": 1}`. Check `api_version` before anything else. |
-| `GET /api/login` | `{"role": "owner" \| "guest" \| null, "has_password": bool, "names": {owner, companion, owner_portrait}}` |
-| `POST /api/login` | Body `{"role": "owner", "password": "…", "new_password": bool}` (`new_password` true sets the first password) or `{"role": "guest"}`. `{"ok": true, "role"}` and the cookie; 401 `{"ok": false, "error"}`. |
-| `POST /api/logout` | `{"ok": true}`, cookie cleared. |
 | `GET /portrait/owner` | The owner's uploaded portrait (PNG, JPEG or WebP); 404 without one. |
 
 ## The world
@@ -72,7 +68,7 @@ Other types may appear; ignore what you do not know.
 
 | Endpoint | Answer |
 | --- | --- |
-| `POST /api/reset` | Close Tally's conversation and start a fresh one (owner: with a handoff; guest: just fresh). `{"ok": true, …}` |
+| `POST /api/reset` | Close Tally's conversation and start a fresh one (with a handoff). `{"ok": true, …}` |
 | `POST /api/brass/talk` | Owner only. `{"text"}` → `{"ok": true, "reply"}`, one small model call; 502 if it fails. A `>` line goes to the parser, as above. |
 
 ## The cat (Vellum)
@@ -90,7 +86,7 @@ where the two sides can disagree.
 | Endpoint | When |
 | --- | --- |
 | `POST /api/tally` | Owner only. Where Tally is and what she is doing (`x`, `y`, `level`, `doing: {kind, why, name, firm_until}`, `pose`, `goal`), so she is there after a restart. |
-| `POST /api/cat` | The cat's snapshot (position, mood), owner's game only; a guest's is skipped. |
+| `POST /api/cat` | The cat's snapshot (position, mood), owner's game. |
 | `POST /api/brass/seen` | `{"errand"}`: Brass's walk to the notice board has been shown. Answers Brass's state. |
 | `POST /api/brass/fetched` | `{"errand"}`: the imp reached Brass. Answers Brass's state. |
 | `POST /api/activity` | `{}`: the owner did something; the idle timer starts again. |
@@ -130,6 +126,6 @@ port and token as its own handshake, then stays as a relay: when its stdin close
 | `GET /api/art` | The art versions kept for each piece (obsidian_vault/art.py): `{pieces: {piece: {chosen, versions: [{id, title, note, tiles, files, preview}]}}}`. `chosen` is `""` (the installed art), a version id, or `"drawn"`. |
 | `POST /api/art` | `{piece, version}`: show that version (`""` the installed art, `"drawn"` no file). `{"ok", "text", "pieces"}`; 400 when there is no such piece or version. The game then fetches `/api/world` again, whose `asset_paths` say where each drop-in file now is; a reply in which Tally used `use_art` ends with a `world` event, as for furniture. |
 | `GET /api/character` | `{owner, companion, owner_portrait, timezone, uploaded}` |
-| `POST /api/character` | Names, time zone, portrait upload, password change (`old_password`, `new_password`). `{"ok", …names, timezone}`; 400 on bad input. |
+| `POST /api/character` | Names, time zone, portrait upload. `{"ok", …names, timezone}`; 400 on bad input. |
 | `GET /api/settings` | The settings window's view: vault folders and options. Holds the owner's own paths, so it has no stored example. |
 | `POST /api/settings` | Save them. `{"ok", "changed", …}`; 400 on bad input. |

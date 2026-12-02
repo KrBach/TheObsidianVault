@@ -10,7 +10,7 @@ lands raises its liking the usual way.
 All the words are in world/vellum-parser.json, written by Tally (vault note
 games/obsidian-vault-vellum-parser.md). The file is read for every line, so an edit shows at once.
 
-The gift (rare, fond only, never for a guest) brings the title of a random note in the vault's
+The gift (rare, fond only) brings the title of a random note in the vault's
 archive/ folder: the file name only. The note itself is never opened.
 """
 
@@ -86,11 +86,10 @@ class VellumParser:
     # ---------- answering ----------
 
     def respond(self, line: str, who: str, at, cat=None, waiting: int = 0, tile: str = "") -> dict:
-        """One line from OWNER (who="owner") or a guest. at: where they stand. cat: where the browser
-        has the cat now. waiting: items waiting in the ledger. tile: the tile under the cat.
-        Returns {"ok", "text", "effect", ...} for the browser, like Cat.tend, plus "verb"."""
+        """One line from OWNER (who="owner"). at: where they stand. cat: where the client has the cat
+        now. waiting: items waiting in the ledger. tile: the tile under the cat.
+        Returns {"ok", "text", "effect", ...} for the client, like Cat.tend, plus "verb"."""
         w = self.words()
-        guest = who != "owner"
         state = self.cat.get()
         if isinstance(cat, dict):
             state = {**state, **{k: cat[k] for k in ("x", "y", "mood", "asleep", "on", "lap") if k in cat}}
@@ -121,10 +120,7 @@ class VellumParser:
             return say(r["text"])
         if verb != "talk" and p["unknown"]:
             return say(w["unknown_object"].replace("<word>", p["unknown"][0]), ok=False)
-        if guest and verb not in w.get("guest_verbs", []):
-            return say(place.get("guest", w["help"]), ok=False)
-
-        level = tier(self.cat.affinity(who), w) if who in FOND_OF and not guest else "wary"
+        level = tier(self.cat.affinity(who), w) if who in FOND_OF else "wary"
         fond = level == "fond"
         asleep = bool(state.get("asleep"))
         mood = state.get("mood") if state.get("mood") in ("sleepy", "curious", "hungry", "playful") else "sleepy"
@@ -135,7 +131,7 @@ class VellumParser:
         objs = p["objects"]
         reach = int(w.get("pet_reach", 1))
         out["tier"] = level
-        on_my_lap = state.get("lap") == "owner" and not guest and asleep and dist == 0
+        on_my_lap = state.get("lap") == "owner" and asleep and dist == 0
 
         def tend(action):
             try:
@@ -144,7 +140,7 @@ class VellumParser:
                 return None
 
         def gift(res):
-            if guest or not fond or self.rng() >= float(w.get("gift_odds", 0.05)):
+            if not fond or self.rng() >= float(w.get("gift_odds", 0.05)):
                 return res
             title = self._archive_title()
             if title:
@@ -205,7 +201,7 @@ class VellumParser:
                 return say(place.get("out_of_reach", w["out_of_range"]), ok=False)
             where = str(state.get("on") or "")  # cat.json keeps 40 characters of it: "on the desk, sitting squarely..."
             on_ledger = "ledger" in where or where.startswith("on the desk")
-            if on_ledger and waiting > 0 and not guest:
+            if on_ledger and waiting > 0:
                 return gift(landed({**res, "effect": "purr"}, w["hidden"]["ledger"]))
             if res["effect"] == "walk_off":
                 return landed(res, w["pet"]["walk_off"])

@@ -46,16 +46,7 @@ class CatTest(unittest.TestCase):
         self.assertFalse(s["hungry"])
         self.assertEqual(s["mood"], "playful")
 
-    def test_guests_may_pet_and_call_but_not_feed(self):
-        self.assertTrue(self.cat.tend("guest", "pet", [11, 6])["ok"])
-        with self.assertRaises(CatError):
-            self.cat.tend("guest", "feed", [11, 6])
-        with self.assertRaises(CatError):
-            self.cat.tend("guest", "play", [11, 6])
 
-    def test_a_guest_does_not_move_the_saved_cat(self):
-        self.cat.tend("guest", "pet", [21, 6], cat={"x": 20, "y": 6})
-        self.assertEqual((self.cat.get()["x"], self.cat.get()["y"]), (10, 5))
 
     def test_needs_to_be_next_to_it_except_to_call(self):
         far = self.cat.tend("owner", "pet", [14, 5])
@@ -120,10 +111,6 @@ class CatTest(unittest.TestCase):
         self.assertFalse(self.cat.tend("tally", "feed", [30, 6])["ok"])  # too far off
         self.assertEqual(self.cat.affinity("tally"), AFFINITY_FLOOR)
 
-    def test_guests_are_not_remembered(self):
-        self.cat.tend("guest", "pet", [10, 6])
-        self.assertNotIn("guest", self.cat.get()["affinity"])
-        self.assertNotIn("affinity", json.loads((self.dir / "cat.json").read_text()))
 
     def test_affinity_fades_slowly_to_a_floor_never_to_zero(self):
         for _ in range(6):

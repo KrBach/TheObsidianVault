@@ -58,8 +58,8 @@ func load_examples(dir: String) -> void:
 		var ex = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join(name)))
 		if typeof(ex) != TYPE_DICTIONARY or int(ex.get("status", 0)) != 200:
 			continue
-		if ex.get("role") != null and ex.get("role") != "owner":
-			continue  # the client is the owner (client mode); a guest's answers are not its own
+		if ex.get("role") == null and ex["path"] != "/api/health":
+			continue  # an answer to a call without the token (bad_token): not the client's own
 		offline["%s %s" % [ex["method"], ex["path"]]] = {"status": 200, "body": ex["body"]}
 	_set_state("ready", "Offline: answers from the recorded examples.")
 

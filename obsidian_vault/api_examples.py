@@ -27,10 +27,8 @@ OUT_DIR = REPO_ROOT / "tests" / "api_examples"
 # /api/brass/talk (a model answers), /api/quit and /api/reset (they close the conversation),
 # /api/settings (it shows the owner's own paths), and the calls that change saved state for real.
 CALLS = [
-    ("health", None, "GET", "/api/health", None),
-    ("login_status", None, "GET", "/api/login", None),
+    ("health", "owner", "GET", "/api/health", None),
     ("world_owner", "owner", "GET", "/api/world", None),
-    ("world_guest", "guest", "GET", "/api/world", None),
     ("art", "owner", "GET", "/api/art", None),
     ("character", "owner", "GET", "/api/character", None),
     ("pending", "owner", "GET", "/api/pending", None),
@@ -41,15 +39,14 @@ CALLS = [
     ("vault_stamp", "owner", "GET", "/api/vault/stamp", None),
     ("activity", "owner", "POST", "/api/activity", {}),
     ("cat_parse", "owner", "POST", "/api/cat/parse", {"text": "> look", "at": [20, 5]}),
-    ("forbidden_for_guest", "guest", "GET", "/api/pending", None),
-    ("not_logged_in", None, "GET", "/api/world", None),
+    ("bad_token", None, "GET", "/api/world", None),
 ]
 
 
 class ExampleServer:
     """The game's server on a temporary vault and state folder, on a free local port."""
 
-    PASSWORD = "example-password"
+    TOKEN = "example-token"
 
     def __init__(self):
         from .server import Game, make_handler  # late: the server imports a lot
@@ -73,7 +70,6 @@ class ExampleServer:
                      config_path=base / "config.toml", usage_logs_dir=base / "logs")
         self.base = base
         self.game = Game(cfg)
-        self.game.auth.set_password(self.PASSWORD)
         # something waiting in the ledger, so clients can show it: a new note and an errand
         self.game.ledger.propose_note("health/sleep.md", "# Sleep\n\nIn bed by eleven on weeknights.\n",
                                       "A note for the sleep habit OWNER mentioned.")
@@ -87,10 +83,9 @@ class ExampleServer:
         for p in pins:
             p["pinned"] = fixed
         self.game.board.pins_file.write_text(json.dumps(pins), encoding="utf-8")
-        self.server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(self.game))
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(self.game, self.TOKEN))
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.url = f"http://127.0.0.1:{self.server.server_port}"
-        self.cookies = {}
 
     def close(self):
         self.server.shutdown()
@@ -104,25 +99,18 @@ class ExampleServer:
         self.close()
 
     def call(self, method: str, path: str, body=None, role: str | None = None) -> tuple[int, object]:
-        if role and role not in self.cookies:
-            self.cookies[role] = self._login(role)
+        """role "owner" sends the session token (the client); None sends none."""
         data = None if method == "GET" else json.dumps(body or {}).encode()
-        req = urllib.request.Request(self.url + path, data=data, method=method,
-                                     headers={"Content-Type": "application/json",
-                                              "Cookie": self.cookies.get(role, "") if role else ""})
+        headers = {"Content-Type": "application/json"}
+        if role:
+            headers["X-Vault-Token"] = self.TOKEN
+        req = urllib.request.Request(self.url + path, data=data, method=method, headers=headers)
         try:
             with urllib.request.urlopen(req, timeout=30) as r:
                 return r.status, json.loads(r.read() or b"{}")
         except urllib.error.HTTPError as e:
             with e:
                 return e.code, json.loads(e.read() or b"{}")
-
-    def _login(self, role: str) -> str:
-        body = {"role": role, "password": self.PASSWORD if role == "owner" else ""}
-        req = urllib.request.Request(self.url + "/api/login", data=json.dumps(body).encode(), method="POST",
-                                     headers={"Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=30) as r:
-            return r.headers.get("Set-Cookie", "").split(";")[0]
 
     def scrub(self, value):
         """The temporary folder and the home folder out of every string."""

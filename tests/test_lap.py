@@ -83,7 +83,7 @@ class LapStateTest(unittest.TestCase):
     def test_lap_is_kept_only_while_asleep_and_only_for_tally_or_owner(self):
         self.assertEqual(self.on_lap("tally")["lap"], "tally")
         self.assertEqual(self.on_lap("owner")["lap"], "owner")
-        self.assertEqual(self.on_lap("guest")["lap"], "")
+        self.assertEqual(self.on_lap("someone")["lap"], "")
         self.assertEqual(self.cat.save({"x": 4, "y": 7, "mood": "sleepy", "asleep": False, "lap": "tally"})["lap"], "")
 
     def test_odds_follow_affinity(self):

@@ -1,8 +1,7 @@
 extends PanelContainer
 ## The Character window (owner only), after the old browser client's character.js: your name, your companion's name,
-## your portrait, the time zone for log timestamps, and your password. Names and time zone go into the
-## local settings file (outside the game's folder); the portrait and the password hash stay in the
-## state folder. Talks to the server only through Backend (GET and POST /api/character).
+## your portrait and the time zone for log timestamps. Names and time zone go into the local settings
+## file (outside the game's folder); the portrait stays in the state folder. Talks to the server only through Backend (GET and POST /api/character).
 
 const Board := preload("res://ui/board.gd")
 const MAX_PORTRAIT := 3 * 1024 * 1024  # as the browser and character.py
@@ -14,9 +13,6 @@ signal saved(body: Dictionary)  # the server's answer: the names and time zone n
 var _owner: LineEdit
 var _companion: LineEdit
 var _tz: LineEdit
-var _old: LineEdit
-var _new: LineEdit
-var _new2: LineEdit
 var _picture: TextureRect
 var _no_picture: Label
 var _msg: Label
@@ -77,12 +73,9 @@ func _init() -> void:
 	_owner = _field(form, "Your name", "")
 	_companion = _field(form, "Companion's name", "")
 	_tz = _field(form, "Time zone", "e.g. Europe/Copenhagen")
-	_old = _field(form, "Password now", "only to change it", true)
-	_new = _field(form, "New password", "", true)
-	_new2 = _field(form, "New password again", "", true)
 
 	var note := Label.new()
-	note.text = "Names and time zone are saved at once in your local settings file, outside the game's folder, so updates keep them. The portrait and password stay in the game's state folder."
+	note.text = "Names and time zone are saved at once in your local settings file, outside the game's folder, so updates keep them. The portrait stays in the game's state folder."
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.add_theme_color_override("font_color", Color("#8a8098"))
 	outer.add_child(note)
@@ -130,8 +123,6 @@ func _field(form: GridContainer, label: String, hint: String, secret: bool = fal
 func open() -> void:
 	_msg.text = ""
 	portrait = null
-	for e in [_old, _new, _new2]:
-		e.text = ""
 	var res := await Backend.request("GET", "/api/character")
 	if res["status"] != 200 or not res["body"] is Dictionary:
 		_msg.text = "Could not load the settings (%s)." % res["status"]
@@ -179,24 +170,19 @@ static func data_url(bytes: PackedByteArray) -> String:
 
 
 ## What Save sends (browser: save()), or {"error": why} when the form can't go.
-static func request_body(owner: String, companion: String, tz: String, picture, old_pw: String, new_pw: String, new_pw2: String) -> Dictionary:
+static func request_body(owner: String, companion: String, tz: String, picture) -> Dictionary:
 	var body := {"owner": owner, "companion": companion, "timezone": tz.strip_edges()}
 	if picture is String and picture != "":
 		body["portrait"] = picture
 	elif picture is String:
 		body["portrait"] = ""
 		body["remove_portrait"] = true
-	if new_pw != "" or old_pw != "":
-		if new_pw != new_pw2:
-			return {"error": "The two new passwords differ."}
-		body["old_password"] = old_pw
-		body["new_password"] = new_pw
 	return body
 
 
 func save() -> void:
 	_msg.text = ""
-	var body := request_body(_owner.text, _companion.text, _tz.text, portrait, _old.text, _new.text, _new2.text)
+	var body := request_body(_owner.text, _companion.text, _tz.text, portrait)
 	if body.has("error"):
 		_msg.text = body["error"]
 		return
@@ -206,6 +192,4 @@ func save() -> void:
 		_msg.text = str(data.get("error", "Could not save (%s)." % res["status"]))
 		return
 	portrait = null
-	for e in [_old, _new, _new2]:
-		e.text = ""
 	saved.emit(data)

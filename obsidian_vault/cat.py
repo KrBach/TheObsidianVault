@@ -6,7 +6,7 @@ together with when it was last fed, so the next session finds it where it was an
 it should be.
 
 Tending the cat (pet, feed, play, call) goes through here for everyone, so the rules are the same
-for OWNER, a guest and Tally: OWNER clicks, Tally uses the tend_cat tool or a tick. The answer is a
+for OWNER and Tally: OWNER clicks, Tally uses the tend_cat tool or a tick. The answer is a
 one-line emote for the talk box and an effect the client plays out. Tally's own tending is queued
 here and handed to the client when the reply ends.
 
@@ -32,14 +32,13 @@ from .world import level_of
 HUNGRY_AFTER = 3 * 3600  # seconds after a meal until the cat is hungry again
 MOODS = ("sleepy", "curious", "hungry", "playful")
 ACTIONS = ("pet", "feed", "play", "call")
-GUEST_ACTIONS = ("pet", "call")
 CALL_REACH = 8  # steps: calling works across a room, everything else needs you next to the cat
 FOLLOW_SECONDS = 60
 
 # Affinity: how much the cat likes Tally and OWNER, 0 to 1. Tending that lands raises it (a meal most,
 # a game next, an accepted pet a little; a pet it walks off from adds nothing), and it fades over days
 # towards a floor, never to nothing. It only shifts the cat's odds; it never makes the cat obedient.
-FOND_OF = ("tally", "owner")  # guests are not remembered
+FOND_OF = ("tally", "owner")  # who it can grow fond of
 AFFINITY_FLOOR = 0.15
 AFFINITY_HALF_LIFE = 3 * 86400  # seconds for the part above the floor to halve
 AFFINITY_GAIN = {"fed": 0.15, "pounce": 0.08, "purr": 0.03}  # by the effect that actually happened
@@ -255,20 +254,15 @@ class Cat:
     # ---------- tending ----------
 
     def tend(self, who: str, action: str, at, cat=None, queue: bool = False) -> dict:
-        """One act of tending. who: owner, guest or tally. at: where the one tending stands.
+        """One act of tending. who: owner or tally. at: where the one tending stands.
         cat: where the client has the cat right now (it walks; the saved cell can be a step behind).
         Returns {"ok", "text", "effect"}; effect is what the client plays out."""
         action = str(action or "").strip().lower()
         if action not in ACTIONS:
             raise CatError(f"no such way to tend the cat: {action!r} (pet, feed, play or call)")
-        if who == "guest" and action not in GUEST_ACTIONS:
-            raise CatError(f"a guest may pet or call {self.name}, not {action} it")
-        if cat is not None and _cell(cat) is not None and who != "guest":
+        if cat is not None and _cell(cat) is not None:
             self.save({**self._load(), **(cat if isinstance(cat, dict) else {"x": cat[0], "y": cat[1]})})
         state = self.get()
-        if cat is not None and _cell(cat) is not None and who == "guest":  # a guest's visit is not saved
-            state = {**state, **{k: v for k, v in (cat.items() if isinstance(cat, dict) else []) if k in ("x", "y", "asleep", "mood")}}
-            state["x"], state["y"] = _cell(cat)
         me, there = _cell(at), _cell(state)
         if me is None or there is None:
             raise CatError(f"nobody knows where {self.name} is just now")
@@ -317,7 +311,7 @@ class Cat:
                 res = {"text": f"{n}'s ear twitches. It stays asleep.", "effect": "none"}
             else:
                 res = {"text": f"{n} heard you, and comes over slowly, as if it had been going that way anyway.", "effect": "come"}
-        self._raise(who, res["effect"])  # only tending that landed counts; a guest's is not remembered
+        self._raise(who, res["effect"])  # only tending that landed counts
         now = self.get()
         res = {"ok": True, "action": action, "who": who, "at": list(me), **res,
                **{k: now[k] for k in ("affinity", "stay_odds", "fondness", "fondness_text")}}

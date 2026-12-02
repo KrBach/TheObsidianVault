@@ -1,8 +1,7 @@
 """Rooms that show the real vault: the Library's shelves, the Archive's shelves and the Graph Room.
 
 Read-only. Everything here lists folders, counts and reads .md files in the vault folder from the
-local settings (cfg.core_dir); nothing is ever written to the vault. Only the owner's game gets
-this; a guest keeps the closed shelves of persona.guest_shelves.
+local settings (cfg.core_dir); nothing is ever written to the vault.
 
 - Library: one shelf per theme folder, a folder that holds `<folder>-index.md`. Largest first. When
   there are more themes than shelves, the last shelf is "more" and lists the rest.

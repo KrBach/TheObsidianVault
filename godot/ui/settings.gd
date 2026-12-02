@@ -3,7 +3,7 @@ extends PanelContainer
 ## the idle time after which the conversation with Tally closes (with a handoff; the game keeps
 ## running) and the usage limits (block budget, daily cap) the errand queue keeps to. The server saves
 ## them at once in the local config file, outside the game's folder. GET and POST /api/settings,
-## through Backend; the server refuses them to a guest.
+## through Backend.
 
 signal closed
 signal open_character  # "your name, portrait and time zone: Character…"
