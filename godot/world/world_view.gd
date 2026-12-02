@@ -20,6 +20,7 @@ const Walking := preload("res://world/walking.gd")
 const Poses := preload("res://world/poses.gd")
 const Walls := preload("res://world/walls.gd")
 const Frames := preload("res://world/frames.gd")
+const Floors := preload("res://world/floors.gd")
 const STEP_RATE := 0.35  # how fast a figure eases onto its cell, per 60th of a second (main.js)
 const TH := 32
 ## Flat things are drawn with the floor; only things that stand up are depth-sorted (as in iso.js).
@@ -27,7 +28,11 @@ const FLAT := ["floor", "glint", "inlay", "door", "edge", "mat", "papers", "pool
 const MAX_VARIANTS := 9
 const BASE_WEIGHT := 3  # the plain floor.png is this many times as common as each _vN file
 
-var world := {}
+var world := {}  # the floor shown (the owner's): a world dictionary with that level's map, rooms and lighting
+var full := {}  # the world as the server sent it: the ground floor, with every level and the stairs
+var floors := {}  # level -> that floor's world (floors.gd)
+var shown := 0  # the level drawn
+var on_level := func(_level: int): pass  # the owner took the stairs: main.gd closes the talk line, says where
 var web_dir := ""
 var _tex := {}  # path under web/ -> Texture2D, or null when it would not load
 var _frames := {}  # tile id or sprite path -> {"loop": [Texture2D…], "rare": [Texture2D…]} (frames.gd)
@@ -51,12 +56,12 @@ var _slices := []  # this frame's slices of the standing scene (see _draw)
 var _slice_nodes := []  # the Slice children that draw them, in order
 ## The owner: where they stand (x, y), where they are drawn (rx, ry, easing toward x, y), and the
 ## cells still to walk. Tall things in front of them are drawn faded, as in the browser.
-var player := {"kind": "player", "x": 0, "y": 0, "rx": 0.0, "ry": 0.0, "moving": false, "path": [], "pose": {},
+var player := {"kind": "player", "x": 0, "y": 0, "level": 0, "rx": 0.0, "ry": 0.0, "moving": false, "path": [], "pose": {},
 		"want_pose": "", "declined": "", "last_auto": ""}
 var on_log := func(_text: String): pass  # what the owner does, for the log (main.gd says it)
 ## Tally, where the game last saved them (tally_saved), else at their desk (world.tally). They stand
 ## in the owner's way like anyone. Their own walking (rounds, intents) comes later.
-var tally := {"kind": "tally", "x": 0, "y": 0, "rx": 0.0, "ry": 0.0, "moving": false, "path": []}
+var tally := {"kind": "tally", "x": 0, "y": 0, "level": 0, "rx": 0.0, "ry": 0.0, "moving": false, "path": []}
 var residents: RefCounted = null  # world/residents.gd: Vellum and Brass (set by main.gd)
 var sample_id := ""  # the test room (ui/testroom.gd): when set, this view draws only samples of this tile
 var no_assets := false  # drawing a sample "as the game draws it without" its drop-in file
@@ -102,7 +107,10 @@ func _process(delta: float) -> void:
 
 
 ## Put the owner on a cell at once (the start, a load).
-func place_player(cell: Vector2i) -> void:
+func place_player(cell: Vector2i, level: int = -999) -> void:
+	if level != -999 and level != shown:
+		player["level"] = level
+		show_level(level)
 	player.merge({"x": cell.x, "y": cell.y, "rx": float(cell.x), "ry": float(cell.y), "moving": false, "path": [], "pose": {}}, true)
 	queue_redraw()
 
@@ -119,7 +127,28 @@ func step(dx: int, dy: int, along_path: bool = false) -> bool:
 	player["y"] = ny
 	if not player["pose"].is_empty():
 		player["pose"] = {}  # a step gets up
+	var flight := Floors.stair_at(full, nx, ny, int(player["level"]))
+	if not flight.is_empty():
+		take_stairs(player, flight)
 	return true
+
+
+## Down (or up) the stairs, to the landing on the other level (main.js takeStairs). The view goes with
+## the owner; Tally's mind takes Tally's own flights (tally_mind.gd) and says so through its on_log.
+func take_stairs(e: Dictionary, flight: Dictionary) -> void:
+	var way := Floors.land(e, flight)
+	if e == player:
+		player["path"] = []
+		player["want_pose"] = ""
+		show_level(int(player["level"]))
+		on_log.call("You go %s the stairs." % way)
+		on_level.call(int(player["level"]))
+
+
+## Whether the owner may walk over a cell on the way somewhere: stairs only as the goal itself, so a
+## click across a room never sends the owner down a flight by the way.
+func _owner_may_cross(c: Vector2i, goals: Array, others: Array) -> bool:
+	return Walking.walkable(world, c.x, c.y, others) and (c in goals or not Floors.is_stair(full, c, shown))
 
 
 ## The owner sits, lies down or gets up (main.js setPose); says so in the log.
@@ -175,7 +204,7 @@ func rest_key(how: String) -> String:
 		return ""
 	var others := _others()
 	var free := Poses.rest_tiles(world, how).filter(func(c): return c not in others)
-	var path = Walking.bfs(Vector2i(player["x"], player["y"]), free, func(c): return Walking.walkable(world, c.x, c.y, others))
+	var path = Walking.bfs(Vector2i(player["x"], player["y"]), free, func(c): return _owner_may_cross(c, free, others))
 	if path == null or path.size() > 12:
 		return "There is nowhere to lie down here." if how == "lie" else "There is nowhere to sit here."
 	player["want_pose"] = how
@@ -192,7 +221,7 @@ func rest_at(cell: Vector2i, how: String) -> String:
 	if cell in _others():
 		return "Tally is there."
 	var others := _others()
-	var path = Walking.bfs(Vector2i(player["x"], player["y"]), [cell], func(c): return Walking.walkable(world, c.x, c.y, others))
+	var path = Walking.bfs(Vector2i(player["x"], player["y"]), [cell], func(c): return _owner_may_cross(c, [cell], others))
 	if path == null:
 		return "You can't find a way there."
 	player["want_pose"] = how
@@ -214,7 +243,7 @@ func walk_to(cell: Vector2i) -> bool:
 	if cell in others or Walking.tile_at(world, cell.x, cell.y).get("solid", false):
 		# furniture or a person: the nearest free cell beside them
 		goals = Walking.STEPS4.map(func(d): return cell + d).filter(func(c): return Walking.walkable(world, c.x, c.y, others))
-	var path = Walking.bfs(Vector2i(player["x"], player["y"]), goals, func(c): return Walking.walkable(world, c.x, c.y, others))
+	var path = Walking.bfs(Vector2i(player["x"], player["y"]), goals, func(c): return _owner_may_cross(c, goals, others))
 	if path == null:
 		return false
 	player["path"] = path
@@ -236,12 +265,30 @@ func cell_at(point: Vector2) -> Vector2i:
 
 
 func set_world(w: Dictionary, web: String) -> void:
-	world = w
+	full = w
+	floors = Floors.all(w)
 	web_dir = web
 	_tex.clear()
 	_frames.clear()
-	_moving_art = world.get("assets", []).any(func(n): return Frames.is_frame_name(str(n)))
+	_moving_art = w.get("assets", []).any(func(n): return Frames.is_frame_name(str(n)))
 	_self_lit.clear()
+	show_level(int(player.get("level", 0)))
+	var saved = w.get("tally_saved")
+	var at: Array = w.get("tally", [0, 0])
+	var t_level := int(w.get("level", 0))
+	var s_level := int(saved.get("level", 0)) if saved is Dictionary else t_level
+	if saved is Dictionary and floors.has(s_level) and Walking.walkable(floors[s_level], int(saved["x"]), int(saved["y"])):
+		at = [int(saved["x"]), int(saved["y"])]
+		t_level = s_level
+	tally.merge({"x": int(at[0]), "y": int(at[1]), "rx": float(at[0]), "ry": float(at[1]), "level": t_level}, true)
+	queue_redraw()
+
+
+## Draw (and walk) level n: the shown map, rooms and lighting are that floor's (main.js showLevel).
+func show_level(n: int) -> void:
+	shown = n if floors.has(n) else int(full.get("level", 0))
+	world = floors.get(shown, full)
+	var w: Dictionary = world
 	_order = _standing_order()
 	_base = Lighting.ambient_grid(w)
 	_lights = Lighting.find_lights(w)
@@ -266,11 +313,6 @@ func set_world(w: Dictionary, web: String) -> void:
 			_lights.append(l)
 			_on_light[cell] = l
 	_wall_variants = Walls.all(w)
-	var saved = w.get("tally_saved")
-	var at: Array = w.get("tally", [0, 0])
-	if saved is Dictionary and int(saved.get("level", 0)) == 0 and Walking.walkable(w, int(saved["x"]), int(saved["y"])):
-		at = [int(saved["x"]), int(saved["y"])]
-	tally.merge({"x": int(at[0]), "y": int(at[1]), "rx": float(at[0]), "ry": float(at[1])}, true)
 	queue_redraw()
 
 
@@ -283,12 +325,21 @@ func figures() -> Array:
 			out.append(residents.brass)
 		if not residents.imp["hidden"]:
 			out.append(residents.imp)
-	return out
+	return out.filter(func(e): return int(e.get("level", 0)) == shown)
 
 
 ## Where the others stand, for the owner's walking.
 func _others() -> Array:
-	return [Vector2i(tally["x"], tally["y"])]
+	return [Vector2i(tally["x"], tally["y"])] if int(tally.get("level", 0)) == shown else []
+
+
+## The room holding a cell on any level (room_at reads the level shown), or {}.
+func room_on(x: int, y: int, level: int) -> Dictionary:
+	for q in floors.get(level, world).get("rooms", []):
+		var r: Array = q["rect"]
+		if x >= r[0] and x < r[0] + r[2] and y >= r[1] and y < r[1] + r[3]:
+			return q
+	return {}
 
 
 func spawn_cell() -> Vector2:

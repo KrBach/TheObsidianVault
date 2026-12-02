@@ -21,6 +21,7 @@ const TestRoom := preload("res://ui/testroom.gd")
 const GameMenu := preload("res://ui/game_menu.gd")
 const QuitDialog := preload("res://ui/quit_dialog.gd")
 const Residents := preload("res://world/residents.gd")
+const Floors := preload("res://world/floors.gd")
 const RESIDENT_STEP := 0.15  # seconds: the residents' moments (denizens.js: every 150 ms)
 const BRASS_POLL := 4.0
 const CAT_SAVE := 5.0
@@ -308,9 +309,26 @@ func _process(delta: float) -> void:
 		start_talking()
 	_world.extra_lights[0]["x"] = p["rx"]  # the lantern goes where the owner goes
 	_world.extra_lights[0]["y"] = p["ry"]
-	if _world.extra_lights.size() > 1:
-		_world.extra_lights[1]["x"] = _world.tally["rx"]
-		_world.extra_lights[1]["y"] = _world.tally["ry"]
+	if _world.extra_lights.size() > 1:  # Tally's faint glow, on the floor shown only
+		var here: bool = int(_world.tally.get("level", 0)) == _world.shown
+		_world.extra_lights[1]["x"] = _world.tally["rx"] if here else -1000.0
+		_world.extra_lights[1]["y"] = _world.tally["ry"] if here else -1000.0
+
+
+## The owner went up or down the stairs: the talk line closes, and the log says where they are.
+func _on_level(level: int) -> void:
+	_talk_on_arrival = false
+	_board_on_arrival = false
+	if _talking:
+		stop_talking()
+	var p: Dictionary = _world.player
+	var room: Dictionary = _world.room_at(p["x"], p["y"])
+	var where := str(room.get("name", Floors.name_of(_world.full, level)))
+	say("[color=#d8c890]%s[/color]" % _escape(where))
+	if str(room.get("desc", "")) != "":
+		say("[color=#a89a78]%s[/color]" % _escape(_fill(str(room["desc"]))))
+	if int(_world.tally.get("level", 0)) == level and _mind and _mind.doing["kind"] != "follow":
+		say("[color=#a89a78]Tally is here, %s.[/color]" % _escape(_mind.doing_text()))
 
 
 func _on_state(state: String, message: String) -> void:
@@ -335,6 +353,7 @@ func _load_world() -> void:
 		return
 	_world = WorldView.new()
 	_world.on_log = func(t: String): say("[color=#a89a78]%s[/color]" % _escape(t))
+	_world.on_level = _on_level
 	add_child(_world)
 	move_child(_world, 0)  # below the menu
 	_world.set_world(res["body"], Backend.repo_root().path_join("web"))
@@ -430,6 +449,9 @@ func _load_world() -> void:
 		img.load_png_from_buffer(preload("res://tests/sample_png.gd").cushion())
 		_world.painting_tex["sample"] = ImageTexture.create_from_image(img)
 		_world.place_player(Vector2i(23, 3))
+	if GameSettings.arg("scenario") == "cellar":  # down the stairs in the Archive, into the cellar
+		_world.place_player(Vector2i(2, 13))
+		_world.step(-1, 0)
 	if GameSettings.arg("scenario") == "board":  # the notice board open (scripts/godot_check.py)
 		open_board()
 	if GameSettings.arg("scenario") == "board_image":  # a PNG from "Claude outputs" open on the board
@@ -652,9 +674,11 @@ func start_talking() -> void:
 		return
 	var p: Dictionary = _world.player
 	var t: Dictionary = _world.tally
-	if maxi(absi(p["x"] - t["x"]), absi(p["y"] - t["y"])) > TALK_RANGE:
-		var room: Dictionary = _world.room_at(t["x"], t["y"])
-		say("Tally is in %s. Walk up to Tally first." % room.get("name", "the vault"))
+	var t_level := int(t.get("level", 0))
+	if t_level != int(p.get("level", 0)) or maxi(absi(p["x"] - t["x"]), absi(p["y"] - t["y"])) > TALK_RANGE:
+		var room: Dictionary = _world.room_on(t["x"], t["y"], t_level)
+		var up := " (%s)" % Floors.apart_word(int(p.get("level", 0)), t_level) if t_level != int(p.get("level", 0)) else ""
+		say("Tally is in %s%s. Walk up to Tally first." % [room.get("name", Floors.name_of(_world.full, t_level)), up])
 		return
 	if not _talking:
 		say("[color=#a89a78]Tally looks up from the ledger.[/color]")
@@ -670,6 +694,8 @@ func start_talking() -> void:
 func talk_spots() -> Array:
 	var t := Vector2i(_world.tally["x"], _world.tally["y"])
 	var spots := []
+	if int(_world.tally.get("level", 0)) != _world.shown:
+		return spots
 	for dy in range(-TALK_RANGE, TALK_RANGE + 1):
 		for dx in range(-TALK_RANGE, TALK_RANGE + 1):
 			var c := t + Vector2i(dx, dy)
@@ -703,7 +729,7 @@ func send(text: String) -> void:
 	_reply_from = -1
 	_left.set_state("thinking")
 	_save_cat()  # so Tally's tools (tend_cat) see where everyone is now
-	var extra := {"tally": {"x": _world.tally["x"], "y": _world.tally["y"]}}
+	var extra := {"tally": {"x": _world.tally["x"], "y": _world.tally["y"], "level": int(_world.tally.get("level", 0))}}
 	if _res:
 		extra["cat"] = _res.snapshot()
 	await Backend.talk(text, _where(), extra, _on_talk_event)
@@ -746,21 +772,24 @@ func _on_talk_event(ev: Dictionary) -> void:
 func _where() -> String:
 	var p: Dictionary = _world.player
 	var t: Dictionary = _world.tally
-	var room: Dictionary = _world.room_at(p["x"], p["y"])
-	var t_room: Dictionary = _world.room_at(t["x"], t["y"])
-	var desk: Array = _world.world.get("tally", [])
-	var at_desk: bool = desk.size() == 2 and t["x"] == desk[0] and t["y"] == desk[1]
+	var p_level := int(p.get("level", 0))
+	var t_level := int(t.get("level", 0))
+	var room: Dictionary = _world.room_on(p["x"], p["y"], p_level)
+	var t_room: Dictionary = _world.room_on(t["x"], t["y"], t_level)
+	var desk: Array = _world.full.get("tally", [])
+	var at_desk: bool = t_level == int(_world.full.get("level", 0)) and desk.size() == 2 and t["x"] == desk[0] and t["y"] == desk[1]
 	var you := "at your desk in the Hearth" if at_desk else "in %s" % t_room.get("name", "the vault")
-	var posed := Poses.pose_text(_world.world, t)
+	var posed := Poses.pose_text(_world.floors.get(t_level, _world.world), t)
 	if posed != "":
 		you = "%s, at your desk" % posed if at_desk else posed
-	var owner_posed := Poses.pose_text(_world.world, p)
+	var owner_posed := Poses.pose_text(_world.floors.get(p_level, _world.world), p)
 	var line := "OWNER is in the new Godot client (being built; see your context). OWNER is %s %s, %s. You are %s, %s." % [
-		owner_posed if owner_posed != "" else "standing in %s" % room.get("name", "the vault"), tile_text(p), apart_text(p, t), you, tile_text(t)]
+		owner_posed if owner_posed != "" else "standing in %s" % room.get("name", "the vault"), tile_text(p, Floors.name_of(_world.full, p_level)),
+		apart_text(p, t), you, tile_text(t, Floors.name_of(_world.full, t_level))]
 	if _mind:  # what Tally is doing and why (main.js promiseText)
 		line += " You are %s%s." % [_mind.doing_text(), " (why: %s)" % _mind.doing["why"] if str(_mind.doing["why"]) != "" else ""]
 	if _res:
-		line += _res.cat_text(Vector2i(t["x"], t["y"]), Time.get_unix_time_from_system() * 1000.0)
+		line += _res.cat_text(Vector2i(t["x"], t["y"]), Time.get_unix_time_from_system() * 1000.0, t_level)
 		var b: String = _res.brass_text()
 		if b != "":
 			line += " " + b
@@ -770,15 +799,18 @@ func _where() -> String:
 	return _fill(line)
 
 
-## A figure's exact tile and level for Tally's line: "at (29,11), level 0 (the ground floor)".
-## The Godot client has only the ground floor so far; the cellar comes later.
-static func tile_text(e: Dictionary) -> String:
+## A figure's exact tile and level for Tally's line: "at (29,11), level 0 (the ground floor)",
+## "at (3,4), level -1 (The Cellar)" when the floor's name is given.
+static func tile_text(e: Dictionary, floor_name: String = "") -> String:
 	var n := int(e.get("level", 0))
-	return "at (%d,%d), level %d%s" % [e["x"], e["y"], n, " (the ground floor)" if n == 0 else ""]
+	var named := " (the ground floor)" if n == 0 else (" (%s)" % floor_name if floor_name != "" else "")
+	return "at (%d,%d), level %d%s" % [e["x"], e["y"], n, named]
 
 
-## How far apart two figures are, in 8-way steps, as Tally reads it.
+## How far apart two figures are, in 8-way steps, as Tally reads it; on another floor, which way.
 static func apart_text(a: Dictionary, b: Dictionary) -> String:
+	if int(a.get("level", 0)) != int(b.get("level", 0)):
+		return "%s from you" % Floors.apart_word(int(b.get("level", 0)), int(a.get("level", 0)))
 	var d: int = maxi(absi(int(a["x"]) - int(b["x"])), absi(int(a["y"]) - int(b["y"])))
 	return "next to you" if d <= 1 else "%d steps from you" % d
 
@@ -1357,8 +1389,14 @@ func _reload_world() -> void:
 	var res := await Backend.get_world()
 	if res["status"] == 200:
 		var keep := Vector2i(_world.player["x"], _world.player["y"])
+		var t_keep := {"x": _world.tally["x"], "y": _world.tally["y"], "rx": _world.tally["rx"], "ry": _world.tally["ry"], "level": _world.tally.get("level", 0)}
 		_world.set_world(res["body"], Backend.repo_root().path_join("web"))
+		_world.tally.merge(t_keep, true)  # Tally stays where they are, not where the game last saved them
 		_world.place_player(keep)
+		if _mind:
+			_mind.set_world(res["body"])  # Tally walks the changed rooms
+		if _res:
+			_res.set_world(res["body"])
 		await _fetch_paintings()
 		if _testroom_layer and _testroom_layer.visible:
 			var shown: String = _testroom._shown
