@@ -443,6 +443,12 @@ func _load_world() -> void:
 		Lighting.hour = float(GameSettings.arg("hour"))
 		_world.show_level(_world.shown)
 	if GameSettings.arg("scenario") == "atelier_room":  # up the stairs in the Hearth, into the Atelier at noon
+		# a sample painting on the Atelier's west wall: paintings hang on every floor
+		_world.world["paintings"] = [{"id": "sample", "caption": "A sample", "date": "2026-12-02", "at": [1, 8], "level": 1, "face": "east"}]
+		_world.set_world(_world.world, Backend.repo_root().path_join("web"))
+		var up_img := Image.new()
+		up_img.load_png_from_buffer(preload("res://tests/sample_png.gd").cushion())
+		_world.painting_tex["sample"] = ImageTexture.create_from_image(up_img)
 		_world.place_player(Vector2i(34, 2))
 		_world.step(0, -1)
 		_world.place_player(Vector2i(8, 11), 1)  # a few steps in, looking north at the windows
