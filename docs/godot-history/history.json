@@ -392,6 +392,22 @@
   ]
  },
  {
+  "pr": 116,
+  "date": "2026-12-02",
+  "title": "Paintings on every floor",
+  "what": "A painting Tally hangs upstairs now shows: the server sent only the ground floor's paintings, and now sends every floor's. The Atelier scenario hangs a sample on its west wall.",
+  "pictures": [
+   "pr116-painting-upstairs.png"
+  ]
+ },
+ {
+  "pr": 117,
+  "date": "2026-12-02",
+  "title": "Paint only at the easel",
+  "what": "Tally paints only standing at an easel (on it or one step away). The paint tool and a scheduled painting both refuse elsewhere and say where the Atelier's easel is.",
+  "pictures": []
+ },
+ {
   "pr": 118,
   "date": "2026-12-02",
   "title": "The Atelier's walls, a thin shell",
