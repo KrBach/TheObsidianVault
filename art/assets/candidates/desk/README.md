@@ -16,4 +16,4 @@ on the desk):
 
 `preview-hearth-all.png`: each one in the Hearth in the game (left to right, top to bottom, as above).
 No glow masks yet: the flames are a few pixels and the Hearth is well lit. Until one is chosen, the old
-one-image desk (`web/sprites/desk.png`) shows.
+one-image desk (`art/sprites/desk.png`) shows.

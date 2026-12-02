@@ -52,9 +52,9 @@ any PixelLab call, together with [tile-spec.md](tile-spec.md) for sizes and anch
 - **A `create_tiles_pro` download is a ZIP of its 16 tiles**, not a PNG. Give a folder as the
   destination and every tile is checked, then saved:
   `python3 scripts/fetch_asset.py https://api.pixellab.ai/mcp/tiles-pro/<id>/download
-  web/assets/candidates/stone --expect 64x64` → `candidates/stone/stone_0.png` … `stone_15.png`.
-  Then copy the chosen one to `web/assets/floor.png` (or `floor_v1.png`).
-- Keep every candidate in `web/assets/candidates/<tile id>/` and install one; the others are free
+  art/assets/candidates/stone --expect 64x64` → `candidates/stone/stone_0.png` … `stone_15.png`.
+  Then copy the chosen one to `art/assets/floor.png` (or `floor_v1.png`).
+- Keep every candidate in `art/assets/candidates/<tile id>/` and install one; the others are free
   variety later.
 
 ## Before you install
@@ -98,7 +98,7 @@ any PixelLab call, together with [tile-spec.md](tile-spec.md) for sizes and anch
   its own pixels (a flood fill of the fire and the dark inside); the rest stays the still image, so
   nothing shimmers. `fetch_asset.py` refuses the frame URLs' `?index=N`: fetch them with curl.
 - Cells that share a tile id share one file, so a sliced piece whose ends differ needs an id per
-  end (see web/assets/candidates/fireplace/README.md).
+  end (see art/assets/candidates/fireplace/README.md).
 - The self-lit mask is just the ember colours of the forced palette.
 
 - **Flat pieces (doors, mats) need `create_tiles_pro`:** pixflux made the door a thick slab. One

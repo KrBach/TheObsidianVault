@@ -1,6 +1,6 @@
 extends RefCounted
 ## Wall pieces by their neighbours: a port of wallVariant, wallChain and wallVariants in
-## web/js/sprites.js (keep them in step; docs/tile-spec.md "Wall variants"). The map keeps one wall
+## the old browser client's sprites.js (docs/tile-spec.md "Wall variants"). The map keeps one wall
 ## tile; each wall cell draws the file for its shape when there is one:
 ##   N = (x, y-1) up-right    E = (x+1, y) down-right    S = (x, y+1) down-left    W = (x-1, y) up-left
 ## A neighbour that is a wall or a door joins the wall; a door is a gap in a wall line, not its end.

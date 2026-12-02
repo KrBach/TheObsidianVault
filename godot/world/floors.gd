@@ -1,6 +1,5 @@
 extends RefCounted
-## The vault's floors: a port of web/js/levels.js and of showLevel/setFloors in web/js/main.js (keep
-## them in step). Levels are separate maps: the top-level map of /api/world is the ground floor (level
+## The vault's floors: a port of the old browser client's levels.js and of showLevel/setFloors in the old browser client's main.js. Levels are separate maps: the top-level map of /api/world is the ground floor (level
 ## 0); each entry in world.levels is a floor of its own with its map, rooms and lighting, sharing the
 ## legend and tiles. world.stairs lists the flights: {at: [x, y], level, to: [x, y], to_level}.
 ## Stepping onto `at` on `level` lands you on `to` on `to_level`; every flight has a way back.

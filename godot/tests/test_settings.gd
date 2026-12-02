@@ -1,5 +1,5 @@
 extends "res://tests/test_case.gd"
-## ui/settings.gd: what Save sends and what it says after (web/js/settings.js).
+## ui/settings.gd: what Save sends and what it says after (the old browser client's settings.js).
 
 const Settings := preload("res://ui/settings.gd")
 

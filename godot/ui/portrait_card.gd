@@ -1,5 +1,5 @@
 extends VBoxContainer
-## One portrait in the dialogue (after web/js/portrait.js): a framed picture with a name under it.
+## One portrait in the dialogue (after the old browser client's portrait.js): a framed picture with a name under it.
 ## The picture is an image, a sprite (for a thing you inspect), or the browser's painted bust. The
 ## frame glows while its character thinks or speaks, and a creature's `portrait.videos` play in turn
 ## for that state, as sprite sheets (Godot plays no MP4: scripts/convert_portraits.py makes them).

@@ -1,5 +1,5 @@
 extends "res://tests/test_case.gd"
-## The test room: ui/testroom.gd's list and world_view.gd's samples (web/js/testroom.js, iso.js).
+## The test room: ui/testroom.gd's list and world_view.gd's samples (the old browser client's testroom.js, iso.js).
 
 const WorldView := preload("res://world/world_view.gd")
 const TestRoom := preload("res://ui/testroom.gd")
@@ -8,7 +8,7 @@ const TestRoom := preload("res://ui/testroom.gd")
 func view() -> Node2D:
 	var ex = JSON.parse_string(FileAccess.get_file_as_string(repo().path_join("tests/api_examples/world_owner.json")))
 	var v = WorldView.new()
-	v.set_world(ex["body"], repo().path_join("web"))
+	v.set_world(ex["body"], repo().path_join("art"))
 	return v
 
 

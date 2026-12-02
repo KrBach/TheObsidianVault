@@ -1,6 +1,6 @@
 """Tally's brain: something that turns OWNER's words into a streamed reply.
 
-Every brain yields small event dicts the browser understands:
+Every brain yields small event dicts the client understands:
   {"type": "delta",  "text": "..."}   part of Tally's reply
   {"type": "action", "text": "..."}   something Tally does (e.g. reads a note)
   {"type": "error",  "text": "..."}

@@ -3,9 +3,6 @@ from world/tiles.json ("movable"), each lit piece carries its iso.light wherever
 browser's lightNow() gives each light kind (steady, flicker, pulse, strobe, shift)."""
 
 import json
-import re
-import shutil
-import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -68,38 +65,6 @@ class LightKindsInTheTilesTest(unittest.TestCase):
             for c in (light.get("color"), light.get("color2")):
                 if c and c.startswith("#"):
                     self.assertRegex(c, r"^#[0-9a-fA-F]{6}$", tid)
-
-
-def _js(body: str):
-    src = (ROOT / "web" / "js" / "palette.js").read_text(encoding="utf-8")
-    src = re.sub(r"^import .*$", "", src, flags=re.M)
-    src = re.sub(r"^export ", "", src, flags=re.M)
-    with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False) as f:
-        f.write(src + "\n" + body)
-    done = subprocess.run(["osascript", "-l", "JavaScript", f.name], capture_output=True, text=True, timeout=60)
-    Path(f.name).unlink()
-    return json.loads(done.stdout)
-
-
-@unittest.skipUnless(shutil.which("osascript"), "needs macOS osascript")
-class BrowserLightNowTest(unittest.TestCase):
-    def test_the_kinds_move_as_described(self):
-        out = _js("""
-const L = (k) => ({x: 3, y: 4, rgb: [60, 120, 255], rgb2: [160, 255, 100], ...k});
-const ks = (k) => { const v = []; for (let i = 0; i < 400; i++) v.push(lightNow(L(k), i * 0.05)[0]); return v; };
-JSON.stringify({
-  steady: ks({}), flick: ks({flicker: true}), pulse: ks({kind: "pulse", period: 4, depth: 0.35}),
-  strobe: ks({kind: "strobe", every: 8}),
-  shift: [lightNow(L({kind: "shift", period: 6}), 0)[1], lightNow(L({kind: "shift", period: 6}), 3)[1]],
-});""")
-        self.assertEqual(set(out["steady"]), {1})
-        self.assertTrue(0.75 < min(out["flick"]) < max(out["flick"]) <= 1.0)
-        self.assertLess(min(out["pulse"]), 0.7)
-        self.assertGreater(max(out["pulse"]), 0.99)
-        flashes = [k for k in out["strobe"] if k > 1.2]
-        self.assertTrue(0 < len(flashes) < 20, len(flashes))  # rare and short
-        self.assertGreater(max(out["strobe"]), 1.8)  # a flash (sampled every 0.05 s, so not always its peak)
-        self.assertNotEqual(out["shift"][0], out["shift"][1])
 
 
 if __name__ == "__main__":

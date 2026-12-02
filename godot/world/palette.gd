@@ -1,5 +1,5 @@
 extends RefCounted
-## The vault's colours: a copy of PALETTE in web/js/palette.js (keep the two in step). Any colour in a
+## The vault's colours: a copy of PALETTE in the old browser client's palette.js. Any colour in a
 ## tile's `iso` block may name an entry here instead of a hex value.
 
 const PALETTE := {
@@ -22,7 +22,7 @@ static func col(c) -> Color:
 	return Color(s) if s.begins_with("#") else Color("#ff00ff")
 
 
-## Stable per-cell noise in [0, 1]: the same numbers as hash() in web/js/iso.js, which does its
+## Stable per-cell noise in [0, 1]: the same numbers as hash() in the old browser client's iso.js, which does its
 ## arithmetic in JavaScript doubles and 32-bit integers; this follows it step by step.
 static func cell_hash(x: int, y: int) -> float:
 	var h := _int32(float(x) * 374761393.0 + float(y) * 668265263.0)

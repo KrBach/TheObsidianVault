@@ -13,7 +13,7 @@ from obsidian_vault.persona import GODOT_MARKER, godot_progress, load_persona
 class GodotProgressTest(unittest.TestCase):
     def test_the_real_plan_has_a_progress_log(self):
         text = godot_progress()
-        self.assertIn("**Works in the Godot client:**", text)
+        self.assertIn("**Works:**", text)
         self.assertIn("**Next:**", text)
         self.assertNotIn("Details", text)  # only the plain words, not the developers' log
         self.assertNotIn("branch", text)
@@ -27,7 +27,7 @@ class GodotProgressTest(unittest.TestCase):
             (vault / "soul.md").write_text("# Soul\n", encoding="utf-8")
             (vault / "bootstrap.md").write_text("# Bootstrap\n", encoding="utf-8")
             prompt = load_persona(Config(core_dir=vault, state_dir=Path(tmp) / "state")).system_prompt
-        self.assertIn("rebuilding the game's client in the Godot engine", prompt)
+        self.assertIn("The game's client is built in the Godot engine", prompt)
         self.assertIn(godot_progress()[:80], prompt)
         self.assertNotIn(GODOT_MARKER, prompt)
 

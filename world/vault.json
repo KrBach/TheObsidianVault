@@ -183,7 +183,7 @@
   "candle": {"check_s": 60, "chance": 0.1, "min_gap_s": 3600}
  },
  "lighting": {
-  "_note": "Base light per room before any flame: level 1 is the base ambient (AMBIENT in web/js/palette.js), warm 0..1 tints it toward firelight, white 0..1 swaps the cool violet ambient for neutral white first (AMBIENT_WHITE): 'bright' shows sprites at about their drawn colour, 'gloom' keeps the blue-black shadows. Bright when bright, dark when dark: keep the levels apart, not bunched in the middle. A room may name a preset instead ({\"preset\": \"gloom\"}); keys it sets itself win. Fires, braziers and candles add their own glow on top (iso.light in tiles.json).",
+  "_note": "Base light per room before any flame: level 1 is the base ambient (AMBIENT in godot/world/lighting.gd), warm 0..1 tints it toward firelight, white 0..1 swaps the cool violet ambient for neutral white first (AMBIENT_WHITE): 'bright' shows sprites at about their drawn colour, 'gloom' keeps the blue-black shadows. Bright when bright, dark when dark: keep the levels apart, not bunched in the middle. A room may name a preset instead ({\"preset\": \"gloom\"}); keys it sets itself win. Fires, braziers and candles add their own glow on top (iso.light in tiles.json).",
   "default": {"level": 1.0, "warm": 0.0},
   "presets": {
    "bright": {"level": 2.05, "warm": 0.1, "white": 1.0},

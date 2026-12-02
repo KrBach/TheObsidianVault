@@ -42,7 +42,7 @@ The allow and deny lists for code errands live in `obsidian_vault/errands.py` (`
 - Allowed: `git status`, `diff`, `log`, `show`, `add`, `commit`, `fetch`, `merge`, `merge-tree`; a push
   of the errand's own branch only (exact rule); `gh pr create`; the test and map-check commands; `ls`.
 - Allowed for art: `python3 scripts/fetch_asset.py <url> <dest>`, the one way to save a PixelLab image
-  (https from `api.pixellab.ai` only, into `web/assets/` only, valid PNG only). No general `python3`, `curl`
+  (https from `api.pixellab.ai` only, into `art/assets/` only, valid PNG only). No general `python3`, `curl`
   or copying; the script's refusals are tested in `tests/test_fetch_asset.py`.
 - Denied explicitly (a deny rule wins): `git push --force`, `-f`, `--force-with-lease`, `--delete`, `-d`,
   `--mirror`; pushes to `main`; `git branch -d`/`-D`/`--delete`; `git rebase`; `gh pr merge`.

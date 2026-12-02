@@ -1,16 +1,16 @@
-# The Godot client (in progress)
+# The Godot client
 
-The Godot version of the game's client ([docs/godot-plan.md](../docs/godot-plan.md)). The Python server
-stays: this client starts it and talks to it over `/api/` ([docs/api.md](../docs/api.md)). The browser
-client in `web/` keeps working until this one does everything.
+The game's client ([docs/godot-plan.md](../docs/godot-plan.md)). The Python server stays: this client
+starts it and talks to it over `/api/` ([docs/api.md](../docs/api.md)). It draws with the art in `art/`.
+The old browser client was removed on 2 Dec 2026 (git tag `browser-client-final`).
 
 ## Run it
 
 - Godot 4.7 (`brew install --cask godot`), and the game's usual setup (Python 3, your settings file).
 - From the repository folder: `godot --path godot`, or open `godot/project.godot` in the Godot editor
   and press Play.
-- Only one server runs per state folder: quit the browser game (`python3 -m obsidian_vault`) first,
-  or the client says another copy is running.
+- Only one server runs per state folder: if another copy runs (a server you started by hand), the
+  client says so.
 
 ## What it does so far
 
@@ -23,13 +23,13 @@ client in `web/` keeps working until this one does everything.
   attaches to that server instead of starting a second one (docs/api.md, "Reopening"). If the server
   cannot be asked, quitting goes ahead as before.
 - **Checks it** with `GET /api/health` and refuses to go on if the API version differs.
-- **The vault:** drawn and lit as in the browser (docs/godot-plan.md lists what is not there yet).
+- **The vault:** drawn and lit (docs/godot-plan.md lists what is not there yet).
   Walk with the arrow keys, WASD or vi keys, or by clicking; the camera and your lantern follow.
 - **Talking to Tally:** T or Enter within two steps of Tally (or right-click Tally) opens the dialogue:
   Tally on the left, you on the right, the reply streaming in between; Esc steps away. The dialogue
   also comes up for a while when you inspect or look at something. Text in it can be selected and
   copied. Esc otherwise opens the menu.
-- **Portrait clips:** Tally's moving portraits are the MP4s in web/portraits/ turned into sprite
+- **Portrait clips:** Tally's moving portraits are the MP4s in art/portraits/ turned into sprite
   sheets in godot/portraits/ by `python3 scripts/convert_portraits.py` (needs ffmpeg). Run it again
   after adding or changing a clip.
 - **Window settings:** windowed, borderless (a frameless window covering the screen) or fullscreen,

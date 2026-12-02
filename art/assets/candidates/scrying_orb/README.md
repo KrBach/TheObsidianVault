@@ -1,7 +1,7 @@
 # Scrying orb and arcane lamp post (2026-12-01)
 
 The first pieces made for "furniture brings its own light". `create_image_pixflux`, isometric, 64 px
-wide, 2 tries each; one of each is installed in web/assets/ with a `_glow.png` for the part that shines.
+wide, 2 tries each; one of each is installed in art/assets/ with a `_glow.png` for the part that shines.
 
 - `scrying_orb/try1.png`: pale cyan glass on an iron tripod over stone. Not used.
 - `scrying_orb/try2.png` (**installed** as `scrying_orb.png`): deep blue glass with a swirl of light,

@@ -1,6 +1,6 @@
 extends PanelContainer
 ## The ledger: changes Tally wants to make to the vault, and errands, waiting for OWNER (after
-## web/js/ledger.js). Nothing is written until OWNER approves. A list, the errand queue (reorder,
+## the old browser client's ledger.js). Nothing is written until OWNER approves. A list, the errand queue (reorder,
 ## execute now), and a review page per entry with its diff: Approve and write / Run now / When there's
 ## room / Reject. Talks to the server only through Backend (/api/pending, /api/queue).
 

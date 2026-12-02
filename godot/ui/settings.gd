@@ -1,5 +1,5 @@
 extends PanelContainer
-## The Settings window (owner only), after web/js/settings.js: the vault folders, the errands browser,
+## The Settings window (owner only), after the old browser client's settings.js: the vault folders, the errands browser,
 ## the idle time after which the conversation with Tally closes (with a handoff; the game keeps
 ## running) and the usage limits (block budget, daily cap) the errand queue keeps to. The server saves
 ## them at once in the local config file, outside the game's folder. GET and POST /api/settings,

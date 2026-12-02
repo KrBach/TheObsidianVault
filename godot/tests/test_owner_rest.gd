@@ -11,7 +11,7 @@ var said := []
 func view() -> Node2D:
 	var ex = JSON.parse_string(FileAccess.get_file_as_string(repo().path_join("tests/api_examples/world_owner.json")))
 	var v = WorldView.new()
-	v.set_world(ex["body"], repo().path_join("web"))
+	v.set_world(ex["body"], repo().path_join("art"))
 	v.place_player(Vector2i(41, 12))
 	said = []
 	v.on_log = func(t: String): said.append(t)

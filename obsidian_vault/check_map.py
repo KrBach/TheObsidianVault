@@ -33,7 +33,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 STEPS = [(1, 0), (-1, 0), (0, 1), (0, -1)]
 MIN_ROOM = 4  # a door must open onto more than a pocket
-TALK_RANGE = 2  # must match TALK_RANGE in web/js/main.js
+TALK_RANGE = 2  # must match TALK_RANGE in godot/main.gd
 STAIRS = ("stairs_down", "stairs_up")
 
 

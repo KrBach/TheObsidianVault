@@ -1,5 +1,5 @@
 extends "res://tests/test_case.gd"
-## world/view.gd, against the same cases as tests/test_view.py runs on web/js/view.js.
+## world/view.gd, against the same cases as tests/test_view.py runs on the old browser client's view.js.
 
 const View := preload("res://world/view.gd")
 
@@ -90,7 +90,7 @@ func test_zoom_is_whole_steps() -> void:
 
 func test_cell_hash_matches_the_browser() -> void:
 	var Palette = load("res://world/palette.gd")
-	# from hash() in web/js/iso.js, run in macOS's JavaScript runner
+	# from hash() in the old browser client's iso.js, run in macOS's JavaScript runner
 	var cases := [[0, 0, 0.0], [1, 0, 0.508124460584513], [0, 1, 0.7682745563258125], [5, 7, 0.9253860057623559],
 			[26, 13, 0.2567515806892774], [82, 14, 0.51400128507847], [13, 250, 0.7867130950993656],
 			[3, 1001, 0.12418591839358814]]

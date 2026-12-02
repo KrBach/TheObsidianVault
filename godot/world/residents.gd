@@ -1,5 +1,5 @@
 extends RefCounted
-## The vault's other residents: a port of web/js/denizens.js (keep them in step). Scripted, no model
+## The vault's other residents: a port of the old browser client's denizens.js. Scripted, no model
 ## calls. Time is passed in (`t`, milliseconds; `clock`, wall-clock milliseconds) and the dice seeded,
 ## so the tests can drive it.
 ##

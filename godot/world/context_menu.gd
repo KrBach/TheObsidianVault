@@ -1,6 +1,6 @@
 extends RefCounted
 ## The right-click menu: what you can do with a spot. A port of ctxOptions and describe() in
-## web/js/main.js (keep them in step). Returns {head, opts: [[label, action, cell]]}; main.gd carries
+## the old browser client's main.js. Returns {head, opts: [[label, action, cell]]}; main.gd carries
 ## the actions out. Sitting and lying: "rest:sit", "rest:lie", "rest:walk" (rest_at) and "get_up". A
 ## shelf says what is on it (world/shelves.gd), a note in the graph room its links.
 

@@ -1,5 +1,5 @@
 extends "res://tests/test_case.gd"
-## world/lighting.gd against values from the real web/js/palette.js (run in macOS's JavaScript runner).
+## world/lighting.gd against values from the old browser client's palette.js (run in macOS's JavaScript runner).
 
 const Lighting := preload("res://world/lighting.gd")
 const PRESETS := {"bright": {"level": 2.05, "warm": 0.1, "white": 1.0}, "gloom": {"level": 0.3, "warm": 0}}
@@ -38,7 +38,7 @@ func test_rooms_in_the_recorded_world_get_their_own_light() -> void:
 	check(Lighting.find_lights(w).size() >= 4, "braziers, candles, the fireplace…")
 
 
-## Light kinds (docs/tile-spec.md): the same numbers as lightNow() in web/js/palette.js, run in
+## Light kinds (docs/tile-spec.md): the same numbers as lightNow() in the old browser client's palette.js, run in
 ## macOS's JavaScript runner, for a light at (3, 4) coloured (60, 120, 255) and (160, 255, 100).
 func _kind(l: Dictionary) -> Dictionary:
 	var spec := {"color": "#3c78ff", "color2": "#a0ff64", "radius": 4, "strength": 1.0}

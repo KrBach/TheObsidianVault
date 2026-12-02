@@ -223,7 +223,7 @@ class Config:
     # Who is who ([names]): the vault's owner and their companion. Nothing personal lives in the code.
     owner: str = "Owner"
     companion: str = "Tally"
-    owner_portrait: str = ""  # an image under web/, e.g. "portraits/me.jpg"; empty = a painted stand-in
+    owner_portrait: str = ""  # an image under art/, e.g. "portraits/me.jpg"; empty = a painted stand-in
     timezone: str = ""  # an IANA name such as "Europe/Berlin" for log timestamps; empty = this computer's
 
     def fill(self, text: str) -> str:

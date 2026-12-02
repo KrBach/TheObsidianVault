@@ -195,7 +195,7 @@ CODE_ALLOWED_BASE = [
     "Bash(gh pr create:*)",
     "Bash(python3 -m unittest:*)", "Bash(python3 -m obsidian_vault.check_map:*)",
     "Bash(ls:*)",
-    # The one way to save a PixelLab image: https from api.pixellab.ai only, into web/assets/ only.
+    # The one way to save a PixelLab image: https from api.pixellab.ai only, into art/assets/ only.
     "Bash(python3 scripts/fetch_asset.py:*)",
     "Bash(python3 scripts/godot_check.py:*)",  # the Godot client's tests and pictures (godot/README.md)
 ]

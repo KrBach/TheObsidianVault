@@ -8,7 +8,7 @@ const Walking := preload("res://world/walking.gd")
 func view() -> Node2D:
 	var ex = JSON.parse_string(FileAccess.get_file_as_string(repo().path_join("tests/api_examples/world_owner.json")))
 	var v = WorldView.new()
-	v.set_world(ex["body"], repo().path_join("web"))
+	v.set_world(ex["body"], repo().path_join("art"))
 	return v
 
 
@@ -30,14 +30,14 @@ func test_the_desk_is_one_group_drawn_from_its_sprite() -> void:
 	var groups: Array = v._order.filter(func(i): return i.get("group", false) and v.id_at(i["cells"][0].x, i["cells"][0].y) in ["desk", "desk_side"])
 	eq(groups.size(), 1, "one desk group")
 	eq(groups[0]["cells"].size(), 3, "desk cells")
-	check(v.sprite_for("desk")[0] != null, "desk sprite loads from web/sprites/")
+	check(v.sprite_for("desk")[0] != null, "desk sprite loads from art/sprites/")
 	v.free()
 
 
 func test_floor_art_comes_from_the_drop_in_files() -> void:
 	var v := view()
 	var base: Texture2D = v.asset("floor")
-	check(base != null, "web/assets/floor.png loads")
+	check(base != null, "art/assets/floor.png loads")
 	var seen := {}
 	for y in 12:
 		for x in 12:

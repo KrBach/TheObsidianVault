@@ -1,6 +1,5 @@
 extends RefCounted
-## The vault's light, cell by cell: a port of the light in web/js/palette.js and web/js/iso.js (keep
-## them in step). A cell's light is its room's base light (level, warmth, whiteness) plus every light
+## The vault's light, cell by cell: a port of the light in the old browser client's palette.js and the old browser client's iso.js. A cell's light is its room's base light (level, warmth, whiteness) plus every light
 ## source in reach: tiles whose iso block has a `light` (braziers, candles, the fireplace, the pool…)
 ## and moving lights such as the owner's lantern. Sprites take it brighter (SPRITE_GAIN) up to a cap.
 
@@ -110,7 +109,7 @@ static func make_light(x: float, y: float, l: Dictionary) -> Dictionary:
 
 ## A light at time t: [how much of its strength it gives (1 = all), its colour]. Worked out from the
 ## clock and its position only, so two candles do not pulse together and a still picture repeats.
-## The same numbers as lightNow() in web/js/palette.js.
+## The same numbers as lightNow() in the old browser client's palette.js.
 ##   steady  1, its colour
 ##   flicker two quick sines (the fire): 0.76 to 1
 ##   pulse   a smooth swell and fade over `period` seconds (4), dimming by `depth` (0.35) at the low

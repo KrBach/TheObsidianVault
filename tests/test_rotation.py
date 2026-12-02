@@ -419,7 +419,7 @@ class ServerRotationTest(unittest.TestCase):
 
 
 class DoorTest(unittest.TestCase):
-    """The front door prompt lives in the browser (main.js); this checks the map it relies on and its wiring."""
+    """The front door and the mat, which the game relies on."""
 
     def test_the_door_and_the_mat(self):
         w = json.loads((ROOT / "world" / "vault.json").read_text(encoding="utf-8"))
@@ -429,12 +429,6 @@ class DoorTest(unittest.TestCase):
         self.assertEqual(w["legend"][w["map"][ey][ex]], "door")
         self.assertEqual(w["legend"][w["map"][my][mx]], "mat")  # "no" steps back onto the mat, just inside
         self.assertEqual(abs(ex - mx) + abs(ey - my), 1)
-        js = (ROOT / "web" / "js" / "main.js").read_text(encoding="utf-8")
-        self.assertIn("atTheDoor(", js)
-        self.assertIn("Leave the vault?", js)
-        self.assertIn('leaveVault("door")', js)
-        self.assertIn('leaveVault("quit")', js)
-        self.assertIn('id="m-quit"', (ROOT / "web" / "index.html").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

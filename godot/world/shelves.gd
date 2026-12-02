@@ -1,6 +1,5 @@
 extends RefCounted
-## What is on the shelves: a port of labelShelves, describe and listText in web/js/main.js (keep them
-## in step). For the owner the server has matched shelves to the real vault already (vault_rooms.py,
+## What is on the shelves: a port of labelShelves, describe and listText in the old browser client's main.js. For the owner the server has matched shelves to the real vault already (vault_rooms.py,
 ## the world's `vault_shelves`); otherwise neighbouring shelf cells in a row make one shelf, labelled
 ## with the vault's theme folders (`shelves`), the Scriptorium's with the outputs folder, the
 ## Archive's with archive/.

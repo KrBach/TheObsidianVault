@@ -19,7 +19,7 @@ func test_files_come_from_their_paths_and_a_cheek_borrows() -> void:
 			"fireplace_f1.png": "assets/candidates/fireplace/joined/fireplace_f1.png"},
 		"tiles": {"fireplace_side_e": {"iso": {"assetFrom": "fireplace_side"}}, "fireplace_side": {"iso": {}}}}
 	eq(v.asset_path("fireplace.png"), "assets/candidates/fireplace/joined/fireplace.png", "a chosen version's file")
-	eq(v.asset_path("fireplace_side.png"), "assets/fireplace_side.png", "web/assets/ otherwise")
+	eq(v.asset_path("fireplace_side.png"), "assets/fireplace_side.png", "art/assets/ otherwise")
 	var mid := _tex(Color.RED)
 	var f1 := _tex(Color.GREEN)
 	var side := _tex(Color.BLUE)

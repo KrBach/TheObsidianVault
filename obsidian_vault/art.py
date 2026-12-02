@@ -1,14 +1,14 @@
 """Art versions: candidate art kept side by side and swapped in live (docs/tile-spec.md, "Art versions").
 
-A version is a folder web/assets/candidates/<piece>/<version>/ holding a version.json and its files,
+A version is a folder art/assets/candidates/<piece>/<version>/ holding a version.json and its files,
 named as the game loads them (fireplace.png, fireplace_f1.png, fireplace_side_glow.png…):
 
     {"title": "Joined, moving fire", "note": "…", "tiles": ["fireplace", "fireplace_side", ...],
      "preview": "preview.png"}
 
 `tiles` (default: [piece]) are the tile ids the version draws. Choosing it replaces every file those
-tiles have in web/assets/ (and in any other version) with the version's own; choosing "drawn" leaves
-them with no file (the game's drawn shape); no choice keeps web/assets/ as it is. The choice per
+tiles have in art/assets/ (and in any other version) with the version's own; choosing "drawn" leaves
+them with no file (the game's drawn shape); no choice keeps art/assets/ as it is. The choice per
 piece is saved in <state_dir>/art.json, so OWNER or Tally can swap and swap back at any time, and
 nothing is ever thrown away. Other files in candidates/ (loose tries, contact sheets) are not versions.
 """
@@ -86,7 +86,7 @@ class ArtChoice:
             return 0.0
 
     def set(self, piece: str, version: str, folder: Path = CANDIDATES) -> str:
-        """Choose a version for a piece ("" for web/assets/ as it is, "drawn" for no file). Returns
+        """Choose a version for a piece ("" for art/assets/ as it is, "drawn" for no file). Returns
         what changed, in words; raises ArtError with the choices when there is no such version."""
         have = versions(folder)
         if piece not in have:
@@ -104,12 +104,12 @@ class ArtChoice:
         if version == DRAWN:
             return f"The {piece} is drawn without a file now."
         if not version:
-            return f"The {piece} shows the installed art (web/assets/) again."
+            return f"The {piece} shows the installed art (art/assets/) again."
         title = next(v["title"] for v in have[piece] if v["id"] == version)
         return f"The {piece} is now '{title}' ({version})."
 
     def resolve(self, base: list[str] | None = None, folder: Path = CANDIDATES) -> dict:
-        """The files the game draws with: {file name: path under web/}. web/assets/ first, then each
+        """The files the game draws with: {file name: path under art/}. art/assets/ first, then each
         chosen version replaces (or, for "drawn", removes) the files of its tiles."""
         names = list_assets() if base is None else list(base)
         paths = {n: "assets/" + n for n in names}
@@ -118,7 +118,7 @@ class ArtChoice:
             vs = have.get(piece, [])
             tiles = sorted({t for v in vs for t in v["tiles"]} | {piece})
             if chosen != DRAWN and chosen not in [v["id"] for v in vs]:
-                continue  # the version was deleted: back to web/assets/
+                continue  # the version was deleted: back to art/assets/
             for n in [n for n in paths if _file_tile(n, tiles)]:
                 del paths[n]
             if chosen == DRAWN:

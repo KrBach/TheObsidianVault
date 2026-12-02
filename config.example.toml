@@ -11,7 +11,7 @@
 # companion is told. Your companion's identity itself (voice, character) lives in soul.md.
 owner = "Your name"
 companion = "Tally"
-# Your portrait in the talk box and on the login card: an image under web/, e.g. "portraits/me.jpg".
+# Your portrait in the talk box and on the login card: an image under art/, e.g. "portraits/me.jpg".
 # Leave empty for a painted stand-in.
 owner_portrait = ""
 
