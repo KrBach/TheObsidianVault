@@ -995,17 +995,17 @@ func _draw_painting(cell: Vector2i) -> void:
 	var z1 := 48.0
 	var frame := PackedVector2Array([on_face.call(s0 - 0.05, z1 + 3), on_face.call(s1 + 0.05, z1 + 3),
 		on_face.call(s1 + 0.05, z0 - 3), on_face.call(s0 - 0.05, z0 - 3)])
-	draw_colored_polygon(frame, Lighting.lit(Color("#3a2414"), light))
+	_canvas.draw_colored_polygon(frame, Lighting.lit(Color("#3a2414"), light))
 	if tex == null:
-		draw_colored_polygon(PackedVector2Array([on_face.call(s0, z1), on_face.call(s1, z1), on_face.call(s1, z0), on_face.call(s0, z0)]),
+		_canvas.draw_colored_polygon(PackedVector2Array([on_face.call(s0, z1), on_face.call(s1, z1), on_face.call(s1, z0), on_face.call(s0, z0)]),
 			Lighting.lit(Color("#6a5a48"), light))
 		return
 	var origin: Vector2 = on_face.call(s0, z1)
 	var x_axis: Vector2 = (on_face.call(s1, z1) - origin) / float(tex.get_width())
 	var y_axis: Vector2 = (on_face.call(s0, z0) - origin) / float(tex.get_height())
-	draw_set_transform_matrix(Transform2D(x_axis, y_axis, origin))
-	draw_texture(tex, Vector2.ZERO, Lighting.sprite_factor(light))
-	draw_set_transform_matrix(Transform2D.IDENTITY)
+	_canvas.draw_set_transform_matrix(Transform2D(x_axis, y_axis, origin))
+	_canvas.draw_texture(tex, Vector2.ZERO, Lighting.sprite_factor(light))
+	_canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
 ## A lit piece's halo (iso.light.halo: true, or {radius, alpha, at}) as a glow: [centre, radius, colour,
