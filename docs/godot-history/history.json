@@ -399,5 +399,12 @@
   "pictures": [
    "pr116-painting-upstairs.png"
   ]
+ },
+ {
+  "pr": 117,
+  "date": "2026-12-02",
+  "title": "Paint only at the easel",
+  "what": "Tally paints only standing at an easel (on it or one step away). The paint tool and a scheduled painting both refuse elsewhere and say where the Atelier's easel is.",
+  "pictures": []
  }
 ]

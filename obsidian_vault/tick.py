@@ -127,7 +127,8 @@ def build_prompt(world: dict, payload: dict, memory: str = "", cat: str = "") ->
     if payload.get("may_paint"):  # the Atelier's schedule, only when OWNER has turned it on (atelier_ticks)
         lines.append("")
         lines.append('If something worth remembering happened in the vault, you may paint it: "paint": {"prompt": "what '
-                     'it shows", "caption": "what it marks"}. Only for something that happened, never just to paint.')
+                     'it shows", "caption": "what it marks"}. Only for something that happened, never just to paint, '
+                     'and only standing at the easel in the Atelier: go there first.')
     arrived = payload.get("arrived") if isinstance(payload.get("arrived"), dict) else None
     if arrived:
         step, cap = int(payload.get("chain") or 1), int(payload.get("chain_max") or ARRIVAL_CHAIN)
@@ -381,8 +382,11 @@ class Ticker:
             res["thinking"] = think["about"]
         paint = res.pop("paint", None)
         if paint and getattr(self.cfg, "atelier_ticks", False):  # off unless OWNER turned the schedule on
-            from .atelier import Atelier, AtelierError, claude_painter
+            from .atelier import Atelier, AtelierError, claude_painter, easel_refusal
             try:
+                why = easel_refusal(self.layout.load(), payload.get("tally")) if self.layout is not None else "the game cannot see the easel"
+                if why:
+                    raise AtelierError(why)
                 done = Atelier(self.cfg.state_dir, getattr(self.cfg, "atelier_per_day", 5),
                                self.painter or claude_painter(self.cfg)).paint(paint["prompt"], paint["caption"])
                 res["painted"] = done["caption"]
