@@ -12,7 +12,7 @@ func _ready() -> void:
 	if shot == "":
 		return
 	var scenario := GameSettings.arg("scenario")
-	if scenario != "" and scenario not in ["world", "shell", "talk", "menu", "ledger", "ledger_entry", "settle", "settle_sit", "board", "board_image", "game_menu", "owner_sit", "character", "settings", "testroom", "atelier", "testroom_art", "imp", "lap", "cellar", "atelier_room"]:  # those are the main scene
+	if scenario != "" and scenario not in ["world", "shell", "talk", "menu", "ledger", "ledger_entry", "settle", "settle_sit", "board", "board_image", "game_menu", "owner_sit", "character", "settings", "testroom", "atelier", "testroom_art", "imp", "lap", "cellar", "atelier_room", "painting_open"]:  # those are the main scene
 		get_tree().change_scene_to_file.call_deferred("res://scenarios/%s.tscn" % scenario)
 	for i in SETTLE_FRAMES:
 		await get_tree().process_frame

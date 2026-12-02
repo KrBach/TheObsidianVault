@@ -422,5 +422,14 @@
   "title": "The bell rings",
   "what": "Walking into the bell, clicking it or choosing \"Ring the bell\" rings it: a small chime made in code, and Tally comes to stand beside you from anywhere in the vault, up or down the stairs.",
   "pictures": []
+ },
+ {
+  "pr": 120,
+  "date": "2026-12-02",
+  "title": "A painting opens large",
+  "what": "Inspect a painting, or right-click it and choose \"Look at the painting\": it opens large in whole steps, with its caption and the day Tally painted it. Esc, a key or a click puts it back.",
+  "pictures": [
+   "pr120-painting-open.png"
+  ]
  }
 ]
