@@ -162,7 +162,7 @@ class Game:
         # drop-in sprites (docs/tile-spec.md): web/assets/, with the chosen art versions swapped in (art.py)
         world["asset_paths"] = self.art.resolve(list_assets())
         world["assets"] = list(world["asset_paths"])
-        world["paintings"] = [] if guest else self.atelier.hung(0)  # Tally's paintings on the walls (atelier.py)
+        world["paintings"] = [] if guest else self.atelier.hung(None)  # Tally's paintings on every floor's walls (atelier.py)
         cr = world.get("creatures", {})
         if "player" in cr:
             cr["player"] = {**cr["player"], "name": self.cfg.owner}

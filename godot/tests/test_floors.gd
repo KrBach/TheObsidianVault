@@ -145,6 +145,14 @@ func test_the_atelier_is_up_the_stairs_in_the_hearth() -> void:
 	v.free()
 
 
+func test_upstairs_walls_are_a_thin_shell() -> void:
+	var legend := {"#": "wall", "Q": "window", ".": "floor"}
+	var m := Floors.shell(["#####", "##Q##", "##.##", "#####", "#####"], legend)
+	eq(m, ["     ", " #Q# ", " #.# ", " ### ", "     "], "only the walls around the floor stay")
+	var at: Array = Floors.all(world())[1]["map"]
+	eq(String(at[0])[0], " ", "the Atelier's corner is open dark")
+	eq(String(at[1])[9], "Q", "its windows stay")
+	eq(String(at[2])[5], "#", "a wall that touches floor diagonally stays")
 func test_the_bell_calls_tally_up_from_the_cellar() -> void:
 	var t := {"x": 6, "y": 2, "rx": 6.0, "ry": 2.0, "level": -1}
 	var p := {"x": 24, "y": 13, "level": 0}  # beside the bell in the Entrance Hall

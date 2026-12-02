@@ -26,7 +26,7 @@ static func all(world: Dictionary) -> Dictionary:
 		if out.has(n):
 			continue
 		var f := world.duplicate()
-		f["map"] = lv["map"]
+		f["map"] = shell(lv["map"], world.get("legend", {}))
 		f["rooms"] = lv.get("rooms", [])
 		# the ground floor's lighting (presets, default) with this floor's rooms on top
 		var lit: Dictionary = world.get("lighting", {}).duplicate(true)
@@ -43,6 +43,33 @@ static func all(world: Dictionary) -> Dictionary:
 		for key in GROUND_ONLY:  # what belongs to the ground floor's own cells
 			f.erase(key)
 		out[n] = f
+	return out
+
+
+## The map with only the walls that touch floor: a wall (or window) cell whose eight neighbours are all
+## wall, window or off the map becomes empty (" ", drawn as the dark around the vault). A round room
+## then reads as a thin shell instead of a block of wall (Tally's request, 2 Dec). Nothing can reach
+## those cells: every cell next to floor, diagonals too, stays wall.
+static func shell(map: Array, legend: Dictionary) -> Array:
+	var walls := ["wall", "window"]
+	var solid := func(x: int, y: int) -> bool:
+		if y < 0 or y >= map.size() or x < 0 or x >= String(map[y]).length():
+			return true
+		return legend.get(String(map[y])[x], "") in walls
+	var out := []
+	for y in map.size():
+		var row := String(map[y])
+		for x in row.length():
+			if not solid.call(x, y):
+				continue
+			var inner := true
+			for d in [Vector2i(-1, -1), Vector2i(0, -1), Vector2i(1, -1), Vector2i(-1, 0), Vector2i(1, 0), Vector2i(-1, 1), Vector2i(0, 1), Vector2i(1, 1)]:
+				if not solid.call(x + d.x, y + d.y):
+					inner = false
+					break
+			if inner:
+				row[x] = " "
+		out.append(row)
 	return out
 
 
