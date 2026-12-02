@@ -439,6 +439,13 @@ func _load_world() -> void:
 	if GameSettings.arg("at") != "":  # --at x,y: stand there (art previews: docs/tile-spec.md)
 		var at := GameSettings.arg("at").split(",")
 		_world.place_player(Vector2i(int(at[0]), int(at[1])))
+	if GameSettings.arg("hour") != "":  # --hour h: the time of day daylight follows (windows, the Atelier)
+		Lighting.hour = float(GameSettings.arg("hour"))
+		_world.show_level(_world.shown)
+	if GameSettings.arg("scenario") == "atelier_room":  # up the stairs in the Hearth, into the Atelier at noon
+		_world.place_player(Vector2i(34, 2))
+		_world.step(0, -1)
+		_world.place_player(Vector2i(8, 11), 1)  # a few steps in, looking north at the windows
 	if GameSettings.arg("time") != "":  # --time t: the clock at t seconds (art previews: a light's pulse, frames)
 		_world.time = float(GameSettings.arg("time"))
 		_world.queue_redraw()

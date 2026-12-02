@@ -15,7 +15,7 @@ from obsidian_vault.world import MOVABLE, World, movable_ids
 
 ROOT = Path(__file__).resolve().parent.parent
 TILES = json.loads((ROOT / "world" / "tiles.json").read_text(encoding="utf-8"))["tiles"]
-KINDS = {"steady", "flicker", "pulse", "strobe", "shift"}
+KINDS = {"steady", "flicker", "pulse", "strobe", "shift", "daylight"}  # daylight: Godot only (the frozen browser draws it steady)
 
 
 class MovableTest(unittest.TestCase):

@@ -13,11 +13,34 @@ const CREATURE_MIN := Vector3(0.5, 0.46, 0.52)  # characters stay readable in th
 const SPRITE_GAIN := 1.6
 const SPRITE_CAP := 1.15
 const STEPS := 16.0
+const GOLD := Vector3(1.0, 0.72, 0.45)  # daylight at dawn and dusk
+
+## The local hour (0 to 24) that daylight follows: the view sets it from the clock; tests and pictures
+## keep noon, or the hour asked for (--hour).
+static var hour := 12.0
+
+
+## How much day it is at hour h: 0 at night, 1 by day, easing through dawn (6 to 8) and dusk (18 to 20).
+static func dayness(h: float = hour) -> float:
+	if h < 6.0 or h >= 20.0:
+		return 0.0
+	if h < 8.0:
+		return smoothstep(6.0, 8.0, h)
+	if h < 18.0:
+		return 1.0
+	return 1.0 - smoothstep(18.0, 20.0, h)
 
 
 ## A room's light row with its preset filled in ({"preset": "gloom"}); keys the row sets itself win.
 static func room_light(row, presets: Dictionary) -> Dictionary:
 	var out := {"level": 1.0, "warm": 0.0, "white": 0.0}
+	if row is Dictionary and row.get("daylight") is Dictionary:  # a room with windows: night to day by the clock
+		var day := room_light(row["daylight"].get("day", {}), presets)
+		var night := room_light(row["daylight"].get("night", {}), presets)
+		var d := dayness()
+		for k in out:
+			out[k] = lerpf(night[k], day[k], d)
+		return out
 	if row is Dictionary:
 		var preset = presets.get(row.get("preset", ""), {})
 		for k in out:
@@ -91,6 +114,8 @@ static func make_light(x: float, y: float, l: Dictionary) -> Dictionary:
 ##   steady  1, its colour
 ##   flicker two quick sines (the fire): 0.76 to 1
 ##   pulse   a smooth swell and fade over `period` seconds (4), dimming by `depth` (0.35) at the low
+##   daylight follows the local clock (Lighting.hour): its colour by day, gold at dawn and dusk,
+##           color2 (moonlight) at night, at 0.3 of its strength
 ##   strobe  steady, with a sharp flash (+`flash`, 1.5) every `every` seconds or so (8), gone in ~0.3 s
 ##   shift   steady strength, the colour drifting from `color` to `color2` and back over `period` (6)
 static func light_now(l: Dictionary, t: float) -> Array:
@@ -113,6 +138,10 @@ static func light_now(l: Dictionary, t: float) -> Array:
 		"shift":
 			var m := 0.5 - 0.5 * cos(TAU * t / float(l["period"]) + x * 1.3 + y * 0.7)
 			return [1.0, rgb.lerp(l["rgb2"], m)]
+		"daylight":  # a window: its colour by day, gold at dawn and dusk, color2 (moonlight) at night
+			var d := dayness()
+			var c: Vector3 = l["rgb2"].lerp(GOLD, d * 2.0) if d < 0.5 else GOLD.lerp(rgb, d * 2.0 - 1.0)
+			return [0.3 + 0.7 * d, c]
 	return [1.0, rgb]
 
 

@@ -28,7 +28,15 @@ static func all(world: Dictionary) -> Dictionary:
 		var f := world.duplicate()
 		f["map"] = lv["map"]
 		f["rooms"] = lv.get("rooms", [])
-		f["lighting"] = lv.get("lighting", world.get("lighting", {}))
+		# the ground floor's lighting (presets, default) with this floor's rooms on top
+		var lit: Dictionary = world.get("lighting", {}).duplicate(true)
+		var own: Dictionary = lv.get("lighting", {}) if lv.get("lighting") is Dictionary else {}
+		for k in own:
+			if k == "rooms" and lit.get("rooms") is Dictionary:
+				lit["rooms"].merge(own["rooms"], true)
+			else:
+				lit[k] = own[k]
+		f["lighting"] = lit
 		f["level"] = n
 		f["name"] = str(lv.get("name", "level %d" % n))
 		f["spots"] = world.get("spots", []).filter(func(s): return s is Dictionary and int(s.get("level", ground)) == n)

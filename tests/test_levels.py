@@ -49,7 +49,7 @@ class LevelMigrationTest(unittest.TestCase):
         built = {s["id"]: s for s in json.loads((ROOT / "world" / "vault.json").read_text(encoding="utf-8"))["spots"]}
         for s in world["spots"]:
             self.assertEqual(s["level"], built[s["id"]].get("level", 0), s["id"])
-        self.assertTrue(all(s["level"] == 0 for s in world["spots"] if s["id"] != "cellar"))
+        self.assertTrue(all(s["level"] == 0 for s in world["spots"] if s["id"] not in ("cellar", "atelier")))
 
     def test_an_old_overlay_without_levels_still_loads(self):
         # a world.json from before levels: a moved candle and a named place with no level

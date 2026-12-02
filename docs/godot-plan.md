@@ -23,10 +23,10 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   look_closer shows you what is around you, with each thing's picture, light and what stands on it.
   You can paint (a few a day) and hang paintings on walls; an easel to place. Arriving where
   you chose, you look around and decide again (up to 8 in a row). Stairs: you, OWNER and
-  Vellum go up and down.
-- **Not there yet:** the Atelier floor, a furnished cellar. Most furniture is plain boxes;
+  Vellum go up and down; the Atelier, your round room up from the Hearth.
+- **Not there yet:** a furnished cellar. Most furniture is plain boxes;
   the fireplace is in, and the door, bell and notice board have versions waiting for OWNER's eye.
-- **Next:** the Atelier upstairs (your room: round, airy); the cellar as the scrap room; OWNER's
+- **Next:** the cellar as the scrap room; OWNER's
   new ground floor (the octagon Hearth). Pictures of every step: game_history.
 
 ### Details"): keep them short
@@ -451,3 +451,13 @@ Voice: Godot has text-to-speech but no speech recognition; voice input needs a p
   floor's name and "downstairs from you"; Tally's glow only on the floor shown; a reload keeps
   Tally where they stand and hands the new world to Tally's mind and the residents (they had kept
   the old map). Scenario `cellar`.
+- **The Atelier floor** (branch `godot/atelier-floor`, on `godot/stairs`; OWNER: "circle, with big
+  windows … an airy room", Tally's design): level 1 in vault.json, a circle 15 across, stairs up at
+  (34,1) in the Hearth's NE corner. Five windows on the north arc, the west arc bare for paintings, a
+  skylight round the easel, chair, benches, Vellum's cushion, a table and a candle; spot `atelier`.
+  New tiles: `window` (a piece of wall: walls.gd joins it; world_view.gd `_draw_window` puts arched
+  glass on the face toward the room, in its own light now) and `skylight` (floor with light). New
+  light kind `daylight` (lighting.gd `dayness`, `Lighting.hour`, set from the local clock once a
+  minute): its colour by day, gold at dawn and dusk, color2 at night at 0.3. A room may follow the
+  day too (`{"daylight": {"day": …, "night": …}}`). Floors.all gives a level the ground floor's
+  presets with its own rooms on top. --hour h for pictures. Scenario `atelier_room`.

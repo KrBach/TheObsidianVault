@@ -76,6 +76,7 @@ func _process(delta: float) -> void:
 	if GameSettings.testing or sample_id != "":
 		return
 	time += delta
+	_daylight_clock(delta)
 	var was := Vector2(player["rx"], player["ry"])
 	player["rx"] = Walking.ease(player["rx"], player["x"], STEP_RATE, delta)
 	player["ry"] = Walking.ease(player["ry"], player["y"], STEP_RATE, delta)
@@ -104,6 +105,25 @@ func _process(delta: float) -> void:
 		settle_player()
 	if _moving_art or _lights.any(func(l): return l["flicker"]) or Vector2(player["rx"], player["ry"]) != was:
 		queue_redraw()
+
+
+var _clock_check := 0.0
+
+
+## Daylight follows the local clock: once a minute set Lighting.hour, and when the floor has windows
+## or a daylit room, work its base light out again.
+func _daylight_clock(delta: float) -> void:
+	_clock_check -= delta
+	if _clock_check > 0.0:
+		return
+	_clock_check = 60.0
+	var now := Time.get_datetime_dict_from_system()
+	var h := float(now["hour"]) + float(now["minute"]) / 60.0
+	if absf(h - Lighting.hour) < 0.01:
+		return
+	Lighting.hour = h
+	if _lights.any(func(l): return l["kind"] == "daylight") or JSON.stringify(world.get("lighting", {})).contains("daylight"):
+		_base = Lighting.ambient_grid(world)
 
 
 ## Put the owner on a cell at once (the start, a load).
@@ -593,6 +613,8 @@ func _draw_item(item: Dictionary) -> void:
 		return
 	for cell in item["cells"]:
 		_draw_standing(cell.x, cell.y, id_at(cell.x, cell.y), item["cells"][0])
+		if id_at(cell.x, cell.y) == "window":
+			_draw_window(cell)
 		if _paintings.has(cell):
 			_draw_painting(cell)
 		if _on.has(cell):
@@ -707,7 +729,7 @@ func _draw_standing(x: int, y: int, id: String, piece: Vector2i = Vector2i(-1, -
 	var cut := h > 20 and ahead > 0 and ahead <= 7 and absf(x - y - (player["rx"] - player["ry"])) <= 3 + ahead * 0.5
 	var place := piece if piece.x >= 0 else Vector2i(x, y)
 	var s := sprite_at(id, place)
-	if id == "wall":  # the wall piece by its neighbours (walls.gd), with its own frames (a mouse hole)
+	if id == "wall" or id == "window":  # the wall piece by its neighbours (walls.gd), with its own frames (a mouse hole)
 		var name := wall_name_at(x, y)
 		if name != "":
 			s = [Frames.pick(frames_of(name), time, place), true]
@@ -1028,18 +1050,79 @@ func painting_at(cell: Vector2i) -> Dictionary:
 
 ## A painting on its wall's face toward the floor (south: the face toward lower left; east: lower
 ## right), skewed to the face, framed, and lit by the cell in front of it.
-func _draw_painting(cell: Vector2i) -> void:
-	var p: Dictionary = _paintings[cell]
-	var tex: Texture2D = painting_tex.get(str(p["id"]))
+## A point on a wall cell's face toward the room (south, else east): s across it (0 to 1, left to
+## right on screen), z up the wall.
+func _face_point(cell: Vector2i, south: bool) -> Callable:
 	var at := View.to_screen(cell.x, cell.y)
-	var south := str(p.get("face", "south")) == "south"
-	var front := cell + (Vector2i(0, 1) if south else Vector2i(1, 0))
-	var light: Vector3 = _light[front.y][front.x] if front.y < _light.size() and front.x < _light[front.y].size() else Lighting.AMBIENT
-	# a point on the face: s across it (0 to 1, left to right on screen), z up the wall
-	var on_face := func(s: float, z: float) -> Vector2:
+	return func(s: float, z: float) -> Vector2:
 		var u := -0.5 + s if south else 0.5
 		var v := 0.5 if south else 0.5 - s
 		return at + Vector2((u - v) * 32.0, (u + v) * 16.0 - z)
+
+
+## The light on the floor in front of a wall face.
+func _light_before(cell: Vector2i, south: bool) -> Vector3:
+	var front := cell + (Vector2i(0, 1) if south else Vector2i(1, 0))
+	return _light[front.y][front.x] if front.y >= 0 and front.y < _light.size() and front.x >= 0 and front.x < _light[front.y].size() else Lighting.AMBIENT
+
+
+## A window (tiles.json: a piece of wall with glass in it): the glass on the face toward the room, in
+## its own light now (white by day, gold at dawn and dusk, moon-blue at night: Lighting "daylight"),
+## an arched frame and its bars; window.png drawn on the glass when there is one. A window with no
+## floor south or east of it faces away from the view and shows only its wall.
+func _draw_window(cell: Vector2i) -> void:
+	var open := func(c: Vector2i) -> bool:
+		var t := Walking.tile_at(world, c.x, c.y)
+		return not t.is_empty() and not t.get("solid", false)
+	var south: bool = open.call(cell + Vector2i(0, 1))
+	if not south and not open.call(cell + Vector2i(1, 0)):
+		return
+	var on_face := _face_point(cell, south)
+	var wall_light := _light_before(cell, south)
+	var l = _light_by_cell.get(cell)
+	var k := 1.0
+	var rgb := Vector3(0.9, 0.95, 1.0)
+	if l is Dictionary:
+		var now := Lighting.light_now(l, time)
+		k = float(now[0])
+		rgb = now[1]
+	var glass := Color(rgb.x, rgb.y, rgb.z) * (0.45 + 0.55 * k)
+	glass.a = 1.0
+	var s0 := 0.1
+	var s1 := 0.9
+	var z0 := 6.0
+	var z1 := 44.0
+	var arch := 9.0  # the round top
+	var outline := func(a: float, b: float, lo: float, hi: float) -> PackedVector2Array:
+		var pts := PackedVector2Array([on_face.call(a, lo)])
+		for i in 9:
+			var f := float(i) / 8.0
+			pts.append(on_face.call(lerpf(a, b, f), hi + arch * sin(PI * f)))
+		pts.append(on_face.call(b, lo))
+		return pts
+	_canvas.draw_colored_polygon(outline.call(s0 - 0.05, s1 + 0.05, z0 - 3, z1 + 2), Lighting.lit(Color("#2a2233"), wall_light))
+	var pane: PackedVector2Array = outline.call(s0, s1, z0, z1)
+	var tex: Texture2D = asset("window")
+	if tex:
+		var origin: Vector2 = on_face.call(s0, z1 + arch)
+		var x_axis: Vector2 = (on_face.call(s1, z1 + arch) - origin) / float(tex.get_width())
+		var y_axis: Vector2 = (on_face.call(s0, z0) - origin) / float(tex.get_height())
+		_canvas.draw_set_transform_matrix(Transform2D(x_axis, y_axis, origin))
+		_canvas.draw_texture(tex, Vector2.ZERO, glass)
+		_canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
+		return
+	_canvas.draw_colored_polygon(pane, glass)
+	var bar := Lighting.lit(Color("#1c1724"), wall_light)
+	_canvas.draw_line(on_face.call(0.5, z0), on_face.call(0.5, z1 + arch), bar, 1.0)
+	_canvas.draw_line(on_face.call(s0, (z0 + z1) / 2.0), on_face.call(s1, (z0 + z1) / 2.0), bar, 1.0)
+
+
+func _draw_painting(cell: Vector2i) -> void:
+	var p: Dictionary = _paintings[cell]
+	var tex: Texture2D = painting_tex.get(str(p["id"]))
+	var south := str(p.get("face", "south")) == "south"
+	var light := _light_before(cell, south)
+	var on_face := _face_point(cell, south)
 	var s0 := 0.14
 	var s1 := 0.86
 	var z0 := 16.0

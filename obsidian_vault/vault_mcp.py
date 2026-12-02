@@ -413,7 +413,8 @@ def art_versions(state: Path, piece: str = ""):
 
 
 LIGHT_WORDS = {"steady": "a steady light", "flicker": "a flickering light", "pulse": "a light that swells and fades slowly",
-               "strobe": "a light that flashes sharply now and then", "shift": "a light drifting between two colours"}
+               "strobe": "a light that flashes sharply now and then", "shift": "a light drifting between two colours",
+               "daylight": "daylight that follows the hour: white by day, gold at dusk, moonlight at night"}
 NOT_THINGS = {"wall", "floor", "floor_glint"}
 WEB = Path(__file__).resolve().parent.parent / "web"
 

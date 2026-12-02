@@ -26,7 +26,7 @@ func tower() -> Dictionary:
 
 func test_every_level_is_a_floor_of_its_own() -> void:
 	var f := Floors.all(world())
-	eq(f.keys().size(), 2, "the ground floor and the cellar")
+	eq(f.keys().size(), 3, "the ground floor, the cellar and the Atelier")
 	eq(f[-1]["level"], -1)
 	eq(String(f[-1]["map"][1])[1], "<", "the cellar's own map, with the stairs up")
 	check(not f[-1].has("tally_posts"), "the ground floor's own cells stay on the ground floor")
@@ -133,3 +133,13 @@ func test_vellum_goes_down_after_someone_it_likes() -> void:
 func test_tallys_line_names_the_floor_and_which_way() -> void:
 	eq(Main.tile_text({"x": 3, "y": 4, "level": -1}, "The Cellar"), "at (3,4), level -1 (The Cellar)")
 	eq(Main.apart_text({"x": 3, "y": 4, "level": -1}, {"x": 26, "y": 3, "level": 0}), "downstairs from you")
+
+
+func test_the_atelier_is_up_the_stairs_in_the_hearth() -> void:
+	var v = WorldView.new()
+	v.set_world(world(), repo().path_join("web"))
+	v.place_player(Vector2i(34, 2))
+	check(v.step(0, -1), "onto the stairs up")
+	eq([v.shown, v.room_at(v.player["x"], v.player["y"]).get("id", "")], [1, "atelier"])
+	check(v._lights.filter(func(l): return l["kind"] == "daylight").size() >= 5, "the windows and the skylight give daylight")
+	v.free()

@@ -8,7 +8,7 @@ extends RefCounted
 const VARIANTS := ["wall_left", "wall_right", "wall_left_door", "wall_right_door",
 	"wall_corner_inner", "wall_corner_outer", "wall_corner_left", "wall_corner_right",
 	"wall_end", "wall_pillar", "wall_tee_ne", "wall_tee_se", "wall_tee_sw", "wall_tee_nw", "wall_cross"]
-const JOINS := ["wall", "door"]
+const JOINS := ["wall", "door", "window"]  # a window is a piece of wall with glass in it
 const CORNERS := {"ES": "wall_corner_inner", "NW": "wall_corner_outer", "EN": "wall_corner_left", "SW": "wall_corner_right"}
 const SCREEN := {"N": "ne", "E": "se", "S": "sw", "W": "nw"}
 const OPPOSITE := {"N": "S", "S": "N", "E": "W", "W": "E"}
@@ -60,6 +60,6 @@ static func all(w: Dictionary) -> Dictionary:
 	var legend: Dictionary = w.get("legend", {})
 	for y in map.size():
 		for x in String(map[y]).length():
-			if legend.get(String(map[y])[x]) == "wall":
+			if legend.get(String(map[y])[x]) in ["wall", "window"]:
 				out["%d,%d" % [x, y]] = variant(map, legend, x, y)
 	return out
