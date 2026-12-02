@@ -434,6 +434,18 @@ Voice: Godot has text-to-speech but no speech recognition; voice input needs a p
   shelves), guest branches in the world, the cat, the parser, ticks and talk, `[server] host/port`, the
   Character window's password fields and the menu's "Leave the vault". The API examples are recorded
   with the token (bad_token replaces the guest and login examples).
+- **The floor lit on the graphics card** (branch `godot/floor-light-gpu`; Kristian's lag report and
+  the debug log: the Hearth spent ~35 ms a frame re-laying and re-lighting ~1,000 floor cells in
+  script): world_view.gd builds each level's floor once (`FloorChunk`, bands of 8 rows the map's
+  width, `show_behind_parent`; bands, not squares, so tiles keep the old row order where their corners
+  touch) and keeps it for the stairs (with the level's standing order). `floor_light.gdshader` lights
+  it with lighting.gd's formulas: base light plus steady lights baked into a texture (one pixel per
+  cell), the moving lights (flicker, pulse, strobe, shift, daylight) and the extra ones (lantern,
+  Tally's glow) as uniform arrays, `sprite_factor` steps. The vertex colour carries the cell and its
+  brightness, so the floor's pictures sit in one atlas and a band batches. Script light is now only
+  for cells that are not plain floor (`_special`) and the cells under figures; paintings and windows
+  work out the light in front of them directly. `--bench` lets a test run animate for timing with
+  `--debug`. Every scenario picture is unchanged.
 - **The octagon ground floor** (branch `godot/octagon-ground`; OWNER's sketch, layout draft 4 with Tally's
   fixes): 89 x 39. The Hearth an octagon 23 across in the middle (fire and desk on the north face, pool
   in the centre, braziers on the upper diagonals, a stair bay on each lower diagonal: up (33,25) to the
