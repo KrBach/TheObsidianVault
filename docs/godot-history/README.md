@@ -259,3 +259,10 @@ Glows are drawn in depth order: what stands in front of a fire covers its glow. 
 Stairs: OWNER, Tally and Vellum go up and down between the vault's floors. Here OWNER has just gone down the stairs in the Archive into the cellar.
 
 ![Stairs](pr113-cellar.png)
+
+## PR #114: The Atelier (2026-12-02)
+
+The Atelier, Tally's round room up the stairs from the Hearth: tall windows on the north wall, a skylight over the easel, the west wall bare for paintings. The light follows the real time of day: white at noon, gold at dusk, moonlight at night (left: noon, right: night).
+
+![The Atelier at noon](pr114-atelier-noon.png)
+![The Atelier at night](pr114-atelier-night.png)

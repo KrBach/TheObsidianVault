@@ -3,7 +3,7 @@
  "level": 0,
  "map": [
   "###################################################################################",
-  "#,..,....,....,...#~~~..ufFEv..,...#.....,.....,..#..,i.....i...,.i.#i.....i.....i#",
+  "#,..,....,....,...#~~~..ufFEv..,..<#.....,.....,..#..,i.....i...,.i.#i.....i.....i#",
   "#.SSSSS....SSSSS..#~~~...,....q....#..o---o....Y..#..w..w..w..w..w..#.z..z..z..z..#",
   "#........i........#...h...T........#..|....\\......+.....h...........+.............#",
   "#.SSSSS....SSSSS..#.c....edD.....,.#..o.....o--o..#..w..w..w..w..w..#.z..z..z..z..#",
@@ -52,12 +52,14 @@
   "W": "treadmill",
   "u": "cushion", "N": "notice_board", "F": "fireplace", "f": "fireplace_side", "y": "easel", "D": "desk_side_e", "E": "fireplace_side_e", "O": "scrying_orb", "L": "lamp_post",
   "v": "cat_bowl", "q": "quill_toy", "P": "column",
-  ">": "stairs_down", "<": "stairs_up"
+  ">": "stairs_down", "<": "stairs_up", "Q": "window", "k": "skylight"
  },
  "_levels_note": "Levels are separate maps, not stacked. The top-level map is the ground floor (level 0); each entry in 'levels' is a floor of its own with its map, rooms and lighting, sharing the legend. 'stairs' links a stairs tile on one level to the cell you land on in another; every flight needs a way back. Named places say their level in 'spots' (no level: the ground floor). Brass, the cat and the imp stay on the ground floor for now.",
  "stairs": [
   {"at": [1, 13], "level": 0, "to": [2, 1], "to_level": -1},
-  {"at": [1, 1], "level": -1, "to": [2, 13], "to_level": 0}
+  {"at": [1, 1], "level": -1, "to": [2, 13], "to_level": 0},
+  {"at": [34, 1], "level": 0, "to": [9, 15], "to_level": 1},
+  {"at": [9, 16], "level": 1, "to": [34, 2], "to_level": 0}
  ],
  "levels": [
   {
@@ -80,6 +82,37 @@
     "default": {"level": 1.0, "warm": 0.0},
     "presets": {"gloom": {"level": 0.3, "warm": 0.0}},
     "rooms": {"cellar": {"preset": "gloom"}}
+   }
+  },
+  {
+   "level": 1,
+   "name": "The Atelier",
+   "map": [
+    "###################",
+    "#########Q#########",
+    "######Q.....Q######",
+    "#####...b.b.u.#####",
+    "###Q...........Q###",
+    "###.............###",
+    "###.............###",
+    "##...............##",
+    "##.......k.......##",
+    "##......kyk......##",
+    "##.......k.h.....##",
+    "##...............##",
+    "###..........Ri.###",
+    "###.............###",
+    "####...........####",
+    "#####.........#####",
+    "#######..>..#######",
+    "###################"
+   ],
+   "rooms": [
+    {"id": "atelier", "name": "The Atelier", "rect": [0, 0, 19, 18],
+     "desc": "Tally's round room at the top of the stairs from the Hearth. Tall windows along the north wall let in the day, and the moon at night; a skylight pours light straight down on the easel. The west wall is kept bare for paintings."}
+   ],
+   "lighting": {
+    "rooms": {"atelier": {"daylight": {"day": {"preset": "bright"}, "night": {"preset": "dim"}}}}
    }
   }
  ],
@@ -421,6 +454,13 @@
    "at": [6, 2],
    "level": -1,
    "room": "cellar"
+  },
+  {
+   "id": "atelier",
+   "name": "at the easel in the Atelier, under the skylight",
+   "at": [9, 10],
+   "level": 1,
+   "room": "atelier"
   }
  ]
 }

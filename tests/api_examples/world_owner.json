@@ -175,7 +175,7 @@
     "tally": 0.15
    },
    "asleep": false,
-   "fed_at": 1796168898.286506,
+   "fed_at": 1796199378.1635442,
    "fondness": {
     "owner": "keeps a polite distance from",
     "tally": "keeps a polite distance from"
@@ -353,6 +353,7 @@
    "N": "notice_board",
    "O": "scrying_orb",
    "P": "column",
+   "Q": "window",
    "R": "table",
    "S": "shelf",
    "T": "floor",
@@ -366,6 +367,7 @@
    "f": "fireplace_side",
    "h": "chair",
    "i": "candle",
+   "k": "skylight",
    "o": "graph_node",
    "q": "quill_toy",
    "u": "cushion",
@@ -417,6 +419,57 @@
        0,
        13,
        7
+      ]
+     }
+    ]
+   },
+   {
+    "level": 1,
+    "lighting": {
+     "rooms": {
+      "atelier": {
+       "daylight": {
+        "day": {
+         "preset": "bright"
+        },
+        "night": {
+         "preset": "dim"
+        }
+       }
+      }
+     }
+    },
+    "map": [
+     "###################",
+     "#########Q#########",
+     "######Q.....Q######",
+     "#####...b.b.u.#####",
+     "###Q...........Q###",
+     "###.............###",
+     "###.............###",
+     "##...............##",
+     "##.......k.......##",
+     "##......kyk......##",
+     "##.......k.h.....##",
+     "##...............##",
+     "###..........Ri.###",
+     "###.............###",
+     "####...........####",
+     "#####.........#####",
+     "#######..>..#######",
+     "###################"
+    ],
+    "name": "The Atelier",
+    "rooms": [
+     {
+      "desc": "Tally's round room at the top of the stairs from the Hearth. Tall windows along the north wall let in the day, and the moon at night; a skylight pours light straight down on the easel. The west wall is kept bare for paintings.",
+      "id": "atelier",
+      "name": "The Atelier",
+      "rect": [
+       0,
+       0,
+       19,
+       18
       ]
      }
     ]
@@ -489,7 +542,7 @@
   },
   "map": [
    "###################################################################################",
-   "#,..,....,....,...#~~~..ufFEv..,...#.....,.....,..#..,i.....i...,.i.#i.....i.....i#",
+   "#,..,....,....,...#~~~..ufFEv..,..<#.....,.....,..#..,i.....i...,.i.#i.....i.....i#",
    "#.SSSSS....SSSSS..#~~~...,....q....#..o---o....Y..#..w..w..w..w..w..#.z..z..z..z..#",
    "#........i........#...h...T........#..|....\\......+.....h...........+.............#",
    "#.SSSSS....SSSSS..#.c....edD.....,.#..o.....o--o..#..w..w..w..w..w..#.z..z..z..z..#",
@@ -808,6 +861,16 @@
     "level": -1,
     "name": "down in the cellar, under the Archive",
     "room": "cellar"
+   },
+   {
+    "at": [
+     9,
+     10
+    ],
+    "id": "atelier",
+    "level": 1,
+    "name": "at the easel in the Atelier, under the skylight",
+    "room": "atelier"
    }
   ],
   "sprites": {
@@ -836,6 +899,30 @@
     "to": [
      2,
      13
+    ],
+    "to_level": 0
+   },
+   {
+    "at": [
+     34,
+     1
+    ],
+    "level": 0,
+    "to": [
+     9,
+     15
+    ],
+    "to_level": 1
+   },
+   {
+    "at": [
+     9,
+     16
+    ],
+    "level": 1,
+    "to": [
+     34,
+     2
     ],
     "to_level": 0
    }
@@ -1687,6 +1774,37 @@
      "top": 46
     }
    },
+   "skylight": {
+    "bg": "#1a1626",
+    "desc": "A round patch of floor under the skylight, where the light from above falls straight down. A good place for an easel.",
+    "fg": "#fff2c0",
+    "glyph": "\u263c",
+    "iso": {
+     "floor": "glass",
+     "light": {
+      "color": "#fff6e0",
+      "color2": "#8096d8",
+      "kind": "daylight",
+      "radius": 3,
+      "strength": 0.45
+     },
+     "painted": true,
+     "shape": "floor",
+     "sprite": "sprites/floor.png",
+     "variants": [
+      "sprites/floor.png",
+      "sprites/floor_v1.png",
+      "sprites/floor_v2.png",
+      "sprites/floor_v2.png",
+      "sprites/floor_v3.png",
+      "sprites/floor_v4.png",
+      "sprites/floor_v4.png",
+      "sprites/floor_v5.png"
+     ]
+    },
+    "name": "skylight",
+    "solid": false
+   },
    "small_orb": {
     "bg": "#0a0710",
     "desc": "A little ball of blue glass in a dark wooden cradle, small enough for a table. Its light swells and fades, slow as breathing.",
@@ -1845,6 +1963,27 @@
     },
     "name": "obsidian wall",
     "solid": true
+   },
+   "window": {
+    "bg": "#120b1c",
+    "desc": "A tall arched window in the round wall. The light through it follows the day outside: white at noon, gold at dusk, the moon's blue at night.",
+    "fg": "#cfe4ff",
+    "glyph": "\u25ca",
+    "iso": {
+     "color": "stone",
+     "h": 56,
+     "light": {
+      "color": "#eef4ff",
+      "color2": "#6f86c8",
+      "kind": "daylight",
+      "radius": 6,
+      "strength": 0.75
+     },
+     "painted": true,
+     "shape": "block"
+    },
+    "name": "tall window",
+    "solid": true
    }
   },
   "vault_shelves": {
@@ -1925,7 +2064,7 @@
     }
    ]
   },
-  "vault_stamp": "3ca33b4cc5ccdea0"
+  "vault_stamp": "99a8f5d4002980d1"
  },
  "method": "GET",
  "path": "/api/world",

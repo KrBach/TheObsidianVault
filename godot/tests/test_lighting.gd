@@ -78,3 +78,22 @@ func test_an_old_flicker_flag_is_the_flicker_kind_and_kinds_move() -> void:
 	var lights := [_kind({"kind": "shift", "period": 7})]
 	Lighting.flicker(lights, 3.1)
 	check(lights[0]["rgb_t"] != lights[0]["rgb"], "a shift's colour now moves the light it gives")
+
+
+func test_daylight_follows_the_hour() -> void:
+	var was: float = Lighting.hour
+	var l := Lighting.make_light(0, 0, {"color": "#ffffff", "color2": "#0000ff", "kind": "daylight", "radius": 5, "strength": 1})
+	Lighting.hour = 12.0
+	eq(Lighting.dayness(), 1.0, "noon is day")
+	var noon := Lighting.light_now(l, 0.0)
+	eq(noon[0], 1.0)
+	near(noon[1], Vector3(1, 1, 1), "white at noon")
+	Lighting.hour = 23.0
+	var night := Lighting.light_now(l, 0.0)
+	check(absf(night[0] - 0.3) < 1e-5, "dim at night: %s" % night[0])
+	near(night[1], Vector3(0, 0, 1), "moonlight's colour at night")
+	Lighting.hour = 19.0
+	check(Lighting.dayness() > 0.0 and Lighting.dayness() < 1.0, "dusk is between")
+	var day := Lighting.room_light({"daylight": {"day": {"preset": "bright"}, "night": {"preset": "gloom"}}}, PRESETS)
+	check(day["level"] > 0.3 and day["level"] < 2.05, "a daylit room at dusk is between gloom and bright: %s" % day["level"])
+	Lighting.hour = was
