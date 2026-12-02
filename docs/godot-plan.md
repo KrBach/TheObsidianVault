@@ -22,6 +22,7 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   an arcane lamp post. Small things stand on furniture: a small orb and trinkets (a cat figurine, a
   teapot, candles, a clock, a plant) on tables, desks and shelves; place_furniture sets them there.
   look_closer shows you what is around you, with each thing's picture, light and what stands on it.
+  Arriving somewhere you chose, you look around and decide again (up to 8 times in a row).
 - **Not there yet:** stairs and the cellar, the glow layering. Most furniture is still plain boxes;
   the fireplace is in, and the door, bell and notice board have versions waiting for OWNER's eye.
 - **Next:** OWNER tries everything with you; moving-art pieces as OWNER picks them; stairs and the
@@ -78,6 +79,13 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   its cushion (24,1) in about a minute is a walk: 32 steps at 520 ms is about 17 s, between two of
   Tally's looks. Every way the game moves the cat is a path. Tally's line now says where it is going
   (residents.gd `heading_word`: "on its way to its cushion, in the Hearth, with purpose").
+- **Arrival check-ins** (branch `godot/arrival-check-ins`; Tally's requests, 1 Dec late): reaching a
+  place Tally chose with nothing planned after it (tally_mind.gd `arrival_due`), main.gd sends a
+  check-in with `arrived` and its step (`chain`, at most ARRIVAL_CHAIN 8); tick.py adds the
+  look_closer view of the 5 x 5 square there (`look_text`) and offers go on, settle, the cat, `place`
+  or `clear` a piece (World.place/clear, the same map rules; `world: true` redraws) or `stop`. Each
+  step goes in the moves log as source "arrive", "[arrival k/8] why" (and what was placed). A timed
+  check-in or a stop starts the count again. Untested live: a real chain with the tick model.
 
 - **Tally's test notes, 1 Dec evening** (denizens/builder/test-report-2026-12-01.md; branch
   `godot/tally-notes-bugs`): look_closer's "around you" is a 5 x 5 square (the lamp post two across
