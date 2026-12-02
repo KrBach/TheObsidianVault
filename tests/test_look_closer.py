@@ -54,6 +54,13 @@ class LookCloserTest(unittest.TestCase):
         png = base64.b64decode(self.images(out)[0]["data"])
         self.assertEqual(png[:8], b"\x89PNG\r\n\x1a\n")
 
+    def test_every_piece_around_is_placed_even_the_same_kind_twice(self):
+        out = vault_mcp.look_closer(self.w, around=(7, 2))  # shelves at (5,2), (6,2), (5,4), (6,4)...
+        text = " ".join(self.texts(out))
+        for cell in ("(5,2)", "(6,2)", "(5,4)", "(6,4)"):
+            self.assertIn(cell, text)  # two cells out on the diagonal too (Tally's handoff, 2 Dec)
+        self.assertEqual(text.count("Another shelf"), 1, "said once, not a line each")
+
     def test_around_tally_without_coordinates(self):
         world = self.w.load()
         floor = next((x, y) for y, row in enumerate(world["map"]) for x, ch in enumerate(row)
