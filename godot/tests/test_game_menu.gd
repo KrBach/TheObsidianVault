@@ -13,8 +13,8 @@ func test_the_talk_font_is_crisp_at_every_window_scale() -> void:
 
 func test_the_browser_entries_in_its_order() -> void:
 	var labels: Array = GameMenu.ENTRIES.map(func(e): return e[1])
-	eq(labels, ["tall", "new", "board", "ledger", "character", "settings", "quit", "testroom"])
-	eq(GameMenu.enabled_actions(), ["tall", "new", "board", "ledger", "character", "settings", "quit", "testroom"], "only what the Godot client can do")
+	eq(labels, ["tall", "new", "board", "ledger", "character", "settings", "quit", "testroom", "debug"])
+	eq(GameMenu.enabled_actions(), ["tall", "new", "board", "ledger", "character", "settings", "quit", "testroom", "debug"], "only what the Godot client can do")
 	for e in GameMenu.ENTRIES:
 		check(e[2] or str(e[3]) != "", "a greyed-out entry says why: %s" % e[0])
 
@@ -42,3 +42,12 @@ func test_the_closed_screen_says_what_tally_left() -> void:
 		"Tally: “Until tomorrow.”\n\nTally left a handoff for next time.\n\nThe game has stopped.")
 	eq(Main.quit_text({"closed": false}), "There was no conversation to close.\n\nThe game has stopped.")
 	eq(Main.quit_text({"closed": true, "error": "timeout"}), "Tally could not finish a new handoff (timeout); the last one is kept.\n\nThe game has stopped.")
+
+
+func test_the_debug_readout_says_its_numbers_in_short_lines() -> void:
+	var t: String = preload("res://ui/perf_readout.gd").text_for({"fps": 30, "frame_ms": 12.34, "redraws": 30, "draw_ms": 4.0,
+		"light_ms": 3.2, "standing_ms": 2.5, "cells": 1043, "lights": 12, "slices": 7, "draw_calls": 210, "nodes": 180,
+		"objects": 5000, "mem_mb": 120.4, "vram_mb": 80.0, "disk_gb": 210.0})
+	eq(t.split("\n").size(), 5)
+	check(t.begins_with("30 fps  frame 12.3 ms  redraws 30/s"), t)
+	check("light 3.2" in t and "1043 cells" in t and "memory 120 MB" in t and "disk free 210 GB" in t, t)
