@@ -431,5 +431,12 @@
   "pictures": [
    "pr120-painting-open.png"
   ]
+ },
+ {
+  "pr": 121,
+  "date": "2026-12-02",
+  "title": "Nothing missed when looking closer",
+  "what": "Tally's look_closer names every piece around them: a second shelf or crate two cells out was skipped, and now each place is said once (\"Another shelf at ...\"). A right-click on something standing on a small table or a crate finds it, instead of the cell behind.",
+  "pictures": []
  }
 ]

@@ -292,7 +292,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_world.walk_to(clicked)
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
-		open_menu(_world.cell_at(_world.get_local_mouse_position()), get_viewport().get_mouse_position())
+		open_menu(_world.thing_at(_world.get_local_mouse_position()), get_viewport().get_mouse_position())
 		get_viewport().set_input_as_handled()
 
 

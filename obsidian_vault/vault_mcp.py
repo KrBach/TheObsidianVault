@@ -500,7 +500,7 @@ def look_closer(world: World, x=None, y=None, level=None, piece=None, around=Non
     grid, legend, tiles = f["map"], w["legend"], w["tiles"]
     on = {(o["x"], o["y"]): o["item"] for o in w.get("on", []) if o["level"] == level}
     paintings = {tuple(p["at"]): p for p in _atelier_hung(world, level)}
-    blocks, seen, pictures = [], set(), 0
+    blocks, seen, pictures, again = [], set(), 0, {}
     for cx, cy in cells:
         if not (0 <= cy < len(grid) and 0 <= cx < len(grid[cy])):
             continue
@@ -513,7 +513,10 @@ def look_closer(world: World, x=None, y=None, level=None, piece=None, around=Non
             if png:
                 pictures += 1
                 blocks.append({"type": "image", "data": base64.b64encode(png).decode("ascii"), "mimeType": "image/png"})
-        if not tid or tid in NOT_THINGS or (tid in seen and (cx, cy) not in on):
+        if not tid or tid in NOT_THINGS:
+            continue
+        if tid in seen and (cx, cy) not in on:  # another of a kind already shown: only where it stands
+            again.setdefault(tid, []).append(f"({cx},{cy})")
             continue
         text = f"{tile.get('name', tid)} at ({cx},{cy})."
         if tile.get("desc"):
@@ -530,6 +533,8 @@ def look_closer(world: World, x=None, y=None, level=None, piece=None, around=Non
                 pictures += 1
                 blocks.append({"type": "image", "data": base64.b64encode(png).decode("ascii"), "mimeType": "image/png"})
         seen.add(tid)
+    for tid, at in again.items():  # the same kind of piece in more places: each place, said once
+        blocks.append({"type": "text", "text": f"Another {tiles.get(tid, {}).get('name', tid)} at {', '.join(at)}."})
     if not blocks:
         return f"{where}: bare floor and walls, nothing to look at closely."
     return [{"type": "text", "text": f"{where}{'' if level == 0 else f' on level {level}'}:"}] + blocks

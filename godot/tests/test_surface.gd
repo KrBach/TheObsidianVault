@@ -3,6 +3,7 @@ extends "res://tests/test_case.gd"
 
 const WorldView := preload("res://world/world_view.gd")
 const Menu := preload("res://world/context_menu.gd")
+const View := preload("res://world/view.gd")
 
 
 func view() -> Node2D:
@@ -45,4 +46,14 @@ func test_inspecting_any_cell_of_a_long_table_names_what_is_on_it() -> void:
 	eq(v.piece_cells(Vector2i(1, 1)).size(), 8, "the whole table")
 	eq(Menu.describe(v, Vector2i(1, 1)), "Map table. Maps. On it: a small scrying orb.")
 	check(Menu.options(v, Vector2i(1, 1))["opts"].any(func(o): return o[1] == "inspect"), "Inspect is offered")
+	v.free()
+
+
+func test_a_right_click_on_the_orb_finds_its_table() -> void:
+	var v := view()
+	var orb := View.to_screen(2, 1) - Vector2(0, 13 + 6)  # the middle of the orb, drawn on the table's top
+	check(View.pick_cell(orb) != Vector2i(2, 1), "the plain pick lands behind the table: %s" % View.pick_cell(orb))
+	eq(v.thing_at(orb), Vector2i(2, 1), "the orb's own cell")
+	var floor_pt := View.to_screen(1, 1)
+	eq(v.thing_at(floor_pt), Vector2i(1, 1), "the floor beside it as before")
 	v.free()

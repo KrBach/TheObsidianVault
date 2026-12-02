@@ -284,6 +284,23 @@ func cell_at(point: Vector2) -> Vector2i:
 	return View.pick_cell(point)
 
 
+## The cell a right-click means: what stands on a piece of furniture is drawn above its cell, over the
+## cells behind it, so a click on it lands behind (on a small table or a crate the item was missed).
+## The cells in front are tried first; one whose raised item holds the point wins (Tally's handoff, 2 Dec).
+func thing_at(point: Vector2) -> Vector2i:
+	var c := View.pick_cell(point)
+	for d in [Vector2i(1, 1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(2, 2), Vector2i(2, 1), Vector2i(1, 2)]:
+		var f: Vector2i = c + d
+		if on_at(f) == "":
+			continue
+		var top := surface_top(f)
+		var base := View.to_screen(f.x, f.y) - Vector2(0, top)
+		var h := float(iso_of(on_at(f)).get("h", 12)) + 10.0  # its height, and a little over for a sprite's
+		if absf(point.x - base.x) <= View.TW / 4.0 and point.y <= base.y + 4.0 and point.y >= base.y - h:
+			return f
+	return c
+
+
 func set_world(w: Dictionary, web: String) -> void:
 	full = w
 	floors = Floors.all(w)
