@@ -406,5 +406,14 @@
   "title": "Paint only at the easel",
   "what": "Tally paints only standing at an easel (on it or one step away). The paint tool and a scheduled painting both refuse elsewhere and say where the Atelier's easel is.",
   "pictures": []
+ },
+ {
+  "pr": 118,
+  "date": "2026-12-02",
+  "title": "The Atelier's walls, a thin shell",
+  "what": "Upstairs, a wall with no floor around it is no longer drawn: the Atelier reads as a thin round shell instead of a block of wall two or three deep behind the windows. The map is unchanged; only the drawing.",
+  "pictures": [
+   "pr118-atelier-thin-walls.png"
+  ]
  }
 ]

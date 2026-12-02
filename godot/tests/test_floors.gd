@@ -143,3 +143,13 @@ func test_the_atelier_is_up_the_stairs_in_the_hearth() -> void:
 	eq([v.shown, v.room_at(v.player["x"], v.player["y"]).get("id", "")], [1, "atelier"])
 	check(v._lights.filter(func(l): return l["kind"] == "daylight").size() >= 5, "the windows and the skylight give daylight")
 	v.free()
+
+
+func test_upstairs_walls_are_a_thin_shell() -> void:
+	var legend := {"#": "wall", "Q": "window", ".": "floor"}
+	var m := Floors.shell(["#####", "##Q##", "##.##", "#####", "#####"], legend)
+	eq(m, ["     ", " #Q# ", " #.# ", " ### ", "     "], "only the walls around the floor stay")
+	var at: Array = Floors.all(world())[1]["map"]
+	eq(String(at[0])[0], " ", "the Atelier's corner is open dark")
+	eq(String(at[1])[9], "Q", "its windows stay")
+	eq(String(at[2])[5], "#", "a wall that touches floor diagonally stays")
