@@ -86,6 +86,12 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   or `clear` a piece (World.place/clear, the same map rules; `world: true` redraws) or `stop`. Each
   step goes in the moves log as source "arrive", "[arrival k/8] why" (and what was placed). A timed
   check-in or a stop starts the count again. Untested live: a real chain with the tick model.
+- **The plan's real usage** (branch `godot/real-plan-usage`; Tally's requests): Claude Code streams a
+  `rate_limit_event` each turn with the plan's own utilisation of the 5-hour block and the week
+  (`rate_limit_info.unifiedWindows`). The brain hands it to obsidian_vault/plan_usage.py
+  (<state>/plan-usage.json, only the numbers); usage.py `Meter.line` leads with it ("Plan (Claude's own
+  figures): 5-hour block 29% (resets 23:00); week 57% …") before the API-price estimate, in game_state,
+  check-ins and queue_status. Only talk turns report it (ticks and errands use plain JSON output).
 
 - **Tally's test notes, 1 Dec evening** (denizens/builder/test-report-2026-12-01.md; branch
   `godot/tally-notes-bugs`): look_closer's "around you" is a 5 x 5 square (the lamp post two across

@@ -217,8 +217,22 @@ class Meter:
             self._cache = (now, r)
             return r
 
+    def plan_line(self) -> str:
+        """The plan's own figures, if a turn has reported them (plan_usage.py), else ''."""
+        state = getattr(self.cfg, "state_dir", None)
+        if not state:
+            return ""
+        from .plan_usage import PlanUsage
+        tz = getattr(self.cfg, "timezone", "") or ""
+        return PlanUsage(state, self.clock).line(lambda t: clock(t, tz))
+
     def line(self, r: dict | None = None) -> str:
-        """One line for Tally's game_state."""
+        """One line for Tally's game_state: the plan's own figures first when known, then the estimate."""
+        plan = self.plan_line()
+        est = self._estimate_line(r)
+        return f"{plan} {est}".strip() if plan else est
+
+    def _estimate_line(self, r: dict | None = None) -> str:
         r = r or self.reading()
         if not r["readable"]:
             return "Usage: unknown (Claude Code's local logs were not found)."
