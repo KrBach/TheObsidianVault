@@ -32,6 +32,7 @@ const SHOW_FOR := 12.0  # seconds the dialogue stays up after a look or an inspe
 const Menu := preload("res://world/context_menu.gd")
 const SAVE_EVERY := 5.0  # seconds between saves of Tally's place, when it changed
 const IDLE_STOP_MS := 30 * 60 * 1000  # no check-ins after this long without input
+const ARRIVAL_CHAIN := 8  # arrival check-ins in a row before the timer takes over (Tally's request, 1 Dec)
 
 var _menu: Control  # the start screen: connecting, or why it failed
 var _game_menu: PanelContainer  # ui/game_menu.gd: Esc in the game
@@ -89,6 +90,7 @@ var _last_saved := ""
 var _last_input := 0.0
 var _last_ping := -1e12
 var _checking := false
+var _arrival_chain := 0  # arrival check-ins in a row so far (_arrival_check_in)
 var _last_said := ""
 var _last_reply := ""
 
@@ -817,6 +819,8 @@ func _tally_life(delta: float) -> void:
 		_save_acc = 0.0
 		_save_tally()
 	if _check_every > 0:
+		if not _mind.arrival_due.is_empty() and not _checking:
+			_arrival_check_in()
 		_check_acc += delta
 		if _check_acc >= _check_every:
 			_check_acc = 0.0
@@ -834,11 +838,39 @@ func _save_tally() -> void:
 		_last_saved = ""  # try again next time
 
 
+## Tally reached a place they chose: they look around and decide again (go on, settle, tend the cat,
+## place or clear a piece, or stop), at most ARRIVAL_CHAIN times in a row; then the normal timer.
+func _arrival_check_in() -> void:
+	var now := Time.get_ticks_msec()
+	if _arrival_chain >= ARRIVAL_CHAIN or _busy or _talking or now - _last_input > IDLE_STOP_MS:
+		_mind.arrival_due = {}
+		_arrival_chain = 0
+		return
+	_checking = true
+	_arrival_chain += 1
+	var req: Dictionary = _mind.arrival_request(now, _last_said, _last_reply, _res.snapshot() if _res else null, _arrival_chain, ARRIVAL_CHAIN)
+	_mind.arrival_due = {}
+	var res := await Backend.request("POST", "/api/tick", req)
+	_checking = false
+	if res["status"] != 200 or not (res["body"] is Dictionary) or _busy or _talking:
+		_arrival_chain = 0
+		return
+	var body: Dictionary = res["body"]
+	if str(body.get("furnished", "")) != "":
+		say("[color=#a89a78]%s[/color]" % _escape("Tally rearranges: " + str(body["furnished"])))
+	_mind.apply_tick(body, Time.get_ticks_msec())
+	if body.get("world", false):
+		await _reload_world()
+	if body.get("stop", false) or body.get("go", "stay") == "stay":
+		_arrival_chain = 0  # the walk ends here; the normal timer takes over
+
+
 ## Ask Tally (a small model, on the server) where they want to be.
 func _check_in() -> void:
 	var now := Time.get_ticks_msec()
 	if _checking or not _mind.may_check_in(now) or now - _last_input > IDLE_STOP_MS:
 		return
+	_arrival_chain = 0  # a timed check-in starts afresh
 	_checking = true
 	var res := await Backend.request("POST", "/api/tick", _mind.tick_request(now, _last_said, _last_reply, _res.snapshot() if _res else null))
 	_checking = false

@@ -101,3 +101,27 @@ func test_tallys_portrait_clips_load_as_sprite_sheets() -> void:
 	var rows := int(ceil(clip["count"] / float(clip["cols"])))
 	eq(clip["texture"].get_size(), Vector2(192 * clip["cols"], 240 * rows), "the sheet holds every frame")
 	eq(Card.load_clip("/nonexistent.jpg", "/nonexistent.json"), {}, "a missing clip is skipped")
+
+
+## The glow layering (OWNER's first look: "a flame glow on the wall in front of it makes no sense"): the
+## standing scene is drawn in slices, and each glow comes right after the piece that gives it, so
+## what stands in front of the fire is drawn after its glow and covers it.
+func test_a_glow_is_drawn_between_its_fire_and_what_stands_in_front() -> void:
+	var v = WorldView.new()
+	v.set_world({"level": 0, "map": ["#####", "#b..#", "#.#.#", "#####"], "legend": {"#": "wall", ".": "floor", "b": "brazier"},
+		"tiles": {"wall": {"solid": true, "iso": {"shape": "block", "h": 56}}, "floor": {"iso": {"shape": "floor"}},
+			"brazier": {"solid": true, "iso": {"shape": "flame", "h": 14,
+				"light": {"color": "#ff9a3c", "radius": 6, "strength": 1.5, "flicker": true}}}}}, "")
+	v.build_slices(v._order)
+	var kinds: Array = v._slices.map(func(s): return "glow" if s["glow"] else "run")
+	var glow_at: int = kinds.find("glow")
+	check(glow_at > 0, "a glow slice: %s" % [kinds])
+	var before: Array = v._slices[glow_at - 1]["items"].map(func(i): return i["cells"][0])
+	var after: Array = []
+	for s in v._slices.slice(glow_at + 1):
+		if not s["glow"]:
+			after.append_array(s["items"].map(func(i): return i["cells"][0]))
+	check(Vector2i(1, 1) in before, "the brazier is drawn before its glow")
+	check(Vector2i(2, 2) in after, "the wall in front of it after: %s" % [after])
+	eq(v._glows.size(), 1)
+	v.free()

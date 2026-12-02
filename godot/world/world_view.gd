@@ -10,7 +10,8 @@ extends Node2D
 ##
 ## Light (lighting.gd): each cell's room light plus the light sources in reach, flickering over time;
 ## sprites take it brighter, placeholders as it is. A drop-in's _glow.png marks pixels drawn at full
-## colour regardless (flames, flecks). Flames also get an additive glow (the GlowLayer child).
+## colour regardless (flames, flecks). Flames and lit pieces also get an additive glow, drawn in its
+## place in depth order (the Slice children), so what stands in front of a fire covers its glow.
 
 const View := preload("res://world/view.gd")
 const Palette := preload("res://world/palette.gd")
@@ -45,7 +46,9 @@ var time := 0.0  # seconds, for the flicker; stands still in test runs, so pictu
 var _light := []  # this frame's light per cell
 var _glows := []  # this frame's flame glows: [centre, radius, colour, alpha]
 var _self_lit := {}  # texture -> its glowing pixels only, from <id>_glow.png (or null)
-var _glow_layer: Node2D
+var _canvas: CanvasItem = self  # where the drawing helpers draw: this view, or the Slice being drawn
+var _slices := []  # this frame's slices of the standing scene (see _draw)
+var _slice_nodes := []  # the Slice children that draw them, in order
 ## The owner: where they stand (x, y), where they are drawn (rx, ry, easing toward x, y), and the
 ## cells still to walk. Tall things in front of them are drawn faded, as in the browser.
 var player := {"kind": "player", "x": 0, "y": 0, "rx": 0.0, "ry": 0.0, "moving": false, "path": [], "pose": {},
@@ -61,9 +64,7 @@ var no_glow := false  # drawing a sample without its _glow.png mask
 
 
 func _ready() -> void:
-	_glow_layer = GlowLayer.new()
-	_glow_layer.view = self
-	add_child(_glow_layer)
+	pass  # the standing scene is drawn by Slice children (see _draw)
 
 
 func _process(delta: float) -> void:
@@ -499,17 +500,117 @@ func _draw() -> void:
 				break
 		items.insert(at, fig)
 		View.place_among(items, fig)
+	# Standing things go to slices drawn in order after the floor: a run of pieces, then the glow of the
+	# last one if it glows (added to what is beneath), then the next run. So a glow lights what is
+	# behind its source and is covered by what stands in front of it.
+	build_slices(items)
+	while _slice_nodes.size() < _slices.size():
+		var n := Slice.new()
+		n.view = self
+		add_child(n)
+		_slice_nodes.append(n)
+	for i in _slice_nodes.size():
+		var n: Slice = _slice_nodes[i]
+		n.data = _slices[i] if i < _slices.size() else {"glow": false, "items": []}
+		n.set_glow(bool(n.data["glow"]))
+		n.queue_redraw()
+
+
+## Cut the standing things (back to front) into slices: runs of pieces, each glowing piece ending its
+## run and followed by its glows. Sets _slices and _glows.
+func build_slices(items: Array) -> void:
+	_slices.clear()
+	var run := []
 	for item in items:
-		if item.has("e"):
-			_draw_figure(item["e"])
-			continue
-		for cell in item["cells"]:
-			_draw_standing(cell.x, cell.y, id_at(cell.x, cell.y), item["cells"][0])
-			if _paintings.has(cell):
-				_draw_painting(cell)
-			if _on.has(cell):
-				_draw_on(cell)
-	_glow_layer.queue_redraw()
+		run.append(item)
+		var g := _glows_of(item)
+		if not g.is_empty():
+			_slices.append({"glow": false, "items": run})
+			_slices.append({"glow": true, "glows": g})
+			run = []
+	_slices.append({"glow": false, "items": run})
+	_glows.clear()
+	for sl in _slices:
+		if sl["glow"]:
+			_glows.append_array(sl["glows"])
+
+
+## One standing thing (a piece's cells and what stands on them, or a figure), drawn on _canvas.
+func _draw_item(item: Dictionary) -> void:
+	if item.has("e"):
+		_draw_figure(item["e"])
+		return
+	for cell in item["cells"]:
+		_draw_standing(cell.x, cell.y, id_at(cell.x, cell.y), item["cells"][0])
+		if _paintings.has(cell):
+			_draw_painting(cell)
+		if _on.has(cell):
+			_draw_on(cell)
+
+
+## The glows a standing thing gives this frame: a flame's (iso.js glow()) and the halos of lit pieces
+## and of lit things standing on it. [[centre, radius, colour, alpha]]
+func _glows_of(item: Dictionary) -> Array:
+	var out := []
+	if item.has("e"):
+		return out
+	for cell in item["cells"]:
+		var id := id_at(cell.x, cell.y)
+		var iso := iso_of(id)
+		var at := View.to_screen(cell.x, cell.y)
+		var h := float(iso.get("h", 0))
+		if iso.get("shape") == "flame" and not hidden_by_sprite(id):
+			var flick := 0.8 + 0.2 * sin(time * 13 + cell.x) * sin(time * 9 + cell.y)
+			out.append([at - Vector2(0, float(iso.get("glowAt", (h if h > 0 else 14.0) + 6))), 30.0 * flick, Palette.col("emberGlow"), 0.5])
+		var lit = iso.get("light")
+		if lit is Dictionary and lit.get("halo") and _light_by_cell.has(cell):
+			out.append(halo_of(_light_by_cell[cell], lit, at, h))
+		if _on.has(cell):
+			var top := surface_top(cell)
+			var on_iso := iso_of(_on[cell])
+			var on_lit = on_iso.get("light")
+			if top >= 0.0 and on_lit is Dictionary and on_lit.get("halo") and _on_light.has(cell):
+				out.append(halo_of(_on_light[cell], on_lit, at - Vector2(0, top), float(on_iso.get("h", 0))))
+	return out
+
+
+## A slice of the standing scene, drawn in order after the floor (see _draw): a run of pieces drawn
+## normally, or one piece's glows drawn added to what is beneath.
+class Slice extends Node2D:
+	var view: Node2D
+	var data := {"glow": false, "items": []}
+	var _tex: GradientTexture2D
+	var _add: CanvasItemMaterial
+
+	func _ready() -> void:
+		_add = CanvasItemMaterial.new()
+		_add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		var g := Gradient.new()
+		g.set_color(0, Color(1, 1, 1, 1))
+		g.set_color(1, Color(1, 1, 1, 0))
+		_tex = GradientTexture2D.new()
+		_tex.gradient = g
+		_tex.fill = GradientTexture2D.FILL_RADIAL
+		_tex.fill_from = Vector2(0.5, 0.5)
+		_tex.fill_to = Vector2(1.0, 0.5)
+		_tex.width = 64
+		_tex.height = 64
+
+	func set_glow(on: bool) -> void:
+		material = _add if on else null
+
+	func _draw() -> void:
+		if data["glow"]:
+			for g in data["glows"]:
+				var r: float = g[1]
+				var c: Color = g[2]
+				c.a = g[3]
+				draw_texture_rect(_tex, Rect2(g[0] - Vector2(r, r), Vector2(r, r) * 2), false, c)
+			return
+		view._canvas = self
+		for item in data["items"]:
+			view._draw_item(item)
+		view._canvas = view
 
 
 func _draw_floor(x: int, y: int, id: String, iso: Dictionary) -> void:
@@ -550,12 +651,6 @@ func _draw_standing(x: int, y: int, id: String, piece: Vector2i = Vector2i(-1, -
 	var at := View.to_screen(x, y)
 	var light: Vector3 = _light[y][x]
 	var h := float(iso.get("h", 0))
-	if iso.get("shape") == "flame":  # a flame lights what is around it (iso.js glow())
-		var flick := 0.8 + 0.2 * sin(time * 13 + x) * sin(time * 9 + y)
-		_glows.append([at - Vector2(0, float(iso.get("glowAt", (h if h > 0 else 14.0) + 6))), 30.0 * flick, Palette.col("emberGlow"), 0.5])
-	var lit = iso.get("light")
-	if lit is Dictionary and lit.get("halo") and _light_by_cell.has(Vector2i(x, y)):
-		_glows.append(halo_of(_light_by_cell[Vector2i(x, y)], lit, at, h))
 	# Tall things in front of the owner are faded and cut down, so the owner never vanishes behind a wall.
 	var ahead: float = x + y - (player["rx"] + player["ry"])
 	var cut := h > 20 and ahead > 0 and ahead <= 7 and absf(x - y - (player["rx"] - player["ry"])) <= 3 + ahead * 0.5
@@ -614,15 +709,15 @@ func _draw_lit(tex: Texture2D, pos: Vector2, k: float, factor: Color, cut: float
 		var keep := maxf(cut - pos.y, 0.0)
 		var dest := Rect2(pos, Vector2(size.x, keep))
 		var src := Rect2(Vector2.ZERO, Vector2(tex.get_width(), keep / k))
-		draw_texture_rect_region(tex, dest, src, factor)
+		_canvas.draw_texture_rect_region(tex, dest, src, factor)
 		var g := _self_lit_of(tex)
 		if g and factor != Color.WHITE:
-			draw_texture_rect_region(g, dest, src)
+			_canvas.draw_texture_rect_region(g, dest, src)
 		return
-	draw_texture_rect(tex, Rect2(pos, size), false, factor)
+	_canvas.draw_texture_rect(tex, Rect2(pos, size), false, factor)
 	var glow := _self_lit_of(tex)
 	if glow and factor != Color.WHITE:
-		draw_texture_rect(glow, Rect2(pos, size), false)
+		_canvas.draw_texture_rect(glow, Rect2(pos, size), false)
 
 
 ## The sprite cut to its _glow.png mask's alpha, or null. Only drop-ins have masks (tile-spec.md);
@@ -655,7 +750,7 @@ func _self_lit_of(tex: Texture2D) -> Texture2D:
 func _diamond(c: Vector2, f: float, colour: Color) -> void:
 	var w := View.TW * f / 2.0
 	var h := View.TH * f / 2.0
-	draw_colored_polygon(PackedVector2Array([c + Vector2(0, -h), c + Vector2(w, 0), c + Vector2(0, h), c + Vector2(-w, 0)]), colour)
+	_canvas.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -h), c + Vector2(w, 0), c + Vector2(0, h), c + Vector2(-w, 0)]), colour)
 
 
 ## An upright box on the tile: south-west face, south-east face and top, shaded as iso.js box().
@@ -670,8 +765,8 @@ func _box(c: Vector2, f: float, height: float, base: Color, light: Vector3, alph
 		var col := Lighting.lit(base, light, k)
 		col.a = alpha
 		return col
-	draw_colored_polygon(PackedVector2Array([L, B, B + up, L + up]), faded.call(0.8))
-	draw_colored_polygon(PackedVector2Array([B, R, R + up, B + up]), faded.call(0.55))
+	_canvas.draw_colored_polygon(PackedVector2Array([L, B, B + up, L + up]), faded.call(0.8))
+	_canvas.draw_colored_polygon(PackedVector2Array([B, R, R + up, B + up]), faded.call(0.55))
 	_diamond(c + up, f, faded.call(1.25))
 
 
@@ -710,7 +805,7 @@ func _draw_figure(e: Dictionary) -> void:
 		at.y += -h - absf(sin(time * 9)) * 2.0
 	elif how == "lie":
 		var pivot := Vector2(at.x, at.y - h - 3)
-		draw_set_transform_matrix(Transform2D(-PI / 2 * 0.86, Vector2(0.92, 0.92), 0.0, pivot) * Transform2D(0.0, -Vector2(at.x, at.y - 22)))
+		_canvas.draw_set_transform_matrix(Transform2D(-PI / 2 * 0.86, Vector2(0.92, 0.92), 0.0, pivot) * Transform2D(0.0, -Vector2(at.x, at.y - 22)))
 	var tex := texture(str(iso.get("sprite", "")))
 	if tex and not e["moving"]:  # standing still, a figure breathes and blinks (its sprite's frames)
 		var t := Frames.pick(frames_of_path(str(iso["sprite"])), time, Vector2i(absi(str(e["kind"]).hash()) % 997, 1))
@@ -722,15 +817,15 @@ func _draw_figure(e: Dictionary) -> void:
 		var a = iso.get("anchor")
 		var anchor := Vector2(a[0], a[1]) if a is Array else Vector2(tex.get_width() / 2.0, tex.get_height())
 		_draw_lit(tex, at - Vector2(0, 0 if e["moving"] else bob) - anchor * k, k, Lighting.sprite_factor(light), cut)
-		draw_set_transform_matrix(Transform2D.IDENTITY)
+		_canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
 		return
 	var base := Palette.col(iso.get("color", "#cccccc"))
 	var top := at.y - 34 - bob
 	var sx := at.x
-	draw_colored_polygon(PackedVector2Array([Vector2(sx - 9, at.y - 2), Vector2(sx + 9, at.y - 2), Vector2(sx + 5, top + 12), Vector2(sx - 5, top + 12)]), Lighting.lit(base, light, 0.75))
-	draw_colored_polygon(PackedVector2Array([Vector2(sx + 2, at.y - 2), Vector2(sx + 9, at.y - 2), Vector2(sx + 5, top + 12), Vector2(sx + 1, top + 12)]), Lighting.lit(base, light, 0.5))
-	draw_circle(Vector2(sx, top + 7), 5, Lighting.lit(Palette.col(iso.get("skin", "#d9b48a")), light, 1.0))
-	draw_set_transform_matrix(Transform2D.IDENTITY)
+	_canvas.draw_colored_polygon(PackedVector2Array([Vector2(sx - 9, at.y - 2), Vector2(sx + 9, at.y - 2), Vector2(sx + 5, top + 12), Vector2(sx - 5, top + 12)]), Lighting.lit(base, light, 0.75))
+	_canvas.draw_colored_polygon(PackedVector2Array([Vector2(sx + 2, at.y - 2), Vector2(sx + 9, at.y - 2), Vector2(sx + 5, top + 12), Vector2(sx + 1, top + 12)]), Lighting.lit(base, light, 0.5))
+	_canvas.draw_circle(Vector2(sx, top + 7), 5, Lighting.lit(Palette.col(iso.get("skin", "#d9b48a")), light, 1.0))
+	_canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
 func _ellipse(c: Vector2, r: Vector2, colour: Color) -> void:
@@ -738,7 +833,7 @@ func _ellipse(c: Vector2, r: Vector2, colour: Color) -> void:
 	for i in 24:
 		var t := TAU * i / 24.0
 		pts.append(c + Vector2(cos(t) * r.x, sin(t) * r.y))
-	draw_colored_polygon(pts, colour)
+	_canvas.draw_colored_polygon(pts, colour)
 
 
 func _ellipse_outline(c: Vector2, r: Vector2, colour: Color, width: float) -> void:
@@ -746,7 +841,7 @@ func _ellipse_outline(c: Vector2, r: Vector2, colour: Color, width: float) -> vo
 	for i in 33:
 		var t := TAU * i / 32.0
 		pts.append(c + Vector2(cos(t) * r.x, sin(t) * r.y))
-	draw_polyline(pts, colour, width)
+	_canvas.draw_polyline(pts, colour, width)
 
 
 ## Everything that stands up, back to front: furniture by its whole footprint (view.gd).
@@ -773,34 +868,6 @@ func _standing_order() -> Array:
 	return View.depth_order(items)
 
 
-## The flames' glow, added to what is underneath (the browser's "lighter" glow()).
-class GlowLayer extends Node2D:
-	var view: Node2D
-	var _tex: GradientTexture2D
-
-	func _ready() -> void:
-		var m := CanvasItemMaterial.new()
-		m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-		material = m
-		var g := Gradient.new()
-		g.set_color(0, Color(1, 1, 1, 1))
-		g.set_color(1, Color(1, 1, 1, 0))
-		_tex = GradientTexture2D.new()
-		_tex.gradient = g
-		_tex.fill = GradientTexture2D.FILL_RADIAL
-		_tex.fill_from = Vector2(0.5, 0.5)
-		_tex.fill_to = Vector2(1.0, 0.5)
-		_tex.width = 64
-		_tex.height = 64
-
-	func _draw() -> void:
-		for g in view._glows:
-			var r: float = g[1]
-			var c: Color = g[2]
-			c.a = g[3]
-			draw_texture_rect(_tex, Rect2(g[0] - Vector2(r, r), Vector2(r, r) * 2), false, c)
-
-
 ## Vellum, drawn small in its own colours (iso: color, eyes, paw, tip): curled up asleep, else sitting
 ## with its tail up. A simple stand-in for the browser's drawCat until there is a sprite.
 ## The errand imp until it has a sprite (iso.js drawImp): small, soot-coloured, horned, in a hurry; a
@@ -815,26 +882,26 @@ func _draw_imp(e: Dictionary, at: Vector2, iso: Dictionary, light: Vector3) -> v
 	var body := Lighting.lit(Palette.col(iso.get("color", "#6a2a20")), light, 1.3)
 	body.a = a
 	_ellipse(Vector2(at.x, y0 - 7), Vector2(4.5, 6), body)
-	draw_circle(Vector2(at.x, y0 - 15), 3.6, body)
+	_canvas.draw_circle(Vector2(at.x, y0 - 15), 3.6, body)
 	var horn := Lighting.lit(Color8(200, 180, 150), light, 1.0)
 	horn.a = a
-	draw_colored_polygon(PackedVector2Array([Vector2(at.x - 3, y0 - 17), Vector2(at.x - 4.5, y0 - 22), Vector2(at.x - 1.5, y0 - 18)]), horn)
-	draw_colored_polygon(PackedVector2Array([Vector2(at.x + 3, y0 - 17), Vector2(at.x + 4.5, y0 - 22), Vector2(at.x + 1.5, y0 - 18)]), horn)
+	_canvas.draw_colored_polygon(PackedVector2Array([Vector2(at.x - 3, y0 - 17), Vector2(at.x - 4.5, y0 - 22), Vector2(at.x - 1.5, y0 - 18)]), horn)
+	_canvas.draw_colored_polygon(PackedVector2Array([Vector2(at.x + 3, y0 - 17), Vector2(at.x + 4.5, y0 - 22), Vector2(at.x + 1.5, y0 - 18)]), horn)
 	var eye := Palette.col("emberCore")
 	eye.a = a
-	draw_rect(Rect2(at.x - 2, y0 - 16, 1.3, 1.3), eye)
-	draw_rect(Rect2(at.x + 0.8, y0 - 16, 1.3, 1.3), eye)
+	_canvas.draw_rect(Rect2(at.x - 2, y0 - 16, 1.3, 1.3), eye)
+	_canvas.draw_rect(Rect2(at.x + 0.8, y0 - 16, 1.3, 1.3), eye)
 	var paper := Lighting.lit(Color8(226, 216, 192), light, 1.0)
 	paper.a = a
 	if e.get("carrying", false):
-		draw_set_transform(Vector2(at.x + 5, y0 - 9), -0.6)
-		draw_rect(Rect2(-1.5, -5, 3, 10), paper)
-		draw_set_transform(Vector2.ZERO)
+		_canvas.draw_set_transform(Vector2(at.x + 5, y0 - 9), -0.6)
+		_canvas.draw_rect(Rect2(-1.5, -5, 3, 10), paper)
+		_canvas.draw_set_transform(Vector2.ZERO)
 	if flourish:  # the report, unrolled, fluttering up and away from its paws
 		paper.a = a * (1.0 - fl * 0.6)
-		draw_set_transform(Vector2(at.x + 4 + fl * 6, at.y - 14 - fl * 14), sin(fl * 18) * 0.5, Vector2(1, 0.6 + 0.4 * absf(cos(fl * 14))))
-		draw_rect(Rect2(-3, -4, 6, 8), paper)
-		draw_set_transform(Vector2.ZERO)
+		_canvas.draw_set_transform(Vector2(at.x + 4 + fl * 6, at.y - 14 - fl * 14), sin(fl * 18) * 0.5, Vector2(1, 0.6 + 0.4 * absf(cos(fl * 14))))
+		_canvas.draw_rect(Rect2(-3, -4, 6, 8), paper)
+		_canvas.draw_set_transform(Vector2.ZERO)
 
 
 func _draw_cat(e: Dictionary, at: Vector2, iso: Dictionary, light: Vector3) -> void:
@@ -846,20 +913,20 @@ func _draw_cat(e: Dictionary, at: Vector2, iso: Dictionary, light: Vector3) -> v
 	if e.get("sleeping", false):  # a loaf, nose to tail
 		_ellipse(at + Vector2(0, -4), Vector2(8, 5), body)
 		_ellipse(at + Vector2(4, -6), Vector2(4, 3.5), dark)
-		draw_line(at + Vector2(-7, -2), at + Vector2(3, -1), tip, 2.0)
+		_canvas.draw_line(at + Vector2(-7, -2), at + Vector2(3, -1), tip, 2.0)
 		return
 	var bob := absf(sin(time * 12)) * 1.5 if e["moving"] else 0.0
 	_ellipse(at + Vector2(0, -6 - bob), Vector2(6, 6), body)  # sitting body
-	draw_circle(at + Vector2(2, -15 - bob), 4.5, body)  # head
-	draw_colored_polygon(PackedVector2Array([at + Vector2(-1, -18 - bob), at + Vector2(0, -23 - bob), at + Vector2(2, -18 - bob)]), dark)
-	draw_colored_polygon(PackedVector2Array([at + Vector2(3, -18 - bob), at + Vector2(5, -23 - bob), at + Vector2(6, -17 - bob)]), dark)
+	_canvas.draw_circle(at + Vector2(2, -15 - bob), 4.5, body)  # head
+	_canvas.draw_colored_polygon(PackedVector2Array([at + Vector2(-1, -18 - bob), at + Vector2(0, -23 - bob), at + Vector2(2, -18 - bob)]), dark)
+	_canvas.draw_colored_polygon(PackedVector2Array([at + Vector2(3, -18 - bob), at + Vector2(5, -23 - bob), at + Vector2(6, -17 - bob)]), dark)
 	var swish := sin(time * 3.0) * 2.0
-	draw_polyline(PackedVector2Array([at + Vector2(-5, -3), at + Vector2(-9, -8 + swish), at + Vector2(-8, -15 + swish)]), dark, 2.0)
-	draw_circle(at + Vector2(-8, -15 + swish), 1.2, tip)
-	draw_circle(at + Vector2(3, -1 - bob), 1.6, paw)  # the white forepaw
+	_canvas.draw_polyline(PackedVector2Array([at + Vector2(-5, -3), at + Vector2(-9, -8 + swish), at + Vector2(-8, -15 + swish)]), dark, 2.0)
+	_canvas.draw_circle(at + Vector2(-8, -15 + swish), 1.2, tip)
+	_canvas.draw_circle(at + Vector2(3, -1 - bob), 1.6, paw)  # the white forepaw
 	var eyes := Lighting.lit(Palette.col(iso.get("eyes", "#e0a030")), Vector3.ONE, 1.0)
-	draw_rect(Rect2(at + Vector2(0, -16 - bob), Vector2(1, 1)), eyes)
-	draw_rect(Rect2(at + Vector2(3, -16 - bob), Vector2(1, 1)), eyes)
+	_canvas.draw_rect(Rect2(at + Vector2(0, -16 - bob), Vector2(1, 1)), eyes)
+	_canvas.draw_rect(Rect2(at + Vector2(3, -16 - bob), Vector2(1, 1)), eyes)
 
 
 # ---------- the test room (iso.js sampleLights, drawSample; web/js/testroom.js) ----------
@@ -888,9 +955,6 @@ func _draw_on(cell: Vector2i) -> void:
 		_draw_sprite(s[0], at_anchor(item, s), at, _factor(item, s, _light[cell.y][cell.x]))
 	else:
 		_box(at, float(iso.get("f", 0.3)), float(iso.get("h", 8)), Palette.col(iso.get("color", "iron")), _light[cell.y][cell.x])
-	var lit = iso.get("light")
-	if lit is Dictionary and lit.get("halo") and _on_light.has(cell):
-		_glows.append(halo_of(_on_light[cell], lit, at, float(iso.get("h", 0))))
 
 
 ## The cells of the piece `cell` belongs to (a footprint group: the map table's 18), else just `cell`.
@@ -946,7 +1010,7 @@ func _draw_painting(cell: Vector2i) -> void:
 
 ## A lit piece's halo (iso.light.halo: true, or {radius, alpha, at}) as a glow: [centre, radius, colour,
 ## alpha], in the light's colour now and swelling with its strength now (its kind), so an orb's halo
-## breathes with its light and a strobe's flashes. Drawn by the GlowLayer, added to what is beneath.
+## breathes with its light and a strobe's flashes. Drawn by a glow Slice right after its piece, added to what is beneath.
 func halo_of(l: Dictionary, lit: Dictionary, at: Vector2, h: float) -> Array:
 	var spec = lit.get("halo")
 	var o: Dictionary = spec if spec is Dictionary else {}
@@ -1016,9 +1080,9 @@ func _draw_samples() -> void:
 	var lights := sample_lights()
 	var cols := sample_columns(id)
 	var size := sample_size(id)
-	draw_rect(Rect2(Vector2.ZERO, size), Palette.col("void"))
+	_canvas.draw_rect(Rect2(Vector2.ZERO, size), Palette.col("void"))
 	if asset(id) == null:
-		draw_string(font, Vector2(4, 11), "no assets/%s.png: both columns show the current art" % id, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, dim)
+		_canvas.draw_string(font, Vector2(4, 11), "no assets/%s.png: both columns show the current art" % id, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, dim)
 	var y := SAMPLE_LABEL
 	for z in View.ZOOMS:
 		var h: float = c.y * z + SAMPLE_LABEL
@@ -1026,8 +1090,8 @@ func _draw_samples() -> void:
 		for l in lights:
 			for col in cols:
 				var cw: float = c.x * z
-				draw_string(font, Vector2(x + 4, y + 11), "%dx %s" % [z, l[0]], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, dim)
-				draw_string(font, Vector2(x + 4, y + 23), str(col[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, dim)
+				_canvas.draw_string(font, Vector2(x + 4, y + 11), "%dx %s" % [z, l[0]], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, dim)
+				_canvas.draw_string(font, Vector2(x + 4, y + 23), str(col[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, dim)
 				draw_sample(id, l[1], z, Vector2(x + cw / 2.0, y + h - 20.0 * z), col[1], col[2])
 				x += cw
 		y += h
@@ -1039,7 +1103,7 @@ func draw_sample(id: String, light: Vector3, zoom: int, at: Vector2, with_file: 
 	var keep := [no_assets, no_glow]
 	no_assets = not with_file
 	no_glow = not with_glow
-	draw_set_transform(at, 0.0, Vector2(zoom, zoom))
+	_canvas.draw_set_transform(at, 0.0, Vector2(zoom, zoom))
 	var iso := iso_of(id)
 	var shape: String = str(iso.get("shape", ""))
 	var f := Lighting.sprite_factor(light)
@@ -1064,6 +1128,6 @@ func draw_sample(id: String, light: Vector3, zoom: int, at: Vector2, with_file: 
 		else:
 			_box(Vector2.ZERO, 1.0 if shape == "block" else float(iso.get("f", 0.6)), float(iso.get("h", 0)),
 					Palette.col(iso.get("color", "iron")), light)
-	draw_set_transform(Vector2.ZERO)
+	_canvas.draw_set_transform(Vector2.ZERO)
 	no_assets = keep[0]
 	no_glow = keep[1]

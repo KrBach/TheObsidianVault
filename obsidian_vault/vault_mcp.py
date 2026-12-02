@@ -471,14 +471,18 @@ def preview_piece(w: dict, piece: str):
     return blocks
 
 
-def look_closer(world: World, x=None, y=None, level=None, piece=None):
+def look_closer(world: World, x=None, y=None, level=None, piece=None, around=None):
     """What stands at (x, y), or within two cells of Tally: text and enlarged pictures (image blocks). With
     a piece: that piece before it is placed (preview_piece)."""
     from .world import floor_of, level_of
     w = world.load()
     if piece:
         return preview_piece(w, piece)
-    if x is None or y is None:
+    if around is not None:  # a 5 x 5 square around a given cell (an arrival check-in, tick.py)
+        x, y = int(around[0]), int(around[1])
+        cells = [(x + dx, y + dy) for dy in range(-2, 3) for dx in range(-2, 3)]
+        where = f"Around you at ({x},{y})"
+    elif x is None or y is None:
         saved = world.tally() or {}
         if "x" not in saved:
             return "You have no place in the game yet (it has not saved one); give x and y."
@@ -534,6 +538,12 @@ def _atelier(world: World):
     from .atelier import Atelier, claude_painter
     cfg = load_config()
     return Atelier(world.state, cfg.atelier_per_day, claude_painter(cfg))
+
+
+def look_text(world: World, x: int, y: int, level=0) -> str:
+    """look_closer around (x, y) as plain text, without the pictures: for an arrival check-in."""
+    out = look_closer(world, level=level, around=(x, y))
+    return out if isinstance(out, str) else " ".join(b["text"] for b in out if b["type"] == "text")
 
 
 def call_game(world: World, name: str, args: dict):

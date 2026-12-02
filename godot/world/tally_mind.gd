@@ -32,6 +32,9 @@ var plan := []  # the rest of a small round Tally planned at a check-in
 var post := {}
 var wait_until := 0.0
 var arrived_at := 0.0
+## Set when Tally reaches a place they chose with nothing planned after it: main.gd sends an arrival
+## check-in (they look around and decide again, at most ARRIVAL_CHAIN times in a row). {} otherwise.
+var arrival_due := {}
 var busy := false  # a reply is being written
 var talking := false  # the owner has the talk line open
 var on_log := func(_text: String): pass  # action lines for the log
@@ -110,6 +113,8 @@ func tick(now: float) -> void:
 			post = goal
 			arrived_at = now
 			_take_wanted_pose()
+			if doing["kind"] == "go" and plan.is_empty():
+				arrival_due = {"name": str(goal.get("name", "")), "at": [tally["x"], tally["y"]]}
 		return
 	if not plan.is_empty() and now >= wait_until and not doing["firm_until"] > now:
 		var nxt: Dictionary = plan.pop_front()
@@ -242,6 +247,16 @@ func tick_request(now: float, recent: String, recent_reply: String, cat_snapshot
 	return {"tally": {"x": tally["x"], "y": tally["y"], "level": 0}, "player": {"x": player["x"], "y": player["y"], "level": 0},
 			"here_minutes": (now - arrived_at) / 60000.0 if arrived_at > 0 else 0.0,
 			"doing": doing_text(), "why": doing["why"], "recent": recent, "recent_reply": recent_reply, "cat": cat_snapshot}
+
+
+## The request for an arrival check-in: a normal one, plus where Tally arrived and which step of the
+## chain this is (tick.py: Tally looks around, then goes on, settles, places or clears a piece, or stops).
+func arrival_request(now: float, recent: String, recent_reply: String, cat_snapshot, step: int, cap: int) -> Dictionary:
+	var req := tick_request(now, recent, recent_reply, cat_snapshot)
+	req["arrived"] = arrival_due.duplicate()
+	req["chain"] = step
+	req["chain_max"] = cap
+	return req
 
 
 ## Whether a check-in may be asked now (main.js tallyChooses).
