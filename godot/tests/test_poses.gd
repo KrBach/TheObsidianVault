@@ -12,7 +12,7 @@ func world() -> Dictionary:
 func mind() -> RefCounted:
 	var w := world()
 	w["status"]["tick_minutes"] = 6.0  # no scripted round
-	return TallyMind.new(w, {"x": 26, "y": 3, "rx": 26.0, "ry": 3.0}, {"x": 26, "y": 13, "rx": 26.0, "ry": 13.0}, 7)
+	return TallyMind.new(w, {"x": 44, "y": 4, "rx": 44.0, "ry": 4.0}, {"x": 44, "y": 34, "rx": 44.0, "ry": 34.0}, 7)
 
 
 func walk(m: RefCounted, from_ms: float, steps: int) -> float:
@@ -25,20 +25,20 @@ func walk(m: RefCounted, from_ms: float, steps: int) -> float:
 
 func test_furniture_says_what_fits_on_it() -> void:
 	var w := world()
-	check(Poses.can_pose(w, 22, 3, "sit"), "sit on a chair")
-	check(not Poses.can_pose(w, 22, 3, "lie"), "but not lie on it")
-	check(Poses.can_pose(w, 20, 4, "lie"), "lie on the couch")
-	check(not Poses.can_pose(w, 20, 4, "walk"), "no walking on a couch")
-	check(Vector2i(47, 2) in Poses.rest_tiles(w, "lie", "hammock"), "the hammock by kind")
+	check(Poses.can_pose(w, 49, 14, "sit"), "sit on a chair")
+	check(not Poses.can_pose(w, 49, 14, "lie"), "but not lie on it")
+	check(Poses.can_pose(w, 39, 14, "lie"), "lie on the couch")
+	check(not Poses.can_pose(w, 39, 14, "walk"), "no walking on a couch")
+	check(Vector2i(14, 8) in Poses.rest_tiles(w, "lie", "hammock"), "the hammock by kind")
 	check(not Poses.rest_tiles(w, "sit", "floor").is_empty(), "bare floor takes sitting")
-	eq(Poses.pose_on(w, 20, 4, "lie"), {"how": "lie", "h": 7.0, "floor": false})
+	eq(Poses.pose_on(w, 39, 14, "lie"), {"how": "lie", "h": 7.0, "floor": false})
 
 
 func test_a_place_is_named_as_in_the_browser() -> void:
 	var w := world()
-	eq(Poses.pose_text(w, {"x": 22, "y": 3, "pose": {"how": "sit"}}), "sitting in the chair by the still pool")
-	eq(Poses.pose_text(w, {"x": 20, "y": 4, "pose": {"how": "lie"}}), "lying on the couch by the still pool")
-	eq(Poses.pose_text(w, {"x": 20, "y": 4, "pose": {}}), "", "standing")
+	eq(Poses.pose_text(w, {"x": 49, "y": 14, "pose": {"how": "sit"}}), "sitting in the chair by the still pool")
+	eq(Poses.pose_text(w, {"x": 39, "y": 14, "pose": {"how": "lie"}}), "lying on the couch by the still pool")
+	eq(Poses.pose_text(w, {"x": 39, "y": 14, "pose": {}}), "", "standing")
 
 
 func test_settle_walks_to_a_seat_and_sits() -> void:
@@ -46,7 +46,7 @@ func test_settle_walks_to_a_seat_and_sits() -> void:
 	m.apply_intent({"kind": "settle", "how": "sit", "why": "to read"}, 1000)
 	walk(m, 1000, 60)
 	eq(m.pose_how(), "sit", "seated on arrival")
-	check(Poses.can_pose(m.world, m.cell().x, m.cell().y, "sit") and m.cell() != Vector2i(26, 3), "on a seat: %s" % m.cell())
+	check(Poses.can_pose(m.world, m.cell().x, m.cell().y, "sit") and m.cell() != Vector2i(44, 4), "on a seat: %s" % m.cell())
 	check(m.doing_text().begins_with("sitting "), m.doing_text())
 	eq(m.snapshot(0, 0)["pose"], "sit", "saved with the pose")
 
@@ -65,18 +65,18 @@ func test_settling_again_without_a_place_moves_on() -> void:
 
 func test_settle_at_a_place_lies_down_there_and_a_step_clears_it() -> void:
 	var m := mind()
-	m.apply_intent({"kind": "settle", "how": "lie", "at": [20, 4], "name": "on the couch by the still pool"}, 1000)
+	m.apply_intent({"kind": "settle", "how": "lie", "at": [39, 14], "name": "on the couch by the still pool"}, 1000)
 	var now := walk(m, 1000, 80)
-	eq(m.cell(), Vector2i(20, 4))
+	eq(m.cell(), Vector2i(39, 14))
 	eq(m.pose_how(), "lie")
-	m.apply_intent({"kind": "go", "at": [9, 4], "name": "to the Library"}, now)
+	m.apply_intent({"kind": "go", "at": [23, 6], "name": "to the Library"}, now)
 	walk(m, now, 2)
 	eq(m.pose_how(), "", "up and walking")
 
 
 func test_lying_where_only_sitting_fits_sits_instead() -> void:
 	var m := mind()
-	m.apply_intent({"kind": "settle", "how": "lie", "at": [22, 3]}, 1000)
+	m.apply_intent({"kind": "settle", "how": "lie", "at": [49, 14]}, 1000)
 	walk(m, 1000, 60)
 	check(m.pose_how() != "", "settled somewhere near the chair: %s" % m.cell())
 

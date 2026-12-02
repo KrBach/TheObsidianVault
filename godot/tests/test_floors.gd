@@ -1,6 +1,6 @@
 extends "res://tests/test_case.gd"
 ## The vault's floors (world/floors.gd) and everyone on the stairs: the owner, Tally and Vellum, on the
-## recorded world (the ground floor, and the cellar under the Archive: stairs at (1,13) <-> (1,1)).
+## recorded world (the ground floor, and the cellar under the Hearth: stairs at (55,25) <-> (1,1)).
 
 const Floors := preload("res://world/floors.gd")
 const WorldView := preload("res://world/world_view.gd")
@@ -46,10 +46,10 @@ func test_the_way_between_floors_goes_through_the_middle() -> void:
 func test_the_owner_steps_onto_the_stairs_and_the_view_goes_down() -> void:
 	var v = WorldView.new()
 	v.set_world(world(), repo().path_join("web"))
-	v.place_player(Vector2i(2, 13))
+	v.place_player(Vector2i(54, 25))
 	var said := []
 	v.on_log = func(t: String): said.append(t)
-	check(v.step(-1, 0), "onto the stairs")
+	check(v.step(1, 0), "onto the stairs")
 	eq(v.player["level"], -1)
 	eq(Vector2i(v.player["x"], v.player["y"]), Vector2i(2, 1), "on the landing")
 	eq(v.shown, -1, "the cellar is drawn")
@@ -62,15 +62,15 @@ func test_the_owner_steps_onto_the_stairs_and_the_view_goes_down() -> void:
 func test_a_click_across_the_room_does_not_take_the_stairs_by_the_way() -> void:
 	var v = WorldView.new()
 	v.set_world(world(), repo().path_join("web"))
-	v.place_player(Vector2i(2, 13))
-	check(v.walk_to(Vector2i(1, 12)), "a way round")
-	check(Vector2i(1, 13) not in v.player["path"], "not over the stairs: %s" % [v.player["path"]])
+	v.place_player(Vector2i(54, 25))
+	check(v.walk_to(Vector2i(55, 24)), "a way round")
+	check(Vector2i(55, 25) not in v.player["path"], "not over the stairs: %s" % [v.player["path"]])
 	v.free()
 
 
 func test_tally_walks_down_to_a_place_in_the_cellar_and_back() -> void:
-	var t := {"x": 26, "y": 3, "rx": 26.0, "ry": 3.0, "level": 0}
-	var p := {"x": 26, "y": 13, "level": 0}
+	var t := {"x": 44, "y": 4, "rx": 44.0, "ry": 4.0, "level": 0}
+	var p := {"x": 44, "y": 34, "level": 0}
 	var m = TallyMind.new(world(), t, p, 7)
 	var said := []
 	m.on_log = func(s: String): said.append(s)
@@ -88,17 +88,17 @@ func test_tally_walks_down_to_a_place_in_the_cellar_and_back() -> void:
 	eq(m.tick_request(now, "", "")["tally"]["level"], -1)
 	eq(m.snapshot(now, 0)["level"], -1)
 	check(said.is_empty(), "the owner was not there to see it: %s" % [said])
-	check(m.send(Vector2i(26, 3), "at the desk", "hearth", "back to work", 0, now, false, 0), "a way back up")
+	check(m.send(Vector2i(44, 4), "at the desk", "hearth", "back to work", 0, now, false, 0), "a way back up")
 	for i in 200:
 		now += TallyMind.STEP_MS
 		m.tick(now)
 		if m.path.is_empty():
 			break
-	eq([m.level(), m.cell()], [0, Vector2i(26, 3)], "back at the desk")
+	eq([m.level(), m.cell()], [0, Vector2i(44, 4)], "back at the desk")
 
 
 func test_tally_follows_the_owner_downstairs() -> void:
-	var t := {"x": 4, "y": 13, "rx": 4.0, "ry": 13.0, "level": 0}
+	var t := {"x": 52, "y": 24, "rx": 52.0, "ry": 24.0, "level": 0}
 	var p := {"x": 5, "y": 3, "level": -1}
 	var m = TallyMind.new(world(), t, p, 7)
 	m.set_doing("follow", "keeping OWNER company", 1000, {"firm_until": 1_000_000.0})
@@ -112,10 +112,10 @@ func test_tally_follows_the_owner_downstairs() -> void:
 
 func test_vellum_goes_down_after_someone_it_likes() -> void:
 	var w := world()
-	var ppl := {"player": {"x": 5, "y": 3, "level": -1}, "tally": {"x": 26, "y": 3, "level": 0}}
+	var ppl := {"player": {"x": 5, "y": 3, "level": -1}, "tally": {"x": 44, "y": 4, "level": 0}}
 	var r = Residents.new(w, ppl, 0.0, CLOCK, 3)
 	r.cat["affinity"] = {"player": 0.9, "tally": 0.1}
-	r.cat.merge({"x": 4, "y": 12, "rx": 4.0, "ry": 12.0}, true)
+	r.cat.merge({"x": 53, "y": 24, "rx": 53.0, "ry": 24.0}, true)
 	check(r.go({"at": Vector2i(5, 3), "level": -1, "perch": true, "near_only": true, "watch": "player", "fav": true}, 0.0), "a way down")
 	var t := 0.0
 	for i in 400:
@@ -126,20 +126,20 @@ func test_vellum_goes_down_after_someone_it_likes() -> void:
 	eq(r.cat_level(), -1, "in the cellar")
 	check(Residents.dist(r.cat_cell(), Vector2i(5, 3)) <= 1, "by the owner: %s" % r.cat_cell())
 	eq(r.snapshot()["level"], -1)
-	check("The Cellar" in r.cat_text(Vector2i(26, 3), CLOCK, 0) and "downstairs from you" in r.cat_text(Vector2i(26, 3), CLOCK, 0),
-			r.cat_text(Vector2i(26, 3), CLOCK, 0))
+	check("The Cellar" in r.cat_text(Vector2i(44, 4), CLOCK, 0) and "downstairs from you" in r.cat_text(Vector2i(44, 4), CLOCK, 0),
+			r.cat_text(Vector2i(44, 4), CLOCK, 0))
 
 
 func test_tallys_line_names_the_floor_and_which_way() -> void:
 	eq(Main.tile_text({"x": 3, "y": 4, "level": -1}, "The Cellar"), "at (3,4), level -1 (The Cellar)")
-	eq(Main.apart_text({"x": 3, "y": 4, "level": -1}, {"x": 26, "y": 3, "level": 0}), "downstairs from you")
+	eq(Main.apart_text({"x": 3, "y": 4, "level": -1}, {"x": 44, "y": 4, "level": 0}), "downstairs from you")
 
 
 func test_the_atelier_is_up_the_stairs_in_the_hearth() -> void:
 	var v = WorldView.new()
 	v.set_world(world(), repo().path_join("web"))
-	v.place_player(Vector2i(34, 2))
-	check(v.step(0, -1), "onto the stairs up")
+	v.place_player(Vector2i(34, 25))
+	check(v.step(-1, 0), "onto the stairs up")
 	eq([v.shown, v.room_at(v.player["x"], v.player["y"]).get("id", "")], [1, "atelier"])
 	check(v._lights.filter(func(l): return l["kind"] == "daylight").size() >= 5, "the windows and the skylight give daylight")
 	v.free()
@@ -153,9 +153,11 @@ func test_upstairs_walls_are_a_thin_shell() -> void:
 	eq(String(at[0])[0], " ", "the Atelier's corner is open dark")
 	eq(String(at[1])[9], "Q", "its windows stay")
 	eq(String(at[2])[5], "#", "a wall that touches floor diagonally stays")
+
+
 func test_the_bell_calls_tally_up_from_the_cellar() -> void:
 	var t := {"x": 6, "y": 2, "rx": 6.0, "ry": 2.0, "level": -1}
-	var p := {"x": 24, "y": 13, "level": 0}  # beside the bell in the Entrance Hall
+	var p := {"x": 43, "y": 34, "level": 0}  # beside the bell in the Entrance Hall
 	var m = TallyMind.new(world(), t, p, 7)
 	eq(m.answer_bell(1000, false), "Somewhere in the vault, Tally looks up and starts walking.")
 	eq(m.doing["kind"], "go")
@@ -167,5 +169,5 @@ func test_the_bell_calls_tally_up_from_the_cellar() -> void:
 		if m.path.is_empty() and m.level() == 0:
 			break
 	eq(m.level(), 0, "up the stairs")
-	check(maxi(absi(m.cell().x - 24), absi(m.cell().y - 13)) <= 1, "beside the owner: %s" % m.cell())
+	check(maxi(absi(m.cell().x - 43), absi(m.cell().y - 34)) <= 1, "beside the owner: %s" % m.cell())
 	eq(m.answer_bell(now, true), "Tally is right beside you.")

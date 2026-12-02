@@ -421,14 +421,14 @@ func _load_world() -> void:
 		await _ledger.refresh()
 		_ledger._show_entry(_ledger.items[0]["id"])
 	if GameSettings.arg("scenario") in ["settle", "settle_sit"]:  # Tally lying on the couch (or sitting in the chair) by the pool
-		var seat := Vector2i(20, 4) if GameSettings.arg("scenario") == "settle" else Vector2i(22, 3)
+		var seat := Vector2i(39, 14) if GameSettings.arg("scenario") == "settle" else Vector2i(49, 14)
 		_world.tally.merge({"x": seat.x, "y": seat.y, "rx": float(seat.x), "ry": float(seat.y)}, true)
-		_mind.set_pose("lie" if seat.x == 20 else "sit")
-		_world.place_player(Vector2i(23, 5))
+		_mind.set_pose("lie" if seat.x == 39 else "sit")
+		_world.place_player(Vector2i(seat.x + 2, seat.y - 2))
 	if GameSettings.arg("scenario") == "owner_sit":  # the owner sitting in the chair by the pool, the menu open on them
-		_world.place_player(Vector2i(22, 3))
+		_world.place_player(Vector2i(49, 14))
 		_world.settle_player()
-		open_menu(Vector2i(22, 3), Vector2(560, 180))
+		open_menu(Vector2i(49, 14), Vector2(560, 180))
 	if GameSettings.arg("scenario") == "character":  # the Character window, from the recorded example
 		await open_character()
 	if GameSettings.arg("scenario") == "settings":  # the Settings window, with made-up values (no example: it shows the owner's paths)
@@ -441,7 +441,7 @@ func _load_world() -> void:
 	if GameSettings.arg("scenario") == "testroom_art":  # the test room on the fireplace: its art versions in a row
 		await open_testroom("fireplace")
 	if GameSettings.arg("scenario") == "imp":  # the imp crossing the Entrance Hall with a report for the board
-		_world.place_player(Vector2i(23, 12))
+		_world.place_player(Vector2i(40, 33))
 		_res.errand_back({"id": "e1", "title": "Compare two lamps", "status": "done"})
 		var t := 0.0
 		_res.imp_step(t)
@@ -450,10 +450,10 @@ func _load_world() -> void:
 			_res.imp_step(t)
 		_res.imp.merge({"rx": float(_res.imp["x"]), "ry": float(_res.imp["y"])}, true)
 	if GameSettings.arg("scenario") == "lap":  # Vellum asleep on Tally's lap in the chair by the pool
-		_world.tally.merge({"x": 22, "y": 3, "rx": 22.0, "ry": 3.0}, true)
+		_world.tally.merge({"x": 49, "y": 14, "rx": 49.0, "ry": 14.0}, true)
 		_mind.set_pose("sit")
-		_world.place_player(Vector2i(23, 5))
-		_res.cat.merge({"x": 22, "y": 3, "rx": 22.0, "ry": 3.0, "lap": "tally", "sleeping": true, "path": [],
+		_world.place_player(Vector2i(47, 12))
+		_res.cat.merge({"x": 49, "y": 14, "rx": 49.0, "ry": 14.0, "lap": "tally", "sleeping": true, "path": [],
 				"lift": _res.lap_lift(_world.tally)}, true)
 		_world.queue_redraw()
 	if GameSettings.arg("at") != "":  # --at x,y: stand there (art previews: docs/tile-spec.md)
@@ -469,24 +469,24 @@ func _load_world() -> void:
 		var up_img := Image.new()
 		up_img.load_png_from_buffer(preload("res://tests/sample_png.gd").cushion())
 		_world.painting_tex["sample"] = ImageTexture.create_from_image(up_img)
-		_world.place_player(Vector2i(34, 2))
-		_world.step(0, -1)
+		_world.place_player(Vector2i(34, 25))
+		_world.step(-1, 0)
 		_world.place_player(Vector2i(8, 11), 1)  # a few steps in, looking north at the windows
 	if GameSettings.arg("time") != "":  # --time t: the clock at t seconds (art previews: a light's pulse, frames)
 		_world.time = float(GameSettings.arg("time"))
 		_world.queue_redraw()
-	if GameSettings.arg("scenario") in ["atelier", "painting_open"]:  # a painting on the Hearth's north wall (sample picture)
-		_world.world["paintings"] = [{"id": "sample", "caption": "A sample", "date": "2026-12-02", "at": [23, 0], "level": 0, "face": "south"}]
+	if GameSettings.arg("scenario") in ["atelier", "painting_open"]:  # a painting on the Hearth's north wall, west of the fire (sample picture)
+		_world.world["paintings"] = [{"id": "sample", "caption": "A sample", "date": "2026-12-02", "at": [41, 2], "level": 0, "face": "south"}]
 		_world.set_world(_world.world, Backend.repo_root().path_join("web"))
 		var img := Image.new()
 		img.load_png_from_buffer(preload("res://tests/sample_png.gd").cushion())
 		_world.painting_tex["sample"] = ImageTexture.create_from_image(img)
-		_world.place_player(Vector2i(23, 3))
+		_world.place_player(Vector2i(41, 6))
 		if GameSettings.arg("scenario") == "painting_open":  # the painting opened large (inspect)
-			open_painting(Vector2i(23, 0))
-	if GameSettings.arg("scenario") == "cellar":  # down the stairs in the Archive, into the cellar
-		_world.place_player(Vector2i(2, 13))
-		_world.step(-1, 0)
+			open_painting(Vector2i(41, 2))
+	if GameSettings.arg("scenario") == "cellar":  # down the stairs in the Hearth's east bay, into the cellar
+		_world.place_player(Vector2i(54, 25))
+		_world.step(1, 0)
 		_world.place_player(Vector2i(9, 2), -1)  # a few steps in, among the crates
 	if GameSettings.arg("scenario") == "board":  # the notice board open (scripts/godot_check.py)
 		open_board()

@@ -123,7 +123,7 @@ JSON.stringify({{ map: size("M"), desk: size("d"), fire: size("F"),
   standing: w.map.reduce((n, row) => n + [...row].filter((ch) => !FLAT.has((w.tiles[w.legend[ch]]?.iso || {{ shape: "floor" }}).shape)).length, 0),
   again: r.standingOrder(w.map, w.legend) === items }});
 """, with_iso=True)
-        self.assertEqual(out["map"], [18])  # the great map table, 9 x 2, is one object
+        self.assertEqual(out["map"], [15])  # the great map table, 5 x 3, is one object
         self.assertEqual(out["desk"], [3])  # Tally's desk with both its ends
         self.assertEqual(out["fire"], [3])  # the fireplace and its two cheeks
         self.assertEqual(out["cells"], out["standing"])  # every standing cell is drawn, once

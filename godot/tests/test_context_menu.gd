@@ -51,6 +51,6 @@ func test_the_bell_rings_and_the_floor_walks() -> void:
 func test_descriptions() -> void:
 	var v := view()
 	check(Menu.describe(v, find(v, "bell")).begins_with("The front desk bell. A small brass bell"), Menu.describe(v, find(v, "bell")))
-	check(Menu.look_around(v, Vector2i(26, 3)).begins_with("The Hearth."), Menu.look_around(v, Vector2i(26, 3)))
+	check(Menu.look_around(v, Vector2i(44, 8)).begins_with("The Hearth."), Menu.look_around(v, Vector2i(44, 8)))
 	eq(Menu.options(v, Vector2i(-5, -5)), {}, "off the map")
 	v.free()

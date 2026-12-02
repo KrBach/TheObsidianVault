@@ -11,8 +11,8 @@ func world() -> Dictionary:
 func test_the_servers_shelves_come_first() -> void:
 	var w := world()
 	var at := Shelves.label(w)
-	eq(at["2,2"]["label"], w["vault_shelves"]["shelves"][0]["label"])
-	eq(Shelves.describe(w, at, 2, 2), "shelf: an empty shelf")
+	eq(at["18,2"]["label"], w["vault_shelves"]["shelves"][0]["label"])
+	eq(Shelves.describe(w, at, 18, 2), "shelf: an empty shelf")
 
 
 func test_without_them_rows_take_the_theme_folders_in_order() -> void:
@@ -38,5 +38,5 @@ func test_a_long_list_is_cut() -> void:
 
 func test_a_shelf_with_files_lists_them() -> void:
 	var w := world()
-	var at := {"2,2": {"label": "games", "notes": 2, "list": ["chess", "go"]}}
-	eq(Shelves.describe(w, at, 2, 2), "shelf: games (2 notes). On it: chess, go.")
+	var at := {"18,2": {"label": "games", "notes": 2, "list": ["chess", "go"]}}
+	eq(Shelves.describe(w, at, 18, 2), "shelf: games (2 notes). On it: chess, go.")

@@ -465,6 +465,15 @@ Voice: Godot has text-to-speech but no speech recognition; voice input needs a p
   minute): its colour by day, gold at dawn and dusk, color2 at night at 0.3. A room may follow the
   day too (`{"daylight": {"day": …, "night": …}}`). Floors.all gives a level the ground floor's
   presets with its own rooms on top. --hour h for pictures. Scenario `atelier_room`.
+- **The octagon ground floor** (branch `godot/octagon-ground`; OWNER's sketch, layout draft 4 with Tally's
+  fixes): 89 x 39. The Hearth an octagon 23 across in the middle (fire and desk on the north face, pool
+  in the centre, braziers on the upper diagonals, a stair bay on each lower diagonal: up (33,25) to the
+  Atelier, down (55,25) to the cellar), a stem south to the Entrance Hall (door (44,37), bell, board on
+  the west wall), and two wings of four 15 x 11 rooms with a 3-wide gallery between: Graph Room (a
+  cross), Library, Archive (an L), Map Room (an octagon) west; Scriptorium, Dormitory, Outbox and the
+  new Workshop east. vault.json `ground` names the ground floor: a saved game made for another moves
+  Tally's ground-floor changes out to world-before-<ground>.json, takes down paintings hung there
+  (kept), and starts Tally and Vellum at the desk and the cushion (world.py `_move_to_new_ground`).
 - **The cellar, the scrap room** (branch `godot/cellar`, on `godot/atelier-floor`; OWNER: "a vault
   should have a cellar … probably where scrap goes"): 21 x 9 (was 13 x 7), the stairs where they
   were. New movable pieces: crate (a surface, like a table), barrel, scrap_heap; four columns. Light

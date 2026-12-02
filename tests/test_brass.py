@@ -60,7 +60,7 @@ class BrassTest(unittest.TestCase):
 
     def test_approved_the_imp_runs_to_fetch_him(self):
         st = self.brass.update([rec("a1", "running")])
-        self.assertEqual((st["stage"], st["goes"], st["at"]), ("fetching", "outbox", [42, 12]))
+        self.assertEqual((st["stage"], st["goes"], st["at"]), ("fetching", "outbox", [63, 22]))
         self.assertEqual(st["errand"], "a1")
         # while the imp is out, he is not at a desk or anywhere else: he waits where he is
         self.assertEqual(st["say"], "The imp is running to fetch Brass for \"Fix the bell\".")
@@ -70,7 +70,7 @@ class BrassTest(unittest.TestCase):
         self.brass.update([rec("a1", "running")])
         self.brass.fetched("a1")
         st = self.brass.update([rec("a1", "running")])
-        self.assertEqual((st["stage"], st["goes"], st["at"]), ("working", "outbox", [42, 12]))
+        self.assertEqual((st["stage"], st["goes"], st["at"]), ("working", "outbox", [63, 22]))
         self.assertEqual(st["say"], "Brass is at the Outbox table, working on \"Fix the bell\".")
         self.assertNotIn("imp", st["say"])
         self.brass.fetched("a1")  # a second word from the browser changes nothing
@@ -127,7 +127,7 @@ class BrassTest(unittest.TestCase):
         self.start()
         again = Brass(self.dir, clock=self.clock)  # a new game process, same state folder
         st = again.update([rec("a1", "running")])
-        self.assertEqual((st["stage"], st["goes"], st["at"]), ("working", "outbox", [42, 12]))
+        self.assertEqual((st["stage"], st["goes"], st["at"]), ("working", "outbox", [63, 22]))
         saved = json.loads((self.dir / "brass.json").read_text(encoding="utf-8"))
         self.assertEqual(saved["errands"]["a1"]["stage"], "working")
 
@@ -135,7 +135,7 @@ class BrassTest(unittest.TestCase):
         self.brass.update([rec("a1", "running")])
         again = Brass(self.dir, clock=self.clock)
         st = again.update([rec("a1", "running")])
-        self.assertEqual((st["stage"], st["at"]), ("fetching", [42, 12]))  # the browser puts him straight there
+        self.assertEqual((st["stage"], st["at"]), ("fetching", [63, 22]))  # the browser puts him straight there
         again.fetched("a1")
         self.assertEqual(Brass(self.dir, clock=self.clock).update([rec("a1", "running")])["stage"], "working")
 
@@ -189,7 +189,7 @@ class BrassMapTest(unittest.TestCase):
         self.assertNotIn("desk", self.world["brass"])
 
     def test_a_place_by_the_bell_is_refused(self):
-        self.world["brass"] = {**self.world["brass"], "board": [24, 13]}  # the bell is at (24,12)
+        self.world["brass"] = {**self.world["brass"], "board": [42, 36]}  # the bell is at (42,35)
         self.assertTrue(any("Brass" in p for p in check(self.world, self.tiles)))
 
 

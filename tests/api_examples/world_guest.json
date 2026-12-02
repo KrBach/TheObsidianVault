@@ -1,6 +1,7 @@
 {
  "body": {
   "_about": "Every tile and creature has a name. Two views draw them. ASCII view: `glyph` in `fg` on `bg`; optional `sprite` ([col,row] on `sprites.sheet`, or an image path). Isometric view: the `iso` block (shape, h, f, color, light, painted) draws a lit placeholder; set `iso.sprite` to an image of any size and it replaces the placeholder (`iso.variants`: a list of images, one picked per tile by position; repeat one to make it more common), anchored at `iso.anchor` (default: bottom centre) on the tile, scaled by `iso.scale`. See web/js/iso.js for details. Talk-box portraits: `creatures.<name>.portrait.image` (any size, fitted to the frame), optional `videos` per state (`thinking`, `speaking`: lists of muted looping clips that take turns), `pixelated` for pixel art, and `frame` colour; a placeholder bust is drawn until an image is set. Animations: `iso.states` and `portrait.states` take a slot per state (`thinking` while Tally works on a reply, `speaking` while the words arrive), each with `frames` (a list of images) or `sheet` + `frame` [w, h] + `count`, and `fps`; see web/js/anim.js. Empty slots fall back to the placeholder animation.",
+  "_ground_note": "Which ground floor this is. Change it when the ground floor is rebuilt: a saved game made for another one moves Tally's ground-floor changes out (world-before-<ground>.json) and starts Tally and Vellum at the desk and the cushion (world.py).",
   "_levels_note": "Levels are separate maps, not stacked. The top-level map is the ground floor (level 0); each entry in 'levels' is a floor of its own with its map, rooms and lighting, sharing the legend. 'stairs' links a stairs tile on one level to the cell you land on in another; every flight needs a way back. Named places say their level in 'spots' (no level: the ground floor). Brass, the cat and the imp stay on the ground floor for now.",
   "ambient": {
    "candle": {
@@ -153,16 +154,16 @@
   ],
   "brass": {
    "board": [
-    20,
-    12
+    36,
+    33
    ],
    "door": [
-    26,
-    14
+    44,
+    37
    ],
    "outbox": [
-    42,
-    12
+    63,
+    22
    ]
   },
   "brass_saved": {
@@ -174,7 +175,7 @@
     "tally": 0.15
    },
    "asleep": false,
-   "fed_at": 1796200113.462209,
+   "fed_at": 1796222156.435979,
    "fondness": {
     "owner": "keeps a polite distance from",
     "tally": "keeps a polite distance from"
@@ -321,9 +322,10 @@
    }
   },
   "exit": [
-   26,
-   14
+   44,
+   37
   ],
+  "ground": "octagon-2026-12-02",
   "legend": {
    "#": "wall",
    "%": "papers",
@@ -412,7 +414,7 @@
     "name": "The Cellar",
     "rooms": [
      {
-      "desc": "A low, cold vault under the Archive, down a narrow flight from its south-west corner. This is where scrap goes: crates nobody opens, barrels, heaps of broken things too good to throw away, and stone columns holding the whole vault up. A few candles, a bench and a table, and a few loose pages nobody has filed.",
+      "desc": "A low, cold vault under the Hearth, down the flight in its south-east bay. This is where scrap goes: crates nobody opens, barrels, heaps of broken things too good to throw away, and stone columns holding the whole vault up. A few candles, a bench and a table, and a few loose pages nobody has filed.",
       "id": "cellar",
       "name": "The Cellar",
       "rect": [
@@ -511,6 +513,10 @@
      "level": 0.6,
      "warm": 0.6
     },
+    "e_gallery": {
+     "level": 1.1,
+     "warm": 0.15
+    },
     "graph": {
      "level": 0.75,
      "warm": 0.0
@@ -538,25 +544,61 @@
     "scriptorium": {
      "level": 2.0,
      "warm": 0.35
+    },
+    "w_gallery": {
+     "level": 1.1,
+     "warm": 0.15
+    },
+    "walk": {
+     "level": 1.3,
+     "warm": 0.45
+    },
+    "workshop": {
+     "level": 1.4,
+     "warm": 0.3
     }
    }
   },
   "map": [
-   "###################################################################################",
-   "#,..,....,....,...#~~~..ufFEv..,..<#.....,.....,..#..,i.....i...,.i.#i.....i.....i#",
-   "#.SSSSS....SSSSS..#~~~...,....q....#..o---o....Y..#..w..w..w..w..w..#.z..z..z..z..#",
-   "#........i........#...h...T........#..|....\\......+.....h...........+.............#",
-   "#.SSSSS....SSSSS..#.c....edD.....,.#..o.....o--o..#..w..w..w..w..w..#.z..z..z..z..#",
-   "#.......Hi........+................+...\\...|...|..#i.....i.....i..i.#.............#",
-   "#.SSSSS..R.SSSSS..#...,............#....o--o...o..#..SSSS.....SSSS..#..h.......H..#",
-   "#,....,....,...,..#...........,....#..,......,....#.....,...........#i....R......i#",
-   "#########+#########*..............*#######+################+#########.............#",
-   "#.................#####.......#####...............#..i...........i..#..c.......b..#",
-   "#.AAAAAAAAAAAAAA..+...*.......*...+....%.....%....#.i..MMMMMMMMM..i.#i...........i#",
-   "#........i........#...............#......%..i.....+....MMMMMMMMM....#.............#",
-   "#.AAAAAAAAAAAAAA..#N....B.........#..%.......%..%.#..,..h..C..H..,..#.z..z..z..z..#",
-   "#>....,....,....,.#...b...=.......#.,....,....,...#..i...........i..#.............#",
-   "##########################+########################################################"
+   "#########################################################################################",
+   "#####.......#####.......i.......#########################.i....i......i.#..............i#",
+   "#####...o.,.#####.SSSSS..SSSSS..#########################...............#..z..z..z..z...#",
+   "#####.......#####...............#######....fFE....#######..w..w..w..w...#...............#",
+   "#.,..o.....o....#...............######........v....######..h..h..h..h...#...............#",
+   "#............,..#.SSSSS..SSSSS..#####......edD......#####...............#...............#",
+   "#..o....o....o..+...............####..............u..####...............+...c........RH.#",
+   "#...............#...............###*.............q...*###..w..w..w..w...#...............#",
+   "#....o.....o..Y.#.SSSSS..SSSSS..##.....................##..h..h..h..h...#...............#",
+   "#####.......#####...............#.......i.......i.......#...............#...............#",
+   "#####.,.o...#####..Rh......Hi...#.......................#.SSSS.....SSSS.#..z..z.....z...#",
+   "#####.......#####...............#.......................#i.............i#i.............i#",
+   "########+#####################+##.......................########+###############+########",
+   "#...........,..............................~~~......................,...................#",
+   "#...,.......................,..........c...~~~...h..........,.......................,...#",
+   "#...................,......................~~~..............................,...........#",
+   "########+###############+########.......................##+#####################+########",
+   "#..............i####.........####.......................#...............#...............#",
+   "#...............###..i.....i..###.......................#.i...........i.#.i..........XX.#",
+   "#.AAAAAAAAAAAAA.##.............##....b.............b....#...%.......%...#...RRRR......U.#",
+   "#...............#......h.h......##.....................##.......h.......#....hh.........#",
+   "#.AAAAAAAAAAAAA.#.....MMMMM.....###P.................P###.......R.......#...............#",
+   "#...............+.....MMMMM.....###...................###.%.............+.........L.....#",
+   "#.........#######.....MMMMM.....##...P.............P...##............%..#...............#",
+   "#.AAAAAAA.#######......h.h......#...##.............##...#...............#...............#",
+   "#.........########.............##<.####...........####.>#....%..........#...............#",
+   "#.AAAAAAA.#########.....C.....############.....##########.i.......%...i.#..bb...i......i#",
+   "#i........##########.........#############.....##########...............#...............#",
+   "##########################################.....##########################################",
+   "##########################################.....##########################################",
+   "##########################################.....##########################################",
+   "###################################i.....*.....*.....i###################################",
+   "###################################...................###################################",
+   "###################################N..................###################################",
+   "###################################...................###################################",
+   "###################################..b....B........b..###################################",
+   "###################################.........=.........###################################",
+   "############################################+############################################",
+   "#########################################################################################"
   ],
   "name": "The Obsidian Vault",
   "names": {
@@ -569,69 +611,58 @@
   "role": "guest",
   "rooms": [
    {
-    "desc": "Shelves cut into the black glass. Each one is a theme folder of the vault.",
-    "id": "library",
-    "name": "The Library",
-    "rect": [
-     0,
-     0,
-     18,
-     8
-    ]
-   },
-   {
-    "desc": "Tally's desk faces the way in, with the ledger open, and a stone fireplace burns in the north wall behind it, with the cat's bowl on one side and its cushion on the other. A brazier on either side of the entrance, and a still pool in the far corner that reflects nothing quite right.",
-    "id": "hearth",
-    "name": "The Hearth",
-    "rect": [
-     18,
-     0,
-     17,
-     9
-    ]
-   },
-   {
     "desc": "Notes hang in the dark as points of light, joined by thin lines where one links to another.",
     "id": "graph",
     "name": "The Graph Room",
     "rect": [
-     35,
      0,
-     16,
-     8
+     0,
+     17,
+     13
     ]
    },
    {
-    "desc": "Cold memory. Long low shelves of old log entries. Tally only comes here when something calls for it.",
+    "desc": "Shelves cut into the black glass. Each one is a theme folder of the vault.",
+    "id": "library",
+    "name": "The Library",
+    "rect": [
+     16,
+     0,
+     17,
+     13
+    ]
+   },
+   {
+    "desc": "Cold memory, an L of long low shelves of old log entries. Tally only comes here when something calls for it.",
     "id": "archive",
     "name": "The Archive",
     "rect": [
      0,
-     8,
-     18,
-     7
-    ]
-   },
-   {
-    "desc": "The way in. The door behind you leads back out.",
-    "id": "hall",
-    "name": "The Entrance Hall",
-    "rect": [
-     18,
-     9,
      16,
-     6
+     17,
+     13
     ]
    },
    {
-    "desc": "Loose pages Tally has written for you: digests, reviews, simulations.",
-    "id": "outbox",
-    "name": "The Outbox",
+    "desc": "An octagonal room around a great table covered in one map: the vault's index and every theme index, with the links drawn in between. A compass rose is set in the floor.",
+    "id": "maproom",
+    "name": "The Map Room",
     "rect": [
-     34,
-     8,
+     16,
+     16,
      17,
-     7
+     13
+    ]
+   },
+   {
+    "desc": "The west gallery, between the knowledge rooms: the Graph Room and the Library to the north, the Archive and the Map Room to the south. It opens straight into the Hearth.",
+    "id": "w_gallery",
+    "name": "West Gallery",
+    "rect": [
+     0,
+     12,
+     33,
+     5
     ]
    },
    {
@@ -639,32 +670,87 @@
     "id": "scriptorium",
     "name": "The Scriptorium",
     "rect": [
-     50,
+     56,
      0,
-     19,
-     9
+     17,
+     13
     ]
    },
    {
-    "desc": "A great table covered in one map: the vault's index and every theme index, with the links drawn in between.",
-    "id": "maproom",
-    "name": "The Map Room",
+    "desc": "The north-east corner, through the Scriptorium: plain beds in rows for the vault's residents, a reading table and a few candles. Most beds are still made up and waiting for hires; Brass has claimed the one nearest the door.",
+    "id": "dormitory",
+    "name": "The Dormitory",
     "rect": [
-     50,
-     8,
-     19,
+     72,
+     0,
+     17,
+     13
+    ]
+   },
+   {
+    "desc": "Loose pages Tally has written for you: digests, reviews, simulations.",
+    "id": "outbox",
+    "name": "The Outbox",
+    "rect": [
+     56,
+     16,
+     17,
+     13
+    ]
+   },
+   {
+    "desc": "Brass's and Builder's room between jobs: a long workbench with two stools, crates of parts, a lamp that stays on, and a bench by the wall for waiting out a long build.",
+    "id": "workshop",
+    "name": "The Workshop",
+    "rect": [
+     72,
+     16,
+     17,
+     13
+    ]
+   },
+   {
+    "desc": "The east gallery, between the making rooms: the Scriptorium and the Dormitory to the north, the Outbox and the Workshop to the south. It opens straight into the Hearth.",
+    "id": "e_gallery",
+    "name": "East Gallery",
+    "rect": [
+     56,
+     12,
+     33,
+     5
+    ]
+   },
+   {
+    "desc": "The middle of the vault, an octagon that ties every room together. Tally's desk faces the way in, with the ledger open; a stone fireplace burns in the north wall behind it, the cat's bowl beside it and its cushion on the north-east face. A brazier on each upper diagonal, a still pool in the centre that reflects nothing quite right, and a stair bay on each lower diagonal: up to the Atelier on the west, down to the cellar on the east.",
+    "id": "hearth",
+    "name": "The Hearth",
+    "rect": [
+     32,
+     2,
+     25,
+     25
+    ]
+   },
+   {
+    "desc": "A short passage between the Entrance Hall and the Hearth, the fire's glow at its far end.",
+    "id": "walk",
+    "name": "The Stem",
+    "rect": [
+     41,
+     25,
+     7,
      7
     ]
    },
    {
-    "desc": "The east wing, through the Scriptorium: plain beds in rows for the vault's residents, a reading table and a few candles. Most beds are still made up and waiting for hires; Brass has claimed the one nearest the door.",
-    "id": "dormitory",
-    "name": "The Dormitory",
+    "desc": "The way in. The door behind you leads back out; the bell stands by the mat, and the notice board hangs on the west wall. A short stem leads north to the Hearth.",
+    "id": "hall",
+    "name": "The Entrance Hall",
     "rect": [
-     68,
-     0,
-     15,
-     15
+     34,
+     30,
+     21,
+     8
     ]
    }
   ],
@@ -679,14 +765,14 @@
    }
   ],
   "spawn": [
-   26,
-   13
+   44,
+   36
   ],
   "spots": [
    {
     "at": [
-     26,
-     3
+     44,
+     4
     ],
     "id": "desk",
     "level": 0,
@@ -695,8 +781,8 @@
    },
    {
     "at": [
-     22,
-     2
+     44,
+     12
     ],
     "id": "pool",
     "level": 0,
@@ -705,18 +791,18 @@
    },
    {
     "at": [
-     20,
+     36,
      8
     ],
     "id": "brazier",
     "level": 0,
-    "name": "by the west brazier, at the Hearth's entrance",
+    "name": "by the west brazier, on the Hearth's upper diagonal",
     "room": "hearth"
    },
    {
     "at": [
-     9,
-     4
+     23,
+     6
     ],
     "id": "library",
     "level": 0,
@@ -726,7 +812,7 @@
    {
     "at": [
      6,
-     11
+     20
     ],
     "id": "archive",
     "level": 0,
@@ -735,8 +821,8 @@
    },
    {
     "at": [
-     41,
-     4
+     7,
+     6
     ],
     "id": "graph",
     "level": 0,
@@ -745,8 +831,8 @@
    },
    {
     "at": [
-     40,
-     11
+     63,
+     23
     ],
     "id": "outbox",
     "level": 0,
@@ -755,8 +841,8 @@
    },
    {
     "at": [
-     56,
-     3
+     59,
+     4
     ],
     "id": "scriptorium",
     "level": 0,
@@ -765,8 +851,8 @@
    },
    {
     "at": [
-     58,
-     12
+     21,
+     22
     ],
     "id": "maproom",
     "level": 0,
@@ -775,8 +861,8 @@
    },
    {
     "at": [
-     26,
-     12
+     44,
+     34
     ],
     "id": "door",
     "level": 0,
@@ -785,8 +871,8 @@
    },
    {
     "at": [
-     22,
-     3
+     49,
+     14
     ],
     "id": "pool_chair",
     "level": 0,
@@ -795,8 +881,8 @@
    },
    {
     "at": [
-     8,
-     5
+     27,
+     10
     ],
     "id": "reading_chair",
     "level": 0,
@@ -805,8 +891,8 @@
    },
    {
     "at": [
-     56,
-     12
+     23,
+     20
     ],
     "id": "maptable_chair",
     "level": 0,
@@ -815,8 +901,8 @@
    },
    {
     "at": [
-     22,
-     13
+     37,
+     35
     ],
     "id": "hall_bench",
     "level": 0,
@@ -825,8 +911,8 @@
    },
    {
     "at": [
-     20,
-     4
+     39,
+     14
     ],
     "id": "couch",
     "level": 0,
@@ -835,8 +921,8 @@
    },
    {
     "at": [
-     47,
-     2
+     14,
+     8
     ],
     "id": "hammock",
     "level": 0,
@@ -845,7 +931,7 @@
    },
    {
     "at": [
-     70,
+     75,
      2
     ],
     "id": "dormitory",
@@ -855,12 +941,22 @@
    },
    {
     "at": [
+     77,
+     20
+    ],
+    "id": "workshop",
+    "level": 0,
+    "name": "at the workbench in the Workshop",
+    "room": "workshop"
+   },
+   {
+    "at": [
      6,
      2
     ],
     "id": "cellar",
     "level": -1,
-    "name": "down in the cellar, under the Archive",
+    "name": "down in the cellar, below the Hearth's east stairs",
     "room": "cellar"
    },
    {
@@ -881,32 +977,8 @@
   "stairs": [
    {
     "at": [
-     1,
-     13
-    ],
-    "level": 0,
-    "to": [
-     2,
-     1
-    ],
-    "to_level": -1
-   },
-   {
-    "at": [
-     1,
-     1
-    ],
-    "level": -1,
-    "to": [
-     2,
-     13
-    ],
-    "to_level": 0
-   },
-   {
-    "at": [
-     34,
-     1
+     33,
+     25
     ],
     "level": 0,
     "to": [
@@ -923,7 +995,31 @@
     "level": 1,
     "to": [
      34,
-     2
+     25
+    ],
+    "to_level": 0
+   },
+   {
+    "at": [
+     55,
+     25
+    ],
+    "level": 0,
+    "to": [
+     2,
+     1
+    ],
+    "to_level": -1
+   },
+   {
+    "at": [
+     1,
+     1
+    ],
+    "level": -1,
+    "to": [
+     54,
+     25
     ],
     "to_level": 0
    }
@@ -940,14 +1036,14 @@
    "writes": "off"
   },
   "tally": [
-   26,
-   3
+   44,
+   4
   ],
   "tally_posts": [
    {
     "at": [
-     26,
-     3
+     44,
+     4
     ],
     "dwell": [
      60,
@@ -957,8 +1053,8 @@
    },
    {
     "at": [
-     9,
-     4
+     23,
+     6
     ],
     "dwell": [
      20,
@@ -968,8 +1064,8 @@
    },
    {
     "at": [
-     56,
-     3
+     59,
+     5
     ],
     "dwell": [
      30,
@@ -979,8 +1075,8 @@
    },
    {
     "at": [
-     58,
-     12
+     21,
+     22
     ],
     "dwell": [
      25,

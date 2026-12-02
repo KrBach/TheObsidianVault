@@ -7,8 +7,8 @@ const TallyMind := preload("res://world/tally_mind.gd")
 func mind(ticks_on: bool = false) -> RefCounted:
 	var w: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(repo().path_join("tests/api_examples/world_owner.json")))["body"]
 	w["status"]["tick_minutes"] = 6.0 if ticks_on else 0.0
-	var t := {"x": 26, "y": 3, "rx": 26.0, "ry": 3.0}
-	var p := {"x": 26, "y": 13, "rx": 26.0, "ry": 13.0}  # the front door, far from Tally
+	var t := {"x": 44, "y": 4, "rx": 44.0, "ry": 4.0}
+	var p := {"x": 44, "y": 34, "rx": 44.0, "ry": 34.0}  # the front door, far from Tally
 	return TallyMind.new(w, t, p, 7)
 
 
@@ -24,37 +24,37 @@ func test_with_ticks_off_tally_walks_the_round() -> void:
 	var m := mind(false)
 	m.wait_until = 0
 	walk(m, 1000, 3)
-	check(not m.path.is_empty() or m.cell() != Vector2i(26, 3), "set off on the round")
+	check(not m.path.is_empty() or m.cell() != Vector2i(44, 4), "set off on the round")
 	eq(m.doing["why"], TallyMind.DEFAULT_ROUND, "and says it is not their choice")
 
 
 func test_with_ticks_on_tally_stays_until_they_choose() -> void:
 	var m := mind(true)
 	walk(m, 1000, 40)
-	eq(m.cell(), Vector2i(26, 3), "no scripted round")
+	eq(m.cell(), Vector2i(44, 4), "no scripted round")
 
 
 func test_an_intent_to_go_walks_there_and_holds() -> void:
 	var m := mind(true)
-	m.apply_intent({"kind": "go", "at": [9, 4], "name": "to the Library", "room": "library", "why": "to check a shelf"}, 1000)
+	m.apply_intent({"kind": "go", "at": [23, 6], "name": "to the Library", "room": "library", "why": "to check a shelf"}, 1000)
 	eq(m.doing["kind"], "go")
 	var now := walk(m, 1000, 200)
-	eq(m.cell(), Vector2i(9, 4), "arrived")
+	eq(m.cell(), Vector2i(23, 6), "arrived")
 	check(m.path.is_empty(), "path walked")
 	walk(m, now, 50)
-	eq(m.cell(), Vector2i(9, 4), "and stays: the choice holds")
+	eq(m.cell(), Vector2i(23, 6), "and stays: the choice holds")
 
 
 func test_tally_waits_while_the_owner_is_close_or_talking() -> void:
 	var m := mind(false)
-	m.player.merge({"x": 26, "y": 5}, true)  # two steps away
+	m.player.merge({"x": 44, "y": 6}, true)  # two steps away
 	m.wait_until = 0
 	walk(m, 1000, 20)
-	eq(m.cell(), Vector2i(26, 3), "the owner is near: Tally waits")
-	m.player.merge({"x": 26, "y": 13}, true)
+	eq(m.cell(), Vector2i(44, 4), "the owner is near: Tally waits")
+	m.player.merge({"x": 44, "y": 34}, true)
 	m.talking = true
 	walk(m, 20000, 20)
-	eq(m.cell(), Vector2i(26, 3), "talking: Tally waits")
+	eq(m.cell(), Vector2i(44, 4), "talking: Tally waits")
 
 
 func test_follow_keeps_a_step_or_two_behind() -> void:
@@ -77,17 +77,17 @@ func test_a_check_in_sends_tally_and_a_snapshot_round_trips() -> void:
 	var m := mind(true)
 	check(m.may_check_in(1000), "free to be asked")
 	var req: Dictionary = m.tick_request(1000, "hello", "hi")
-	eq(req["tally"], {"x": 26, "y": 3, "level": 0})
-	m.apply_tick({"go": "go", "at": [56, 3], "name": "to the Scriptorium", "room": "scriptorium", "why": "write up a note"}, 1000)
+	eq(req["tally"], {"x": 44, "y": 4, "level": 0})
+	m.apply_tick({"go": "go", "at": [59, 4], "name": "to the Scriptorium", "room": "scriptorium", "why": "write up a note"}, 1000)
 	eq(m.doing["kind"], "go")
 	check(not m.path.is_empty(), "on the way")
 	check(not m.may_check_in(1000), "not asked again mid-walk")
 	var snap: Dictionary = m.snapshot(1000, 1_800_000_000.0)
-	eq(snap["goal"]["at"], [56, 3])
+	eq(snap["goal"]["at"], [59, 4])
 	var again := mind(true)
 	again.restore(snap, 5000, 1_800_000_000.0)
 	eq(again.doing["kind"], "go", "the choice comes back")
-	eq(again.goal["at"], Vector2i(56, 3))
+	eq(again.goal["at"], Vector2i(59, 4))
 	check(not again.path.is_empty(), "and the way there")
 
 
@@ -95,19 +95,19 @@ func test_a_check_in_sends_tally_and_a_snapshot_round_trips() -> void:
 ## after it, asks main.gd for a check-in with the place; the request carries the chain's step.
 func test_arriving_where_they_chose_asks_for_a_check_in() -> void:
 	var m := mind(true)
-	m.apply_tick({"go": "lib", "at": [9, 4], "name": "to the Library", "why": "to check a shelf", "plan": []}, 1000)
+	m.apply_tick({"go": "lib", "at": [23, 6], "name": "to the Library", "why": "to check a shelf", "plan": []}, 1000)
 	eq(m.arrival_due, {}, "not yet: still walking")
 	walk(m, 1000, 80)
-	eq(m.cell(), Vector2i(9, 4), "arrived")
+	eq(m.cell(), Vector2i(23, 6), "arrived")
 	eq(m.arrival_due.get("name"), "to the Library")
 	var req: Dictionary = m.arrival_request(9000, "", "", null, 3, 8)
-	eq([req["chain"], req["chain_max"], req["arrived"]["at"]], [3, 8, [9, 4]])
+	eq([req["chain"], req["chain_max"], req["arrived"]["at"]], [3, 8, [23, 6]])
 	check(req.has("tally") and req.has("doing"), "and everything a normal check-in has")
 
 
 func test_a_planned_round_does_not_stop_at_each_place() -> void:
 	var m := mind(true)
-	m.apply_tick({"go": "lib", "at": [9, 4], "name": "to the Library", "why": "a shelf",
+	m.apply_tick({"go": "lib", "at": [23, 6], "name": "to the Library", "why": "a shelf",
 		"plan": [{"go": "pool", "at": [20, 3], "name": "by the pool", "why": "quiet"}]}, 1000)
 	walk(m, 1000, 80)
 	eq(m.arrival_due, {}, "the round goes on by itself")
