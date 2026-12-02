@@ -50,7 +50,7 @@ static func options(view: Node2D, cell: Vector2i) -> Dictionary:
 	if not occupied and (t.has("desc") or "shelf" in id or _on_text(view, cell) != ""):
 		opts.append(["Inspect %s" % the_name(t, id), "inspect", cell])
 	if id == "bell":
-		opts.append(["Ring the bell", "walk", cell])
+		opts.append(["Ring the bell", "bell", cell])
 	if id == "notice_board":
 		opts.append(["Read the notice board", "board", cell])
 	var desk: Array = w.get("tally", [])

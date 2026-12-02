@@ -348,7 +348,11 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   "Talk to Tally" from afar walks over and opens the talk line. `godot/cursor.gd`: an original pixel
   gauntlet (godot/cursors/, drawn for the game; OWNER asked for a hand like Baldur's Gate II, whose
   own cursors are that game's art), pressed while a mouse button is down, scaled in whole steps.
-  Scenario `menu`. Not yet: the bell's ring, the board, residents and poses in the menu.
+  Scenario `menu`. The bell rings since #119 (below). Not yet: residents and poses in the menu.
+- **The bell** (#119): walking into the bell, clicking it or "Ring the bell" rings it (from afar, the
+  owner walks over first). A small chime made in code (no sound file yet) and Tally comes to a free
+  cell beside the owner from any floor, up or down the stairs, and stays at least two minutes
+  (`TallyMind.answer_bell`, main.js ringBell). Test: from the cellar up to the bell.
 - **Portraits** (branch `godot/11-portraits`): `godot/ui/portraits.gd`: the owner and Tally beside
   the talk box from `creatures.*.portrait` (image under web/, or the uploaded one via
   `Backend.get_bytes("/portrait/owner")`), framed in their colour, the browser's painted bust without
