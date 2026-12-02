@@ -11,17 +11,14 @@ import sys
 import threading
 import time
 import urllib.request
-import webbrowser
 from pathlib import Path
-from http.cookies import SimpleCookie
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
-from .auth import COOKIE, SESSION_DAYS, Auth, AuthError
 from .board import Board, BoardError
 from .character import CharacterError, portrait_file
 from . import character, ledger as ledger_mod, settings
-from .brains import Brain, make_brain, make_guest_brain, write_mcp_config
+from .brains import Brain, make_brain, write_mcp_config
 from .errands import ErrandError, Errands
 from .config import REPO_ROOT, Config, load_config, short_path
 from .ledger import Ledger, LedgerError
@@ -31,7 +28,7 @@ from .art import ArtChoice, ArtError
 from .atelier import Atelier, claude_painter
 from .plan_usage import PlanUsage
 from .assets import list_assets
-from .persona import Persona, guest_shelves, load_guest_persona, load_persona, vault_shelves
+from .persona import Persona, load_persona, vault_shelves
 from .rotation import Rotation
 from .brass import Brass, BrassTalk
 from .cat import ACTIONS as CAT_ACTIONS, Cat, CatError
@@ -70,9 +67,7 @@ class Game:
         self.vellum = VellumParser(self.cat, companion=cfg.companion)
         self.brass = Brass(cfg.state_dir)
         self.brass_talk = BrassTalk(cfg, self.brain)
-        self.auth = Auth(cfg.state_dir)
-        self.guest_brain: Brain = make_guest_brain(cfg, load_guest_persona(cfg))
-        self.brain.on_rate_limit = self.guest_brain.on_rate_limit = self.plan_usage.record  # the plan's real usage
+        self.brain.on_rate_limit = self.plan_usage.record  # the plan's real usage
         self.rotation = Rotation(cfg, self.brain)  # when OWNER's conversation closes, and the handoff
         self.server = None  # the HTTP server, so Quit can stop it (set in main)
         # "Quit when done" (client mode): the client has gone, the server stays only until the errands
@@ -153,18 +148,16 @@ class Game:
         except OSError:
             return 0.0
 
-    def world(self, role: str = "owner") -> dict:
+    def world(self) -> dict:
         world = self.layout.load()  # the repo's map plus Tally's own changes
-        guest = role != "owner"
-        world["shelves"] = guest_shelves(self.cfg) if guest else vault_shelves(self.cfg)
-        world["role"] = role
-        if not guest:  # the real vault on the shelves and in the Graph Room; read-only (vault_rooms.py)
-            vault_rooms.apply(world, self.cfg.core_dir)
+        world["shelves"] = vault_shelves(self.cfg)
+        world["role"] = "owner"  # the only one (guests were dropped on 2 Dec 2026)
+        vault_rooms.apply(world, self.cfg.core_dir)  # the real vault on the shelves and in the Graph Room; read-only
         world["names"] = self.names()
         # drop-in sprites (docs/tile-spec.md): art/assets/, with the chosen art versions swapped in (art.py)
         world["asset_paths"] = self.art.resolve(list_assets())
         world["assets"] = list(world["asset_paths"])
-        world["paintings"] = [] if guest else self.atelier.hung(None)  # Tally's paintings on every floor's walls (atelier.py)
+        world["paintings"] = self.atelier.hung(None)  # Tally's paintings on every floor's walls (atelier.py)
         cr = world.get("creatures", {})
         if "player" in cr:
             cr["player"] = {**cr["player"], "name": self.cfg.owner}
@@ -174,21 +167,15 @@ class Game:
             cr["tally"] = {**cr["tally"], "name": self.cfg.companion, "desc": self.cfg.fill(cr["tally"].get("desc", ""))}
         world["cat_saved"] = self.cat.get()  # where the cat was, its mood, and how long since it ate
         world["tally_saved"] = self.layout.tally()  # where Tally was when the game last closed
-        world["brass_saved"] = {"present": False} if guest else self.brass_state()  # errands are the owner's
+        world["brass_saved"] = self.brass_state()
         world["status"] = {
             "brain": self.brain.name,
             "core_loaded": self.persona.loaded,
             "core_missing": self.persona.missing,
-            "writes": "off" if guest else self.cfg.writes_mode,
-            "tick_minutes": 0 if guest else self.cfg.tick_minutes,
-            "errands": not guest and self.cfg.errands and self.cfg.writes_mode != "off",
+            "writes": self.cfg.writes_mode,
+            "tick_minutes": self.cfg.tick_minutes,
+            "errands": self.cfg.errands and self.cfg.writes_mode != "off",
         }
-        if guest:
-            world["status"]["brain"] = self.guest_brain.name
-            saved = world.get("tally_saved")
-            if saved:  # where Tally is, but not why: those reasons can be the owner's business
-                saved["doing"] = {**saved.get("doing", {}), "why": ""}
-                saved["plan"] = [{**p, "why": ""} for p in saved.get("plan", [])]
         return world
 
 
@@ -196,7 +183,6 @@ class Game:
         """New names or time zone from the Character window: rebuild what was made with the old ones."""
         self.persona = load_persona(self.cfg)
         self.brain.persona = self.persona
-        self.guest_brain.persona = load_guest_persona(self.cfg)
         ledger_mod._TZ = self.cfg.timezone
         self.moves.timezone = self.cfg.timezone
 
@@ -249,16 +235,14 @@ class Game:
     def names(self) -> dict:
         return {"owner": self.cfg.owner, "companion": self.cfg.companion, "owner_portrait": self.cfg.owner_portrait}
 
-    def cat_parse(self, payload: dict, role: str) -> dict:
-        """A '>' line for Vellum: the scripted parser (vellum.py), never a model. The gift's archive
-        titles are only reachable for the owner; a guest's parser has no archive at all."""
-        guest = role != "owner"
+    def cat_parse(self, payload: dict) -> dict:
+        """A '>' line for Vellum: the scripted parser (vellum.py), never a model."""
         self.vellum.companion = self.cfg.companion
-        self.vellum.archive_dir = None if guest or not self.cfg.core_dir else self.cfg.core_dir / "archive"
+        self.vellum.archive_dir = self.cfg.core_dir / "archive" if self.cfg.core_dir else None
         cat = payload.get("cat") if isinstance(payload.get("cat"), dict) else None
         where = cat or self.cat.get()
-        res = self.vellum.respond(str(payload.get("text", "")), "guest" if guest else "owner", payload.get("at"), cat,
-                                  waiting=0 if guest else len(self.ledger.pending()),
+        res = self.vellum.respond(str(payload.get("text", "")), "owner", payload.get("at"), cat,
+                                  waiting=len(self.ledger.pending()),
                                   tile=tile_at(self.layout.load(), where.get("x"), where.get("y")))
         return {**res, "cat": self.cat.get()}
 
@@ -266,11 +250,10 @@ class Game:
 TOKEN_HEADER = "X-Vault-Token"
 
 
-def make_handler(game: Game, token: str | None = None):
-    """The request handler. With `token` (client mode, see main), every request must carry it in the
-    X-Vault-Token header, and that header alone makes the caller the owner: no login, no cookie."""
-
-    client_mode = token is not None  # (do_POST has a local `token` of its own: the login's)
+def make_handler(game: Game, token: str):
+    """The request handler. Every request must carry `token` (made fresh when the server starts, see
+    main) in the X-Vault-Token header: that is the client that started the server, the owner. There is
+    no login and no guest."""
 
     class Handler(SimpleHTTPRequestHandler):
         # the pixel font (art/fonts/); older Pythons don't know these types
@@ -315,60 +298,20 @@ def make_handler(game: Game, token: str | None = None):
             except (BrokenPipeError, ConnectionResetError):
                 pass
 
-        def _token(self) -> str | None:
-            c = SimpleCookie()
-            try:
-                c.load(self.headers.get("Cookie") or "")
-            except Exception:
-                return None
-            return c[COOKIE].value if COOKIE in c else None
-
-        def _role(self) -> str | None:
-            if token is not None:  # client mode: the token was checked in _token_ok
-                return "owner"
-            return game.auth.role(self._token())
-
         def _token_ok(self) -> bool:
-            """Client mode: the request carries the session token, else 401 and False."""
-            if token is None or hmac.compare_digest(self.headers.get(TOKEN_HEADER) or "", token):
+            """The request carries the session token, else 401 and False."""
+            if hmac.compare_digest(self.headers.get(TOKEN_HEADER) or "", token):
                 return True
             self._json({"error": "bad token"}, HTTPStatus.UNAUTHORIZED)
             return False
 
-        def _login_json(self, data, token: str | None, status=HTTPStatus.OK):
-            body = json.dumps(data).encode()
-            self.send_response(status)
-            self.send_header("Content-Type", "application/json")
-            self.send_header("Content-Length", str(len(body)))
-            age = SESSION_DAYS * 86400 if token else 0
-            self.send_header("Set-Cookie", f"{COOKIE}={token or ''}; Path=/; HttpOnly; SameSite=Strict; Max-Age={age}")
-            self.end_headers()
-            self.wfile.write(body)
-
-        # Guests may walk around and talk to Tally; the owner's things stay theirs.
-        OWNER_ONLY = ("/api/board", "/api/errands", "/api/pending", "/api/tally", "/api/character", "/api/settings",
-                      "/api/brass", "/api/queue", "/api/quit", "/api/vault", "/api/client", "/api/art", "/api/paintings")
-
-        def _gate(self) -> str | None:
-            """The role for an /api/ call, or None after answering 401/403 for it."""
-            role = self._role()
-            if not role:
-                self._json({"error": "log in first"}, HTTPStatus.UNAUTHORIZED)
-                return None
-            if role != "owner" and self.path.startswith(self.OWNER_ONLY):
-                self._json({"error": "that is the owner's"}, HTTPStatus.FORBIDDEN)
-                return None
-            return role
-
         def do_GET(self):
             if not self._token_ok():
                 return
-            if self.path == "/api/health":  # before any login: is this the game's server, and which API?
+            if self.path == "/api/health":  # is this the game's server, and which API?
                 return self._json({"ok": True, "server": "the-obsidian-vault", "api_version": API_VERSION})
-            if self.path == "/api/login":
-                return self._json({"role": self._role(), "has_password": game.auth.has_password(), "names": game.names()})
             if self.path.split("?")[0] == "/" + character.PORTRAIT_URL:
-                # the owner's uploaded portrait: on the login card too, so before a login
+                # the owner's uploaded portrait
                 p = portrait_file(game.cfg.state_dir)
                 if not p:
                     return self._json({"error": "no portrait"}, HTTPStatus.NOT_FOUND)
@@ -377,9 +320,6 @@ def make_handler(game: Game, token: str | None = None):
                 if Path(self.path.split("?")[0]).suffix.lower() not in ART_TYPES:
                     return self._json({"error": "not found"}, HTTPStatus.NOT_FOUND)
                 return super().do_GET()
-            role = self._gate()
-            if not role:
-                return
             if self.path == "/api/board":
                 items = game.board.listing(game.errands.all())
                 if game.cfg.errands:  # the queue's own paper: what runs, what waits, and the meter
@@ -408,7 +348,7 @@ def make_handler(game: Game, token: str | None = None):
                 return self._json({"errands": [{k: r.get(k) for k in ("id", "kind", "title", "status")}
                                                for r in game.errands.all()[:20]]})
             if self.path == "/api/world":
-                return self._json(game.world(role))
+                return self._json(game.world())
             if self.path == "/api/vault/stamp":  # owner only (OWNER_ONLY): has the vault changed since the rooms were drawn?
                 return self._json({"stamp": vault_rooms.stamp(game.cfg.core_dir)})
             if self.path == "/api/brass":  # owner only (OWNER_ONLY): Brass follows the owner's code errands
@@ -446,21 +386,6 @@ def make_handler(game: Game, token: str | None = None):
             if not isinstance(payload, dict):
                 return self._json({"error": "bad request"}, HTTPStatus.BAD_REQUEST)
 
-            if self.path == "/api/login":
-                try:
-                    token = game.auth.login(str(payload.get("role", "")), str(payload.get("password", "")),
-                                            new_password=bool(payload.get("new_password")))
-                except AuthError as e:
-                    return self._json({"ok": False, "error": str(e)}, HTTPStatus.UNAUTHORIZED)
-                return self._login_json({"ok": True, "role": game.auth.role(token)}, token)
-            if self.path == "/api/logout":
-                game.auth.logout(self._token())
-                return self._login_json({"ok": True}, None)
-
-            role = self._gate()
-            if not role:
-                return
-            guest = role != "owner"
 
             if self.path == "/api/art":  # OWNER swaps a piece's art (the test room); the game fetches the world again
                 try:
@@ -471,10 +396,8 @@ def make_handler(game: Game, token: str | None = None):
 
             if self.path == "/api/character":
                 try:
-                    if payload.get("new_password"):
-                        game.auth.change_password(str(payload.get("old_password", "")), str(payload["new_password"]))
                     character.save(game.cfg, payload)
-                except (CharacterError, AuthError) as e:
+                except CharacterError as e:
                     return self._json({"ok": False, "error": str(e)}, HTTPStatus.BAD_REQUEST)
                 game.apply_character()
                 return self._json({"ok": True, **game.names(), "timezone": game.cfg.timezone})
@@ -488,28 +411,20 @@ def make_handler(game: Game, token: str | None = None):
                 return self._json({"ok": True, **result, **settings.view(game.cfg)})
 
             if self.path == "/api/reset":
-                if guest:
-                    game.guest_brain.reset()
-                    return self._json({"ok": True})
                 game.rotation.touch()
                 res = game.rotation.close("new")  # Tally's last turn: log line and handoff, then a fresh one
                 return self._json({"ok": True, **res})
 
             if self.path == "/api/activity":  # OWNER did something in the game: the idle timer starts again
-                if not guest:
-                    game.rotation.touch()
+                game.rotation.touch()
                 return self._json({"ok": True})
 
-            if self.path == "/api/quit_when_done":  # owner only (OWNER_ONLY), client mode: Game.quit_when_done
-                if not client_mode:
-                    return self._json({"error": "only for a client"}, HTTPStatus.NOT_FOUND)
+            if self.path == "/api/quit_when_done":  # Game.quit_when_done
                 cue = payload.get("cue")
                 cue = cue if cue in ("quit", "door") else None
                 return self._json({"ok": True, "running": game.quit_when_done(cue)})
 
-            if self.path in ("/api/client/attach", "/api/client/gone"):  # client mode: a reopened client's relay
-                if not client_mode:
-                    return self._json({"error": "only for a client"}, HTTPStatus.NOT_FOUND)
+            if self.path in ("/api/client/attach", "/api/client/gone"):  # a reopened client's relay
                 if self.path.endswith("/attach"):
                     game.attach()
                     return self._json({"ok": True})
@@ -533,24 +448,22 @@ def make_handler(game: Game, token: str | None = None):
                 return self._json({"ok": True})
 
             if self.path == "/api/cat":  # the client says where the cat is (OWNER's game only)
-                if guest:
-                    return self._json({"ok": True, "skipped": "guest"})
                 try:
                     return self._json({"ok": True, "cat": game.cat.save(payload)})
                 except CatError as e:
                     return self._json({"ok": False, "error": str(e)}, HTTPStatus.BAD_REQUEST)
 
             if self.path == "/api/cat/parse":  # a '>' line for Vellum: scripted, never a model
-                return self._json(game.cat_parse(payload, role))
+                return self._json(game.cat_parse(payload))
 
             # A '>' line is always for the parser, whoever the talk box was open to: it never reaches a model.
             if self.path in ("/api/talk", "/api/brass/talk") and str(payload.get("text", "")).lstrip().startswith(">"):
-                res = game.cat_parse(payload, role)
+                res = game.cat_parse(payload)
                 return self._json({**res, "reply": res["text"], "parser": True})
 
             if self.path.startswith("/api/cat/") and self.path.split("/")[-1] in CAT_ACTIONS:
                 try:
-                    res = game.cat.tend("guest" if guest else "owner", self.path.split("/")[-1],
+                    res = game.cat.tend("owner", self.path.split("/")[-1],
                                         payload.get("at"), payload.get("cat"))
                 except CatError as e:
                     return self._json({"ok": False, "error": str(e)}, HTTPStatus.BAD_REQUEST)
@@ -576,7 +489,7 @@ def make_handler(game: Game, token: str | None = None):
                 return self._json(game.brass_state())
 
             if self.path == "/api/tick":
-                if game.cfg.tick_minutes <= 0 or guest:
+                if game.cfg.tick_minutes <= 0:
                     return self._json({"go": "stay", "at": None, "say": "", "skipped": "off"})
                 result = game.ticker.tick(game.world(), payload)
                 if result.get("error"):
@@ -619,8 +532,6 @@ def make_handler(game: Game, token: str | None = None):
             if not text:
                 return self._json({"error": "empty message"}, HTTPStatus.BAD_REQUEST)
             where = str(payload.get("where", "")).strip()[:1000]
-            if guest:
-                return self._stream(game.guest_brain, f"<game_state>{where}</game_state>\n{text}" if where else text, guest=True)
             return self._talk_owner(payload, text, said, where)
 
         def _talk_owner(self, payload: dict, text: str, said: str, where: str):
@@ -677,13 +588,12 @@ def make_handler(game: Game, token: str | None = None):
             except (BrokenPipeError, ConnectionResetError):
                 pass
 
-        def _stream(self, brain: Brain, text: str, guest: bool = False, said: str = "", started: bool = False) -> bool:
+        def _stream(self, brain: Brain, text: str, said: str = "", started: bool = False) -> bool:
             """Stream one turn to the client. Returns True if it finished without an error."""
             if not started:
                 self._start_stream()
             layout_before = (game.layout.version(), game.art.version(), game.atelier_version())
-            if not guest:
-                game.layout.take_intent()  # an old intent from a reply that never finished does not count
+            game.layout.take_intent()  # an old intent from a reply that never finished does not count
             reply = []
             ok, done = True, False
             try:
@@ -694,7 +604,7 @@ def make_handler(game: Game, token: str | None = None):
                         done = True
                     if event.get("type") == "delta":
                         reply.append(event.get("text", ""))
-                    if event.get("type") == "done" and not guest:
+                    if event.get("type") == "done":
                         game.ticker.last_talk.add(said, "".join(reply))  # the next tick builds on it
                         # Tally's tools said where to be, or changed the room: tell the game before closing.
                         intent = game.layout.take_intent()
@@ -809,31 +719,28 @@ def watch_stdin(game: "Game") -> None:
 
 
 def main(argv: list[str] | None = None) -> None:
-    """`python3 -m obsidian_vault` serves the game to the browser. With --client, it serves a client
-    that started it (the Godot client, docs/godot-plan.md) instead: localhost on a free port, every
-    request needing the session token, the log in <state_dir>/server.log, and exactly one line on
-    stdout, {"ok", "port", "token", "api_version"} (or {"ok": false, "error"}). It stops when stdin
-    closes."""
+    """`python3 -m obsidian_vault --client` serves the client that started it (the Godot client,
+    docs/godot-plan.md): localhost on a free port, every request needing the session token, the log in
+    <state_dir>/server.log, and exactly one line on stdout, {"ok", "port", "token", "api_version"} (or
+    {"ok": false, "error"}). It stops when stdin closes. Without --client it only says how to play."""
     args = sys.argv[1:] if argv is None else argv
-    client = "--client" in args
+    if "--client" not in args:
+        print("The Obsidian Vault is played in its Godot client: run `godot --path godot` from the game's folder "
+              "(it starts this server itself). See README.md.")
+        sys.exit(2)
     handshake = sys.stdout
-    if client:
-        sys.stdout = sys.stderr  # until the log file is open: stdout carries the handshake only
+    sys.stdout = sys.stderr  # until the log file is open: stdout carries the handshake only
     cfg = load_config()
     lock = single_instance(cfg.state_dir)
     if lock is None:
-        if client and relay(cfg.state_dir, handshake):  # a client-mode server still finishing errands
+        if relay(cfg.state_dir, handshake):  # a client-mode server still finishing errands
             sys.exit(0)
         msg = "another copy of the game's server is already running on this state folder"
-        if client:
-            handshake.write(json.dumps({"ok": False, "error": msg}) + "\n")
-            handshake.flush()
-        else:
-            print(f"The Obsidian Vault: {msg}.")
+        handshake.write(json.dumps({"ok": False, "error": msg}) + "\n")
+        handshake.flush()
         sys.exit(1)
-    if client:
-        log = open(cfg.state_dir / "server.log", "a", encoding="utf-8", buffering=1)
-        sys.stdout = sys.stderr = log
+    log = open(cfg.state_dir / "server.log", "a", encoding="utf-8", buffering=1)
+    sys.stdout = sys.stderr = log
     game = Game(cfg)
     p = game.persona
     print("The Obsidian Vault")
@@ -868,28 +775,19 @@ def main(argv: list[str] | None = None) -> None:
     idle = f"after {cfg.idle_minutes:g} min without input" if cfg.idle_minutes > 0 else "never when idle"
     limit = f", past {cfg.context_limit_tokens // 1000}K tokens" if cfg.context_limit_tokens else ""
     print(f"  conversation: closes on Quit, at the front door, at 04:00, {idle}{limit} (with a handoff)")
-    token = secrets.token_urlsafe(32) if client else None
-    host, port = ("127.0.0.1", 0) if client else (cfg.host, cfg.port)
-    server = ThreadingHTTPServer((host, port), make_handler(game, token))
+    token = secrets.token_urlsafe(32)
+    server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(game, token))
     game.server = server
     game.rotation.watch()
-    if client:
-        print(f"  serving a client on 127.0.0.1:{server.server_port}")
-        try:  # before the handshake, so it is there as soon as the client is
-            write_client_file(cfg.state_dir, server.server_port, token)
-        except OSError as e:
-            print(f"  could not write {CLIENT_FILE} ({e}); a reopened client cannot attach")
-        handshake.write(json.dumps({"ok": True, "port": server.server_port, "token": token,
-                                    "api_version": API_VERSION}) + "\n")
-        handshake.flush()
-        watch_stdin(game)
-    else:
-        url = f"http://{cfg.host}:{cfg.port}/"
-        print(f"  open {url}  (Quit in the menu, or Ctrl+C, to leave)")
-        try:
-            webbrowser.open(url)
-        except Exception:
-            pass
+    print(f"  serving a client on 127.0.0.1:{server.server_port}")
+    try:  # before the handshake, so it is there as soon as the client is
+        write_client_file(cfg.state_dir, server.server_port, token)
+    except OSError as e:
+        print(f"  could not write {CLIENT_FILE} ({e}); a reopened client cannot attach")
+    handshake.write(json.dumps({"ok": True, "port": server.server_port, "token": token,
+                                "api_version": API_VERSION}) + "\n")
+    handshake.flush()
+    watch_stdin(game)
     try:
         server.serve_forever()
         print("You leave the vault by the front door. Tally keeps the ledger.")
@@ -899,8 +797,7 @@ def main(argv: list[str] | None = None) -> None:
         game.rotation.stop()
         game.scheduler.stop()
         server.server_close()
-        if client:
-            (cfg.state_dir / CLIENT_FILE).unlink(missing_ok=True)
+        (cfg.state_dir / CLIENT_FILE).unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

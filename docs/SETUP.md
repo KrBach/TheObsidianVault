@@ -121,7 +121,7 @@ On first run the game creates your **local settings file**, outside the game's f
 - Linux: `~/.config/TheObsidianVault/config.toml`
 - Windows: `%APPDATA%\TheObsidianVault\config.toml`
 
-It starts as a copy of `config.example.toml` (placeholders only) with the vault folder and your name left empty. Fill them in from the game: log in, press Esc, and choose **Settings** for the vault folders and the errands browser, and **Character** for your name. Changes are saved to the file at once. You can also edit the file by hand and restart the game. The important lines:
+It starts as a copy of `config.example.toml` (placeholders only) with the vault folder and your name left empty. Fill them in from the game: press Esc, and choose **Settings** for the vault folders and the errands browser, and **Character** for your name. Changes are saved to the file at once. You can also edit the file by hand and restart the game. The important lines:
 
 ```toml
 [names]
@@ -150,17 +150,12 @@ The game opens http://127.0.0.1:8765. The terminal says where the settings file 
 
 If you used an older version that kept `config.toml` in the game folder, the first run moves it to the local file and leaves `config.toml.migrated` behind. Names set in the game before (`.vault-state/settings.json`) are folded in too. This happens once, and nothing is deleted.
 
-The `.vault-state/` folder in the game folder is git-ignored. It holds pending changes, backups, the conversation id, your password hash, your uploaded portrait and your login sessions. Never commit it. To keep it across a fresh download as well, point `[writes] state_dir` in the settings file at a folder outside the game.
+The `.vault-state/` folder in the game folder is git-ignored. It holds pending changes, backups, the conversation id and your uploaded portrait. Never commit it. To keep it across a fresh download as well, point `[writes] state_dir` in the settings file at a folder outside the game.
 
-## 5. Log in
+## 5. Who comes in
 
-- **First launch:** the door screen asks the owner to choose a password. Only a salted hash is stored, in `.vault-state/login.json`.
-- **Changing the password:**
-  ```sh
-  python3 -m obsidian_vault.auth set-password
-  ```
-- **Guests:** they can come in without a password. Guests talk to a public version of the assistant, described in `context/tally-guest.md`. It has none of the core files, no tools and no access to the ledger, the notice board or errands.
-- **Network:** the game listens only on `127.0.0.1`, so it can be reached only from your own computer. Do not change `[server] host` to expose it to a network unless you know what you are doing.
+- **No login:** whoever starts the game is the owner. The game starts its server on `127.0.0.1` with a fresh session token, and the server answers only that token, so it can be reached only by the game on your own computer.
+- **Other people:** guests were dropped with the browser client (2 Dec 2026); a character creator is planned.
 
 ## 6. Errands, and letting the assistant work on code
 
@@ -188,10 +183,10 @@ Review an errand's branch and merge it yourself on GitHub. The `[errands]` secti
 
 ## 7. Make it yours
 
-- **Names:** open the menu in the game (Esc) and choose **Character** to set your name, your companion's name, a portrait, the time zone and your password. Names and the time zone are written to `[names]` and `[tally]` in your settings file, the same file you can edit by hand. The code and the context files never name anyone. They say OWNER where your name goes and Tally where the companion's does, and the game fills in your names everywhere: on screen, in the login card, in what the companion is told, in tool texts, in the short check-ins and in errand briefs. Your companion's character itself comes from your `soul.md`.
+- **Names:** open the menu in the game (Esc) and choose **Character** to set your name, your companion's name, a portrait and the time zone. Names and the time zone are written to `[names]` and `[tally]` in your settings file, the same file you can edit by hand. The code and the context files never name anyone. They say OWNER where your name goes and Tally where the companion's does, and the game fills in your names everywhere: on screen, in the login card, in what the companion is told, in tool texts, in the short check-ins and in errand briefs. Your companion's character itself comes from your `soul.md`.
 - **Portrait:** put an image in `art/portraits/` and set `[names] owner_portrait = "portraits/<file>"`. The companion's portrait and animations are set in `world/tiles.json` under `creatures.tally`.
 - **The map:** `world/vault.json` is the layout. Run `python3 -m obsidian_vault.check_map` after editing it. The companion can also move furniture and name places itself, and those changes live in `.vault-state/world.json`.
-- **The rules for the game:** `context/the-vault-game.md` (talking in the game), `context/tally-tick.md` (the short check-ins between conversations) and `context/tally-guest.md` (the public version for guests). Edit them freely, and keep writing OWNER where your name should go.
+- **The rules for the game:** `context/the-vault-game.md` (talking in the game), `context/tally-tick.md` (the short check-ins between conversations). Edit them freely, and keep writing OWNER where your name should go.
 
 ## 8. Check that it works
 
@@ -204,7 +199,7 @@ The tests include a privacy guard (`tests/test_pii.py`). It fails if a file in t
 
 Then in the game:
 
-1. Log in.
+1. Start the game.
 2. Walk up to the assistant (click it) and say hello.
 3. Ask it to add a line to its interaction log. The line appears in `soul.md` at once.
 4. Ask it to propose a small note edit. A yellow `!` appears in the top bar; open it and approve or reject the change.
@@ -212,7 +207,6 @@ Then in the game:
 ## Privacy checklist
 
 - The vault, your settings file (outside the game folder) and `.vault-state/` stay on your machine. Only the code and the game's context files are in the repo.
-- Guests never see your vault paths or the Settings and Character windows.
 - Everything the assistant reads in a conversation, including the core files and any note it opens, is sent to Claude as part of that conversation.
 - With `writes.mode = "review"`, note changes wait for you. The assistant's own files, `soul.md` and the failure log, are written at once with a backup; set `soul_direct = false` to review those too.
 - Keep tokens and passwords out of notes and out of the repo. Use your system's keychain.

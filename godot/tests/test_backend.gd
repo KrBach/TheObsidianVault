@@ -17,7 +17,7 @@ func test_offline_answers_from_the_owner_examples() -> void:
 	check(backend.offline.has("GET /api/world"), "no world example")
 	check(backend.offline.has("GET /api/health"), "no health example")
 	eq(int(backend.offline["GET /api/health"]["body"]["api_version"]), backend.API_VERSION, "api_version")
-	eq(backend.offline["GET /api/world"]["body"]["role"], "owner", "the owner's world, not the guest's")
+	eq(backend.offline["GET /api/world"]["body"]["role"], "owner", "the owner's world")
 	backend.free()
 
 

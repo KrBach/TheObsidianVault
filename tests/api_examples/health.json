@@ -7,6 +7,6 @@
  "method": "GET",
  "path": "/api/health",
  "request": null,
- "role": null,
+ "role": "owner",
  "status": 200
 }

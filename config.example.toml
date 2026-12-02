@@ -11,7 +11,7 @@
 # companion is told. Your companion's identity itself (voice, character) lives in soul.md.
 owner = "Your name"
 companion = "Tally"
-# Your portrait in the talk box and on the login card: an image under art/, e.g. "portraits/me.jpg".
+# Your portrait in the talk box: an image under art/, e.g. "portraits/me.jpg".
 # Leave empty for a painted stand-in.
 owner_portrait = ""
 
@@ -88,13 +88,9 @@ soul_direct = true
 # bootstrap.md, archive/, templates/ and hidden folders are never written.
 folders = ["games", "worldbuilding", "ai-risk", "obsidian", "experiments", "denizens"]
 
-# Pending changes, backups, the write journal, your password hash and the uploaded portrait
+# Pending changes, backups, the write journal and the uploaded portrait
 # (git-ignored). A relative path is inside the game's folder.
 state_dir = ".vault-state"
-
-[server]
-host = "127.0.0.1"
-port = 8765
 
 [errands]
 # Bigger jobs Tally writes out and sets on the desk. Nothing runs until you approve one in the ledger;

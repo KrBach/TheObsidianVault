@@ -199,19 +199,6 @@ class ParserTest(unittest.TestCase):
         self.assertEqual(self.say("> look", tile="compass_rose")["text"], WORDS["hidden"]["compass"])
         self.assertEqual(self.say("> look", tile="floor")["text"], WORDS["look"]["sleepy"])
 
-    # ---------- guests ----------
-
-    def test_guests_look_pet_call_talk_only_and_never_get_a_gift(self):
-        self.gift_roll.v = 0.0
-        for line in ("> look", "> pet", "> call", "> talk"):
-            self.assertTrue(self.say(line, who="guest")["ok"], line)
-        for line in ("> feed", "> play", "> take", "> smell"):
-            self.assertFalse(self.say(line, who="guest")["ok"], line)
-        self.make_fond()  # the owner's liking does not carry over to a guest
-        res = self.say("> pet", who="guest")
-        self.assertNotIn("gift", res)
-        self.assertEqual(res["tier"], "wary")
-
     def test_words_come_from_the_data_file(self):
         f = self.dir / "words.json"
         f.write_text(json.dumps({**WORDS, "wait": "Edited by Tally."}), encoding="utf-8")
@@ -244,18 +231,16 @@ class NeverAModelTest(unittest.TestCase):
         (vault / "bootstrap.md").write_text("# Bootstrap\n", encoding="utf-8")
         cfg = Config(core_dir=vault, state_dir=base / "state", claude_path="", config_path=base / "config.toml")
         self.game = Game(cfg)
-        self.game.auth.set_password("supersecret")
         self.calls = []
 
         def no_model(*a, **k):
             self.calls.append(a)
             raise AssertionError("a model was asked")
 
-        for brain in (self.game.brain, self.game.guest_brain):
-            brain.talk = no_model
+        self.game.brain.talk = no_model
         self.game.brass_talk.reply = no_model
         self.game.cat.save({"x": 10, "y": 5, "mood": "curious"})
-        self.server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(self.game))
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(self.game, "t"))
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.url = f"http://127.0.0.1:{self.server.server_port}"
 
@@ -266,18 +251,15 @@ class NeverAModelTest(unittest.TestCase):
 
     def call(self, path, body, cookie):
         req = urllib.request.Request(self.url + path, data=json.dumps(body).encode(),
-                                     headers={"Content-Type": "application/json", "Cookie": cookie})
+                                     headers={"Content-Type": "application/json", "X-Vault-Token": cookie})
         try:
             with urllib.request.urlopen(req) as r:
                 return r.status, json.loads(r.read() or b"{}")
         except urllib.error.HTTPError as e:
             return e.code, json.loads(e.read() or b"{}")
 
-    def login(self, role, pw=""):
-        req = urllib.request.Request(self.url + "/api/login", data=json.dumps({"role": role, "password": pw}).encode(),
-                                     headers={"Content-Type": "application/json"})
-        with urllib.request.urlopen(req) as r:
-            return r.headers.get("Set-Cookie", "").split(";")[0]
+    def login(self, role="owner", pw=""):
+        return "t"  # the session token: the only way in (no login since 2 Dec 2026)
 
     def test_gt_lines_never_reach_a_model(self):
         owner = self.login("owner", "supersecret")
@@ -289,12 +271,6 @@ class NeverAModelTest(unittest.TestCase):
             self.assertFalse(res["model"])
         status, res = self.call("/api/talk", {"text": "  > pet", "at": [30, 30], "cat": cat}, owner)
         self.assertEqual(res["text"], WORDS["out_of_range"])
-        guest = self.login("guest")
-        status, res = self.call("/api/talk", {"text": "> pet", "at": [10, 6], "cat": cat}, guest)
-        self.assertEqual(status, 200, res)
-        self.assertTrue(res["ok"])
-        status, res = self.call("/api/cat/parse", {"text": "> feed", "at": [10, 6], "cat": cat}, guest)
-        self.assertFalse(res["ok"])
         self.assertEqual(self.calls, [])
 
 

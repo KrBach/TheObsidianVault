@@ -44,21 +44,13 @@ Everything that belongs to you or this computer (the vault folders, your name, t
 - **In the game:** Esc → **Settings** sets the Private vault folder, the Work vault folder (optional), the browser for session errands (`safari`, `chrome` or `off`) and the idle minutes after which the conversation closes. A folder is accepted only if it exists on this computer. Esc → **Character** sets your name, your companion's name (default Tally), the time zone, a portrait upload and your password. Changes are written to the local file at once, keeping its comments. Changing the vault folder starts a fresh conversation with Tally. Guests never see either window, and the server refuses them both.
 - **By hand:** edit the local file: `[names]` `owner`, `companion` and `owner_portrait`; `[tally]` `core_dir`, `work_dir` and `timezone` (an IANA name such as `"Europe/Berlin"`; empty means this computer's); `[errands]` `browser`. Restart the game afterwards.
 - **Moving from an older version (done once, by itself):** an old `config.toml` in the game folder is moved to the local file and left behind as `config.toml.migrated`. Names and the time zone set earlier in the game (`.vault-state/settings.json`) are folded in, and that file is renamed `settings.json.migrated`. Nothing is deleted.
-- **Kept in the state folder (`.vault-state/`, git-ignored):** the password hash, the uploaded portrait, the conversation id, Tally's handoff, the ledger, backups and Tally's moves. Set `[writes] state_dir` in the local file to a folder outside the game's folder if you also want those to survive a fresh download.
+- **Kept in the state folder (`.vault-state/`, git-ignored):** the uploaded portrait, the conversation id, Tally's handoff, the ledger, backups and Tally's moves. Set `[writes] state_dir` in the local file to a folder outside the game's folder if you also want those to survive a fresh download.
 
 The code and context files never name anyone. They say OWNER where your name goes, and the game fills in the configured names. A test (`tests/test_pii.py`) fails if a file in the repo holds a home-folder path, an email address (other than placeholders like `@example.com`) or a phone number.
 
-### Logging in
+### Who comes in
 
-The game opens at the door: come in as the owner (the name in `[names] owner`) or as a **guest**.
-
-- **The owner's password:** the first time, the door asks the owner to choose one. Only a salted hash (PBKDF2) is kept, in `.vault-state/login.json`, never the password itself. To change it, run `python3 -m obsidian_vault.auth set-password`. This also logs everyone out.
-- **Staying logged in:** a login lasts 30 days in that browser, across restarts of the game. Use "Leave the vault" in the menu (Esc) to log out.
-- **A guest** can walk around, use the furniture, ring the bell and talk to Tally. Tally treats them as a visitor:
-  - **Tally for a guest** has no private core (no `soul.md`, no `bootstrap.md`). It has only the public description in `context/tally-guest.md`, no tools at all (no notes, no web, no vault or game tools) and a conversation of its own. It runs in a scratch folder outside the vault.
-  - **Closed to guests:** the ledger, the notice board and errands. Shelf labels show only as "a closed shelf", without theme names or note counts. Tally's reasons for being where they are stay hidden too.
-  - **What a guest leaves behind:** nothing. A guest's visit does not move Tally for the owner's next session, does not run Tally's ticks, and is not written to the moves journal or the vault.
-- **Who can reach the game:** it only listens on this machine (`127.0.0.1`), so a guest has to sit at your computer.
+There is no login: whoever starts the game is the owner. The server it starts listens only on this machine (`127.0.0.1`, a free port) and answers only the game that started it, which holds a fresh session token. Guests and the old password were dropped with the browser client on 2 Dec 2026; a character creator is planned for letting other people try the game.
 
 ### Tally's brain
 

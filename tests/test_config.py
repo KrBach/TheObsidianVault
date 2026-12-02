@@ -144,8 +144,7 @@ class SettingsWindowTest(unittest.TestCase):
         cfg.state_dir = base / "state"
         cfg.claude_path = ""
         self.game = Game(cfg)
-        self.game.auth.set_password("supersecret")
-        self.server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(self.game))
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(self.game, "t"))
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.url = f"http://127.0.0.1:{self.server.server_port}"
 
@@ -156,7 +155,7 @@ class SettingsWindowTest(unittest.TestCase):
 
     def call(self, path, body=None, cookie=""):
         req = urllib.request.Request(self.url + path, data=None if body is None else json.dumps(body).encode(),
-                                     headers={"Content-Type": "application/json", "Cookie": cookie})
+                                     headers={"Content-Type": "application/json", "X-Vault-Token": cookie})
         try:
             with urllib.request.urlopen(req) as r:
                 return r.status, json.loads(r.read() or b"{}"), r.headers.get("Set-Cookie", "")
@@ -164,8 +163,8 @@ class SettingsWindowTest(unittest.TestCase):
             with e:
                 return e.code, json.loads(e.read() or b"{}"), ""
 
-    def login(self, role, pw=""):
-        return self.call("/api/login", {"role": role, "password": pw})[2].split(";")[0]
+    def login(self, role="owner", pw=""):
+        return "t"  # the session token: the only way in (no login since 2 Dec 2026)
 
     def test_owner_views_and_sets_folders_and_browser(self):
         c = self.login("owner", "supersecret")
@@ -198,15 +197,6 @@ class SettingsWindowTest(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertTrue(r["notes"])
 
-    def test_guest_sees_no_paths_and_no_owner_settings(self):
-        g = self.login("guest")
-        self.assertEqual(self.call("/api/settings", cookie=g)[0], 403)
-        self.assertEqual(self.call("/api/settings", {"core_dir": str(self.vault2)}, cookie=g)[0], 403)
-        self.assertEqual(self.game.cfg.core_dir, self.vault)
-        _, world, _ = self.call("/api/world", cookie=g)
-        dumped = json.dumps(world)
-        self.assertNotIn(str(self.vault), dumped)
-        self.assertNotIn(self.vault.name, json.dumps(world["shelves"]))
 
     def test_character_window_writes_the_local_config(self):
         c = self.login("owner", "supersecret")

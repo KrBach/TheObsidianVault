@@ -12,9 +12,8 @@ const ENTRIES := [
 	["New conversation with Tally (N)", "new", true, ""],
 	["Notice board (B)", "board", true, ""],
 	["Ledger (P)", "ledger", true, ""],
-	["Character: names, portrait, time zone, password", "character", true, ""],
+	["Character: names, portrait, time zone", "character", true, ""],
 	["Settings: vault folders, errands browser, usage limits", "settings", true, ""],
-	["Leave the vault (log out)", "logout", false, "the Godot client always comes in as OWNER, with its own session"],
 	["Quit the game (Tally writes a handoff first)", "quit", true, ""],
 	["Test room: judge a drop-in sprite (F9)", "testroom", true, ""],
 ]
@@ -83,7 +82,8 @@ func show_entries(status: String = "") -> void:
 		var action: String = e[1]
 		b.pressed.connect(func(): _pick(action))
 		left.add_child(b)
-	left.add_child(_dim("Greyed out: not in the Godot client yet (hover for why)."))
+	if ENTRIES.any(func(e): return not e[2]):
+		left.add_child(_dim("Greyed out: not in the game yet (hover for why)."))
 	left.add_child(_label("THE VAULT"))
 	_status = _dim(status)
 	left.add_child(_status)

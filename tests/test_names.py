@@ -15,7 +15,7 @@ sys.path.insert(0, str(ROOT))
 
 from obsidian_vault.config import load_config  # noqa: E402
 from obsidian_vault.names import clean_name, fill  # noqa: E402
-from obsidian_vault.persona import load_guest_persona, load_persona  # noqa: E402
+from obsidian_vault.persona import load_persona  # noqa: E402
 from obsidian_vault.server import Game  # noqa: E402
 
 
@@ -49,9 +49,6 @@ class NamesTest(unittest.TestCase):
         self.assertIn("Robin", prompt)
         self.assertNotIn("OWNER's vault", prompt)
         self.assertIn("I am Tally, and OWNER is a word I keep as written.", prompt)  # the core is left as written
-        guest = load_guest_persona(cfg).system_prompt
-        self.assertIn("Quill", guest)
-        self.assertNotRegex(guest, r"\bOWNER\b|\bTally\b")
         world = Game(cfg).world()
         self.assertEqual(world["names"]["owner"], "Robin")
         self.assertEqual(world["creatures"]["player"]["name"], "Robin")

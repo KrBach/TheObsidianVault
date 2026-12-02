@@ -310,11 +310,10 @@ class ServerRotationTest(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         base = Path(self.tmp.name)
         self.game = Game(make_cfg(base))
-        self.game.auth.set_password("supersecret")
         self.brain = FakeBrain(self.game.cfg.state_dir)
         self.game.brain = self.game.rotation.brain = self.brain
         self.game.meter.line = lambda: ""  # the usage meter would read this machine's real Claude Code logs
-        self.server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(self.game))
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(self.game, "t"))
         self.game.server = self.server
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
@@ -329,7 +328,7 @@ class ServerRotationTest(unittest.TestCase):
 
     def raw(self, path, body, cookie):
         req = urllib.request.Request(self.url + path, data=json.dumps(body).encode(),
-                                     headers={"Content-Type": "application/json", "Cookie": cookie})
+                                     headers={"Content-Type": "application/json", "X-Vault-Token": cookie})
         try:
             with urllib.request.urlopen(req, timeout=20) as r:
                 return r.status, r.read().decode()
@@ -341,11 +340,8 @@ class ServerRotationTest(unittest.TestCase):
         status, text = self.raw(path, body, cookie)
         return status, json.loads(text or "{}")
 
-    def login(self, role, pw=""):
-        req = urllib.request.Request(self.url + "/api/login", data=json.dumps({"role": role, "password": pw}).encode(),
-                                     headers={"Content-Type": "application/json"})
-        with urllib.request.urlopen(req) as r:
-            return r.headers.get("Set-Cookie", "").split(";")[0]
+    def login(self, role="owner", pw=""):
+        return "t"  # the session token: the only way in (no login since 2 Dec 2026)
 
     def talk(self, text="hello"):
         status, body = self.raw("/api/talk", {"text": text, "where": "OWNER is in the Hearth."}, self.owner)
@@ -391,9 +387,6 @@ class ServerRotationTest(unittest.TestCase):
         self.assertTrue(rot.idle_due())
         self.assertEqual(self.call("/api/activity", {}, self.owner)[0], 200)
         self.assertFalse(rot.idle_due())
-        rot.last_input = 0
-        self.call("/api/activity", {}, self.login("guest"))  # a guest's input is not OWNER's
-        self.assertTrue(rot.idle_due())
 
     def test_idle_settings_from_the_menu(self):
         status, res = self.call("/api/settings", {"idle_minutes": 45}, self.owner)
@@ -403,10 +396,6 @@ class ServerRotationTest(unittest.TestCase):
         for bad in (-1, "soon", 5000):
             self.assertEqual(self.call("/api/settings", {"idle_minutes": bad}, self.owner)[0], 400, bad)
 
-    def test_guests_cannot_quit(self):
-        self.assertEqual(self.call("/api/quit", {}, self.login("guest"))[0], 403)
-        self.assertTrue(self.thread.is_alive())
-        self.assertEqual(self.brain.prompts, [])
 
     def test_quit_closes_the_conversation_and_stops_the_server(self):
         status, res = self.call("/api/quit", {"cue": "door"}, self.owner)

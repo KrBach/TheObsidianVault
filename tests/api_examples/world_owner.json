@@ -1,6 +1,6 @@
 {
  "body": {
-  "_about": "Every tile and creature has a name. Two views draw them. ASCII view: `glyph` in `fg` on `bg`; optional `sprite` ([col,row] on `sprites.sheet`, or an image path). Isometric view: the `iso` block (shape, h, f, color, light, painted) draws a lit placeholder; set `iso.sprite` to an image of any size and it replaces the placeholder (`iso.variants`: a list of images, one picked per tile by position; repeat one to make it more common), anchored at `iso.anchor` (default: bottom centre) on the tile, scaled by `iso.scale`. See the old browser client's iso.js for details. Talk-box portraits: `creatures.<name>.portrait.image` (any size, fitted to the frame), optional `videos` per state (`thinking`, `speaking`: lists of muted looping clips that take turns), `pixelated` for pixel art, and `frame` colour; a placeholder bust is drawn until an image is set. Animations: `iso.states` and `portrait.states` take a slot per state (`thinking` while Tally works on a reply, `speaking` while the words arrive), each with `frames` (a list of images) or `sheet` + `frame` [w, h] + `count`, and `fps`; see the old browser client's anim.js. Empty slots fall back to the placeholder animation.",
+  "_about": "Every tile and creature has a name. The Godot client draws them: the `iso` block (shape, h, f, color, light, painted) draws a lit placeholder; set `iso.sprite` to an image of any size and it replaces the placeholder (`iso.variants`: a list of images, one picked per tile by position; repeat one to make it more common), anchored at `iso.anchor` (default: bottom centre) on the tile, scaled by `iso.scale`; a drop-in PNG in art/assets/ named after the tile wins over both (docs/tile-spec.md). `glyph`, `fg` and `bg` are the old ASCII view's and unused. Talk-box portraits: `creatures.<name>.portrait.image` (any size, fitted to the frame), optional `videos` per state (`thinking`, `speaking`; played as sprite sheets made by scripts/convert_portraits.py), `pixelated` for pixel art, and `frame` colour; a placeholder bust is drawn until an image is set.",
   "_ground_note": "Which ground floor this is. Change it when the ground floor is rebuilt: a saved game made for another one moves Tally's ground-floor changes out (world-before-<ground>.json) and starts Tally and Vellum at the desk and the cushion (world.py).",
   "_levels_note": "Levels are separate maps, not stacked. The top-level map is the ground floor (level 0); each entry in 'levels' is a floor of its own with its map, rooms and lighting, sharing the legend. 'stairs' links a stairs tile on one level to the cell you land on in another; every flight needs a way back. Named places say their level in 'spots' (no level: the ground floor). Brass, the cat and the imp stay on the ground floor for now.",
   "ambient": {
@@ -176,7 +176,7 @@
     "tally": 0.15
    },
    "asleep": false,
-   "fed_at": 1796222156.41754,
+   "fed_at": 1796223571.438466,
    "fondness": {
     "owner": "keeps a polite distance from",
     "tally": "keeps a polite distance from"
@@ -484,7 +484,7 @@
    }
   ],
   "lighting": {
-   "_note": "Base light per room before any flame: level 1 is the base ambient (AMBIENT in the old browser client's palette.js), warm 0..1 tints it toward firelight, white 0..1 swaps the cool violet ambient for neutral white first (AMBIENT_WHITE): 'bright' shows sprites at about their drawn colour, 'gloom' keeps the blue-black shadows. Bright when bright, dark when dark: keep the levels apart, not bunched in the middle. A room may name a preset instead ({\"preset\": \"gloom\"}); keys it sets itself win. Fires, braziers and candles add their own glow on top (iso.light in tiles.json).",
+   "_note": "Base light per room before any flame: level 1 is the base ambient (AMBIENT in godot/world/lighting.gd), warm 0..1 tints it toward firelight, white 0..1 swaps the cool violet ambient for neutral white first (AMBIENT_WHITE): 'bright' shows sprites at about their drawn colour, 'gloom' keeps the blue-black shadows. Bright when bright, dark when dark: keep the levels apart, not bunched in the middle. A room may name a preset instead ({\"preset\": \"gloom\"}); keys it sets itself win. Fires, braziers and candles add their own glow on top (iso.light in tiles.json).",
    "default": {
     "level": 1.0,
     "warm": 0.0
@@ -2217,7 +2217,7 @@
     }
    ]
   },
-  "vault_stamp": "71d165553824d5c0"
+  "vault_stamp": "635f5511294e3057"
  },
  "method": "GET",
  "path": "/api/world",

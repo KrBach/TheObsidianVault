@@ -1,6 +1,6 @@
 {
  "body": {
-  "error": "log in first"
+  "error": "bad token"
  },
  "method": "GET",
  "path": "/api/world",
