@@ -16,6 +16,7 @@ const ENTRIES := [
 	["Settings: vault folders, errands browser, usage limits", "settings", true, ""],
 	["Quit the game (Tally writes a handoff first)", "quit", true, ""],
 	["Test room: judge a drop-in sprite (F9)", "testroom", true, ""],
+	["Debug mode: performance numbers", "debug", true, "small numbers in the top right corner, and a log for Builder"],
 ]
 const CONTROLS := [
 	["click", "walk there"],
@@ -75,7 +76,7 @@ func show_entries(status: String = "") -> void:
 	row.add_child(mode)
 	for e in ENTRIES:
 		var b := Button.new()
-		b.text = e[0]
+		b.text = e[0] + ((" (on)" if GameSettings.debug else " (off)") if e[1] == "debug" else "")
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.disabled = not e[2]
 		b.tooltip_text = e[3]

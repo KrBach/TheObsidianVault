@@ -15,6 +15,7 @@ var window_size := BASE  # the windowed size, remembered between runs
 ## Test runs (scenarios, unit tests) ignore the saved settings and keep the window as it starts.
 var testing := false
 var python := ""  # empty: Backend looks in the usual places
+var debug := false  # Debug mode (Esc menu): the performance readout in the top right, and user://perf.log
 
 var _cfg := ConfigFile.new()
 
@@ -32,6 +33,7 @@ static func flag(name: String) -> bool:
 
 func _ready() -> void:
 	testing = flag("no-server") or flag("offline") or arg("scenario") != ""
+	debug = flag("debug")  # --debug: Debug mode for this run (pictures of the readout)
 	if testing:
 		return
 	_cfg.load(PATH)  # a missing file is fine: the defaults stand
@@ -39,6 +41,7 @@ func _ready() -> void:
 	if window_mode not in WINDOW_MODES:
 		window_mode = "windowed"
 	python = str(_cfg.get_value("server", "python", ""))
+	debug = debug or bool(_cfg.get_value("debug", "on", false))
 	var saved = _cfg.get_value("window", "size", BASE)
 	if saved is Vector2i:
 		window_size = saved.max(MIN_WINDOW)
@@ -83,6 +86,14 @@ func _remember_size() -> void:
 		return
 	window_size = DisplayServer.window_get_size().max(MIN_WINDOW)
 	_cfg.set_value("window", "size", window_size)
+	_cfg.save(PATH)
+
+
+func set_debug(on: bool) -> void:
+	debug = on
+	if testing:
+		return
+	_cfg.set_value("debug", "on", on)
 	_cfg.save(PATH)
 
 

@@ -49,7 +49,8 @@ var _wall_variants := {}  # "x,y" -> the wall piece by its neighbours (walls.gd)
 var extra_lights := []  # moving ones (the owner's lantern…): Lighting.make_light() dictionaries
 var time := 0.0  # seconds, for the flicker; stands still in test runs, so pictures repeat exactly
 var _light := []  # this frame's light per cell
-var _glows := []  # this frame's flame glows: [centre, radius, colour, alpha]
+var _glows := []
+var stats := {}  # the last _draw: light_us, draw_us, cells, lights, slices; draws counts them (Debug mode)  # this frame's flame glows: [centre, radius, colour, alpha]
 var _self_lit := {}  # texture -> its glowing pixels only, from <id>_glow.png (or null)
 var _canvas: CanvasItem = self  # where the drawing helpers draw: this view, or the Slice being drawn
 var _slices := []  # this frame's slices of the standing scene (see _draw)
@@ -558,6 +559,8 @@ func _draw() -> void:
 		_draw_samples()
 		return
 	var map: Array = world["map"]
+	var t0 := Time.get_ticks_usec()
+	stats["standing_us"] = 0  # the slices add theirs as they draw, after this
 	Lighting.flicker(_lights, time)
 	# Only what the camera can see is lit and drawn: the whole floor every frame was too slow once the
 	# octagon floor made it 89 x 39 (Kristian, 2 Dec). Cells off screen keep their room's base light.
@@ -580,6 +583,9 @@ func _draw() -> void:
 			else:
 				row.append(_base[y][x])
 		_light[y] = row
+	stats["light_us"] = Time.get_ticks_usec() - t0
+	stats["cells"] = seen.size()
+	stats["lights"] = near.size()
 	_glows.clear()
 	for y in map.size():
 		for x in String(map[y]).length():
@@ -619,6 +625,9 @@ func _draw() -> void:
 		n.data = _slices[i] if i < _slices.size() else {"glow": false, "items": []}
 		n.set_glow(bool(n.data["glow"]))
 		n.queue_redraw()
+	stats["draw_us"] = Time.get_ticks_usec() - t0  # the map's own part; the slices draw after it
+	stats["slices"] = _slices.size()
+	stats["draws"] = int(stats.get("draws", 0)) + 1
 
 
 ## The part of the map on screen, in this node's coordinates, with a margin for tall things (walls,
@@ -727,10 +736,12 @@ class Slice extends Node2D:
 				c.a = g[3]
 				draw_texture_rect(_tex, Rect2(g[0] - Vector2(r, r), Vector2(r, r) * 2), false, c)
 			return
+		var t0 := Time.get_ticks_usec()
 		view._canvas = self
 		for item in data["items"]:
 			view._draw_item(item)
 		view._canvas = view
+		view.stats["standing_us"] = int(view.stats.get("standing_us", 0)) + Time.get_ticks_usec() - t0
 
 
 func _draw_floor(x: int, y: int, id: String, iso: Dictionary) -> void:

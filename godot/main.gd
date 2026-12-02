@@ -21,6 +21,7 @@ const TestRoom := preload("res://ui/testroom.gd")
 const GameMenu := preload("res://ui/game_menu.gd")
 const QuitDialog := preload("res://ui/quit_dialog.gd")
 const PaintingView := preload("res://ui/painting_view.gd")
+const PerfReadout := preload("res://ui/perf_readout.gd")
 const Residents := preload("res://world/residents.gd")
 const Floors := preload("res://world/floors.gd")
 const RESIDENT_STEP := 0.15  # seconds: the residents' moments (denizens.js: every 150 ms)
@@ -1157,6 +1158,11 @@ func _on_game_menu(action: String) -> void:
 		"tall":
 			_close_game_menu()
 			set_tall(not _tall)
+		"debug":
+			GameSettings.set_debug(not GameSettings.debug)
+			if GameSettings.debug:
+				say("[color=#a89a78]%s[/color]" % _escape("Debug mode on: performance numbers in the top right, and a line every 5 seconds in %s." % PerfReadout.log_path()))
+			_game_menu.show_entries(_vault_status())
 		"quit":
 			request_quit(quit_game, "quit")
 		"close_game":
@@ -1289,6 +1295,9 @@ func _setup_ledger() -> void:
 	# Under the ledger flag, same size: the notice board (as B) and the game menu (as Esc).
 	_hud_button(hud, "Notice board", 46, open_board)
 	_hud_button(hud, "Menu", 82, open_game_menu)
+	var readout := PerfReadout.new()  # Debug mode: small performance numbers under the buttons
+	readout.view = _world
+	hud.add_child(readout)
 	_ledger_layer = CanvasLayer.new()
 	_ledger_layer.layer = 5
 	_ledger_layer.visible = false
