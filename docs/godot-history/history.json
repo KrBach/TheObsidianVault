@@ -462,5 +462,14 @@
   "title": "No login, no guests",
   "what": "Whoever starts the game is the owner: the door, the password and the guest Tally are gone (OWNER's choice; a character creator comes later). The Character window loses its password fields and the menu its log-out line.",
   "pictures": []
+ },
+ {
+  "pr": 125,
+  "date": "2026-12-02",
+  "title": "Art candidates for the new floors",
+  "what": "Versions to choose from, made with Tally's list: stairs down and up, the skylight, a table, crates, barrels, scrap heaps, and new benches and couches. Nothing is installed yet; Tally picks with use_art and OWNER judges in the game.",
+  "pictures": [
+   "pr125-candidates.png"
+  ]
  }
 ]

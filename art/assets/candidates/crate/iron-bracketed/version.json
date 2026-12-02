@@ -1,0 +1,8 @@
+{
+ "title": "Iron-bracketed crate",
+ "note": "A plank crate with iron corners.",
+ "tiles": [
+  "crate"
+ ],
+ "preview": "preview.png"
+}
