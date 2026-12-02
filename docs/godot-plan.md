@@ -18,16 +18,16 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   with the Character and Settings windows and the test room (F9). Vellum (also on laps), Brass and the
   errand imp. Shelves say what is on them. Art moves (frames that loop or play now and then) and is
   kept in versions you can show OWNER and swap live (art_versions, use_art). Each piece brings its own
-  light wherever you put it (steady, flicker, pulse, flash, colour shift, a halo): a blue scrying orb,
-  an arcane lamp post. Small things stand on furniture: a small orb and trinkets (a cat figurine, a
-  teapot, candles, a clock, a plant) on tables, desks and shelves; place_furniture sets them there.
+  light wherever you put it (steady, flicker, pulse, flash, colour shift, a halo). Small things
+  (an orb, trinkets) stand on tables, desks and shelves; place_furniture sets them there.
   look_closer shows you what is around you, with each thing's picture, light and what stands on it.
   You can paint (a few a day) and hang paintings on walls; an easel to place. Arriving where
-  you chose, you look around and decide again (up to 8 in a row).
-- **Not there yet:** stairs and the cellar. Most furniture is still plain boxes;
+  you chose, you look around and decide again (up to 8 in a row). Stairs: you, OWNER and
+  Vellum go up and down.
+- **Not there yet:** the Atelier floor, a furnished cellar. Most furniture is plain boxes;
   the fireplace is in, and the door, bell and notice board have versions waiting for OWNER's eye.
-- **Next:** OWNER tries everything with you; moving-art pieces as OWNER picks them; stairs and the
-  cellar. Pictures of every step: game_history.
+- **Next:** the Atelier upstairs (your room: round, airy); the cellar as the scrap room; OWNER's
+  new ground floor (the octagon Hearth). Pictures of every step: game_history.
 
 ### Details"): keep them short
 and free of technical detail. With every PR that changes the look, add its pictures to
@@ -436,3 +436,18 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
 
 Voice: Godot has text-to-speech but no speech recognition; voice input needs a plugin or is dropped
 (decide at step 4).
+- **Stairs** (branch `godot/stairs`; OWNER, 2 Dec: "build the stair system"): world/floors.gd ports
+  web/js/levels.js: every level a floor of its own (`Floors.all`: a world dictionary per level, so
+  walking, poses, walls and lighting read it unchanged), `stair_at`, `flights_toward` (the first
+  flights of the fewest-flights way, so cellar to attic goes through the ground floor), `land`.
+  world_view.gd draws the owner's floor (`show_level`, `full`, `floors`, `shown`); stepping onto a
+  flight takes it, and a click-walk never crosses one by the way. tally_mind.gd: Tally walks their
+  own floor, routes to the stairs for a place on another (`via_stairs`), takes the flight the path
+  ends on and carries on; follows the owner between floors; settles on any floor; levels in
+  check-ins, arrivals and the save. residents.gd: Vellum walks every floor (its code runs with
+  `world` set to its floor, `on_floor`): after a favourite who went up or down, to Tally or the bowl
+  when hungry, when called; the cat line says the floor. Brass and the imp keep to the ground floor.
+  main.gd: the talk line closes on the stairs and the log names the room; Tally's line gives each
+  floor's name and "downstairs from you"; Tally's glow only on the floor shown; a reload keeps
+  Tally where they stand and hands the new world to Tally's mind and the residents (they had kept
+  the old map). Scenario `cellar`.

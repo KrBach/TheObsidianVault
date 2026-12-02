@@ -253,3 +253,9 @@ Tally paints small pictures to mark what happened in the vault (a few a day, kep
 Glows are drawn in depth order: what stands in front of a fire covers its glow. Left: the brazier's glow on the wall in front of it; right: fixed.
 
 ![Glow layering](pr112-glow-before-after.png)
+
+## PR #113: Stairs (2026-12-02)
+
+Stairs: OWNER, Tally and Vellum go up and down between the vault's floors. Here OWNER has just gone down the stairs in the Archive into the cellar.
+
+![Stairs](pr113-cellar.png)

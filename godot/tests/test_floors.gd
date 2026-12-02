@@ -1,0 +1,135 @@
+extends "res://tests/test_case.gd"
+## The vault's floors (world/floors.gd) and everyone on the stairs: the owner, Tally and Vellum, on the
+## recorded world (the ground floor, and the cellar under the Archive: stairs at (1,13) <-> (1,1)).
+
+const Floors := preload("res://world/floors.gd")
+const WorldView := preload("res://world/world_view.gd")
+const TallyMind := preload("res://world/tally_mind.gd")
+const Residents := preload("res://world/residents.gd")
+const Main := preload("res://main.gd")
+const CLOCK := 1_800_000_000_000.0
+
+
+func world() -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string(repo().path_join("tests/api_examples/world_owner.json")))["body"]
+
+
+## Three floors in a column: an attic over the ground floor, a cellar under it.
+func tower() -> Dictionary:
+	return {"level": 0, "map": ["#####", "#<.>#", "#####"], "legend": {"#": "wall", ".": "floor", "<": "stairs_up", ">": "stairs_down"},
+		"tiles": {"wall": {"solid": true}, "floor": {}, "stairs_up": {}, "stairs_down": {}},
+		"levels": [{"level": 1, "name": "The Attic", "map": ["####", "#.>#", "####"], "rooms": []},
+			{"level": -1, "name": "The Cellar", "map": ["####", "#<.#", "####"], "rooms": []}],
+		"stairs": [{"at": [1, 1], "level": 0, "to": [1, 1], "to_level": 1}, {"at": [2, 1], "level": 1, "to": [2, 1], "to_level": 0},
+			{"at": [3, 1], "level": 0, "to": [2, 1], "to_level": -1}, {"at": [1, 1], "level": -1, "to": [2, 1], "to_level": 0}]}
+
+
+func test_every_level_is_a_floor_of_its_own() -> void:
+	var f := Floors.all(world())
+	eq(f.keys().size(), 2, "the ground floor and the cellar")
+	eq(f[-1]["level"], -1)
+	eq(String(f[-1]["map"][1])[1], "<", "the cellar's own map, with the stairs up")
+	check(not f[-1].has("tally_posts"), "the ground floor's own cells stay on the ground floor")
+	eq(Floors.name_of(world(), -1), "The Cellar")
+	eq(Floors.name_of(world(), 0), "the ground floor")
+
+
+func test_the_way_between_floors_goes_through_the_middle() -> void:
+	var w := tower()
+	eq(Floors.flights_toward(w, 0, 1).map(func(s): return s["at"]), [[1, 1]], "up")
+	eq(Floors.flights_toward(w, -1, 1).map(func(s): return s["at"]), [[1, 1]], "from the cellar to the attic: up to the ground floor first")
+	eq(Floors.flights_toward(w, 1, 1), [], "already there")
+	eq(Floors.apart_word(0, 1), "upstairs")
+	eq(Floors.apart_word(1, -1), "2 floors down")
+
+
+func test_the_owner_steps_onto_the_stairs_and_the_view_goes_down() -> void:
+	var v = WorldView.new()
+	v.set_world(world(), repo().path_join("web"))
+	v.place_player(Vector2i(2, 13))
+	var said := []
+	v.on_log = func(t: String): said.append(t)
+	check(v.step(-1, 0), "onto the stairs")
+	eq(v.player["level"], -1)
+	eq(Vector2i(v.player["x"], v.player["y"]), Vector2i(2, 1), "on the landing")
+	eq(v.shown, -1, "the cellar is drawn")
+	eq(v.room_at(2, 1).get("id", ""), "cellar")
+	eq(said, ["You go down the stairs."])
+	check(v.tally not in v.figures(), "Tally is upstairs: not drawn here")
+	v.free()
+
+
+func test_a_click_across_the_room_does_not_take_the_stairs_by_the_way() -> void:
+	var v = WorldView.new()
+	v.set_world(world(), repo().path_join("web"))
+	v.place_player(Vector2i(2, 13))
+	check(v.walk_to(Vector2i(1, 12)), "a way round")
+	check(Vector2i(1, 13) not in v.player["path"], "not over the stairs: %s" % [v.player["path"]])
+	v.free()
+
+
+func test_tally_walks_down_to_a_place_in_the_cellar_and_back() -> void:
+	var t := {"x": 26, "y": 3, "rx": 26.0, "ry": 3.0, "level": 0}
+	var p := {"x": 26, "y": 13, "level": 0}
+	var m = TallyMind.new(world(), t, p, 7)
+	var said := []
+	m.on_log = func(s: String): said.append(s)
+	check(m.send(Vector2i(6, 2), "by the cellar table", "cellar", "to look at the scrap", 0, 1000, false, -1), "a way down")
+	check(m.via_stairs, "the path ends on the stairs")
+	var now := 1000.0
+	for i in 200:
+		now += TallyMind.STEP_MS
+		m.tick(now)
+		if m.path.is_empty():
+			break
+	eq(m.level(), -1, "in the cellar")
+	eq(m.cell(), Vector2i(6, 2), "at the place")
+	eq(m.arrival_due.get("level"), -1, "the arrival check-in says which floor")
+	eq(m.tick_request(now, "", "")["tally"]["level"], -1)
+	eq(m.snapshot(now, 0)["level"], -1)
+	check(said.is_empty(), "the owner was not there to see it: %s" % [said])
+	check(m.send(Vector2i(26, 3), "at the desk", "hearth", "back to work", 0, now, false, 0), "a way back up")
+	for i in 200:
+		now += TallyMind.STEP_MS
+		m.tick(now)
+		if m.path.is_empty():
+			break
+	eq([m.level(), m.cell()], [0, Vector2i(26, 3)], "back at the desk")
+
+
+func test_tally_follows_the_owner_downstairs() -> void:
+	var t := {"x": 4, "y": 13, "rx": 4.0, "ry": 13.0, "level": 0}
+	var p := {"x": 5, "y": 3, "level": -1}
+	var m = TallyMind.new(world(), t, p, 7)
+	m.set_doing("follow", "keeping OWNER company", 1000, {"firm_until": 1_000_000.0})
+	var now := 1000.0
+	for i in 60:
+		now += TallyMind.STEP_MS
+		m.tick(now)
+	eq(m.level(), -1, "down the stairs after them")
+	check(maxi(absi(m.cell().x - 5), absi(m.cell().y - 3)) <= 2, "beside the owner: %s" % m.cell())
+
+
+func test_vellum_goes_down_after_someone_it_likes() -> void:
+	var w := world()
+	var ppl := {"player": {"x": 5, "y": 3, "level": -1}, "tally": {"x": 26, "y": 3, "level": 0}}
+	var r = Residents.new(w, ppl, 0.0, CLOCK, 3)
+	r.cat["affinity"] = {"player": 0.9, "tally": 0.1}
+	r.cat.merge({"x": 4, "y": 12, "rx": 4.0, "ry": 12.0}, true)
+	check(r.go({"at": Vector2i(5, 3), "level": -1, "perch": true, "near_only": true, "watch": "player", "fav": true}, 0.0), "a way down")
+	var t := 0.0
+	for i in 400:
+		t += 150.0
+		r.cat_step(t, CLOCK + t, false)
+		if r.cat_level() == -1 and r.cat["path"].is_empty():
+			break
+	eq(r.cat_level(), -1, "in the cellar")
+	check(Residents.dist(r.cat_cell(), Vector2i(5, 3)) <= 1, "by the owner: %s" % r.cat_cell())
+	eq(r.snapshot()["level"], -1)
+	check("The Cellar" in r.cat_text(Vector2i(26, 3), CLOCK, 0) and "downstairs from you" in r.cat_text(Vector2i(26, 3), CLOCK, 0),
+			r.cat_text(Vector2i(26, 3), CLOCK, 0))
+
+
+func test_tallys_line_names_the_floor_and_which_way() -> void:
+	eq(Main.tile_text({"x": 3, "y": 4, "level": -1}, "The Cellar"), "at (3,4), level -1 (The Cellar)")
+	eq(Main.apart_text({"x": 3, "y": 4, "level": -1}, {"x": 26, "y": 3, "level": 0}), "downstairs from you")

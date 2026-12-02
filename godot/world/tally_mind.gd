@@ -12,17 +12,26 @@ extends RefCounted
 ##
 ## Time is passed in (`now`, milliseconds) and the dice are seeded, so the tests can drive it. Sitting,
 ## lying and walking in place (poses.gd): "settle" takes Tally to a spot and the pose is taken on
-## arrival; any step clears it. Not yet: stairs and other levels.
+## arrival; any step clears it.
+##
+## Levels (floors.gd): Tally walks on their own floor (tally.level). A place on another floor is reached
+## by the stairs: the route goes to a flight that leads that way, Tally takes it on arriving there
+## (via_stairs) and carries on toward the goal from the landing. Stairs on the way to a goal on the same
+## floor are walked over, not taken. The owner is in the way, and close enough to notice, only on the
+## same floor.
 
 const Walking := preload("res://world/walking.gd")
 const Poses := preload("res://world/poses.gd")
+const Floors := preload("res://world/floors.gd")
 
 const STEP_MS := 380  # one of Tally's steps (TALLY_STEP_MS)
 const NOTICE_RANGE := 3  # the owner this close: Tally waits rather than walks off
 const SOFT_HOLD_MS := 20 * 60 * 1000  # a choice lapses after this if no check-in renews it
 const DEFAULT_ROUND := "the game's default round (ticks are off, so this route is not your choice)"
 
-var world := {}
+var world := {}  # the whole world (the ground floor, with every level and the stairs)
+var floors := {}  # level -> that floor's world (floors.gd)
+var via_stairs := false  # the path ends on a flight Tally means to take
 var tally: Dictionary  # the entity: x, y, rx, ry, … (shared with WorldView)
 var player: Dictionary
 var doing := {"kind": "round", "why": DEFAULT_ROUND, "since": 0, "soft_until": 0, "firm_until": 0, "name": ""}
@@ -43,10 +52,29 @@ var want_pose := ""  # the pose to take on arriving (from a settle)
 
 
 func _init(w: Dictionary, t: Dictionary, p: Dictionary, seed_value: int = 0) -> void:
-	world = w
+	set_world(w)
 	tally = t
 	player = p
 	rng.seed = seed_value if seed_value != 0 else Time.get_ticks_usec()
+
+
+## A new world from the server (Tally or the owner changed a room): walk on its floors from now on.
+func set_world(w: Dictionary) -> void:
+	world = w
+	floors = Floors.all(w)
+
+
+func level() -> int:
+	return int(tally.get("level", 0))
+
+
+## The floor Tally is on, as a world dictionary.
+func here_w() -> Dictionary:
+	return floors.get(level(), world)
+
+
+func same_level() -> bool:
+	return int(player.get("level", 0)) == level()
 
 
 func ticks_on() -> bool:
@@ -63,11 +91,27 @@ func cell() -> Vector2i:
 
 
 func free_cell(c: Vector2i) -> bool:
-	return Walking.walkable(world, c.x, c.y, [Vector2i(player["x"], player["y"])])
+	return Walking.walkable(here_w(), c.x, c.y, [Vector2i(player["x"], player["y"])] if same_level() else [])
 
 
-func route(goals: Array):
-	return Walking.bfs(cell(), goals, free_cell)
+## The path to any of `goals` on `goal_level` (Tally's own by default). On another floor it is the path
+## to the stairs that lead that way, and via_stairs says to take them on arrival. null: no way.
+func route(goals: Array, goal_level: int = -999):
+	var lv := level() if goal_level == -999 else goal_level
+	via_stairs = false
+	if lv == level():
+		return Walking.bfs(cell(), goals, free_cell)
+	var ways := Floors.flights_toward(world, level(), lv).map(func(f): return Vector2i(int(f["at"][0]), int(f["at"][1])))
+	if ways.is_empty():
+		return null
+	var p = Walking.bfs(cell(), ways, free_cell)
+	via_stairs = p != null
+	return p
+
+
+## The level a goal or a planned stop is on.
+static func level_of(d: Dictionary) -> int:
+	return int(d.get("level", 0)) if d.get("level") != null else 0
 
 
 ## Whether a choice still holds; one that ran out turns back into the round.
@@ -83,7 +127,7 @@ func held(now: float) -> bool:
 
 
 func should_stay() -> bool:
-	var close: bool = maxi(absi(player["x"] - tally["x"]), absi(player["y"] - tally["y"])) <= NOTICE_RANGE
+	var close: bool = same_level() and maxi(absi(player["x"] - tally["x"]), absi(player["y"] - tally["y"])) <= NOTICE_RANGE
 	if doing["kind"] == "go" and not path.is_empty() and not busy:
 		return false  # a trip Tally chose goes ahead even with the owner close
 	return busy or talking or close
@@ -101,7 +145,7 @@ func tick(now: float) -> void:
 	if not path.is_empty():
 		var next: Vector2i = path[0]
 		if not free_cell(next):  # someone is in the way: plan again
-			path = (route([goal["at"]]) if doing["kind"] == "go" else []) if not goal.is_empty() else []
+			path = (route([goal["at"]], level_of(goal)) if doing["kind"] == "go" else []) if not goal.is_empty() else []
 			if path == null:
 				path = []
 			return
@@ -114,11 +158,11 @@ func tick(now: float) -> void:
 			arrived_at = now
 			_take_wanted_pose()
 			if doing["kind"] == "go" and plan.is_empty():
-				arrival_due = {"name": str(goal.get("name", "")), "at": [tally["x"], tally["y"]]}
+				arrival_due = {"name": str(goal.get("name", "")), "at": [tally["x"], tally["y"]], "level": level()}
 		return
 	if not plan.is_empty() and now >= wait_until and not doing["firm_until"] > now:
 		var nxt: Dictionary = plan.pop_front()
-		if send(_vec(nxt["at"]), str(nxt.get("name", "")), str(nxt.get("room", "")), str(nxt.get("why", "the next stop on the round you planned")), 0, now, true) and not path.is_empty():
+		if send(_vec(nxt["at"]), str(nxt.get("name", "")), str(nxt.get("room", "")), str(nxt.get("why", "the next stop on the round you planned")), 0, now, true, level_of(nxt)) and not path.is_empty():
 			on_log.call("Tally moves on, %s." % nxt.get("name", ""))
 		return
 	var posts: Array = world.get("tally_posts", [])
@@ -126,12 +170,13 @@ func tick(now: float) -> void:
 		return
 	var choices := posts.filter(func(p): return p != post)
 	var g: Dictionary = posts[0] if rng.randf() < 0.4 and post != posts[0] else choices[rng.randi() % choices.size()]
-	var p = route([_vec(g["at"])])
+	var p = route([_vec(g["at"])], level_of(g))
 	if p == null:
 		wait_until = now + 5000
 		return
 	goal = g.duplicate()
 	goal["at"] = _vec(g["at"])
+	goal["level"] = level_of(g)
 	path = p
 	doing["why"] = DEFAULT_ROUND
 
@@ -140,6 +185,22 @@ func _step(c: Vector2i) -> void:
 	tally["x"] = c.x
 	tally["y"] = c.y
 	tally["pose"] = {}  # a step clears a pose
+	# only the flight the path ends on: stairs crossed on the way are walked over
+	var flight := Floors.stair_at(world, c.x, c.y, level()) if via_stairs and path.is_empty() else {}
+	if flight.is_empty():
+		return
+	via_stairs = false
+	# the owner sees Tally go only from the room the stairs are in (main.js takeStairs)
+	var was_with := same_level() and Poses.room_at(here_w(), c.x, c.y) == Poses.room_at(here_w(), player["x"], player["y"])
+	var way := Floors.land(tally, flight)
+	if was_with:
+		on_log.call("Tally goes %s the stairs." % way)
+	elif same_level():
+		on_log.call("Tally comes %s the stairs." % way)
+	# on to where Tally was going, now from the landing (following the owner plans again on its own)
+	if doing["kind"] != "follow" and not goal.is_empty():
+		var p = route([goal["at"]], level_of(goal))
+		path = p if p != null else []
 
 
 ## The pose Tally has now ("" when standing).
@@ -149,11 +210,11 @@ func pose_how() -> String:
 
 
 func set_pose(how: String) -> void:
-	tally["pose"] = Poses.pose_on(world, tally["x"], tally["y"], how) if how != "" else {}
+	tally["pose"] = Poses.pose_on(here_w(), tally["x"], tally["y"], how) if how != "" else {}
 
 
 func _take_wanted_pose() -> void:
-	if want_pose != "" and Poses.can_pose(world, tally["x"], tally["y"], want_pose):
+	if want_pose != "" and Poses.can_pose(here_w(), tally["x"], tally["y"], want_pose):
 		set_pose(want_pose)
 	want_pose = ""
 
@@ -161,25 +222,28 @@ func _take_wanted_pose() -> void:
 ## Tally sits, lies or walks in place (main.js settleTally): at a named place, on the nearest piece
 ## that suits, or on the floor where they stand.
 func settle(ev: Dictionary, firm: float, now: float) -> void:
-	if int(ev.get("level", 0)) != 0:
-		on_log.call("Tally can't reach %s from here yet." % ev.get("name", "that place"))
+	var lv := level_of(ev) if ev.get("at") is Array else level()
+	if not floors.has(lv):
+		on_log.call("Tally can't find a way %s." % ev.get("name", "there"))
 		return
-	var g := Poses.settle_goal(world, cell(), pose_how(), ev, [Vector2i(player["x"], player["y"])], route)
+	var there: Dictionary = floors[lv]
+	var others := [Vector2i(player["x"], player["y"])] if int(player.get("level", 0)) == lv else []
+	var g := Poses.settle_goal(there, cell(), pose_how(), ev, others, route)
 	if g.is_empty():
 		on_log.call("Tally looks about for somewhere to settle, and finds nothing free.")
 		return
 	var at: Vector2i = g["at"]
 	var how := str(ev.get("how", "sit"))
-	var name := Poses.rest_place(world, at.x, at.y)
-	if at == cell():
+	var name := Poses.rest_place(there, at.x, at.y)
+	if at == cell() and lv == level():
 		path = []
 		plan = []
 		set_doing("go", str(ev.get("why", "")), now, {"name": name, "firm_until": now + firm if firm > 0 else 0.0})
-		goal = {"at": at, "name": name, "room": "", "dwell": [60, 120]}
+		goal = {"at": at, "name": name, "room": "", "dwell": [60, 120], "level": lv}
 		want_pose = g["how"]
 		_take_wanted_pose()
 		return
-	if send(at, name, str(Poses.room_at(world, at.x, at.y).get("id", "")), str(ev.get("why", "")), firm, now):
+	if send(at, name, str(Poses.room_at(there, at.x, at.y).get("id", "")), str(ev.get("why", "")), firm, now, false, lv):
 		want_pose = g["how"]
 		if not path.is_empty():
 			on_log.call("Tally goes %s, %s." % ["to lie down" if how == "lie" else "to the treadmill" if how == "walk" else "to sit", name])
@@ -188,29 +252,32 @@ func settle(ev: Dictionary, firm: float, now: float) -> void:
 func _follow_step() -> void:
 	if busy:
 		return
-	if maxi(absi(player["x"] - tally["x"]), absi(player["y"] - tally["y"])) <= 2:
+	if same_level() and maxi(absi(player["x"] - tally["x"]), absi(player["y"] - tally["y"])) <= 2:
 		return
+	var lv := int(player.get("level", 0))
 	var goals := []
 	for dy in [-1, 0, 1]:
 		for dx in [-1, 0, 1]:
 			var c := Vector2i(player["x"] + dx, player["y"] + dy)
-			if (dx != 0 or dy != 0) and free_cell(c):
+			if (dx != 0 or dy != 0) and Walking.walkable(floors.get(lv, world), c.x, c.y, [Vector2i(player["x"], player["y"])]):
 				goals.append(c)
-	var p = route(goals)
+	var p = route(goals, lv)
 	if p != null and not p.is_empty():
 		_step(p[0])
 
 
 ## Send Tally to a place: from a reply, a check-in, or the next stop of a plan.
-func send(at: Vector2i, name: String, room: String, why: String, firm_ms: float, now: float, keep_plan: bool = false) -> bool:
+func send(at: Vector2i, name: String, room: String, why: String, firm_ms: float, now: float, keep_plan: bool = false, lv: int = -999) -> bool:
 	if not keep_plan:
 		plan = []
-	var p = route([at])
+	if lv == -999:
+		lv = level()
+	var p = route([at], lv)
 	if p == null:
 		on_log.call("Tally can't find a way %s." % name)
 		return false
 	set_doing("go", why, now, {"name": name, "firm_until": now + firm_ms if firm_ms > 0 else 0.0})
-	goal = {"at": at, "name": name, "room": room, "dwell": [60, 120]}
+	goal = {"at": at, "name": name, "room": room, "dwell": [60, 120], "level": lv}
 	path = p
 	arrived_at = 0.0 if not p.is_empty() else now
 	return true
@@ -223,7 +290,7 @@ func apply_intent(ev: Dictionary, now: float) -> void:
 		"go":
 			if ev.get("at") is Array:
 				want_pose = ""
-				if send(_vec(ev["at"]), str(ev.get("name", "")), str(ev.get("room", "")), str(ev.get("why", "")), firm, now) and not path.is_empty():
+				if send(_vec(ev["at"]), str(ev.get("name", "")), str(ev.get("room", "")), str(ev.get("why", "")), firm, now, false, level_of(ev)) and not path.is_empty():
 					on_log.call("Tally sets off, %s." % ev.get("name", ""))
 		"settle":
 			settle(ev, firm, now)
@@ -244,7 +311,7 @@ func apply_intent(ev: Dictionary, now: float) -> void:
 
 ## The body of a check-in (/api/tick): where everyone is and what Tally is doing.
 func tick_request(now: float, recent: String, recent_reply: String, cat_snapshot = null) -> Dictionary:
-	return {"tally": {"x": tally["x"], "y": tally["y"], "level": 0}, "player": {"x": player["x"], "y": player["y"], "level": 0},
+	return {"tally": {"x": tally["x"], "y": tally["y"], "level": level()}, "player": {"x": player["x"], "y": player["y"], "level": int(player.get("level", 0))},
 			"here_minutes": (now - arrived_at) / 60000.0 if arrived_at > 0 else 0.0,
 			"doing": doing_text(), "why": doing["why"], "recent": recent, "recent_reply": recent_reply, "cat": cat_snapshot}
 
@@ -290,7 +357,7 @@ func apply_tick(res: Dictionary, now: float) -> void:
 			wait_until = now + rng.randf_range(60, 120) * 1000.0
 		return
 	var at := _vec(res["at"])
-	if at == cell():
+	if at == cell() and level_of(res) == level():
 		set_doing("go", str(res.get("why", "")), now, {"name": str(res.get("name", ""))})
 		plan = new_plan
 		return
@@ -298,13 +365,13 @@ func apply_tick(res: Dictionary, now: float) -> void:
 		settle({"how": rest, "why": res.get("why", ""), "at": res["at"], "level": res.get("level", 0), "name": res.get("name", ""), "room": res.get("room", "")}, 0, now)
 		plan = new_plan
 		return
-	if send(at, str(res.get("name", "")), str(res.get("room", "")), str(res.get("why", "")), 0, now) and str(res.get("say", "")) == "":
+	if send(at, str(res.get("name", "")), str(res.get("room", "")), str(res.get("why", "")), 0, now, false, level_of(res)) and str(res.get("say", "")) == "":
 		on_log.call("Tally sets off, %s." % res.get("name", ""))
 	plan = new_plan
 
 
 func doing_text() -> String:
-	var posed := Poses.pose_text(world, tally)
+	var posed := Poses.pose_text(here_w(), tally)
 	match doing["kind"]:
 		"go":
 			if not path.is_empty():
@@ -320,11 +387,11 @@ func doing_text() -> String:
 ## What the game saves for Tally (/api/tally), as main.js tallySnapshot (wall-clock seconds for firm).
 func snapshot(now: float, unix_now: float) -> Dictionary:
 	var firm_left: float = doing["firm_until"] - now
-	return {"x": tally["x"], "y": tally["y"], "level": 0, "pose": pose_how() if pose_how() != "" else null,
+	return {"x": tally["x"], "y": tally["y"], "level": level(), "pose": pose_how() if pose_how() != "" else null,
 			"doing": {"kind": doing["kind"], "why": doing["why"], "name": doing.get("name", ""),
 				"firm_until": unix_now + firm_left / 1000.0 if firm_left > 0 else 0},
-			"goal": {"at": [goal["at"].x, goal["at"].y], "level": 0, "name": goal.get("name", ""), "room": goal.get("room", "")} if doing["kind"] == "go" and not goal.is_empty() else null,
-			"plan": plan.map(func(p): return {"at": [_vec(p["at"]).x, _vec(p["at"]).y], "level": 0, "name": p.get("name", ""), "room": p.get("room", ""), "why": p.get("why", "")})}
+			"goal": {"at": [goal["at"].x, goal["at"].y], "level": level_of(goal), "name": goal.get("name", ""), "room": goal.get("room", "")} if doing["kind"] == "go" and not goal.is_empty() else null,
+			"plan": plan.map(func(p): return {"at": [_vec(p["at"]).x, _vec(p["at"]).y], "level": level_of(p), "name": p.get("name", ""), "room": p.get("room", ""), "why": p.get("why", "")})}
 
 
 ## Put Tally's choice back from a save (main.js restoreTally; the cell is placed by WorldView).
@@ -338,14 +405,14 @@ func restore(saved: Dictionary, now: float, unix_now: float) -> void:
 		set_doing("round", "you stayed where you were when the game last closed; you have not chosen anywhere new yet" if ticks_on() else DEFAULT_ROUND, now)
 	var g = saved.get("goal")
 	if g is Dictionary and g.get("at") is Array:
-		goal = {"at": _vec(g["at"]), "name": str(g.get("name", "")), "room": str(g.get("room", "")), "dwell": [60, 120]}
-		if kind == "go" and goal["at"] != cell():
-			var p = route([goal["at"]])
+		goal = {"at": _vec(g["at"]), "name": str(g.get("name", "")), "room": str(g.get("room", "")), "dwell": [60, 120], "level": level_of(g)}
+		if kind == "go" and (goal["at"] != cell() or level_of(goal) != level()):
+			var p = route([goal["at"]], level_of(goal))
 			if p != null:
 				path = p
 	plan = saved.get("plan", []) if saved.get("plan") is Array else []
 	var how := str(saved.get("pose", "")) if saved.get("pose") is String else ""
-	if how != "" and path.is_empty() and Poses.can_pose(world, tally["x"], tally["y"], how):
+	if how != "" and path.is_empty() and Poses.can_pose(here_w(), tally["x"], tally["y"], how):
 		set_pose(how)
 
 
