@@ -1,0 +1,8 @@
+{
+ "title": "Steps into a dark opening",
+ "note": "Grey flagstone steps going down into a square black opening.",
+ "tiles": [
+  "stairs_down"
+ ],
+ "preview": "preview.png"
+}

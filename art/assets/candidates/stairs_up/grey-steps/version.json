@@ -1,0 +1,8 @@
+{
+ "title": "Grey steps going up",
+ "note": "Flagstone steps rising out of the floor.",
+ "tiles": [
+  "stairs_up"
+ ],
+ "preview": "preview.png"
+}

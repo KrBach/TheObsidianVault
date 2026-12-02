@@ -1,0 +1,8 @@
+{
+ "title": "A spiral stairwell",
+ "note": "Narrow steps curling down into a round stairwell.",
+ "tiles": [
+  "stairs_down"
+ ],
+ "preview": "preview.png"
+}
