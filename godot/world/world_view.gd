@@ -55,8 +55,18 @@ const CHUNK := 8  # floor chunks: bands of CHUNK rows the map's width, drawn onc
 ## (bands, not squares: tiles touch at their corners, so they must keep the old row-by-row order)
 const MAX_SHADER_LIGHTS := 64  # floor_light.gdshader MAX_LIGHTS
 var _floor_mat: ShaderMaterial  # lights the floor chunks on the graphics card
+const STAND_SHADER := preload("res://world/standing_light.gdshader")
+var _stand_mat: ShaderMaterial  # lights the standing things on the graphics card (standing_light.gdshader)
+var _shading := false  # drawing a shaded slice: draws carry a code (_code), not a light
+var _shade_cell := Vector2i.ZERO  # the cell the draws being made take their light from
+var _pal_img: Image  # the colours drawn shapes use, one texel each, for the standing shader
+var _pal_tex: ImageTexture
+var _pal := {}  # Color -> its texel
+const LIT_MARK := Color(0.5, 0.5, 0.5)  # a lit sprite's factor in a shaded slice: the shader lights it
+var _sig_epoch := 0  # counts world and level changes: every slice draws again after one
 var _floor_levels := {}  # level -> {"chunks": [FloorChunk], "order": standing order}: built on the first visit, kept
 var _floor_atlas := {}  # the level being built: {"tex": ImageTexture, "at": {Texture2D: Rect2}}: one texture, so a band batches
+var _script_lit := {}  # of those, the cells still lit by script: flat pieces, walls with a window or a painting
 var _special := []  # cells of the level shown holding anything but plain floor: lit by script each frame
 var stats := {}  # the last _draw: light_us, draw_us, cells, lights, slices; draws counts them (Debug mode)  # this frame's flame glows: [centre, radius, colour, alpha]
 var _self_lit := {}  # texture -> its glowing pixels only, from <id>_glow.png (or null)
@@ -376,12 +386,16 @@ func show_level(n: int) -> void:
 			_on_light[cell] = l
 	_wall_variants = Walls.all(w)
 	_special.clear()
+	_script_lit.clear()
 	var map: Array = w["map"]
 	for y in map.size():
 		for x in String(map[y]).length():
 			var id := id_at(x, y)
-			if id != "" and str(iso_of(id).get("shape", "")) not in ["floor", "inlay", "glint"]:
+			var shape := str(iso_of(id).get("shape", ""))
+			if id != "" and shape not in ["floor", "inlay", "glint"]:
 				_special.append(Vector2i(x, y))
+				if shape in FLAT or id == "window" or _paintings.has(Vector2i(x, y)):
+					_script_lit[Vector2i(x, y)] = true
 	_light = _base.map(func(row): return row.duplicate())
 	_show_floor(shown)
 	queue_redraw()
@@ -594,6 +608,7 @@ func _draw() -> void:
 	var map: Array = world["map"]
 	var t0 := Time.get_ticks_usec()
 	stats["standing_us"] = 0  # the slices add theirs as they draw, after this
+	stats["sig_us"] = 0
 	Lighting.flicker(_lights, time)
 	_floor_uniforms_now()
 	# The floor itself is drawn once per level (FloorChunk) and lit by floor_light.gdshader. Here only
@@ -613,12 +628,14 @@ func _draw() -> void:
 	for c in _special:
 		if view.has_point(View.to_screen(c.x, c.y)):
 			seen[c] = true
-			_light[c.y][c.x] = Lighting.light_at(c.x, c.y, _base[c.y][c.x], near, extra_lights)
+			if _script_lit.has(c):  # the rest is lit on the graphics card (standing_light.gdshader)
+				_light[c.y][c.x] = Lighting.light_at(c.x, c.y, _base[c.y][c.x], near, extra_lights)
 	for e in figures():
 		var fc := Vector2i(roundi(e["rx"]), roundi(e["ry"]))
 		if fc.y >= 0 and fc.y < _light.size() and fc.x >= 0 and fc.x < _light[fc.y].size():
 			_light[fc.y][fc.x] = Lighting.light_at(fc.x, fc.y, _base[fc.y][fc.x], near, extra_lights)
 	stats["light_us"] = Time.get_ticks_usec() - t0
+	var t_items := Time.get_ticks_usec()
 	stats["cells"] = seen.size()
 	stats["lights"] = near.size()
 	_glows.clear()
@@ -628,7 +645,12 @@ func _draw() -> void:
 		var shape: String = str(iso.get("shape", ""))
 		if shape in FLAT and shape not in ["floor", "inlay", "glint"]:
 			_draw_flat(c.x, c.y, id, iso)
-	var items := _order.filter(func(it): return it["cells"].any(func(c): return seen.has(c)))
+	var items := []
+	for it in _order:
+		for c in it["cells"]:
+			if seen.has(c):
+				items.append(it)
+				break
 	for e in figures():
 		var fig := {"depth": e["rx"] + e["ry"] + 0.5, "x": e["rx"], "figure": true, "e": e, "box": View.cell_box(e["rx"], e["ry"])}
 		var at := items.size()
@@ -637,11 +659,14 @@ func _draw() -> void:
 				at = i
 				break
 		items.insert(at, fig)
-		View.place_among(items, fig)
+		View.place_among_near(items, fig)
 	# Standing things go to slices drawn in order after the floor: a run of pieces, then the glow of the
 	# last one if it glows (added to what is beneath), then the next run. So a glow lights what is
 	# behind its source and is covered by what stands in front of it.
+	stats["items_us"] = Time.get_ticks_usec() - t_items
+	var t_build := Time.get_ticks_usec()
 	build_slices(items)
+	stats["build_us"] = Time.get_ticks_usec() - t_build
 	while _slice_nodes.size() < _slices.size():
 		var n := Slice.new()
 		n.view = self
@@ -651,6 +676,16 @@ func _draw() -> void:
 		var n: Slice = _slice_nodes[i]
 		n.data = _slices[i] if i < _slices.size() else {"glow": false, "items": []}
 		n.set_glow(bool(n.data["glow"]))
+		if n.data.get("shaded", false):
+			n.material = _stand_mat
+			var ts := Time.get_ticks_usec()
+			var sig := _slice_sig(n.data)
+			stats["sig_us"] = int(stats.get("sig_us", 0)) + Time.get_ticks_usec() - ts
+			if sig == n.sig:
+				continue  # nothing in it changed: the light moves on the graphics card
+			n.sig = sig
+		else:
+			n.sig = ""
 		n.queue_redraw()
 	stats["draw_us"] = Time.get_ticks_usec() - t0  # the map's own part; the slices draw after it
 	stats["slices"] = _slices.size()
@@ -672,6 +707,12 @@ func _show_floor(n: int) -> void:
 	if _floor_mat == null:
 		_floor_mat = ShaderMaterial.new()
 		_floor_mat.shader = FLOOR_SHADER
+		_stand_mat = ShaderMaterial.new()
+		_stand_mat.shader = STAND_SHADER
+		_pal_img = Image.create(256, 1, false, Image.FORMAT_RGBA8)
+		_pal_tex = ImageTexture.create_from_image(_pal_img)
+		_pal.clear()
+	_sig_epoch += 1
 	var lv: Dictionary = _floor_levels.get(n, {})
 	_floor_levels[n] = lv
 	if not lv.has("chunks"):
@@ -770,9 +811,9 @@ func _bake_floor_light() -> void:
 		for x in String(map[y]).length():
 			var v: Vector3 = baked[y][x]
 			img.set_pixel(x, y, Color(v.x, v.y, v.z))
-	_floor_mat.set_shader_parameter("base_light", ImageTexture.create_from_image(img))
-	_floor_mat.set_shader_parameter("grid_size", size)
-	_floor_mat.set_shader_parameter("outside", Lighting.AMBIENT)
+	_light_param("base_light", ImageTexture.create_from_image(img))
+	_light_param("grid_size", size)
+	_light_param("outside", Lighting.AMBIENT)
 	var kinds := {"flicker": 1, "pulse": 2, "strobe": 3, "shift": 4, "daylight": 5}
 	var pos := []
 	var rgb := []
@@ -786,19 +827,27 @@ func _bake_floor_light() -> void:
 	while pos.size() < MAX_SHADER_LIGHTS:
 		for a in [pos, rgb, rgb2, par]:
 			a.append(Vector4.ZERO)
-	_floor_mat.set_shader_parameter("n_lights", mini(moving.size(), MAX_SHADER_LIGHTS))
-	_floor_mat.set_shader_parameter("l_pos", pos)
-	_floor_mat.set_shader_parameter("l_rgb", rgb)
-	_floor_mat.set_shader_parameter("l_rgb2", rgb2)
-	_floor_mat.set_shader_parameter("l_par", par)
+	_light_param("n_lights", mini(moving.size(), MAX_SHADER_LIGHTS))
+	_light_param("l_pos", pos)
+	_light_param("l_rgb", rgb)
+	_light_param("l_rgb2", rgb2)
+	_light_param("l_par", par)
+
+
+## One light value on both shaders (the floor's and the standing things').
+func _light_param(name: String, value) -> void:
+	if _floor_mat:
+		_floor_mat.set_shader_parameter(name, value)
+	if _stand_mat:
+		_stand_mat.set_shader_parameter(name, value)
 
 
 ## What changes every frame: the clock, the daylight, and the lights that move with someone.
 func _floor_uniforms_now() -> void:
 	if _floor_mat == null:
 		return
-	_floor_mat.set_shader_parameter("t", time)
-	_floor_mat.set_shader_parameter("day", Lighting.dayness())
+	_light_param("t", time)
+	_light_param("day", Lighting.dayness())
 	var pos := []
 	var rgb := []
 	for l in extra_lights.slice(0, 4):
@@ -807,9 +856,9 @@ func _floor_uniforms_now() -> void:
 	while pos.size() < 4:
 		pos.append(Vector4.ZERO)
 		rgb.append(Vector4.ZERO)
-	_floor_mat.set_shader_parameter("n_extra", mini(extra_lights.size(), 4))
-	_floor_mat.set_shader_parameter("e_pos", pos)
-	_floor_mat.set_shader_parameter("e_rgb", rgb)
+	_light_param("n_extra", mini(extra_lights.size(), 4))
+	_light_param("e_pos", pos)
+	_light_param("e_rgb", rgb)
 
 
 ## One floor cell, unlit (the shader lights it), on a chunk: its tile with the cell's small brightness
@@ -881,18 +930,127 @@ func visible_rect() -> Rect2:
 func build_slices(items: Array) -> void:
 	_slices.clear()
 	var run := []
+	var shaded := true
 	for item in items:
+		var sh := _is_shaded(item)
+		if sh != shaded and not run.is_empty():
+			_slices.append({"glow": false, "shaded": shaded, "items": run})
+			run = []
+		shaded = sh
 		run.append(item)
 		var g := _glows_of(item)
 		if not g.is_empty():
-			_slices.append({"glow": false, "items": run})
+			_slices.append({"glow": false, "shaded": shaded, "items": run})
 			_slices.append({"glow": true, "glows": g})
 			run = []
-	_slices.append({"glow": false, "items": run})
+	_slices.append({"glow": false, "shaded": shaded, "items": run})
 	_glows.clear()
 	for sl in _slices:
 		if sl["glow"]:
 			_glows.append_array(sl["glows"])
+
+
+## Whether a standing thing is lit on the graphics card (a shaded slice): everything but the figures
+## (they move every frame anyway) and walls with a window or a painting (lit by the floor in front of
+## them, and the window by the hour), which keep script light.
+func _is_shaded(item: Dictionary) -> bool:
+	if item.has("e"):
+		return false
+	for cell in item["cells"]:
+		if _paintings.has(cell) or id_at(cell.x, cell.y) == "window":
+			return false
+	return true
+
+
+## What a shaded slice shows, as a string: it draws again only when this changes (a flame's frame, a
+## wall fading as the owner passes behind it, a new piece), not when a light flickers.
+func _slice_sig(sl: Dictionary) -> String:
+	var parts := PackedStringArray([str(_sig_epoch), str(snappedf(Lighting.dayness(), 0.02))])
+	for item in sl["items"]:
+		if not item.has("moves"):  # once per floor: whether its art can change (frames, an unlit candle)
+			item["moves"] = _item_moves(item)
+			item["tall"] = item["cells"].any(func(c): return float(iso_of(id_at(c.x, c.y)).get("h", 0)) > 20)
+		if not item["moves"]:
+			parts.append(str(item["cells"][0]))
+			if item["tall"]:  # a tall piece changes only by fading as the owner passes behind it
+				for cell in item["cells"]:
+					if _cut_at(cell.x, cell.y, 21.0):
+						parts.append("cut%d,%d" % [cell.x, cell.y])
+			continue
+		var piece: Vector2i = item["cells"][0]
+		for cell in item["cells"]:
+			var id := id_at(cell.x, cell.y)
+			parts.append("%d,%d:%s" % [cell.x, cell.y, id])
+			var s := sprite_at(id, piece)
+			if id == "wall" or id == "window":
+				var name := wall_name_at(cell.x, cell.y)
+				if name != "":
+					s = [Frames.pick(frames_of(name), time, piece), true]
+			if s[0]:
+				parts.append(str(s[0].get_rid().get_id()))
+			if _cut_at(cell.x, cell.y, float(iso_of(id).get("h", 0))):
+				parts.append("cut")
+			if _on.has(cell):
+				var o := sprite_at(_on[cell], cell)
+				parts.append(_on[cell] + (str(o[0].get_rid().get_id()) if o[0] else ""))
+	return "|".join(parts)
+
+
+## Whether a standing piece can look different from one frame to the next (not counting light, which
+## the shader does): art with frames (its own, a wall piece's, what stands on it) or tall enough to be
+## faded when the owner walks behind it.
+func _item_moves(item: Dictionary) -> bool:
+	for cell in item["cells"]:
+		var id := id_at(cell.x, cell.y)
+		if _animated(id):
+			return true
+		if (id == "wall" or id == "window") and _animated(wall_name_at(cell.x, cell.y)):
+			return true
+		if _on.has(cell) and _animated(_on[cell]):
+			return true
+		if _light_by_cell.has(cell) and _light_by_cell[cell].get("dark", false):
+			return true  # a dark_only candle: unlit by day
+	return false
+
+
+## Whether a piece's art has frames (frames_of: more than its still, or rare ones).
+func _animated(id: String) -> bool:
+	if id == "":
+		return false
+	var f: Dictionary = frames_of(id)
+	return f["loop"].size() > 1 or not f["rare"].is_empty()
+
+
+## Whether a tall thing at (x, y) is faded and cut down because the owner is just behind it.
+func _cut_at(x: int, y: int, h: float) -> bool:
+	var ahead: float = x + y - (player["rx"] + player["ry"])
+	return h > 20 and ahead > 0 and ahead <= 7 and absf(x - y - (player["rx"] - player["ry"])) <= 3 + ahead * 0.5
+
+
+## How a draw in a shaded slice is lit (standing_light.gdshader): mode 0 unlit, 1 a sprite, or a
+## drawn shape's k / 2; the cell being drawn; alpha.
+func _code(mode: float, alpha: float = 1.0) -> Color:
+	return Color(mode, _shade_cell.x / 256.0, _shade_cell.y / 256.0, alpha)
+
+
+## Where a colour sits in the palette texture (a new one is added), as a UV.
+func _pal_uv(c: Color) -> Vector2:
+	var key := Color(c.r, c.g, c.b, 1.0)
+	if not _pal.has(key):
+		var i := _pal.size() % 256
+		_pal[key] = i
+		_pal_img.set_pixel(i, 0, key)
+		_pal_tex.update(_pal_img)
+	return Vector2((float(_pal[key]) + 0.5) / 256.0, 0.5)
+
+
+## A drawn shape in a shaded slice: its colour lit by the cell's light times k (Lighting.lit).
+func _shaded_polygon(points: PackedVector2Array, base: Color, k: float, alpha: float) -> void:
+	var uv := _pal_uv(base)
+	var uvs := PackedVector2Array()
+	for i in points.size():
+		uvs.append(uv)
+	_canvas.draw_colored_polygon(points, _code(k / 2.0, alpha), uvs, _pal_tex)
 
 
 ## One standing thing (a piece's cells and what stands on them, or a figure), drawn on _canvas.
@@ -915,6 +1073,10 @@ func _draw_item(item: Dictionary) -> void:
 func _glows_of(item: Dictionary) -> Array:
 	var out := []
 	if item.has("e"):
+		return out
+	if not item.has("glows"):  # once per floor: a flame, a lit piece with a halo, or a lit thing on it
+		item["glows"] = item["cells"].any(func(c): return iso_of(id_at(c.x, c.y)).get("shape") == "flame" or _light_by_cell.has(c) or _on.has(c))
+	if not item["glows"]:
 		return out
 	for cell in item["cells"]:
 		var id := id_at(cell.x, cell.y)
@@ -942,6 +1104,7 @@ func _glows_of(item: Dictionary) -> Array:
 class Slice extends Node2D:
 	var view: Node2D
 	var data := {"glow": false, "items": []}
+	var sig := ""  # what it last drew, for a shaded slice (world_view._slice_sig)
 	var _tex: GradientTexture2D
 	var _add: CanvasItemMaterial
 
@@ -972,8 +1135,10 @@ class Slice extends Node2D:
 			return
 		var t0 := Time.get_ticks_usec()
 		view._canvas = self
+		view._shading = bool(data.get("shaded", false))
 		for item in data["items"]:
 			view._draw_item(item)
+		view._shading = false
 		view._canvas = view
 		view.stats["standing_us"] = int(view.stats.get("standing_us", 0)) + Time.get_ticks_usec() - t0
 
@@ -1016,9 +1181,9 @@ func _draw_standing(x: int, y: int, id: String, piece: Vector2i = Vector2i(-1, -
 	var at := View.to_screen(x, y)
 	var light: Vector3 = _light[y][x]
 	var h := float(iso.get("h", 0))
+	_shade_cell = Vector2i(x, y)
 	# Tall things in front of the owner are faded and cut down, so the owner never vanishes behind a wall.
-	var ahead: float = x + y - (player["rx"] + player["ry"])
-	var cut := h > 20 and ahead > 0 and ahead <= 7 and absf(x - y - (player["rx"] - player["ry"])) <= 3 + ahead * 0.5
+	var cut := _cut_at(x, y, h)
 	var place := piece if piece.x >= 0 else Vector2i(x, y)
 	var s := sprite_at(id, place)
 	if id == "wall" or id == "window":  # the wall piece by its neighbours (walls.gd), with its own frames (a mouse hole)
@@ -1067,6 +1232,8 @@ func at_anchor(id: String, s: Array) -> Array:
 func _factor(id: String, s: Array, light: Vector3) -> Color:
 	if not s[1] and iso_of(id).get("lit", true) == false:
 		return Color.WHITE
+	if _shading:
+		return LIT_MARK  # the shader lights it (_draw_lit turns this into a code)
 	return Lighting.sprite_factor(light)
 
 
@@ -1083,19 +1250,24 @@ func _draw_sprite(tex: Texture2D, anchor_scale: Array, at: Vector2, factor: Colo
 ## `glow` (0 to 1) scales the self-lit pass: a dark_only flame by day shows none of it.
 func _draw_lit(tex: Texture2D, pos: Vector2, k: float, factor: Color, cut: float = INF, glow: float = 1.0) -> void:
 	var size := tex.get_size() * k
+	var lit_sprite := factor != Color.WHITE  # an unlit piece needs no self-lit pass on top
+	var glow_mod := Color(1, 1, 1, minf(glow, 1.0))
+	if _shading:  # in a shaded slice the colour carries a code, and standing_light.gdshader lights it
+		factor = _code(1.0 if Color(factor.r, factor.g, factor.b) != Color(1, 1, 1) else 0.0, factor.a)
+		glow_mod = _code(0.0, minf(glow, 1.0))
 	if cut < pos.y + size.y:
 		var keep := maxf(cut - pos.y, 0.0)
 		var dest := Rect2(pos, Vector2(size.x, keep))
 		var src := Rect2(Vector2.ZERO, Vector2(tex.get_width(), keep / k))
 		_canvas.draw_texture_rect_region(tex, dest, src, factor)
 		var g := _self_lit_of(tex)
-		if g and factor != Color.WHITE and glow > 0.0:
-			_canvas.draw_texture_rect_region(g, dest, src, Color(1, 1, 1, minf(glow, 1.0)))
+		if g and lit_sprite and glow > 0.0:
+			_canvas.draw_texture_rect_region(g, dest, src, glow_mod)
 		return
 	_canvas.draw_texture_rect(tex, Rect2(pos, size), false, factor)
 	var lit_px := _self_lit_of(tex)
-	if lit_px and factor != Color.WHITE and glow > 0.0:
-		_canvas.draw_texture_rect(lit_px, Rect2(pos, size), false, Color(1, 1, 1, minf(glow, 1.0)))
+	if lit_px and lit_sprite and glow > 0.0:
+		_canvas.draw_texture_rect(lit_px, Rect2(pos, size), false, glow_mod)
 
 
 ## The sprite cut to its _glow.png mask's alpha, or null. Only drop-ins have masks (tile-spec.md);
@@ -1172,6 +1344,14 @@ func _box(c: Vector2, f: float, height: float, base: Color, light: Vector3, alph
 	var R := c + Vector2(w / 2, 0)
 	var B := c + Vector2(0, h / 2)
 	var up := Vector2(0, -height)
+	if _shading:  # the shader lights the faces (Lighting.lit with k)
+		var tw := View.TW * f / 2.0
+		var th := View.TH * f / 2.0
+		var top := c + up
+		_shaded_polygon(PackedVector2Array([L, B, B + up, L + up]), base, 0.8, alpha)
+		_shaded_polygon(PackedVector2Array([B, R, R + up, B + up]), base, 0.55, alpha)
+		_shaded_polygon(PackedVector2Array([top + Vector2(0, -th), top + Vector2(tw, 0), top + Vector2(0, th), top + Vector2(-tw, 0)]), base, 1.25, alpha)
+		return
 	var faded := func(k: float) -> Color:
 		var col := Lighting.lit(base, light, k)
 		col.a = alpha
@@ -1361,6 +1541,7 @@ func _draw_on(cell: Vector2i) -> void:
 		return
 	var at := View.to_screen(cell.x, cell.y) - Vector2(0, top)
 	var iso := iso_of(item)
+	_shade_cell = cell
 	var s := sprite_at(item, cell)
 	if s[0]:
 		_draw_sprite(s[0], at_anchor(item, s), at, _factor(item, s, _light[cell.y][cell.x]))

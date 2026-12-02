@@ -33,6 +33,8 @@ func _process(_delta: float) -> void:
 		_add("light", float(st.get("light_us", 0)) / 1000.0)
 		_add("things", float(st.get("standing_us", 0)) / 1000.0)
 		_add("view_process", float(st.get("process_us", 0)) / 1000.0)
+		for k in ["sig", "items", "build"]:
+			_add(k, float(st.get(k + "_us", 0)) / 1000.0)
 		for k in main.frame_times:
 			_add(k, float(main.frame_times[k]) / 1000.0)
 		_calls += int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
