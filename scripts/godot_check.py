@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check the Godot client (godot/, docs/godot-plan.md): the one command a code errand may run for it.
 
-Usage: python3 scripts/godot_check.py [--update] [--no-window] [--only unit|smoke|scenarios]
+Usage: python3 scripts/godot_check.py [--update] [--no-window] [--only unit|smoke|scenarios|bench]
 
 1. unit       Godot's own tests, headless: godot/tests/test_*.gd (godot/tests/run_tests.gd).
 2. smoke      The client starts the real server (client mode) on a temporary vault and state folder,
@@ -11,6 +11,11 @@ Usage: python3 scripts/godot_check.py [--update] [--no-window] [--only unit|smok
               godot/tests/scenarios/<name>.png pixel for pixel. --update makes the new pictures the
               known-good ones (after you have looked at them). --no-window skips this part (a machine
               without a screen).
+
+4. bench      The frame budget: godot/bench.gd times a crowded Hearth (the frame cap and V-Sync off) and
+              prints its numbers; past godot/bench_budget.json (our drawing time a frame, draw calls, a loose
+              ceiling on the whole frame) it fails.
+              Needs the window too.
 
 Prints one line per check and the screenshot paths, then "GODOT CHECK ok" or "GODOT CHECK failed"
 (exit 0 or 1; 2 when Godot is not found). Standard library only.
@@ -135,6 +140,23 @@ def scenarios(godot: str, update: bool) -> tuple[bool, list[str]]:
     return ok, lines
 
 
+def bench(godot: str) -> tuple[bool, list[str]]:
+    import json
+    budget = json.loads((PROJECT / "bench_budget.json").read_text(encoding="utf-8"))
+    code, out = run([godot, "--path", str(PROJECT), "--resolution", SIZE, "--", "--offline", str(EXAMPLES),
+                     "--scenario", "bench", "--bench"])
+    line = next((l for l in out.splitlines() if l.startswith("BENCH ")), "")
+    if code != 0 or not line:
+        return False, [f"no bench line (exit {code}): {out.strip()[-400:]}"]
+    r = json.loads(line[6:])
+    r["draw_ms"] = round(r.get("map_ms", 0) + r.get("things_ms", 0), 2)
+    over = [f"{k} {r[k]} over {budget[k]}" for k in ("draw_ms", "draw_calls", "frame_ms") if r.get(k, 0) > budget[k]]
+    lines = [f"draw {r['draw_ms']} ms a frame, {r['draw_calls']} draw calls; frame {r['frame_ms']} ms (p95 {r['p95_ms']}, "
+             f"worst {r['worst_ms']}); budget {budget['draw_ms']} ms, {budget['draw_calls']} calls, frame under {budget['frame_ms']}",
+             "parts: " + ", ".join(f"{k[:-3]} {v}" for k, v in sorted(r.items()) if k.endswith("_ms") and k not in ("frame_ms", "p95_ms", "worst_ms"))]
+    return not over and not script_errors(out), lines + over + script_errors(out)[:5]
+
+
 # ---------- pictures ----------
 
 def read_png(path: Path) -> tuple[int, int, list[bytes]]:
@@ -188,7 +210,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Check the Godot client.")
     ap.add_argument("--update", action="store_true", help="make the new scenario pictures the known-good ones")
     ap.add_argument("--no-window", action="store_true", help="skip the scenarios (no screen)")
-    ap.add_argument("--only", choices=["unit", "smoke", "scenarios"])
+    ap.add_argument("--only", choices=["unit", "smoke", "scenarios", "bench"])
     args = ap.parse_args(argv)
     godot = find_godot()
     if not godot:
@@ -198,6 +220,7 @@ def main(argv: list[str] | None = None) -> int:
     parts = [("unit", lambda: unit(godot)), ("smoke", lambda: smoke(godot))]
     if not args.no_window:
         parts.append(("scenarios", lambda: scenarios(godot, args.update)))
+        parts.append(("bench", lambda: bench(godot)))
     all_ok = True
     for name, check in parts:
         if args.only and name != args.only:

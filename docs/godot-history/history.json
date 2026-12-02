@@ -497,5 +497,19 @@
    "pr128-hearth-before.png",
    "pr128-hearth-after.png"
   ]
+ },
+ {
+  "pr": 130,
+  "date": "2026-12-02",
+  "title": "Candles lit only when it is dark",
+  "what": "In a room that follows the day (the Atelier) a reading candle is lit only when it is dark: its light fades out through dawn and back in through dusk, and by day it stands unlit, its flame taken out of the picture. Rooms without daylight keep their candles lit.",
+  "pictures": []
+ },
+ {
+  "pr": 132,
+  "date": "2026-12-02",
+  "title": "A frame budget",
+  "what": "godot_check now times a crowded Hearth (three times its furniture and lights, Tally, Vellum and the owner) with the frame cap off, and fails a change that makes drawing slower or adds draw calls past the budget. First numbers: about 18 ms of drawing and 838 draw calls a frame; Tally's aim is a 16 ms frame.",
+  "pictures": []
  }
 ]
