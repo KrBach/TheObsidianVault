@@ -19,7 +19,7 @@ uniform int n_lights = 0;
 uniform vec4 l_pos[MAX_LIGHTS];   // x, y, radius, strength
 uniform vec4 l_rgb[MAX_LIGHTS];   // colour, kind (1 flicker, 2 pulse, 3 strobe, 4 shift, 5 daylight)
 uniform vec4 l_rgb2[MAX_LIGHTS];  // second colour, period
-uniform vec4 l_par[MAX_LIGHTS];   // depth, every, flash, -
+uniform vec4 l_par[MAX_LIGHTS];   // depth, every, flash, dark (1: dark_only, fades out by day)
 uniform int n_extra = 0;
 uniform vec4 e_pos[MAX_EXTRA];    // x, y, radius, strength
 uniform vec4 e_rgb[MAX_EXTRA];    // colour, -
@@ -85,6 +85,7 @@ void fragment() {
 			rgb = day < 0.5 ? mix(l_rgb2[i].rgb, GOLD, day * 2.0) : mix(GOLD, rgb, day * 2.0 - 1.0);
 			k = 0.3 + 0.7 * day;
 		}
+		k *= 1.0 - day * l_par[i].w;  // a dark_only light in a room that follows the day (lighting.gd dark_share)
 		light = add_light(light, cell, p.xy, p.z, p.w * k, rgb);
 	}
 	for (int i = 0; i < n_extra; i++) {

@@ -60,6 +60,7 @@ var _floor_atlas := {}  # the level being built: {"tex": ImageTexture, "at": {Te
 var _special := []  # cells of the level shown holding anything but plain floor: lit by script each frame
 var stats := {}  # the last _draw: light_us, draw_us, cells, lights, slices; draws counts them (Debug mode)  # this frame's flame glows: [centre, radius, colour, alpha]
 var _self_lit := {}  # texture -> its glowing pixels only, from <id>_glow.png (or null)
+var _unlit := {}  # texture -> it without those pixels (a dark_only flame by day), or null
 var _canvas: CanvasItem = self  # where the drawing helpers draw: this view, or the Slice being drawn
 var _slices := []  # this frame's slices of the standing scene (see _draw)
 var _slice_nodes := []  # the Slice children that draw them, in order
@@ -325,6 +326,7 @@ func set_world(w: Dictionary, web: String) -> void:
 	_frames.clear()
 	_moving_art = w.get("assets", []).any(func(n): return Frames.is_frame_name(str(n)))
 	_self_lit.clear()
+	_unlit.clear()
 	_drop_floors()
 	show_level(int(player.get("level", 0)))
 	var saved = w.get("tally_saved")
@@ -367,7 +369,7 @@ func show_level(n: int) -> void:
 		_on[cell] = str(o["item"])
 		var lit = w.get("tiles", {}).get(str(o["item"]), {}).get("iso", {}).get("light")
 		if lit is Dictionary:
-			var l := Lighting.make_light(cell.x, cell.y, lit)
+			var l := Lighting.light_in(w, cell.x, cell.y, lit)
 			_lights.append(l)
 			_on_light[cell] = l
 	_wall_variants = Walls.all(w)
@@ -760,7 +762,7 @@ func _bake_floor_light() -> void:
 		var r: float = l["radius"]
 		for y in range(maxi(0, int(l["y"] - r)), mini(size.y, int(l["y"] + r) + 1)):
 			for x in range(maxi(0, int(l["x"] - r)), mini(String(map[y]).length(), int(l["x"] + r) + 1)):
-				baked[y][x] = Lighting.add_light(baked[y][x], l, l["strength"], x, y)
+				baked[y][x] = Lighting.add_light(baked[y][x], l, l["strength"] * Lighting.dark_share(l), x, y)
 	var img := Image.create(size.x, size.y, false, Image.FORMAT_RGBF)
 	for y in size.y:
 		for x in String(map[y]).length():
@@ -778,7 +780,7 @@ func _bake_floor_light() -> void:
 		pos.append(Vector4(l["x"], l["y"], l["radius"], l["strength"]))
 		rgb.append(Vector4(l["rgb"].x, l["rgb"].y, l["rgb"].z, kinds.get(str(l["kind"]), 0)))
 		rgb2.append(Vector4(l["rgb2"].x, l["rgb2"].y, l["rgb2"].z, l["period"]))
-		par.append(Vector4(l["depth"], l["every"], l["flash"], 0.0))
+		par.append(Vector4(l["depth"], l["every"], l["flash"], 1.0 if l.get("dark", false) else 0.0))
 	while pos.size() < MAX_SHADER_LIGHTS:
 		for a in [pos, rgb, rgb2, par]:
 			a.append(Vector4.ZERO)
@@ -917,9 +919,10 @@ func _glows_of(item: Dictionary) -> Array:
 		var iso := iso_of(id)
 		var at := View.to_screen(cell.x, cell.y)
 		var h := float(iso.get("h", 0))
-		if iso.get("shape") == "flame" and not hidden_by_sprite(id):
+		var share := Lighting.dark_share(_light_by_cell.get(cell))  # a dark_only light by day: 0
+		if iso.get("shape") == "flame" and not hidden_by_sprite(id) and share > 0.0:
 			var flick := 0.8 + 0.2 * sin(time * 13 + cell.x) * sin(time * 9 + cell.y)
-			out.append([at - Vector2(0, float(iso.get("glowAt", (h if h > 0 else 14.0) + 6))), 30.0 * flick, Palette.col("emberGlow"), 0.5])
+			out.append([at - Vector2(0, float(iso.get("glowAt", (h if h > 0 else 14.0) + 6))), 30.0 * flick, Palette.col("emberGlow"), 0.5 * share])
 		var lit = iso.get("light")
 		if lit is Dictionary and lit.get("halo") and _light_by_cell.has(cell):
 			out.append(halo_of(_light_by_cell[cell], lit, at, h))
@@ -1024,7 +1027,19 @@ func _draw_standing(x: int, y: int, id: String, piece: Vector2i = Vector2i(-1, -
 		var factor := _factor(id, s, light)
 		if cut:
 			factor.a = 0.3
-		_draw_sprite(s[0], at_anchor(id, s), at, factor)
+		# a dark_only light (a candle in a room that follows the day): its flame's glow fades with the
+		# light, and by full day the flame stands still on its first frame
+		var share := Lighting.dark_share(_light_by_cell.get(Vector2i(x, y)))
+		if share < 1.0 and s[1]:
+			if share <= 0.0:
+				s[0] = sprite_for(id)[0]
+			var unlit := _unlit_of(s[0])  # the sprite with its flame (_glow.png pixels) taken out
+			if unlit:
+				_draw_sprite(unlit, at_anchor(id, s), at, factor, 0.0)
+				if share <= 0.0:
+					return
+				factor.a *= share  # the flame fading in over it
+		_draw_sprite(s[0], at_anchor(id, s), at, factor, share)
 		return
 	var f := 1.0 if iso.get("shape") == "block" else float(iso.get("f", 0.6))
 	var alpha := 1.0
@@ -1053,17 +1068,18 @@ func _factor(id: String, s: Array, light: Vector3) -> Color:
 	return Lighting.sprite_factor(light)
 
 
-func _draw_sprite(tex: Texture2D, anchor_scale: Array, at: Vector2, factor: Color) -> void:
+func _draw_sprite(tex: Texture2D, anchor_scale: Array, at: Vector2, factor: Color, glow: float = 1.0) -> void:
 	var k: float = anchor_scale[1]
 	var a: Vector2 = anchor_scale[0]
-	_draw_lit(tex, at - a * k, k, factor)
+	_draw_lit(tex, at - a * k, k, factor, INF, glow)
 
 
 ## A sprite multiplied by `factor` (above 1 brightens, as the browser's "lighter" pass), then its
 ## self-lit pixels, if it has a _glow.png, at full colour on top.
 ## A sprite at `pos`, scaled by k and lit; with `cut`, only what lies above that screen y (a seat's
 ## front edge).
-func _draw_lit(tex: Texture2D, pos: Vector2, k: float, factor: Color, cut: float = INF) -> void:
+## `glow` (0 to 1) scales the self-lit pass: a dark_only flame by day shows none of it.
+func _draw_lit(tex: Texture2D, pos: Vector2, k: float, factor: Color, cut: float = INF, glow: float = 1.0) -> void:
 	var size := tex.get_size() * k
 	if cut < pos.y + size.y:
 		var keep := maxf(cut - pos.y, 0.0)
@@ -1071,13 +1087,13 @@ func _draw_lit(tex: Texture2D, pos: Vector2, k: float, factor: Color, cut: float
 		var src := Rect2(Vector2.ZERO, Vector2(tex.get_width(), keep / k))
 		_canvas.draw_texture_rect_region(tex, dest, src, factor)
 		var g := _self_lit_of(tex)
-		if g and factor != Color.WHITE:
-			_canvas.draw_texture_rect_region(g, dest, src)
+		if g and factor != Color.WHITE and glow > 0.0:
+			_canvas.draw_texture_rect_region(g, dest, src, Color(1, 1, 1, minf(glow, 1.0)))
 		return
 	_canvas.draw_texture_rect(tex, Rect2(pos, size), false, factor)
-	var glow := _self_lit_of(tex)
-	if glow and factor != Color.WHITE:
-		_canvas.draw_texture_rect(glow, Rect2(pos, size), false)
+	var lit_px := _self_lit_of(tex)
+	if lit_px and factor != Color.WHITE and glow > 0.0:
+		_canvas.draw_texture_rect(lit_px, Rect2(pos, size), false, Color(1, 1, 1, minf(glow, 1.0)))
 
 
 ## The sprite cut to its _glow.png mask's alpha, or null. Only drop-ins have masks (tile-spec.md);
@@ -1105,6 +1121,39 @@ func _self_lit_of(tex: Texture2D) -> Texture2D:
 		_self_lit[tex] = ImageTexture.create_from_image(img)
 		break
 	return _self_lit[tex]
+
+
+## The sprite with its self-lit pixels (_glow.png mask) taken out, or null when it has no mask: an
+## unlit candle (a dark_only light by day).
+func _unlit_of(tex: Texture2D) -> Texture2D:
+	if _unlit.has(tex):
+		return _unlit[tex]
+	_unlit[tex] = null
+	var was := no_glow
+	no_glow = false
+	var lit_px := _self_lit_of(tex)
+	no_glow = was
+	if lit_px:
+		var img := tex.get_image()
+		img.convert(Image.FORMAT_RGBA8)
+		var mask := lit_px.get_image()
+		var w := img.get_width()
+		var h := img.get_height()
+		var bottom := -1  # the flame's lowest row
+		for y in h:
+			for x in w:
+				if mask.get_pixel(x, y).a > 0.0:
+					bottom = y
+		for y in h:
+			for x in w:
+				var c := img.get_pixel(x, y)
+				var m := mask.get_pixel(x, y).a
+				if y <= bottom and (c.r + c.g + c.b) / 3.0 > 0.45:
+					m = 1.0  # a bright pixel up where the flame is (its pale edge, a spark): out too; the dark wick stays
+				c.a *= 1.0 - m
+				img.set_pixel(x, y, c)
+		_unlit[tex] = ImageTexture.create_from_image(img)
+	return _unlit[tex]
 
 
 func _diamond(c: Vector2, f: float, colour: Color) -> void:

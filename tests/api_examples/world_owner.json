@@ -176,7 +176,7 @@
     "tally": 0.15
    },
    "asleep": false,
-   "fed_at": 1796223571.438466,
+   "fed_at": 1796242494.96592,
    "fondness": {
     "owner": "keeps a polite distance from",
     "tally": "keeps a polite distance from"
@@ -1231,6 +1231,7 @@
      "h": 26,
      "light": {
       "color": "candleGlow",
+      "dark_only": true,
       "flicker": true,
       "radius": 5,
       "strength": 1.0
@@ -2217,7 +2218,7 @@
     }
    ]
   },
-  "vault_stamp": "635f5511294e3057"
+  "vault_stamp": "adf80417fa57acdd"
  },
  "method": "GET",
  "path": "/api/world",
