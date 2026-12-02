@@ -276,7 +276,7 @@ GAME_TOOLS = [
         "name": "paint",
         "description": (
             "Paint a picture in the Atelier to mark something that happened in the vault (the day the fireplace went "
-            "in, a finished errand): not random art. One small PixelLab painting from what to paint (prompt) and a "
+            "in, a finished errand): not random art. You paint standing at an easel (the Atelier's). One small PixelLab painting from what to paint (prompt) and a "
             "caption saying what it marks; it takes about half a minute. At most a few a day (list_paintings says "
             "how many are left). It is kept, not hung: hang it with hang_painting."
         ),
@@ -584,6 +584,10 @@ def call_game(world: World, name: str, args: dict):
         a = _atelier(world)
         try:
             if name == "paint":
+                from .atelier import easel_refusal
+                why = easel_refusal(world.load(), world.tally())
+                if why:
+                    raise AtelierError(why)
                 p = a.paint(args.get("prompt", ""), args.get("caption", ""))
                 return f"Painted '{p['caption']}' (id {p['id']}). Hang it with hang_painting."
             if name == "list_paintings":

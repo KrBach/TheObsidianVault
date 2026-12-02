@@ -3,6 +3,7 @@ extends "res://tests/test_case.gd"
 
 const WorldView := preload("res://world/world_view.gd")
 const Menu := preload("res://world/context_menu.gd")
+const PaintingView := preload("res://ui/painting_view.gd")
 
 
 func test_a_painting_on_a_wall_is_known_and_named() -> void:
@@ -16,4 +17,13 @@ func test_a_painting_on_a_wall_is_known_and_named() -> void:
 	check(v.painting_at(Vector2i(1, 0)).is_empty(), "another level's is not on this wall")
 	eq(Menu.describe(v, Vector2i(2, 0)), "A painting: 'The first night shift', painted 2026-12-02.")
 	eq(Menu.describe(v, Vector2i(3, 0)), "Obsidian wall. Black glass.", "a bare wall as before")
+	var labels: Array = Menu.options(v, Vector2i(2, 0))["opts"].map(func(o): return o[0])
+	check("Look at the painting" in labels, str(labels))
+	check(not "Look at the painting" in Menu.options(v, Vector2i(3, 0))["opts"].map(func(o): return o[0]), "not on a bare wall")
 	v.free()
+
+
+func test_a_painting_opens_large_in_whole_steps() -> void:
+	eq(PaintingView.scale_for(Vector2(64, 64)), 6, "64 px: six times, 384 px")
+	eq(PaintingView.scale_for(Vector2(128, 96)), 3)
+	eq(PaintingView.scale_for(Vector2(800, 600)), 1, "never smaller than itself")

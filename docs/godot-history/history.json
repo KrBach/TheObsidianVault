@@ -392,6 +392,47 @@
   ]
  },
  {
+  "pr": 116,
+  "date": "2026-12-02",
+  "title": "Paintings on every floor",
+  "what": "A painting Tally hangs upstairs now shows: the server sent only the ground floor's paintings, and now sends every floor's. The Atelier scenario hangs a sample on its west wall.",
+  "pictures": [
+   "pr116-painting-upstairs.png"
+  ]
+ },
+ {
+  "pr": 117,
+  "date": "2026-12-02",
+  "title": "Paint only at the easel",
+  "what": "Tally paints only standing at an easel (on it or one step away). The paint tool and a scheduled painting both refuse elsewhere and say where the Atelier's easel is.",
+  "pictures": []
+ },
+ {
+  "pr": 118,
+  "date": "2026-12-02",
+  "title": "The Atelier's walls, a thin shell",
+  "what": "Upstairs, a wall with no floor around it is no longer drawn: the Atelier reads as a thin round shell instead of a block of wall two or three deep behind the windows. The map is unchanged; only the drawing.",
+  "pictures": [
+   "pr118-atelier-thin-walls.png"
+  ]
+ },
+ {
+  "pr": 119,
+  "date": "2026-12-02",
+  "title": "The bell rings",
+  "what": "Walking into the bell, clicking it or choosing \"Ring the bell\" rings it: a small chime made in code, and Tally comes to stand beside you from anywhere in the vault, up or down the stairs.",
+  "pictures": []
+ },
+ {
+  "pr": 120,
+  "date": "2026-12-02",
+  "title": "A painting opens large",
+  "what": "Inspect a painting, or right-click it and choose \"Look at the painting\": it opens large in whole steps, with its caption and the day Tally painted it. Esc, a key or a click puts it back.",
+  "pictures": [
+   "pr120-painting-open.png"
+  ]
+ },
+ {
   "pr": 121,
   "date": "2026-12-02",
   "title": "Nothing missed when looking closer",
