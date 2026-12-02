@@ -143,3 +143,21 @@ func test_the_atelier_is_up_the_stairs_in_the_hearth() -> void:
 	eq([v.shown, v.room_at(v.player["x"], v.player["y"]).get("id", "")], [1, "atelier"])
 	check(v._lights.filter(func(l): return l["kind"] == "daylight").size() >= 5, "the windows and the skylight give daylight")
 	v.free()
+
+
+func test_the_bell_calls_tally_up_from_the_cellar() -> void:
+	var t := {"x": 6, "y": 2, "rx": 6.0, "ry": 2.0, "level": -1}
+	var p := {"x": 24, "y": 13, "level": 0}  # beside the bell in the Entrance Hall
+	var m = TallyMind.new(world(), t, p, 7)
+	eq(m.answer_bell(1000, false), "Somewhere in the vault, Tally looks up and starts walking.")
+	eq(m.doing["kind"], "go")
+	check(m.doing["firm_until"] > 1000 + 60000, "a check-in does not send Tally off again at once")
+	var now := 1000.0
+	for i in 300:
+		now += TallyMind.STEP_MS
+		m.tick(now)
+		if m.path.is_empty() and m.level() == 0:
+			break
+	eq(m.level(), 0, "up the stairs")
+	check(maxi(absi(m.cell().x - 24), absi(m.cell().y - 13)) <= 1, "beside the owner: %s" % m.cell())
+	eq(m.answer_bell(now, true), "Tally is right beside you.")

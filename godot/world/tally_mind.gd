@@ -24,6 +24,7 @@ const Walking := preload("res://world/walking.gd")
 const Poses := preload("res://world/poses.gd")
 const Floors := preload("res://world/floors.gd")
 
+const BELL_FIRM_MS := 120000.0  # after the bell, Tally stays by the owner at least two minutes
 const STEP_MS := 380  # one of Tally's steps (TALLY_STEP_MS)
 const NOTICE_RANGE := 3  # the owner this close: Tally waits rather than walks off
 const SOFT_HOLD_MS := 20 * 60 * 1000  # a choice lapses after this if no check-in renews it
@@ -281,6 +282,29 @@ func send(at: Vector2i, name: String, room: String, why: String, firm_ms: float,
 	path = p
 	arrived_at = 0.0 if not p.is_empty() else now
 	return true
+
+
+## The owner rang the bell (main.js ringBell): Tally comes to a free cell beside them, from any floor,
+## and stays a while before a check-in may send them elsewhere. `same_room`: whether the owner can see
+## Tally set off. Returns the log line.
+func answer_bell(now: float, same_room: bool) -> String:
+	var lv := int(player.get("level", 0))
+	var at := Vector2i(int(player["x"]), int(player["y"]))
+	var there: Dictionary = floors.get(lv, world)
+	if same_level() and maxi(absi(cell().x - at.x), absi(cell().y - at.y)) <= 1:
+		return "Tally is right beside you."
+	var goals := []
+	for d in [Vector2i(0, 1), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]:
+		var c: Vector2i = at + d
+		if Walking.walkable(there, c.x, c.y) and not Floors.is_stair(world, c, lv):  # not on the stairs: Tally would take them
+			goals.append(c)
+	var p = route(goals, lv)
+	if goals.is_empty() or p == null:
+		return "Nothing answers. Tally can't find a way to you."
+	var near: Vector2i = p.back() if level() == lv and not p.is_empty() else goals[0]
+	want_pose = ""
+	send(near, "near OWNER, who rang the bell", "", "OWNER rang the bell for you", BELL_FIRM_MS, now, false, lv)
+	return "Tally looks up and comes over." if same_room else "Somewhere in the vault, Tally looks up and starts walking."
 
 
 ## What Tally said they would do, from the game tools in a reply (an "intent" event).

@@ -390,5 +390,12 @@
   "pictures": [
    "pr115-cellar-scrap.png"
   ]
+ },
+ {
+  "pr": 119,
+  "date": "2026-12-02",
+  "title": "The bell rings",
+  "what": "Walking into the bell, clicking it or choosing \"Ring the bell\" rings it: a small chime made in code, and Tally comes to stand beside you from anywhere in the vault, up or down the stairs.",
+  "pictures": []
  }
 ]
