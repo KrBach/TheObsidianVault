@@ -7,6 +7,7 @@ downloads the picture and keeps it in <state_dir>/paintings/ with paintings.json
 repository. At most `atelier_per_day` a day (5). A painting can hang on a wall face that has floor in
 front of it (south or east, the faces the camera sees), be taken down, or be moved, like furniture.
 
+Tally paints only standing at an easel (on it or one step away, diagonals too): `easel_refusal`.
 Painting on Tally's own schedule (a check-in choosing to paint) ships switched off: `atelier_ticks`.
 """
 
@@ -135,10 +136,11 @@ class Atelier:
         self._save(items)
         return f"Took down '{p['caption']}'. It is kept; hang it again any time."
 
-    def hung(self, level: int = 0) -> list[dict]:
-        """For /api/world: the paintings on walls, with where and which face."""
-        return [{"id": p["id"], "caption": p["caption"], "date": p["date"], **p["hung"]}
-                for p in self.all() if p.get("hung") and p["hung"].get("level", 0) == level]
+    def hung(self, level: int | None = 0) -> list[dict]:
+        """The paintings on walls, with where, which floor and which face. level=None gives every
+        floor (for /api/world: the client draws each floor's own, by their "level")."""
+        return [{"id": p["id"], "caption": p["caption"], "date": p["date"], "level": 0, **p["hung"]}
+                for p in self.all() if p.get("hung") and (level is None or p["hung"].get("level", 0) == level)]
 
     def text(self) -> str:
         items = self.all()
@@ -148,6 +150,22 @@ class Atelier:
                  (f"hangs at ({p['hung']['at'][0]},{p['hung']['at'][1]})" if p.get("hung") else "not hung")
                  for p in items]
         return "\n".join(lines) + f"\nPainted today: {self.painted_today()} of {self.per_day}."
+
+
+def easel_refusal(world: dict, tally: dict | None) -> str:
+    """'' when Tally stands at an easel (on its cell or one step away, diagonals too), else why not."""
+    from .world import floor_of, level_of
+    if not isinstance(tally, dict) or "x" not in tally or "y" not in tally:
+        return "you have no place in the game yet; paint standing at the easel in the Atelier"
+    x, y, level = int(tally["x"]), int(tally["y"]), level_of(tally.get("level"))
+    f = floor_of(world, level)
+    grid, legend = (f["map"], world["legend"]) if f else ([], {})
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1):
+            cx, cy = x + dx, y + dy
+            if 0 <= cy < len(grid) and 0 <= cx < len(grid[cy]) and legend.get(grid[cy][cx]) == "easel":
+                return ""
+    return "you paint only at an easel; go and stand beside the one in the Atelier (up the stairs in the Hearth) first"
 
 
 def wall_face(world: dict, x: int, y: int, level: int = 0) -> str:

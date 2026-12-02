@@ -50,6 +50,18 @@ class TickTest(unittest.TestCase):
         for s in self.w["spots"]:
             self.assertIn(f"- {s['id']}:", p)
 
+    def test_scheduled_painting_only_at_the_easel(self):
+        from obsidian_vault.world import World
+        cfg = Cfg()
+        cfg.atelier_ticks, cfg.atelier_per_day = True, 5
+        t = Ticker(cfg, FakeBrain('{"go": "stay", "paint": {"prompt": "the easel", "caption": "The day the Atelier opened"}}'),
+                   layout=World(cfg.state_dir))
+        t.painter = lambda prompt: b"\x89PNG\r\n\x1a\nx"
+        far = t.tick(self.w, {"tally": {"x": 24, "y": 3, "level": 0}})
+        self.assertIn("only at an easel", far["painted"])
+        near = t.tick(self.w, {"tally": {"x": 9, "y": 10, "level": 1}})
+        self.assertEqual(near["painted"], "The day the Atelier opened")
+
     def test_nearby_says_your_desk(self):
         self.assertIn("your desk", nearby(self.w, 26, 3))
 

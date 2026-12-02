@@ -85,6 +85,8 @@ var _testroom_layer: CanvasLayer
 var _board: PanelContainer  # ui/board.gd, over the map while open
 var _board_layer: CanvasLayer
 var _board_on_arrival := false  # "Read the notice board" from afar: open it once there
+var _bell_on_arrival := false  # "Ring the bell" from afar: ring it once there
+var _chime: AudioStreamPlayer  # the bell's note, made in code until there is a sound file
 var _talk_on_arrival := false  # "Talk to Tally" from afar: open the talk line once beside them
 var _step_acc := 0.0
 var _save_acc := 0.0
@@ -276,12 +278,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.pressed and Walking.KEYS.has(event.keycode):
 		var d: Vector2i = Walking.KEYS[event.keycode]
-		_world.step(d.x, d.y)
+		if not _world.step(d.x, d.y) and _world.id_at(_world.player["x"] + d.x, _world.player["y"] + d.y) == "bell":
+			ring_bell()  # walking into the bell rings it (main.js move)
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		_talk_on_arrival = false
 		_board_on_arrival = false
-		_world.walk_to(_world.cell_at(_world.get_local_mouse_position()))
+		_bell_on_arrival = false
+		var clicked: Vector2i = _world.cell_at(_world.get_local_mouse_position())
+		if _world.id_at(clicked.x, clicked.y) == "bell":
+			_go_ring(clicked)
+		else:
+			_world.walk_to(clicked)
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
 		open_menu(_world.cell_at(_world.get_local_mouse_position()), get_viewport().get_mouse_position())
@@ -312,6 +320,9 @@ func _process(delta: float) -> void:
 		_board_on_arrival = false
 		say("[color=#a89a78]You look over the notice board.[/color]")
 		open_board()
+	if _bell_on_arrival and _world.player["path"].is_empty() and not _world.player["moving"]:
+		_bell_on_arrival = false
+		ring_bell()
 	if _talk_on_arrival and _world.player["path"].is_empty() and not _world.player["moving"]:
 		_talk_on_arrival = false
 		start_talking()
@@ -327,6 +338,7 @@ func _process(delta: float) -> void:
 func _on_level(level: int) -> void:
 	_talk_on_arrival = false
 	_board_on_arrival = false
+	_bell_on_arrival = false
 	if _talking:
 		stop_talking()
 	var p: Dictionary = _world.player
@@ -451,6 +463,12 @@ func _load_world() -> void:
 		Lighting.hour = float(GameSettings.arg("hour"))
 		_world.show_level(_world.shown)
 	if GameSettings.arg("scenario") == "atelier_room":  # up the stairs in the Hearth, into the Atelier at noon
+		# a sample painting on the Atelier's west wall: paintings hang on every floor
+		_world.world["paintings"] = [{"id": "sample", "caption": "A sample", "date": "2026-12-02", "at": [1, 8], "level": 1, "face": "east"}]
+		_world.set_world(_world.world, Backend.repo_root().path_join("web"))
+		var up_img := Image.new()
+		up_img.load_png_from_buffer(preload("res://tests/sample_png.gd").cushion())
+		_world.painting_tex["sample"] = ImageTexture.create_from_image(up_img)
 		_world.place_player(Vector2i(34, 2))
 		_world.step(0, -1)
 		_world.place_player(Vector2i(8, 11), 1)  # a few steps in, looking north at the windows
@@ -995,9 +1013,14 @@ func _on_menu(i: int) -> void:
 				_board_on_arrival = true
 			else:
 				say("You can't find a way there.")
+		"bell":
+			_talk_on_arrival = false
+			_board_on_arrival = false
+			_go_ring(cell)
 		"walk":
 			_talk_on_arrival = false
 			_board_on_arrival = false
+			_bell_on_arrival = false
 			if not _world.walk_to(cell):
 				say("You can't find a way there.")
 		"get_up":
@@ -1479,6 +1502,53 @@ func _setup_board() -> void:
 
 
 ## Open the notice board over the map (B, or "Read the notice board" on the board in the hall).
+## Ring the bell at `cell`: now when the owner stands beside it, else walk there and ring on arrival.
+func _go_ring(cell: Vector2i) -> void:
+	if maxi(absi(_world.player["x"] - cell.x), absi(_world.player["y"] - cell.y)) <= 1:
+		ring_bell()
+	elif _world.walk_to(cell):
+		_bell_on_arrival = true
+	else:
+		say("You can't find a way there.")
+
+
+## The bell (main.js ringBell): its note sounds, and Tally comes to the owner from wherever they are.
+func ring_bell() -> void:
+	_play_chime()
+	say("[color=#a89a78]You ring the little bell. Its note runs off down the corridors.[/color]")
+	if _mind == null:
+		return
+	var p: Dictionary = _world.player
+	var t: Dictionary = _world.tally
+	var same_room: bool = _mind.same_level() and _world.room_at(p["x"], p["y"]).get("id", "") == _world.room_at(t["x"], t["y"]).get("id", "")
+	say("[color=#a89a78]%s[/color]" % _escape(_mind.answer_bell(Time.get_ticks_msec(), same_room)))
+
+
+## A small bell's note, made in code: a few decaying partials (a bell's are not whole multiples).
+func _play_chime() -> void:
+	if GameSettings.testing:
+		return
+	if _chime == null:
+		var rate := 22050
+		var data := PackedByteArray()
+		var n := int(rate * 1.6)
+		data.resize(n * 2)
+		for i in n:
+			var tt := float(i) / rate
+			var v := 0.0
+			for part in [[1320.0, 1.0, 2.2], [2640.0 * 1.19, 0.45, 3.5], [1320.0 * 2.76, 0.3, 5.0], [660.0, 0.25, 1.6]]:
+				v += part[1] * sin(TAU * part[0] * tt) * exp(-part[2] * tt)
+			v *= minf(1.0, tt * 400.0) * 0.28  # a soft strike, then the ring
+			data.encode_s16(i * 2, int(clampf(v, -1.0, 1.0) * 32767.0))
+		var wav := AudioStreamWAV.new()
+		wav.format = AudioStreamWAV.FORMAT_16_BITS
+		wav.mix_rate = rate
+		wav.data = data
+		_chime = AudioStreamPlayer.new()
+		_chime.stream = wav
+		_chime.volume_db = -6.0
+		add_child(_chime)
+	_chime.play()
 ## The painting on the wall at `cell`, opened large with its caption and date.
 func open_painting(cell: Vector2i) -> void:
 	var p: Dictionary = _world.painting_at(cell)
