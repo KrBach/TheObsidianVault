@@ -75,6 +75,10 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
 
 ### Details
 
+- **Vellum's "jump"** (branch `godot/vellum-heading`; Tally's requests, 1 Dec late): from (57,2) to
+  its cushion (24,1) in about a minute is a walk: 32 steps at 520 ms is about 17 s, between two of
+  Tally's looks. Every way the game moves the cat is a path. Tally's line now says where it is going
+  (residents.gd `heading_word`: "on its way to its cushion, in the Hearth, with purpose").
 - **Arrival check-ins** (branch `godot/arrival-check-ins`; Tally's requests, 1 Dec late): reaching a
   place Tally chose with nothing planned after it (tally_mind.gd `arrival_due`), main.gd sends a
   check-in with `arrived` and its step (`chain`, at most ARRIVAL_CHAIN 8); tick.py adds the

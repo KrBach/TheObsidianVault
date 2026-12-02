@@ -93,3 +93,18 @@ func test_brass_potters_and_goes_to_work() -> void:
 	eq(r.brass["goal"], "outbox")
 	check(r.brass["arrived"] and r.brass["tinker"], "at the Outbox table, tinkering")
 	eq(r.brass_text(), "Brass is at the Outbox table, working on \"Fix a thing\".")
+
+
+## Tally's test notes (1 Dec late): Vellum "jumped" from the Scriptorium (57,2) to its cushion (24,1) in
+## about a minute. It walked (520 ms a step: about 17 s for those 32 steps); Tally only saw "on its
+## way somewhere". Now the line says where it is going.
+func test_on_its_way_it_says_where() -> void:
+	var r = make()
+	var cushion: Vector2i = r.cells_where(func(c): return r.id_at(c) == "cushion")[0]
+	r.cat.merge({"x": 57, "y": 2, "rx": 57.0, "ry": 2.0, "sleeping": false, "mood": "sleepy", "follow": {}, "come": {}}, true)
+	check(r.go({"at": cushion}, 0.0), "a path to the cushion")
+	check(r.cat["path"].size() > 20, "a long walk: %d steps" % r.cat["path"].size())
+	var word: String = r.doing_word()
+	check(word.begins_with("on its way to its cushion, in "), word)
+	r.cat["path"] = []
+	check(not r.doing_word().begins_with("on its way"), "arrived: no longer on its way")

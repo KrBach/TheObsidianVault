@@ -546,9 +546,29 @@ func where_word() -> String:
 	return ""
 
 
+## Where it is walking to, in words ("to its cushion, in the Hearth"), or "" when it is not going
+## anywhere it can name. So a cat that crossed the vault between two of Tally's looks was seen leaving.
+func heading_word() -> String:
+	var g = cat.get("goal")
+	if cat["path"].is_empty() or not (g is Dictionary) or not (g.get("at") is Vector2i):
+		return ""
+	var at: Vector2i = g["at"]
+	var what: String = {"cushion": "its cushion", "cat_bowl": "its bowl", "hammock": "the hammock", "couch": "the couch",
+		"desk": "the desk", "map_table": "the map table"}.get(id_at(at), "")
+	if what == "" and g.get("perch", false):
+		what = "someone"
+	var room: String = str(room_at(at).get("name", ""))
+	if what == "":
+		return "to %s" % room if room != "" and room != str(room_at(cat_cell()).get("name", "")) else ""
+	return "to %s%s" % [what, (", in " + room) if room != "" else ""]
+
+
 func doing_word() -> String:
 	if not cat["path"].is_empty() or not cat["come"].is_empty():
-		return "following someone about" if not cat["follow"].is_empty() else "on its way somewhere, with purpose"
+		if not cat["follow"].is_empty():
+			return "following someone about"
+		var heading := heading_word()
+		return "on its way %s, with purpose" % heading if heading != "" else "on its way somewhere, with purpose"
 	if cat["sleeping"]:
 		return "asleep, curled up nose to tail"
 	if cat["batting"]:
