@@ -1,6 +1,35 @@
 {
  "body": {
   "pieces": {
+   "barrel": {
+    "chosen": "",
+    "versions": [
+     {
+      "files": [
+       "barrel.png"
+      ],
+      "id": "cask-with-tap",
+      "note": "A squat cask with a wooden tap.",
+      "preview": "assets/candidates/barrel/cask-with-tap/preview.png",
+      "tiles": [
+       "barrel"
+      ],
+      "title": "Cask with a tap"
+     },
+     {
+      "files": [
+       "barrel.png"
+      ],
+      "id": "iron-hoops",
+      "note": "A tall barrel with three iron hoops.",
+      "preview": "assets/candidates/barrel/iron-hoops/preview.png",
+      "tiles": [
+       "barrel"
+      ],
+      "title": "Barrel with iron hoops"
+     }
+    ]
+   },
    "bell": {
     "chosen": "",
     "versions": [
@@ -25,6 +54,18 @@
       "files": [
        "bench.png"
       ],
+      "id": "carved-oak",
+      "note": "A narrow bench with a low back and arms.",
+      "preview": "assets/candidates/bench/carved-oak/preview.png",
+      "tiles": [
+       "bench"
+      ],
+      "title": "Carved oak bench"
+     },
+     {
+      "files": [
+       "bench.png"
+      ],
       "id": "planks",
       "note": "A long backless bench of thick dark planks.",
       "preview": "assets/candidates/bench/planks/preview.png",
@@ -32,6 +73,18 @@
        "bench"
       ],
       "title": "Plank bench"
+     },
+     {
+      "files": [
+       "bench.png"
+      ],
+      "id": "stone-slab",
+      "note": "A grey slab on two blocks, a cloth folded on it.",
+      "preview": "assets/candidates/bench/stone-slab/preview.png",
+      "tiles": [
+       "bench"
+      ],
+      "title": "Stone slab bench"
      }
     ]
    },
@@ -238,6 +291,18 @@
       "files": [
        "couch.png"
       ],
+      "id": "blue-daybed",
+      "note": "A low wooden daybed with a midnight-blue cushion and pillows.",
+      "preview": "assets/candidates/couch/blue-daybed/preview.png",
+      "tiles": [
+       "couch"
+      ],
+      "title": "Blue daybed"
+     },
+     {
+      "files": [
+       "couch.png"
+      ],
       "id": "green-velvet",
       "note": "A small two-seat settee in faded green velvet on dark wooden legs.",
       "preview": "assets/candidates/couch/green-velvet/preview.png",
@@ -245,6 +310,47 @@
        "couch"
       ],
       "title": "Green velvet settee"
+     },
+     {
+      "files": [
+       "couch.png"
+      ],
+      "id": "wine-chesterfield",
+      "note": "A small studded leather sofa in wine red.",
+      "preview": "assets/candidates/couch/wine-chesterfield/preview.png",
+      "tiles": [
+       "couch"
+      ],
+      "title": "Wine-red chesterfield"
+     }
+    ]
+   },
+   "crate": {
+    "chosen": "",
+    "versions": [
+     {
+      "files": [
+       "crate.png"
+      ],
+      "id": "iron-bracketed",
+      "note": "A plank crate with iron corners.",
+      "preview": "assets/candidates/crate/iron-bracketed/preview.png",
+      "tiles": [
+       "crate"
+      ],
+      "title": "Iron-bracketed crate"
+     },
+     {
+      "files": [
+       "crate.png"
+      ],
+      "id": "old-planks",
+      "note": "An older crate, its lid boards loose.",
+      "preview": "assets/candidates/crate/old-planks/preview.png",
+      "tiles": [
+       "crate"
+      ],
+      "title": "Old crate"
      }
     ]
    },
@@ -714,6 +820,35 @@
      }
     ]
    },
+   "scrap_heap": {
+    "chosen": "",
+    "versions": [
+     {
+      "files": [
+       "scrap_heap.png"
+      ],
+      "id": "broken-things",
+      "note": "A chair back, a lantern, bottles and rods on a patch of grit.",
+      "preview": "assets/candidates/scrap_heap/broken-things/preview.png",
+      "tiles": [
+       "scrap_heap"
+      ],
+      "title": "Broken things"
+     },
+     {
+      "files": [
+       "scrap_heap.png"
+      ],
+      "id": "pots-and-chain",
+      "note": "A cracked pot, a frame and a coil of chain.",
+      "preview": "assets/candidates/scrap_heap/pots-and-chain/preview.png",
+      "tiles": [
+       "scrap_heap"
+      ],
+      "title": "Pots and chain"
+     }
+    ]
+   },
    "shelf": {
     "chosen": "",
     "versions": [
@@ -764,6 +899,170 @@
        "shelf"
       ],
       "title": "Built into the wall"
+     }
+    ]
+   },
+   "skylight": {
+    "chosen": "",
+    "versions": [
+     {
+      "files": [
+       "skylight.png"
+      ],
+      "id": "leaded",
+      "note": "Small blue and grey panes in lead.",
+      "preview": "assets/candidates/skylight/leaded/preview.png",
+      "tiles": [
+       "skylight"
+      ],
+      "title": "Leaded glass"
+     },
+     {
+      "files": [
+       "skylight.png"
+      ],
+      "id": "nine-panes",
+      "note": "A square of pale glass panes in an iron frame.",
+      "preview": "assets/candidates/skylight/nine-panes/preview.png",
+      "tiles": [
+       "skylight"
+      ],
+      "title": "Nine panes"
+     },
+     {
+      "files": [
+       "skylight.png"
+      ],
+      "id": "one-pane",
+      "note": "A single bright pane of glass.",
+      "preview": "assets/candidates/skylight/one-pane/preview.png",
+      "tiles": [
+       "skylight"
+      ],
+      "title": "One pane of light"
+     }
+    ]
+   },
+   "stairs_down": {
+    "chosen": "",
+    "versions": [
+     {
+      "files": [
+       "stairs_down.png"
+      ],
+      "id": "dark-opening",
+      "note": "Grey flagstone steps going down into a square black opening.",
+      "preview": "assets/candidates/stairs_down/dark-opening/preview.png",
+      "tiles": [
+       "stairs_down"
+      ],
+      "title": "Steps into a dark opening"
+     },
+     {
+      "files": [
+       "stairs_down.png"
+      ],
+      "id": "deep-well",
+      "note": "Steps lost in darkness almost at once.",
+      "preview": "assets/candidates/stairs_down/deep-well/preview.png",
+      "tiles": [
+       "stairs_down"
+      ],
+      "title": "A deep dark well of steps"
+     },
+     {
+      "files": [
+       "stairs_down.png"
+      ],
+      "id": "spiral",
+      "note": "Narrow steps curling down into a round stairwell.",
+      "preview": "assets/candidates/stairs_down/spiral/preview.png",
+      "tiles": [
+       "stairs_down"
+      ],
+      "title": "A spiral stairwell"
+     },
+     {
+      "files": [
+       "stairs_down.png"
+      ],
+      "id": "worn-steps",
+      "note": "Lighter, worn steps you can see further down.",
+      "preview": "assets/candidates/stairs_down/worn-steps/preview.png",
+      "tiles": [
+       "stairs_down"
+      ],
+      "title": "Worn steps going down"
+     }
+    ]
+   },
+   "stairs_up": {
+    "chosen": "",
+    "versions": [
+     {
+      "files": [
+       "stairs_up.png"
+      ],
+      "id": "blue-edged",
+      "note": "Rising steps with a few blue glints in the stone.",
+      "preview": "assets/candidates/stairs_up/blue-edged/preview.png",
+      "tiles": [
+       "stairs_up"
+      ],
+      "title": "Steps with blue glints"
+     },
+     {
+      "files": [
+       "stairs_up.png"
+      ],
+      "id": "grey-steps",
+      "note": "Flagstone steps rising out of the floor.",
+      "preview": "assets/candidates/stairs_up/grey-steps/preview.png",
+      "tiles": [
+       "stairs_up"
+      ],
+      "title": "Grey steps going up"
+     },
+     {
+      "files": [
+       "stairs_up.png"
+      ],
+      "id": "pale-steps",
+      "note": "Steps lit from above, each lighter than the last.",
+      "preview": "assets/candidates/stairs_up/pale-steps/preview.png",
+      "tiles": [
+       "stairs_up"
+      ],
+      "title": "Pale steps going up"
+     }
+    ]
+   },
+   "table": {
+    "chosen": "",
+    "versions": [
+     {
+      "files": [
+       "table.png"
+      ],
+      "id": "oak-legs",
+      "note": "A sturdy square table on four legs.",
+      "preview": "assets/candidates/table/oak-legs/preview.png",
+      "tiles": [
+       "table"
+      ],
+      "title": "Oak side table"
+     },
+     {
+      "files": [
+       "table.png"
+      ],
+      "id": "round-pedestal",
+      "note": "A round tavern table on one turned leg.",
+      "preview": "assets/candidates/table/round-pedestal/preview.png",
+      "tiles": [
+       "table"
+      ],
+      "title": "Round pedestal table"
      }
     ]
    }
