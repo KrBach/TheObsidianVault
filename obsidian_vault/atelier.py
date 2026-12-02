@@ -135,10 +135,11 @@ class Atelier:
         self._save(items)
         return f"Took down '{p['caption']}'. It is kept; hang it again any time."
 
-    def hung(self, level: int = 0) -> list[dict]:
-        """For /api/world: the paintings on walls, with where and which face."""
-        return [{"id": p["id"], "caption": p["caption"], "date": p["date"], **p["hung"]}
-                for p in self.all() if p.get("hung") and p["hung"].get("level", 0) == level]
+    def hung(self, level: int | None = 0) -> list[dict]:
+        """The paintings on walls, with where, which floor and which face. level=None gives every
+        floor (for /api/world: the client draws each floor's own, by their "level")."""
+        return [{"id": p["id"], "caption": p["caption"], "date": p["date"], "level": 0, **p["hung"]}
+                for p in self.all() if p.get("hung") and (level is None or p["hung"].get("level", 0) == level)]
 
     def text(self) -> str:
         items = self.all()
