@@ -92,6 +92,11 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   (<state>/plan-usage.json, only the numbers); usage.py `Meter.line` leads with it ("Plan (Claude's own
   figures): 5-hour block 29% (resets 23:00); week 57% …") before the API-price estimate, in game_state,
   check-ins and queue_status. Only talk turns report it (ticks and errands use plain JSON output).
+- **Glow layering** (branch `godot/glow-layering`; OWNER's first look: "a flame glow on the wall in
+  front of it makes no sense"): world_view.gd draws the floor itself and the standing scene in Slice
+  children, in depth order: runs of pieces, each glowing piece ending its run and followed by an
+  additive slice with its glows (`build_slices`, `_glows_of`; the drawing helpers draw on `_canvas`).
+  So a wall in front of a brazier covers its glow. The old GlowLayer (all glows on top) is gone.
 
 - **Tally's test notes, 1 Dec evening** (denizens/builder/test-report-2026-12-01.md; branch
   `godot/tally-notes-bugs`): look_closer's "around you" is a 5 x 5 square (the lamp post two across
