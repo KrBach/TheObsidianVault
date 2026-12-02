@@ -10,7 +10,7 @@ from obsidian_vault import atelier as atelier_mod, vault_mcp
 from obsidian_vault.atelier import Atelier, AtelierError, wall_face
 from obsidian_vault.config import Config
 from obsidian_vault.tick import build_prompt, parse
-from obsidian_vault.world import World
+from obsidian_vault.world import World, WorldError
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 40
 
@@ -58,6 +58,12 @@ class AtelierTest(unittest.TestCase):
         w = World(self.state)
         with mock.patch.object(atelier_mod, "claude_painter", lambda cfg: (lambda prompt: PNG)), \
                 mock.patch.object(vault_mcp, "load_config", lambda: Config(core_dir=None, state_dir=self.state)):
+            with self.assertRaisesRegex(WorldError, "no place"):  # Tally paints only at an easel
+                vault_mcp.call_game(w, "paint", {"prompt": "a quiet vault", "caption": "The first night shift"})
+            w.save_tally({"x": 24, "y": 3, "level": 0})  # in the Hearth: too far
+            with self.assertRaisesRegex(WorldError, "only at an easel"):
+                vault_mcp.call_game(w, "paint", {"prompt": "a quiet vault", "caption": "The first night shift"})
+            w.save_tally({"x": 10, "y": 10, "level": 1})  # one step from the Atelier's easel (9,9), on the diagonal
             said = vault_mcp.call_game(w, "paint", {"prompt": "a quiet vault", "caption": "The first night shift"})
             pid = said.split("(id ")[1].split(")")[0]
             self.assertIn("The first night shift", vault_mcp.call_game(w, "list_paintings", {}))
