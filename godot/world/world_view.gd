@@ -1137,10 +1137,20 @@ func _unlit_of(tex: Texture2D) -> Texture2D:
 		var img := tex.get_image()
 		img.convert(Image.FORMAT_RGBA8)
 		var mask := lit_px.get_image()
-		for y in img.get_height():
-			for x in img.get_width():
+		var w := img.get_width()
+		var h := img.get_height()
+		var bottom := -1  # the flame's lowest row
+		for y in h:
+			for x in w:
+				if mask.get_pixel(x, y).a > 0.0:
+					bottom = y
+		for y in h:
+			for x in w:
 				var c := img.get_pixel(x, y)
-				c.a *= 1.0 - mask.get_pixel(x, y).a
+				var m := mask.get_pixel(x, y).a
+				if y <= bottom and (c.r + c.g + c.b) / 3.0 > 0.45:
+					m = 1.0  # a bright pixel up where the flame is (its pale edge, a spark): out too; the dark wick stays
+				c.a *= 1.0 - m
 				img.set_pixel(x, y, c)
 		_unlit[tex] = ImageTexture.create_from_image(img)
 	return _unlit[tex]
