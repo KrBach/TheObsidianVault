@@ -266,3 +266,9 @@ The Atelier, Tally's round room up the stairs from the Hearth: tall windows on t
 
 ![The Atelier at noon](pr114-atelier-noon.png)
 ![The Atelier at night](pr114-atelier-night.png)
+
+## PR #115: The cellar, the scrap room (2026-12-02)
+
+The cellar becomes the scrap room: bigger, with crates (things can stand on them), barrels, heaps of scrap and stone columns holding the vault up; dark, but readable by candlelight.
+
+![The cellar](pr115-cellar-scrap.png)

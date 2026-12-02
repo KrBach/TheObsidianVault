@@ -459,6 +459,7 @@ func _load_world() -> void:
 	if GameSettings.arg("scenario") == "cellar":  # down the stairs in the Archive, into the cellar
 		_world.place_player(Vector2i(2, 13))
 		_world.step(-1, 0)
+		_world.place_player(Vector2i(9, 2), -1)  # a few steps in, among the crates
 	if GameSettings.arg("scenario") == "board":  # the notice board open (scripts/godot_check.py)
 		open_board()
 	if GameSettings.arg("scenario") == "board_image":  # a PNG from "Claude outputs" open on the board

@@ -381,5 +381,14 @@
    "pr114-atelier-noon.png",
    "pr114-atelier-night.png"
   ]
+ },
+ {
+  "pr": 115,
+  "date": "2026-12-02",
+  "title": "The cellar, the scrap room",
+  "what": "The cellar becomes the scrap room: bigger, with crates (things can stand on them), barrels, heaps of scrap and stone columns holding the vault up; dark, but readable by candlelight.",
+  "pictures": [
+   "pr115-cellar-scrap.png"
+  ]
  }
 ]
