@@ -34,7 +34,7 @@ func _init() -> void:
 ## What the readout says: one short line per subject. `s` holds the numbers (see sample()).
 static func text_for(s: Dictionary) -> String:
 	var lines := PackedStringArray()
-	lines.append("%d fps  frame %.1f ms  redraws %d/s" % [s.get("fps", 0), s.get("frame_ms", 0.0), s.get("redraws", 0)])
+	lines.append("%d fps  process %.1f ms (drawing in it)  redraws %d/s" % [s.get("fps", 0), s.get("frame_ms", 0.0), s.get("redraws", 0)])
 	lines.append("map %.1f ms (light %.1f)  things %.1f ms" % [s.get("draw_ms", 0.0), s.get("light_ms", 0.0), s.get("standing_ms", 0.0)])
 	lines.append("%d cells  %d lights  %d slices" % [s.get("cells", 0), s.get("lights", 0), s.get("slices", 0)])
 	lines.append("draw calls %d  nodes %d  objects %d" % [s.get("draw_calls", 0), s.get("nodes", 0), s.get("objects", 0)])

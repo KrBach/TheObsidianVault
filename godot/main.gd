@@ -22,6 +22,7 @@ const GameMenu := preload("res://ui/game_menu.gd")
 const QuitDialog := preload("res://ui/quit_dialog.gd")
 const PaintingView := preload("res://ui/painting_view.gd")
 const PerfReadout := preload("res://ui/perf_readout.gd")
+const Bench := preload("res://bench.gd")
 const Residents := preload("res://world/residents.gd")
 const Floors := preload("res://world/floors.gd")
 const RESIDENT_STEP := 0.15  # seconds: the residents' moments (denizens.js: every 150 ms)
@@ -45,6 +46,7 @@ var _quit_layer: CanvasLayer  # "Errands are currently running!" (ui/quit_dialog
 var _quit_dialog: QuitDialog
 var _painting_layer: CanvasLayer  # one of Tally's paintings, opened large (ui/painting_view.gd)
 var _painting_view: PaintingView
+var frame_times := {}  # this frame's parts in µs (tally, residents, rest): the bench reads them
 var _quit_then: Callable  # what quitting means where it was asked for (the menu's Quit, the window's close)
 var _quit_cue := ""
 var _status: Label
@@ -307,8 +309,13 @@ func _process(delta: float) -> void:
 	else:
 		_camera.position = Vector2(Walking.ease(_camera.position.x, target.x, CAMERA_RATE, delta),
 				Walking.ease(_camera.position.y, target.y, CAMERA_RATE, delta))
+	var t0 := Time.get_ticks_usec()
 	_tally_life(delta)
+	var t1 := Time.get_ticks_usec()
 	_residents_life(delta)
+	var t2 := Time.get_ticks_usec()
+	frame_times["tally"] = t1 - t0
+	frame_times["residents"] = t2 - t1
 	_ledger_acc += delta
 	if _ledger_acc >= LEDGER_POLL and not GameSettings.testing:
 		_ledger_acc = 0.0
@@ -497,6 +504,29 @@ func _load_world() -> void:
 		_world.place_player(Vector2i(54, 25))
 		_world.step(1, 0)
 		_world.place_player(Vector2i(9, 2), -1)  # a few steps in, among the crates
+	if GameSettings.arg("scenario") == "bench":  # the frame budget (bench.gd): the Hearth, crowded
+		var full: Dictionary = _world.full
+		var rows: Array = full["map"].duplicate()
+		var pieces := ["h", "R", "i", "b", "X", "i", "U", "c", "i", "S"]  # a third of them candles
+		var n := 0
+		for y in range(6, 25):
+			var row := String(rows[y])
+			for x in range(35, 54):
+				if x % 3 == 1 and y % 3 == 1 and row[x] == ".":
+					row[x] = pieces[n % pieces.size()]
+					n += 1
+			rows[y] = row
+		full["map"] = rows
+		_world.set_world(full, Backend.repo_root().path_join("art"))
+		_mind.set_world(full)
+		_world.place_player(Vector2i(44, 12))
+		_world.tally.merge({"x": 41, "y": 12, "rx": 41.0, "ry": 12.0, "level": 0}, true)
+		if _res:
+			_res.set_world(full)
+			_res.cat.merge({"x": 47, "y": 12, "rx": 47.0, "ry": 12.0, "level": 0}, true)
+		var bench := Bench.new()
+		bench.main = self
+		add_child(bench)
 	if GameSettings.arg("scenario") == "board":  # the notice board open (scripts/godot_check.py)
 		open_board()
 	if GameSettings.arg("scenario") == "board_image":  # a PNG from "Claude outputs" open on the board
@@ -881,8 +911,13 @@ func _start_mind(w: Dictionary) -> void:
 
 
 ## Tally's steps, their saved place and their check-ins. Nothing runs in test runs.
+## Test runs keep Tally and the residents still, except the bench, which runs everything as in the game.
+func _live() -> bool:
+	return not GameSettings.testing or GameSettings.flag("bench")
+
+
 func _tally_life(delta: float) -> void:
-	if _mind == null or GameSettings.testing:
+	if _mind == null or not _live():
 		return
 	var now := Time.get_ticks_msec()
 	_mind.busy = _busy
@@ -1618,7 +1653,7 @@ func _start_residents(w: Dictionary) -> void:
 
 
 func _residents_life(delta: float) -> void:
-	if _res == null or GameSettings.testing:
+	if _res == null or not _live():
 		return
 	var now := Time.get_ticks_msec()
 	_res_acc += delta

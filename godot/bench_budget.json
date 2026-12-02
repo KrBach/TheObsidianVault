@@ -1,0 +1,6 @@
+{
+ "_note": "The frame budget scripts/godot_check.py holds the bench to (godot/bench.gd: a crowded Hearth, cap and V-Sync off). draw_ms is our own drawing per frame (the map with its light, plus the furniture and figures): steady from run to run, so it is the line a PR must keep. frame_ms (the whole frame) swings with whatever else the computer is doing, so it only has a loose ceiling. Set just above the 2 Dec numbers (draw 18 ms, 838 calls, frame 23 to 30 ms); tighten as each performance step lands. Tally's aim: a 16 ms frame.",
+ "draw_ms": 22.0,
+ "draw_calls": 1000,
+ "frame_ms": 45.0
+}

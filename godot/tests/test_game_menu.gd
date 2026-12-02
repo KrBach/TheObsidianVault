@@ -49,5 +49,5 @@ func test_the_debug_readout_says_its_numbers_in_short_lines() -> void:
 		"light_ms": 3.2, "standing_ms": 2.5, "cells": 1043, "lights": 12, "slices": 7, "draw_calls": 210, "nodes": 180,
 		"objects": 5000, "mem_mb": 120.4, "vram_mb": 80.0, "disk_gb": 210.0})
 	eq(t.split("\n").size(), 5)
-	check(t.begins_with("30 fps  frame 12.3 ms  redraws 30/s"), t)
+	check(t.begins_with("30 fps  process 12.3 ms (drawing in it)  redraws 30/s"), t)
 	check("light 3.2" in t and "1043 cells" in t and "memory 120 MB" in t and "disk free 210 GB" in t, t)

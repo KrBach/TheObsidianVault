@@ -85,6 +85,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if (GameSettings.testing and not GameSettings.flag("bench")) or sample_id != "":
 		return  # --bench: run as in the game (flicker, redraws), for timing with --debug
+	var t_start := Time.get_ticks_usec()
 	time += delta
 	_daylight_clock(delta)
 	var was := Vector2(player["rx"], player["ry"])
@@ -115,6 +116,7 @@ func _process(delta: float) -> void:
 		settle_player()
 	if _moving_art or _lights.any(func(l): return l["flicker"]) or Vector2(player["rx"], player["ry"]) != was:
 		queue_redraw()
+	stats["process_us"] = Time.get_ticks_usec() - t_start
 
 
 var _clock_check := 0.0
