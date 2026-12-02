@@ -20,6 +20,7 @@ const Settings := preload("res://ui/settings.gd")
 const TestRoom := preload("res://ui/testroom.gd")
 const GameMenu := preload("res://ui/game_menu.gd")
 const QuitDialog := preload("res://ui/quit_dialog.gd")
+const PaintingView := preload("res://ui/painting_view.gd")
 const Residents := preload("res://world/residents.gd")
 const Floors := preload("res://world/floors.gd")
 const RESIDENT_STEP := 0.15  # seconds: the residents' moments (denizens.js: every 150 ms)
@@ -41,6 +42,8 @@ var _game_menu_layer: CanvasLayer
 var _quitting := false
 var _quit_layer: CanvasLayer  # "Errands are currently running!" (ui/quit_dialog.gd)
 var _quit_dialog: QuitDialog
+var _painting_layer: CanvasLayer  # one of Tally's paintings, opened large (ui/painting_view.gd)
+var _painting_view: PaintingView
 var _quit_then: Callable  # what quitting means where it was asked for (the menu's Quit, the window's close)
 var _quit_cue := ""
 var _status: Label
@@ -187,6 +190,11 @@ func _touched() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _painting_layer and _painting_layer.visible:
+		if (event is InputEventKey and event.pressed) or (event is InputEventMouseButton and event.pressed):
+			_painting_layer.visible = false  # Esc, any key or a click puts it back on the wall
+		get_viewport().set_input_as_handled()
+		return
 	if _quit_layer and _quit_layer.visible:
 		if event.is_action_pressed("ui_cancel"):  # Esc: keep playing
 			_quit_layer.visible = false
@@ -449,13 +457,15 @@ func _load_world() -> void:
 	if GameSettings.arg("time") != "":  # --time t: the clock at t seconds (art previews: a light's pulse, frames)
 		_world.time = float(GameSettings.arg("time"))
 		_world.queue_redraw()
-	if GameSettings.arg("scenario") == "atelier":  # a painting on the Hearth's north wall (sample picture)
+	if GameSettings.arg("scenario") in ["atelier", "painting_open"]:  # a painting on the Hearth's north wall (sample picture)
 		_world.world["paintings"] = [{"id": "sample", "caption": "A sample", "date": "2026-12-02", "at": [23, 0], "level": 0, "face": "south"}]
 		_world.set_world(_world.world, Backend.repo_root().path_join("web"))
 		var img := Image.new()
 		img.load_png_from_buffer(preload("res://tests/sample_png.gd").cushion())
 		_world.painting_tex["sample"] = ImageTexture.create_from_image(img)
 		_world.place_player(Vector2i(23, 3))
+		if GameSettings.arg("scenario") == "painting_open":  # the painting opened large (inspect)
+			open_painting(Vector2i(23, 0))
 	if GameSettings.arg("scenario") == "cellar":  # down the stairs in the Archive, into the cellar
 		_world.place_player(Vector2i(2, 13))
 		_world.step(-1, 0)
@@ -1000,7 +1010,12 @@ func _on_menu(i: int) -> void:
 			var why: String = _world.rest_at(cell, str(o[1]).trim_prefix("rest:"))
 			if why != "":
 				say(why)
+		"painting":
+			open_painting(cell)
 		"inspect":
+			if not _world.painting_at(cell).is_empty():
+				open_painting(cell)
+				return
 			var id: String = _world.id_at(cell.x, cell.y)
 			_show_dialog({"name": str(_world.world.get("tiles", {}).get(id, {}).get("name", id)), "sprite": _world.sprite_for(id)[0]})
 			say(_escape(Menu.describe(_world, cell)))
@@ -1464,6 +1479,32 @@ func _setup_board() -> void:
 
 
 ## Open the notice board over the map (B, or "Read the notice board" on the board in the hall).
+## The painting on the wall at `cell`, opened large with its caption and date.
+func open_painting(cell: Vector2i) -> void:
+	var p: Dictionary = _world.painting_at(cell)
+	if p.is_empty():
+		return
+	if _painting_layer == null:
+		_painting_layer = CanvasLayer.new()
+		_painting_layer.layer = 7
+		add_child(_painting_layer)
+		var dim := ColorRect.new()
+		dim.color = Color(0, 0, 0, 0.55)
+		dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+		dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_painting_layer.add_child(dim)
+		var center := CenterContainer.new()
+		center.set_anchors_preset(Control.PRESET_FULL_RECT)
+		center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_painting_layer.add_child(center)
+		_painting_view = PaintingView.new()
+		_painting_view.theme = game_theme()
+		center.add_child(_painting_view)
+	_painting_view.show_painting(_world.painting_tex.get(str(p["id"])), str(p.get("caption", "")), str(p.get("date", "")))
+	_painting_layer.visible = true
+	say("[color=#a89a78]%s[/color]" % _escape(Menu.describe(_world, cell)))
+
+
 func open_board() -> void:
 	if _board_layer == null:
 		return
