@@ -262,5 +262,105 @@
    "pr98-trinkets.png",
    "pr98-small-orb.png"
   ]
+ },
+ {
+  "pr": 100,
+  "date": "2026-12-01",
+  "title": "Tally's test notes",
+  "what": "look_closer looks at a 5 x 5 square around Tally (diagonals too) and previews a placeable piece before it is placed (piece=…); OWNER's inspect names what stands on any cell of a long table.",
+  "pictures": []
+ },
+ {
+  "pr": 101,
+  "date": "2026-12-01",
+  "title": "Tally's desk, four versions",
+  "what": "Sprite run 1: four desks with the ledger, each painted as one piece over a three-cell guide and cut into cells (a new right-end tile, desk_side_e); swap them with use_art.",
+  "pictures": [
+   "pr101-desks.png"
+  ]
+ },
+ {
+  "pr": 102,
+  "date": "2026-12-01",
+  "title": "Braziers and candles",
+  "what": "Sprite run 2: two braziers and two reading candles, every flame a 6-frame loop with a glow mask; the iron-stand candles in the library here.",
+  "pictures": [
+   "pr102-candles.png"
+  ]
+ },
+ {
+  "pr": 103,
+  "date": "2026-12-01",
+  "title": "The map table",
+  "what": "Sprite run 3: one map-table cell that tiles across all 18 cells, in three versions; the vault plan in the Map Room here.",
+  "pictures": [
+   "pr103-map-table.png"
+  ]
+ },
+ {
+  "pr": 104,
+  "date": "2026-12-01",
+  "title": "Library shelves",
+  "what": "Sprite run 4: four bookcase versions, one built into a stone alcove; the brass-and-curios one fills the library here.",
+  "pictures": [
+   "pr104-shelves.png"
+  ]
+ },
+ {
+  "pr": 105,
+  "date": "2026-12-01",
+  "title": "Seats",
+  "what": "Sprite run 5: chairs (each in both facings), a settee, a bench, a hammock and a cushion; the armchair and settee by the pool here.",
+  "pictures": [
+   "pr105-seats.png"
+  ]
+ },
+ {
+  "pr": 106,
+  "date": "2026-12-01",
+  "title": "The obsidian pool",
+  "what": "Sprite run 6: three pool versions; the obsidian one joins into one surface and shimmers, its ink veins self-lit.",
+  "pictures": [
+   "pr106-pool.png"
+  ]
+ },
+ {
+  "pr": 108,
+  "date": "2026-12-02",
+  "title": "Vellum heads somewhere",
+  "what": "Vellum's \"jump\" was a walk (32 steps in about 17 s); Tally's line now says where the cat is heading: \"on its way to its cushion, in the Hearth\".",
+  "pictures": []
+ },
+ {
+  "pr": 109,
+  "date": "2026-12-02",
+  "title": "Arrival check-ins",
+  "what": "Reaching a place they chose, Tally looks around (the look_closer view) and decides again: go on, settle, tend the cat, place or clear a piece, or stop; up to 8 in a row, each step in the moves log.",
+  "pictures": []
+ },
+ {
+  "pr": 110,
+  "date": "2026-12-02",
+  "title": "The plan's real usage",
+  "what": "Tally's usage line leads with the plan's own figures (the 5-hour block and the week, from Claude Code's rate_limit_event) before the API-price estimate.",
+  "pictures": []
+ },
+ {
+  "pr": 111,
+  "date": "2026-12-02",
+  "title": "The Atelier",
+  "what": "Tally paints small pictures to mark what happened in the vault (a few a day, kept outside the repository) and hangs them on the walls; an easel to place. Here a sample picture on the Hearth's north wall.",
+  "pictures": [
+   "pr111-atelier.png"
+  ]
+ },
+ {
+  "pr": 112,
+  "date": "2026-12-02",
+  "title": "Glow layering",
+  "what": "Glows are drawn in depth order: what stands in front of a fire covers its glow. Left: the brazier's glow on the wall in front of it; right: fixed.",
+  "pictures": [
+   "pr112-glow-before-after.png"
+  ]
  }
 ]
