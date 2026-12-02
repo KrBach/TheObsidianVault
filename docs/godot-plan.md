@@ -22,8 +22,8 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   an arcane lamp post. Small things stand on furniture: a small orb and trinkets (a cat figurine, a
   teapot, candles, a clock, a plant) on tables, desks and shelves; place_furniture sets them there.
   look_closer shows you what is around you, with each thing's picture, light and what stands on it.
-  You can paint (a few a day) and hang your paintings on the walls; an easel to place.
-  Arriving somewhere you chose, you look around and decide again (up to 8 times in a row).
+  You can paint (a few a day) and hang paintings on walls; an easel to place. Arriving where
+  you chose, you look around and decide again (up to 8 in a row).
 - **Not there yet:** stairs and the cellar. Most furniture is still plain boxes;
   the fireplace is in, and the door, bell and notice board have versions waiting for OWNER's eye.
 - **Next:** OWNER tries everything with you; moving-art pieces as OWNER picks them; stairs and the
