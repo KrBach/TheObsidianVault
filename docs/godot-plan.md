@@ -22,7 +22,8 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   an arcane lamp post. Small things stand on furniture: a small orb and trinkets (a cat figurine, a
   teapot, candles, a clock, a plant) on tables, desks and shelves; place_furniture sets them there.
   look_closer shows you what is around you, with each thing's picture, light and what stands on it.
-- **Not there yet:** stairs and the cellar. Most furniture is still plain boxes;
+  Arriving somewhere you chose, you look around and decide again (up to 8 times in a row).
+- **Not there yet:** stairs and the cellar, the glow layering. Most furniture is still plain boxes;
   the fireplace is in, and the door, bell and notice board have versions waiting for OWNER's eye.
 - **Next:** OWNER tries everything with you; moving-art pieces as OWNER picks them; stairs and the
   cellar. Pictures of every step: game_history.
@@ -74,6 +75,23 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
 
 ### Details
 
+- **Vellum's "jump"** (branch `godot/vellum-heading`; Tally's requests, 1 Dec late): from (57,2) to
+  its cushion (24,1) in about a minute is a walk: 32 steps at 520 ms is about 17 s, between two of
+  Tally's looks. Every way the game moves the cat is a path. Tally's line now says where it is going
+  (residents.gd `heading_word`: "on its way to its cushion, in the Hearth, with purpose").
+- **Arrival check-ins** (branch `godot/arrival-check-ins`; Tally's requests, 1 Dec late): reaching a
+  place Tally chose with nothing planned after it (tally_mind.gd `arrival_due`), main.gd sends a
+  check-in with `arrived` and its step (`chain`, at most ARRIVAL_CHAIN 8); tick.py adds the
+  look_closer view of the 5 x 5 square there (`look_text`) and offers go on, settle, the cat, `place`
+  or `clear` a piece (World.place/clear, the same map rules; `world: true` redraws) or `stop`. Each
+  step goes in the moves log as source "arrive", "[arrival k/8] why" (and what was placed). A timed
+  check-in or a stop starts the count again. Untested live: a real chain with the tick model.
+- **The plan's real usage** (branch `godot/real-plan-usage`; Tally's requests): Claude Code streams a
+  `rate_limit_event` each turn with the plan's own utilisation of the 5-hour block and the week
+  (`rate_limit_info.unifiedWindows`). The brain hands it to obsidian_vault/plan_usage.py
+  (<state>/plan-usage.json, only the numbers); usage.py `Meter.line` leads with it ("Plan (Claude's own
+  figures): 5-hour block 29% (resets 23:00); week 57% …") before the API-price estimate, in game_state,
+  check-ins and queue_status. Only talk turns report it (ticks and errands use plain JSON output).
 - **Glow layering** (branch `godot/glow-layering`; OWNER's first look: "a flame glow on the wall in
   front of it makes no sense"): world_view.gd draws the floor itself and the standing scene in Slice
   children, in depth order: runs of pieces, each glowing piece ending its run and followed by an

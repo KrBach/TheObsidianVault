@@ -124,6 +124,19 @@ def build_prompt(world: dict, payload: dict, memory: str = "", cat: str = "") ->
     rooms = {r["id"]: r["name"] for v in views.values() for r in v.get("rooms", [])}
     for s in spots:
         lines.append(f"- {s['id']}: {s['name']}, {rooms.get(s['room'], s['room'])}")
+    arrived = payload.get("arrived") if isinstance(payload.get("arrived"), dict) else None
+    if arrived:
+        step, cap = int(payload.get("chain") or 1), int(payload.get("chain_max") or ARRIVAL_CHAIN)
+        lines.append("")
+        lines.append(f"You just arrived at {arrived.get('name') or 'the place you chose'} (stop {step} of at most {cap} "
+                     "on this walk). What you see here:")
+        lines.append(str(payload.get("look") or "nothing in particular.")[:2500])
+        lines.append("")
+        lines.append('Now you may go on to another place (with a reason), settle here ("rest"), tend the cat, place a '
+                     'piece of furniture nearby ("place": {"item": "<piece>", "x": X, "y": Y}) or clear one ("clear": '
+                     '{"x": X, "y": Y}), or end the walk ("stop": true). Only do something you have a reason for; it '
+                     'is fine to stop. Give your reason in "why". Answer with the JSON object only.')
+        return "\n".join(lines)
     lines.append("")
     lines.append('Do you want to go somewhere, or stay ("stay" keeps what you are doing)? If you want a little round '
                  'after that, add up to two more places under "then", each with its own reason. Answer with the JSON object only.')
@@ -159,6 +172,12 @@ def parse(reply: str, world: dict) -> dict:
         if about:
             think = {"about": about, "why": " ".join(str(data["think"].get("why") or "").split())[:300]}
     cat = str(data.get("cat") or "").strip().lower()
+    furnish = None  # an arrival check-in's change to the room: place or clear one piece
+    if isinstance(data.get("place"), dict) and str(data["place"].get("item") or "").strip():
+        furnish = {"place": str(data["place"]["item"]).strip().lower(), "x": data["place"].get("x"), "y": data["place"].get("y")}
+    elif isinstance(data.get("clear"), dict):
+        furnish = {"clear": True, "x": data["clear"].get("x"), "y": data["clear"].get("y")}
+    stop = data.get("stop") is True
     spot = spots.get(go)
     if not spot:
         res = {"go": "stay", "at": None, "say": say, "why": why, "plan": plan, "rest": rest}
@@ -170,6 +189,10 @@ def parse(reply: str, world: dict) -> dict:
         res["think"] = think
     if cat in CAT_ACTIONS:
         res["tend_cat"] = cat
+    if furnish:
+        res["furnish"] = furnish
+    if stop:
+        res["stop"] = True
     return res
 
 
@@ -284,9 +307,13 @@ class LastTalk:
             pass
 
 
+ARRIVAL_CHAIN = 8  # arrival check-ins in a row before the normal timer takes over (Tally's request, 1 Dec)
+
+
 class Ticker:
-    def __init__(self, cfg, brain, errands=None, queue_note=None):
+    def __init__(self, cfg, brain, errands=None, queue_note=None, layout=None):
         self.cfg, self.brain = cfg, brain
+        self.layout = layout  # world.World: an arrival check-in looks around (look_closer) and may place or clear
         self.queue_note = queue_note  # the usage meter and the errand queue, as text (read-only)
         self.lock = threading.Lock()
         self.thoughts = Thoughts(cfg, errands)
@@ -315,6 +342,14 @@ class Ticker:
                     self.cat.save(payload["cat"])
                 except CatError:
                     pass
+            arrived = isinstance(payload.get("arrived"), dict)
+            if arrived and self.layout is not None:
+                from .vault_mcp import look_text
+                tx, ty = _xy(payload.get("tally"), tuple(world.get("tally", (0, 0))))
+                try:
+                    payload["look"] = look_text(self.layout, tx, ty, _lvl(payload.get("tally")))
+                except Exception:  # noqa: BLE001 - a look that fails leaves the check-in without it
+                    payload["look"] = ""
             prompt = build_prompt(world, payload, self.moves.for_prompt(4), self.cat.for_prompt(payload.get("tally")))
             fill = getattr(self.cfg, "fill", lambda t: t)
             reply = self.brain.muse(fill(self.sketch), fill(prompt), self.cfg.tick_model)
@@ -334,8 +369,25 @@ class Ticker:
                 res["cat"] = done
         if think and self.thoughts.start(think):
             res["thinking"] = think["about"]
+        furnish = res.pop("furnish", None)
+        arrived = isinstance(payload.get("arrived"), dict)
+        if furnish and arrived and self.layout is not None:  # the same rules as place_furniture/clear_furniture
+            try:
+                lv = _lvl(payload.get("tally"))
+                done = (self.layout.clear(furnish["x"], furnish["y"], lv) if furnish.get("clear") else
+                        self.layout.place(furnish["place"], furnish["x"], furnish["y"], lv))
+                res["furnished"], res["world"] = done, True
+            except Exception as e:  # noqa: BLE001 - a refused change is reported, not raised
+                res["furnished"] = f"Not done: {e}"[:200]
         # Write the choice down in Tally's own words, so the conversation and the next tick remember it.
         kind = "settle" if res.get("rest") else ("stay" if res["go"] == "stay" else "go")
-        self.moves.add("tick", kind, res.get("name", "") if res["go"] != "stay" else "", res.get("why", ""),
-                       res.get("say", ""), res.get("plan"), res.get("room", ""), how=res.get("rest", ""))
+        why = res.get("why", "")
+        if arrived:  # each step of an arrival chain says which step it was and what it did
+            kind = ("place" if furnish and not furnish.get("clear") else "clear") if furnish else ("stop" if res.get("stop") else kind)
+            why = f"[arrival {int(payload.get('chain') or 1)}/{int(payload.get('chain_max') or ARRIVAL_CHAIN)}] {why}".strip()
+            if res.get("furnished"):
+                why += f" ({res['furnished']})"
+        self.moves.add("arrive" if arrived else "tick", kind, res.get("name", "") if res["go"] != "stay" else "", why,
+                       res.get("say", ""), res.get("plan"), res.get("room", ""), how=res.get("rest", ""),
+                       item=(furnish or {}).get("place", "") if furnish else "")
         return res

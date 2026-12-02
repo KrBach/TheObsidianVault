@@ -124,6 +124,7 @@ CLAUDE_MISSING = (
 
 
 class Brain:
+    on_rate_limit = None  # called with each rate_limit_event's rate_limit_info (plan_usage.PlanUsage.record)
     name = "brain"
 
     def talk(self, text: str) -> Iterator[dict]:
@@ -262,6 +263,8 @@ class ClaudeCodeBrain(Brain):
                     continue
                 if msg.get("session_id"):
                     self.session_id = msg["session_id"]
+                if msg.get("type") == "rate_limit_event" and self.on_rate_limit:
+                    self.on_rate_limit(msg.get("rate_limit_info") or {})  # the plan's real usage (plan_usage.py)
                 if msg.get("type") == "assistant" and not msg.get("parent_tool_use_id"):
                     n = self.usage_tokens((msg.get("message") or {}).get("usage"))
                     if n:  # the latest call in this turn is the best guess at the context's size

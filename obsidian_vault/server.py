@@ -27,6 +27,7 @@ from .ledger import Ledger, LedgerError
 from .moves import MoveLog
 from . import vault_rooms
 from .art import ArtChoice, ArtError
+from .plan_usage import PlanUsage
 from .assets import list_assets
 from .persona import Persona, guest_shelves, load_guest_persona, load_persona, vault_shelves
 from .rotation import Rotation
@@ -50,6 +51,7 @@ class Game:
         self.persona: Persona = load_persona(cfg)
         self.brain: Brain = make_brain(cfg, self.persona)
         self.meter = Meter(cfg)
+        self.plan_usage = PlanUsage(cfg.state_dir)  # the plan's own figures, from each turn's rate_limit_event
         self.errands = Errands(cfg, on_finish=lambda: self.scheduler.poke())
         self.scheduler = Scheduler(cfg, self.errands, self.meter)  # its timer starts in main()
         for title in self.errands.close_interrupted():  # cut off by the last restart
@@ -57,8 +59,8 @@ class Game:
         self.board = Board(cfg)
         self.ledger = Ledger(cfg, on_errand=self.errands.start, on_schedule=self.schedule_errand)
         self.moves = MoveLog(cfg.state_dir, cfg.timezone, cfg.fill)
-        self.ticker = Ticker(cfg, self.brain, self.errands, queue_note=self.tick_queue_note)
         self.layout = World(cfg.state_dir)
+        self.ticker = Ticker(cfg, self.brain, self.errands, queue_note=self.tick_queue_note, layout=self.layout)
         self.cat = Cat(cfg.state_dir)
         self.art = ArtChoice(cfg.state_dir)  # which version of each piece's art shows (art.py)
         self.vellum = VellumParser(self.cat, companion=cfg.companion)
@@ -66,6 +68,7 @@ class Game:
         self.brass_talk = BrassTalk(cfg, self.brain)
         self.auth = Auth(cfg.state_dir)
         self.guest_brain: Brain = make_guest_brain(cfg, load_guest_persona(cfg))
+        self.brain.on_rate_limit = self.guest_brain.on_rate_limit = self.plan_usage.record  # the plan's real usage
         self.rotation = Rotation(cfg, self.brain)  # when OWNER's conversation closes, and the handoff
         self.server = None  # the HTTP server, so Quit can stop it (set in main)
         # "Quit when done" (client mode): the client has gone, the server stays only until the errands
