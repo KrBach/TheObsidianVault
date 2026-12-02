@@ -1,11 +1,11 @@
 """Make a portrait clip loop without a visible jump, and shrink it for the game.
 
-Run: python3 -m obsidian_vault.loop_clip in.mp4 web/portraits/tally-think.mp4 [--fade 0.5] [--width 480]
+Run: python3 -m obsidian_vault.loop_clip in.mp4 art/portraits/tally-think.mp4 [--fade 0.5] [--width 480]
 
 Needs ffmpeg. It measures how different the first and last frames are (the "seam"),
 then cross-fades the end of the clip into its start, so the last frame leads straight
 back into the first. The result has no audio, is scaled to --width, and starts fast
-in the browser (faststart).
+in the client (faststart).
 """
 
 from __future__ import annotations

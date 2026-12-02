@@ -1,7 +1,7 @@
 extends PanelContainer
-## The test room, after web/js/testroom.js: a debug view for judging a drop-in sprite
+## The test room, after the old browser client's testroom.js: a debug view for judging a drop-in sprite
 ## (docs/tile-spec.md). For the chosen tile it draws, at every zoom and under each sample light (dark,
-## bright, and each by a fire), the file from web/assets/ next to the art the game draws without it.
+## bright, and each by a fire), the file from art/assets/ next to the art the game draws without it.
 ## When the file has a self-lit mask (<id>_glow.png), a third column shows it without the mask. All
 ## through world_view.gd's own drawing and lighting (a second view in sample mode), so what shows here
 ## is what the map shows. Opened with F9 or "Test room" in the game menu.

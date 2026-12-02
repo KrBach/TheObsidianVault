@@ -12,6 +12,7 @@ import threading
 import time
 import urllib.request
 import webbrowser
+from pathlib import Path
 from http.cookies import SimpleCookie
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -40,7 +41,8 @@ from .usage import Meter
 from .vellum import VellumParser, tile_at
 from .world import World, WorldError
 
-WEB_DIR = REPO_ROOT / "web"
+ART_DIR = REPO_ROOT / "art"  # the game's art: assets, portraits, sprites and fonts (the Godot client reads it)
+ART_TYPES = {".png", ".jpg", ".jpeg", ".webp", ".ttf", ".woff2", ".json"}  # what the art route hands out
 # The shape of the /api/ endpoints (docs/api.md). Raise it whenever an endpoint changes what it takes
 # or returns, and regenerate tests/api_examples/ (scripts/api_examples.py). Clients check it at start.
 API_VERSION = 1
@@ -159,7 +161,7 @@ class Game:
         if not guest:  # the real vault on the shelves and in the Graph Room; read-only (vault_rooms.py)
             vault_rooms.apply(world, self.cfg.core_dir)
         world["names"] = self.names()
-        # drop-in sprites (docs/tile-spec.md): web/assets/, with the chosen art versions swapped in (art.py)
+        # drop-in sprites (docs/tile-spec.md): art/assets/, with the chosen art versions swapped in (art.py)
         world["asset_paths"] = self.art.resolve(list_assets())
         world["assets"] = list(world["asset_paths"])
         world["paintings"] = [] if guest else self.atelier.hung(None)  # Tally's paintings on every floor's walls (atelier.py)
@@ -271,20 +273,22 @@ def make_handler(game: Game, token: str | None = None):
     client_mode = token is not None  # (do_POST has a local `token` of its own: the login's)
 
     class Handler(SimpleHTTPRequestHandler):
-        # the UI's pixel font (web/fonts/); older Pythons don't know these types
+        # the pixel font (art/fonts/); older Pythons don't know these types
         extensions_map = {**SimpleHTTPRequestHandler.extensions_map,
                           ".ttf": "font/ttf", ".woff2": "font/woff2"}
 
         def __init__(self, *args, **kwargs):
-            super().__init__(*args, directory=str(WEB_DIR), **kwargs)
+            super().__init__(*args, directory=str(ART_DIR), **kwargs)
 
         def log_message(self, fmt, *args):  # keep the terminal quiet
             pass
 
+        def list_directory(self, path):  # never a folder listing
+            self._json({"error": "not found"}, HTTPStatus.NOT_FOUND)
+            return None
+
         def end_headers(self):
-            # The game's files change when you pull; make the browser check for a newer copy
-            # every time instead of mixing cached old scripts with new ones.
-            self.send_header("Cache-Control", "no-cache")
+            self.send_header("Cache-Control", "no-cache")  # art changes when you pull or Tally picks a version
             super().end_headers()
 
         def _json(self, data, status=HTTPStatus.OK):
@@ -369,7 +373,9 @@ def make_handler(game: Game, token: str | None = None):
                 if not p:
                     return self._json({"error": "no portrait"}, HTTPStatus.NOT_FOUND)
                 return self._bytes(p.read_bytes(), {"png": "image/png", "jpg": "image/jpeg", "webp": "image/webp"}[p.suffix[1:]])
-            if not self.path.startswith("/api/"):
+            if not self.path.startswith("/api/"):  # a file under art/ (a portrait, a sprite): images and fonts only
+                if Path(self.path.split("?")[0]).suffix.lower() not in ART_TYPES:
+                    return self._json({"error": "not found"}, HTTPStatus.NOT_FOUND)
                 return super().do_GET()
             role = self._gate()
             if not role:
@@ -526,7 +532,7 @@ def make_handler(game: Game, token: str | None = None):
                     return self._json({"ok": False, "error": str(e)}, HTTPStatus.BAD_REQUEST)
                 return self._json({"ok": True})
 
-            if self.path == "/api/cat":  # the browser says where the cat is (OWNER's game only)
+            if self.path == "/api/cat":  # the client says where the cat is (OWNER's game only)
                 if guest:
                     return self._json({"ok": True, "skipped": "guest"})
                 try:
@@ -561,7 +567,7 @@ def make_handler(game: Game, token: str | None = None):
                                       HTTPStatus.BAD_GATEWAY)
                 return self._json({"ok": True, "reply": reply})
 
-            if self.path == "/api/brass/seen":  # the browser played out Brass's walk to the notice board
+            if self.path == "/api/brass/seen":  # the client played out Brass's walk to the notice board
                 game.brass.seen_walk(str(payload.get("errand", "")))
                 return self._json(game.brass_state())
 
@@ -672,7 +678,7 @@ def make_handler(game: Game, token: str | None = None):
                 pass
 
         def _stream(self, brain: Brain, text: str, guest: bool = False, said: str = "", started: bool = False) -> bool:
-            """Stream one turn to the browser. Returns True if it finished without an error."""
+            """Stream one turn to the client. Returns True if it finished without an error."""
             if not started:
                 self._start_stream()
             layout_before = (game.layout.version(), game.art.version(), game.atelier_version())

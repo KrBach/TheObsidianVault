@@ -45,7 +45,7 @@ func test_the_way_between_floors_goes_through_the_middle() -> void:
 
 func test_the_owner_steps_onto_the_stairs_and_the_view_goes_down() -> void:
 	var v = WorldView.new()
-	v.set_world(world(), repo().path_join("web"))
+	v.set_world(world(), repo().path_join("art"))
 	v.place_player(Vector2i(54, 25))
 	var said := []
 	v.on_log = func(t: String): said.append(t)
@@ -61,7 +61,7 @@ func test_the_owner_steps_onto_the_stairs_and_the_view_goes_down() -> void:
 
 func test_a_click_across_the_room_does_not_take_the_stairs_by_the_way() -> void:
 	var v = WorldView.new()
-	v.set_world(world(), repo().path_join("web"))
+	v.set_world(world(), repo().path_join("art"))
 	v.place_player(Vector2i(54, 25))
 	check(v.walk_to(Vector2i(55, 24)), "a way round")
 	check(Vector2i(55, 25) not in v.player["path"], "not over the stairs: %s" % [v.player["path"]])
@@ -137,7 +137,7 @@ func test_tallys_line_names_the_floor_and_which_way() -> void:
 
 func test_the_atelier_is_up_the_stairs_in_the_hearth() -> void:
 	var v = WorldView.new()
-	v.set_world(world(), repo().path_join("web"))
+	v.set_world(world(), repo().path_join("art"))
 	v.place_player(Vector2i(34, 25))
 	check(v.step(-1, 0), "onto the stairs up")
 	eq([v.shown, v.room_at(v.player["x"], v.player["y"]).get("id", "")], [1, "atelier"])

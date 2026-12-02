@@ -2,9 +2,9 @@
 
 A small caps-only bitmap face (5x7 capitals, lowercase maps to the capitals) for interface headings
 and labels. It is drawn for this game and dedicated to the public domain (CC0 1.0); see
-web/fonts/README.md. The font file is generated, so edit the glyphs here and rebuild:
+art/fonts/README.md. The font file is generated, so edit the glyphs here and rebuild:
 
-    python3 -m obsidian_vault.pixel_font            # writes web/fonts/vault-pixel.ttf
+    python3 -m obsidian_vault.pixel_font            # writes art/fonts/vault-pixel.ttf
 
 The writer is plain Python (no fontTools): every lit pixel row-run becomes a square-cornered
 TrueType contour, one font unit grid step per pixel. One pixel is 1/8 em, so the face is crisp at
@@ -24,7 +24,7 @@ PX = UPEM // 8          # one pixel in font units
 CAP = 7                 # rows above the baseline
 DESC = 2                # rows below it
 SPACE_PX = 4            # advance of the space, in pixels
-OUT = Path(__file__).resolve().parent.parent / "web" / "fonts" / "vault-pixel.ttf"
+OUT = Path(__file__).resolve().parent.parent / "art" / "fonts" / "vault-pixel.ttf"
 # a fixed timestamp, so a rebuild gives the same bytes (seconds since 1904-01-01; 2026-11-29)
 STAMP = 3847392000
 

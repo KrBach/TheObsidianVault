@@ -220,7 +220,7 @@ class NarrationTest(unittest.TestCase):
         self.assertNotRegex(prompt, self.DESK_WAIT)
 
     def test_no_desk_wait_left_in_his_text(self):
-        files = ["obsidian_vault/brass.py", "web/js/denizens.js", "context/brass-talk.md", "context/the-vault-game.md",
+        files = ["obsidian_vault/brass.py", "godot/world/residents.gd", "context/brass-talk.md", "context/the-vault-game.md",
                  "world/tiles.json", "README.md"]
         for name in files:
             text = (ROOT / name).read_text(encoding="utf-8")

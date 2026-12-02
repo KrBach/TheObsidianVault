@@ -1,6 +1,6 @@
 extends PanelContainer
 ## The notice board: errand reports, pages from the vault's "Claude outputs" folder, and links Tally
-## pins (after web/js/board.js). Read-only: a list, and a page per item. Opened with B, from the
+## pins (after the old browser client's board.js). Read-only: a list, and a page per item. Opened with B, from the
 ## right-click menu on the board in the Entrance Hall, or the flag at the top right. Talks to the
 ## server only through Backend (/api/board, /api/board/report/<id>, /api/board/file/<id>, /api/queue).
 ##

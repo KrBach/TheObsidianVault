@@ -1,7 +1,7 @@
 """Tests for Vellum on a lap (cat.py, laps): the odds by tier, only a sleepy cat and only onto someone
 sitting, hopping down when they move, the game_state words, and the parser's two lap lines.
 
-The browser plays the lap out (web/js/denizens.js) with these rules and odds from the server.
+The Godot client plays the lap out (godot/world/residents.gd) with these rules and odds from the server.
 
 Run: python3 -m unittest discover -s tests
 """

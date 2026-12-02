@@ -1,5 +1,5 @@
 extends RefCounted
-## Tally's own movement: a port of "Tally moves" in web/js/main.js (keep them in step). Tally always has
+## Tally's own movement: a port of "Tally moves" in the old browser client's main.js. Tally always has
 ## something they are doing, and why (`doing`):
 ##   round   no choice in force. With check-ins on, Tally stays put until the next check-in chooses;
 ##           with them off, the game walks Tally between world.tally_posts (not their choice)

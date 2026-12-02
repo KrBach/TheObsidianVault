@@ -1,5 +1,5 @@
 extends PanelContainer
-## The game menu (Esc), after the browser's MENU in web/index.html: the settings column on the left,
+## The game menu (Esc), after the browser's MENU in the old browser client's index.html: the settings column on the left,
 ## the controls on the right. Entries the Godot client has no screen for yet are shown disabled, with
 ## why, so the menu matches the browser's without pretending. Quitting asks first, then shows what
 ## Tally left (main.gd does the calls).

@@ -1,5 +1,5 @@
 extends RefCounted
-## Walking on the map: a port of the owner's movement in web/js/main.js (keep them in step). Straight
+## Walking on the map: a port of the owner's movement in the old browser client's main.js. Straight
 ## grid steps; a cell is walkable when its tile is not solid and nobody stands on it.
 
 ## Keys to grid steps, as KEYS in main.js (arrows, WASD, vi keys; the diagonals on the number pad's

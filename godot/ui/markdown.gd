@@ -1,5 +1,5 @@
 extends RefCounted
-## Markdown to BBCode for RichTextLabel, the subset web/js/markdown.js renders: headings, **bold**,
+## Markdown to BBCode for RichTextLabel, the subset the old browser client's markdown.js renders: headings, **bold**,
 ## *italics*, `code`, [links](url), "- " and "1. " lists, > quotes, --- rules and ``` code blocks.
 ## Square brackets in the text stay text. Links become [url] tags; the board opens only http(s) ones.
 

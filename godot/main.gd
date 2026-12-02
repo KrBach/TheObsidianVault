@@ -376,7 +376,7 @@ func _load_world() -> void:
 	_world.on_level = _on_level
 	add_child(_world)
 	move_child(_world, 0)  # below the menu
-	_world.set_world(res["body"], Backend.repo_root().path_join("web"))
+	_world.set_world(res["body"], Backend.repo_root().path_join("art"))
 	var spawn := Vector2i(_world.spawn_cell())
 	_world.place_player(spawn)
 	# the owner carries a small lantern (moved with them in _process)
@@ -465,7 +465,7 @@ func _load_world() -> void:
 	if GameSettings.arg("scenario") == "atelier_room":  # up the stairs in the Hearth, into the Atelier at noon
 		# a sample painting on the Atelier's west wall: paintings hang on every floor
 		_world.world["paintings"] = [{"id": "sample", "caption": "A sample", "date": "2026-12-02", "at": [1, 8], "level": 1, "face": "east"}]
-		_world.set_world(_world.world, Backend.repo_root().path_join("web"))
+		_world.set_world(_world.world, Backend.repo_root().path_join("art"))
 		var up_img := Image.new()
 		up_img.load_png_from_buffer(preload("res://tests/sample_png.gd").cushion())
 		_world.painting_tex["sample"] = ImageTexture.create_from_image(up_img)
@@ -477,7 +477,7 @@ func _load_world() -> void:
 		_world.queue_redraw()
 	if GameSettings.arg("scenario") in ["atelier", "painting_open"]:  # a painting on the Hearth's north wall, west of the fire (sample picture)
 		_world.world["paintings"] = [{"id": "sample", "caption": "A sample", "date": "2026-12-02", "at": [41, 2], "level": 0, "face": "south"}]
-		_world.set_world(_world.world, Backend.repo_root().path_join("web"))
+		_world.set_world(_world.world, Backend.repo_root().path_join("art"))
 		var img := Image.new()
 		img.load_png_from_buffer(preload("res://tests/sample_png.gd").cushion())
 		_world.painting_tex["sample"] = ImageTexture.create_from_image(img)
@@ -1059,7 +1059,7 @@ func _on_menu(i: int) -> void:
 
 ## Who is who in the dialogue: Tally's picture and clips, and OWNER's (from the server if uploaded).
 func _setup_cards(w: Dictionary) -> void:
-	var web := Backend.repo_root().path_join("web")
+	var web := Backend.repo_root().path_join("art")
 	var creatures: Dictionary = w.get("creatures", {})
 	var names: Dictionary = w.get("names", {})
 	var t: Dictionary = creatures.get("tally", {})
@@ -1436,7 +1436,7 @@ func _reload_world() -> void:
 	if res["status"] == 200:
 		var keep := Vector2i(_world.player["x"], _world.player["y"])
 		var t_keep := {"x": _world.tally["x"], "y": _world.tally["y"], "rx": _world.tally["rx"], "ry": _world.tally["ry"], "level": _world.tally.get("level", 0)}
-		_world.set_world(res["body"], Backend.repo_root().path_join("web"))
+		_world.set_world(res["body"], Backend.repo_root().path_join("art"))
 		_world.tally.merge(t_keep, true)  # Tally stays where they are, not where the game last saved them
 		_world.place_player(keep)
 		if _mind:
@@ -1475,7 +1475,7 @@ func open_testroom(id: String = "") -> void:
 		_testroom.closed.connect(func(): _testroom_layer.visible = false)
 		_testroom.use_art.connect(_use_art)
 		center.add_child(_testroom)
-	_testroom.setup(_world.world, Backend.repo_root().path_join("web"))  # the files as they are now
+	_testroom.setup(_world.world, Backend.repo_root().path_join("art"))  # the files as they are now
 	var art := await Backend.request("GET", "/api/art")
 	_testroom.set_art(art["body"].get("pieces", {}) if art["status"] == 200 and art["body"] is Dictionary else {})
 	if id != "":

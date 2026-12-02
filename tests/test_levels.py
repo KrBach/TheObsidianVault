@@ -5,9 +5,6 @@ Saves written before levels existed (no "level" anywhere) must keep working and 
 
 import copy
 import json
-import re
-import shutil
-import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -92,17 +89,6 @@ class LevelMigrationTest(unittest.TestCase):
         res = cat.tend("tally", "pet", {"x": 25, "y": 2, "level": -1})  # same cell, one floor down
         self.assertFalse(res["ok"])
         self.assertIn("another level", res["text"])
-
-
-class ResidentLevelsInTheBrowserTest(unittest.TestCase):
-    def test_every_resident_starts_on_level_0(self):
-        main = (ROOT / "web" / "js" / "main.js").read_text(encoding="utf-8")
-        den = (ROOT / "web" / "js" / "denizens.js").read_text(encoding="utf-8")
-        self.assertIn('player: { kind: "player", x: 0, y: 0, level: 0', main)
-        self.assertIn('tally: { kind: "tally", x: 0, y: 0, level: 0', main)
-        for kind in ("cat", "imp", "brass"):
-            self.assertRegex(den, rf'const {kind} = \{{ kind: "{kind}", x: [^,]+, y: [^,]+, level: 0,')
-        self.assertIn("t.level = saved.level || 0", main)  # an old Tally save comes back on level 0
 
 
 CELLAR = -1
@@ -320,68 +306,6 @@ class TickOnLevelsTest(unittest.TestCase):
         self.assertIn("- cellar: down in the cellar, below the Hearth's east stairs, The Cellar", prompt)
         self.assertEqual(parse('{"go": "cellar"}', world)["level"], CELLAR)
         self.assertEqual(parse('{"go": "pool"}', world)["level"], 0)
-
-
-# Stair transitions in the browser's own code (web/js/levels.js), in macOS's JavaScript runner.
-LEVELS_JS = ROOT / "web" / "js" / "levels.js"
-
-
-def run_levels_js(body: str):
-    src = LEVELS_JS.read_text(encoding="utf-8")
-    src = re.sub(r"^export ", "", src, flags=re.M)
-    stairs = json.loads((ROOT / "world" / "vault.json").read_text(encoding="utf-8"))["stairs"]
-    script = f"const STAIRS = {json.dumps(stairs)};\n{src}\n{body}"
-    with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as f:
-        f.write(script)
-    try:
-        done = subprocess.run(["osascript", "-l", "JavaScript", f.name], capture_output=True, text=True, timeout=60)
-    finally:
-        Path(f.name).unlink()
-    if done.returncode:
-        raise AssertionError(done.stderr)
-    return json.loads(done.stdout)
-
-
-@unittest.skipUnless(shutil.which("osascript"), "needs macOS's JavaScript runner")
-class StairTransitionsTest(unittest.TestCase):
-    def test_down_and_back_up(self):
-        out = run_levels_js(r"""
-const e = { x: 55, y: 25, rx: 55.4, ry: 24.6, level: 0, pose: { how: "sit" } };
-const r = [];
-const down = stairAt(STAIRS, e.x, e.y, e.level);
-r.push(land(e, down), { x: e.x, y: e.y, rx: e.rx, ry: e.ry, level: e.level, pose: e.pose });
-r.push(stairAt(STAIRS, 2, 1, -1) || null);          // the landing is not itself a flight
-r.push(stairAt(STAIRS, 1, 1, 0) || null);           // (1,1) on the ground floor is wall, no flight
-const up = stairAt(STAIRS, 1, 1, -1);
-r.push(land(e, up), { x: e.x, y: e.y, level: e.level });
-r.push(stairsToward(STAIRS, 0, -1).map((s) => s.at), stairsToward(STAIRS, -1, 0).map((s) => s.at), stairsToward(STAIRS, 0, 3));
-JSON.stringify(r);
-""")
-        self.assertEqual(out[0], "down")
-        self.assertEqual(out[1], {"x": 2, "y": 1, "rx": 2, "ry": 1, "level": -1, "pose": None})
-        self.assertIsNone(out[2])
-        self.assertIsNone(out[3])
-        self.assertEqual(out[4], "up")
-        self.assertEqual(out[5], {"x": 54, "y": 25, "level": 0})
-        self.assertEqual(out[6:], [[[55, 25]], [[1, 1]], []])
-
-    def test_main_and_iso_still_parse(self):
-        """main.js and iso.js as plain scripts (imports dropped), parsed but not run: catches a syntax slip."""
-        for name in ("main.js", "iso.js"):
-            src = (ROOT / "web" / "js" / name).read_text(encoding="utf-8")
-            src = re.sub(r"^export ", "", re.sub(r"^import .*$", "", src, flags=re.M), flags=re.M)
-            out = run_levels_js(f"new Function({json.dumps(src)}); JSON.stringify('parsed');")
-            self.assertEqual(out, "parsed", name)
-
-    def test_main_takes_the_stairs_for_the_owner_and_tally(self):
-        main = (ROOT / "web" / "js" / "main.js").read_text(encoding="utf-8")
-        mv = main[main.index("function move("):main.index("async function atTheDoor(")]
-        self.assertIn("if (flight) return takeStairs(state.player, flight);", mv)
-        st = main[main.index("function stepTally("):main.index("function tallyTick(")]
-        self.assertIn("t.viaStairs && stairAt(nx, ny, lv)", st)  # Tally takes stairs only on a route that needs them
-        den = main[main.index("const groundTile"):main.index("state.denizens.restore(")]
-        self.assertIn("createDenizens(groundWorld", den)  # Vellum, the imp and Brass stay on the ground floor
-        self.assertIn("tileAt: groundTile", den)
 
 
 if __name__ == "__main__":

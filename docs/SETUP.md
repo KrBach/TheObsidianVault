@@ -10,7 +10,7 @@ All paths, names and folder names below are placeholders. Replace them with your
 
 ```
 Obsidian vault (private, on your machine)          this repo (public)
-├── bootstrap.md   how the assistant works         ├── the game (Python server + browser)
+├── bootstrap.md   how the assistant works         ├── the game (Python server + Godot client)
 ├── soul.md        who the assistant is            ├── context/  rules for the game only
 ├── agent-failure-log.md                           └── world/    the map and furniture
 ├── INDEX.md       map of your notes
@@ -110,8 +110,10 @@ Rules that only apply in one place, such as "replies in the game are short", go 
 ```sh
 git clone https://github.com/<you>/TheObsidianVault.git
 cd TheObsidianVault
-python3 -m obsidian_vault
+godot --path godot          # needs Godot 4.7: brew install --cask godot
 ```
+
+The game starts its own server and stops it when you quit.
 
 On first run the game creates your **local settings file**, outside the game's folder, so pulling a new version or downloading a fresh copy never touches it:
 
@@ -125,7 +127,7 @@ It starts as a copy of `config.example.toml` (placeholders only) with the vault 
 [names]
 owner = "Robin"                   # your name, as the game and the companion use it
 companion = "Tally"               # your companion's name
-owner_portrait = ""               # optional: an image under web/, e.g. "portraits/me.jpg"
+owner_portrait = ""               # optional: an image under art/, e.g. "portraits/me.jpg"
 
 [tally]
 core_dir = "~/Vaults/Private"     # the folder with bootstrap.md and soul.md
@@ -187,7 +189,7 @@ Review an errand's branch and merge it yourself on GitHub. The `[errands]` secti
 ## 7. Make it yours
 
 - **Names:** open the menu in the game (Esc) and choose **Character** to set your name, your companion's name, a portrait, the time zone and your password. Names and the time zone are written to `[names]` and `[tally]` in your settings file, the same file you can edit by hand. The code and the context files never name anyone. They say OWNER where your name goes and Tally where the companion's does, and the game fills in your names everywhere: on screen, in the login card, in what the companion is told, in tool texts, in the short check-ins and in errand briefs. Your companion's character itself comes from your `soul.md`.
-- **Portrait:** put an image in `web/portraits/` and set `[names] owner_portrait = "portraits/<file>"`. The companion's portrait and animations are set in `world/tiles.json` under `creatures.tally`.
+- **Portrait:** put an image in `art/portraits/` and set `[names] owner_portrait = "portraits/<file>"`. The companion's portrait and animations are set in `world/tiles.json` under `creatures.tally`.
 - **The map:** `world/vault.json` is the layout. Run `python3 -m obsidian_vault.check_map` after editing it. The companion can also move furniture and name places itself, and those changes live in `.vault-state/world.json`.
 - **The rules for the game:** `context/the-vault-game.md` (talking in the game), `context/tally-tick.md` (the short check-ins between conversations) and `context/tally-guest.md` (the public version for guests). Edit them freely, and keep writing OWNER where your name should go.
 

@@ -1,5 +1,5 @@
 extends PanelContainer
-## The Character window (owner only), after web/js/character.js: your name, your companion's name,
+## The Character window (owner only), after the old browser client's character.js: your name, your companion's name,
 ## your portrait, the time zone for log timestamps, and your password. Names and time zone go into the
 ## local settings file (outside the game's folder); the portrait and the password hash stay in the
 ## state folder. Talks to the server only through Backend (GET and POST /api/character).

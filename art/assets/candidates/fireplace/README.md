@@ -82,7 +82,7 @@ makes the eye take the middle of the whole block.
   with the ornaments: **`wide14_mantel.png`**.
 - The flame: PixelLab `animate_image` on a 40 × 40 crop of the opening (6 frames). Only the
   opening's pixels (fire, the dark inside, the logs) are taken from each frame; the stone stays put.
-- **`anim14/`** is ready to drop into `web/assets/`, named as the game loads them (PR #94, "Moving
+- **`anim14/`** is ready to drop into `art/assets/`, named as the game loads them (PR #94, "Moving
   art"): `fireplace.png`, `fireplace_side.png` (left cheek), `fireplace_side_e.png` (right cheek), each
   with `_f1`–`_f6` frames and a `_glow` mask per frame.
 - `preview-wide14-fire.gif`: the flame playing (x4). `preview-hearth-wide14.png`: frame 0 in the Hearth
@@ -97,7 +97,7 @@ makes the eye take the middle of the whole block.
   pulsing with the flame (brighter on the tall frames, dimmer on the low ones). The shades are in
   each frame's `_glow` mask, so the inside stays lit in a dark room (it is lit by its own fire).
   The fireplace still lights the room as before (its light in world/tiles.json).
-- **`anim15/`** replaces `anim14/`: ready to drop into `web/assets/`, the same names.
+- **`anim15/`** replaces `anim14/`: ready to drop into `art/assets/`, the same names.
   `preview-wide15-fire.gif` (x4), `preview-hearth-wide15.png` (frame 0 in the game).
 
 ## Round five: the fire deeper in (Kristian, 1 Dec)

@@ -44,7 +44,7 @@ class PixelFont(unittest.TestCase):
     def test_committed_file_is_current(self):
         self.assertTrue(pixel_font.OUT.exists(), "run: python3 -m obsidian_vault.pixel_font")
         self.assertEqual(pixel_font.OUT.read_bytes(), self.data,
-                         "web/fonts/vault-pixel.ttf is stale: run python3 -m obsidian_vault.pixel_font")
+                         "art/fonts/vault-pixel.ttf is stale: run python3 -m obsidian_vault.pixel_font")
 
     def test_tables_and_checksums(self):
         t = tables(self.data)

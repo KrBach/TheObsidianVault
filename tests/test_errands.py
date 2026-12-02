@@ -462,12 +462,12 @@ class CodePermissionTest(unittest.TestCase):
         from obsidian_vault.errands import CODE_ALLOWED_BASE
         self.assertIn("Bash(python3 scripts/fetch_asset.py:*)", CODE_ALLOWED_BASE)
         url = "https://api.pixellab.ai/mcp/images/abc/download"
-        self.assertTrue(_permitted(f"python3 scripts/fetch_asset.py {url} web/assets/wall.png", self.BRANCH))
-        self.assertTrue(_permitted(f"python3 scripts/fetch_asset.py {url} web/assets/wall.png --expect 64x64",
+        self.assertTrue(_permitted(f"python3 scripts/fetch_asset.py {url} art/assets/wall.png", self.BRANCH))
+        self.assertTrue(_permitted(f"python3 scripts/fetch_asset.py {url} art/assets/wall.png --expect 64x64",
                                    self.BRANCH))
         for command in ("python3", "python3 -c print(1)", "python3 scripts/other.py", f"curl -o x.png {url}",
                         "python3 scripts/fetch_asset.pyx", "python3 ./scripts/fetch_asset.py",
-                        "cp /tmp/x.png web/assets/x.png", f"wget {url}"):
+                        "cp /tmp/x.png art/assets/x.png", f"wget {url}"):
             with self.subTest(command=command):
                 self.assertFalse(_permitted(command, self.BRANCH))
         self.assertEqual([r for r in CODE_ALLOWED_BASE if r.startswith("Bash(python3")],

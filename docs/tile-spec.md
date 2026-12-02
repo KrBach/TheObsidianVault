@@ -1,8 +1,8 @@
 # Tile spec
 
 What a sprite for the isometric view has to look like, measured from the renderer as it is
-(`web/js/view.js`, `web/js/iso.js`, `web/js/palette.js`, `world/tiles.json`). If the code changes, this
-file changes with it. Drop-in files are loaded by `web/js/sprites.js` (see "Where files go").
+(`godot/world/view.gd`, `godot/world/world_view.gd`, `godot/world/lighting.gd`, `world/tiles.json`). If the code changes,
+this file changes with it. Drop-in files are loaded by `godot/world/world_view.gd` (see "Where files go").
 
 ## Grid and anchor
 
@@ -68,7 +68,7 @@ outside it is transparent padding, so the anchor stays at (32, height − 16).
 ## Wall variants
 
 The renderer works out each wall cell's variant from its four neighbours (`wallVariant` in
-`web/js/sprites.js`); the map stays one `#` per wall. A neighbour that is a wall or a door joins the
+`godot/world/walls.gd`); the map stays one `#` per wall. A neighbour that is a wall or a door joins the
 wall, so a door is a gap in a wall line, never its end. Grid directions on screen: N (y − 1) up-right,
 E (x + 1) down-right, S (y + 1) down-left, W (x − 1) up-left.
 
@@ -145,7 +145,7 @@ look stamped.
 An optional second PNG marks the parts of a sprite that give their own light: painted flames,
 candle tips, glowing cyan and magenta runes.
 
-- **Name:** the tile id, then `_glow.png`, beside the sprite in `web/assets/`: `candle.png` and
+- **Name:** the tile id, then `_glow.png`, beside the sprite in `art/assets/`: `candle.png` and
   `candle_glow.png`. Same naming rules as the sprite. A mask with no sprite is ignored.
   A wall variant can have one too (`wall_left_glow.png`), next to its own file.
 - **Size:** exactly the sprite's size, pixel for pixel.
@@ -163,7 +163,7 @@ candle tips, glowing cyan and magenta runes.
 
 ## Moving art
 
-Any drop-in can move: add frames beside it in `web/assets/` and the Godot client plays them. No
+Any drop-in can move: add frames beside it in `art/assets/` and the Godot client plays them. No
 code per piece. (The browser shows the plain file.)
 
 - **Loop frames:** `<id>.png` is frame 0, then `<id>_f1.png`, `<id>_f2.png`… (up to 24), played round
@@ -197,13 +197,13 @@ residents breathing and blinking. Small things that make the place feel lived in
 
 Candidate art is kept side by side, never thrown away, and swapped in live (obsidian_vault/art.py).
 
-- **A version** is a folder `web/assets/candidates/<piece>/<version>/` with a `version.json`
+- **A version** is a folder `art/assets/candidates/<piece>/<version>/` with a `version.json`
   (`{"title", "note", "tiles": [tile ids it draws], "preview": "preview.png"}`; `tiles` defaults to
-  `[piece]`) and its files named as in `web/assets/` (`fireplace.png`, `fireplace_f1.png`,
+  `[piece]`) and its files named as in `art/assets/` (`fireplace.png`, `fireplace_f1.png`,
   `fireplace_side_glow.png`…). Version ids: lower case, digits, `-`, `_`. Loose files in a piece's
   folder (tries, contact sheets) are not versions.
 - **The choice** per piece is saved in the game's state folder (`art.json`): a version, `drawn` (no
-  file: the game's drawn shape), or nothing (the installed art in `web/assets/`). A chosen version
+  file: the game's drawn shape), or nothing (the installed art in `art/assets/`). A chosen version
   replaces every file its tiles have; `/api/world`'s `asset_paths` says where each file is.
 - **Who swaps:** OWNER in the test room (F9: a row of buttons for the tile's piece), Tally with
   `use_art` (after `art_versions`, which shows the previews). The game draws it again at once.
@@ -217,7 +217,7 @@ Candidate art is kept side by side, never thrown away, and swapped in live (obsi
 
 A piece's light is part of its tile (world/tiles.json, `iso.light`), so it goes wherever Tally puts the
 piece: `{"color", "radius", "strength", "kind", …}`. `color` is a palette name or any `#rrggbb`. Kinds
-(godot/world/lighting.gd `light_now`, web/js/palette.js `lightNow`, the same numbers), all worked out
+(godot/world/lighting.gd `light_now`), all worked out
 from the clock and the piece's position, so two of them never move in step and a still picture repeats:
 
 - **steady** (the default): always the same.
@@ -234,7 +234,7 @@ glow on the piece in its light's colour now, swelling with its strength now, add
 beneath (the flames' glow layer). Put `at` on the glowing part (the orb, the crystal).
 
 A new piece is one tile (look, `desc`, light, `"movable": true`, a letter in world/vault.json's
-legend) plus its art in web/assets/ (with a `_glow.png` for the part that shines). Tally can then
+legend) plus its art in art/assets/ (with a `_glow.png` for the part that shines). Tally can then
 place it anywhere (`place_furniture`).
 
 ### Light ideas (not built yet)
@@ -273,7 +273,7 @@ alpha works but softens at zoom. The game keeps the file's alpha when it lights 
 
 ## Where files go, and naming
 
-- Folder: **`web/assets/`**.
+- Folder: **`art/assets/`**.
 - Name: the **tile id** from world/tiles.json, then `.png`: `wall.png`, `floor.png`, `shelf.png`,
   `brazier.png`, a wall variant name from "Wall variants" (`wall_left.png`), or a variety file (`floor_v1.png`). Lower case letters,
   digits and `_` only; other names are ignored.
@@ -283,4 +283,4 @@ alpha works but softens at zoom. The game keeps the file's alpha when it lights 
 - Judge a file in the test room: **F9**, or **Test room** in the Esc menu. The wall variants are in its
   list too; one without a file says which file it falls back to.
 
-Related: [pixellab.md](pixellab.md) (making tiles with PixelLab), [web/assets/README.md](../web/assets/README.md), [release-process.md](release-process.md)
+Related: [pixellab.md](pixellab.md) (making tiles with PixelLab), [art/assets/README.md](../art/assets/README.md), [release-process.md](release-process.md)

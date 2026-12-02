@@ -1,18 +1,18 @@
 """The vault cat: the rules for tending it, and where it is, kept across sessions.
 
-The cat walks about in the browser (scripted, no model calls). The browser tells the server where
+The cat walks about in the client (scripted, no model calls). The browser tells the server where
 it is and what mood it is in every few seconds; this module keeps that in <state_dir>/cat.json
 together with when it was last fed, so the next session finds it where it was and as hungry as
 it should be.
 
 Tending the cat (pet, feed, play, call) goes through here for everyone, so the rules are the same
 for OWNER, a guest and Tally: OWNER clicks, Tally uses the tend_cat tool or a tick. The answer is a
-one-line emote for the talk box and an effect the browser plays out. Tally's own tending is queued
-here and handed to the browser when the reply ends.
+one-line emote for the talk box and an effect the client plays out. Tally's own tending is queued
+here and handed to the client when the reply ends.
 
 The cat also remembers how much it likes Tally and OWNER (affinity, kept in cat.json and fading
 slowly over days). Its odds for walking off from a pet, and for staying put when someone it likes
-walks towards it, are worked out here; the browser uses them and the affinity to weigh where it goes.
+walks towards it, are worked out here; the client uses them and the affinity to weigh where it goes.
 Tally only ever reads it in words.
 
 The cat's name and look come from world/tiles.json (creatures.cat), not from code.
@@ -196,7 +196,7 @@ class Cat:
         if _cell(out) is None:
             out["x"] = out["y"] = None
         aff = {who: self.affinity(who, data) for who in FOND_OF}
-        out["affinity"] = aff  # for the browser's odds; Tally reads the words
+        out["affinity"] = aff  # for the client's odds; Tally reads the words
         out["stay_odds"] = {who: stay_odds(v) for who, v in aff.items()}
         steps_ = tiers()
         out["lap_odds"] = {who: lap_odds(v, steps_) for who, v in aff.items()}
@@ -246,7 +246,7 @@ class Cat:
             data["mood"] = mood
         data["asleep"] = bool(rec.get("asleep"))
         data["on"] = " ".join(str(rec.get("on") or "").split())[:40]
-        # on a lap: whose (the browser keeps it there only while they sit); asleep, or it is not a lap
+        # on a lap: whose (the client keeps it there only while they sit); asleep, or it is not a lap
         data["lap"] = rec.get("lap") if rec.get("lap") in FOND_OF and data["asleep"] else ""
         data["saved_at"] = self.clock()
         self._write(data)
@@ -256,8 +256,8 @@ class Cat:
 
     def tend(self, who: str, action: str, at, cat=None, queue: bool = False) -> dict:
         """One act of tending. who: owner, guest or tally. at: where the one tending stands.
-        cat: where the browser has the cat right now (it walks; the saved cell can be a step behind).
-        Returns {"ok", "text", "effect"}; effect is what the browser plays out."""
+        cat: where the client has the cat right now (it walks; the saved cell can be a step behind).
+        Returns {"ok", "text", "effect"}; effect is what the client plays out."""
         action = str(action or "").strip().lower()
         if action not in ACTIONS:
             raise CatError(f"no such way to tend the cat: {action!r} (pet, feed, play or call)")
@@ -347,7 +347,7 @@ class Cat:
         return next_to(seen.get("cat"), seen.get("tally"))
 
     def take_pending(self) -> list[dict]:
-        """Tally's tending since the last reply, for the browser to play out."""
+        """Tally's tending since the last reply, for the client to play out."""
         data = self._load()
         pending = data.pop("pending", None) or []
         if pending:

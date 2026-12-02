@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 class PngScaleTest(unittest.TestCase):
     def test_a_sprite_comes_back_three_times_larger_and_crisp(self):
-        data = (ROOT / "web" / "assets" / "scrying_orb.png").read_bytes()
+        data = (ROOT / "art" / "assets" / "scrying_orb.png").read_bytes()
         w, h, rows = pngscale.read(data)
         big = pngscale.enlarged(data, 3, pad=4)
         W, H, out = pngscale.read(big)

@@ -1,9 +1,9 @@
 extends Node2D
 ## Draws the vault from /api/world, in world pixels (zoom 1; the window's whole-step scaling and the
-## camera do the rest). Follows web/js/iso.js: floors first, then flat things on them, then everything
+## camera do the rest). Follows the old browser client's iso.js: floors first, then flat things on them, then everything
 ## that stands up, back to front by footprint (view.gd).
 ##
-## Art comes from the game's web/ folder, as the browser loads it: drop-in sprites from web/assets/
+## Art comes from the game's web/ folder, as the browser loads it: drop-in sprites from art/assets/
 ## (docs/tile-spec.md, the files listed in world.assets) win over a tile's `iso.sprite`. A tile with
 ## neither is a shaded placeholder box from its iso `h`, `f` and `color`; the browser's hand-drawn
 ## shapes come later (docs/godot-plan.md).
@@ -34,7 +34,7 @@ var floors := {}  # level -> that floor's world (floors.gd)
 var shown := 0  # the level drawn
 var on_level := func(_level: int): pass  # the owner took the stairs: main.gd closes the talk line, says where
 var web_dir := ""
-var _tex := {}  # path under web/ -> Texture2D, or null when it would not load
+var _tex := {}  # path under art/ -> Texture2D, or null when it would not load
 var _frames := {}  # tile id or sprite path -> {"loop": [Texture2D…], "rare": [Texture2D…]} (frames.gd)
 var _moving_art := false  # some art has frames, so the view redraws every frame
 var _order := []  # the standing items, back to front (rebuilt when the world changes)
@@ -402,7 +402,7 @@ func hidden_by_sprite(id: String) -> bool:
 	return hide_for != "" and sprite_for(hide_for)[0] != null and asset(id) == null
 
 
-## The drop-in file from web/assets/ for a tile id, if the world lists one.
+## The drop-in file from art/assets/ for a tile id, if the world lists one.
 func asset(id: String) -> Texture2D:
 	if no_assets:
 		return null
@@ -410,7 +410,7 @@ func asset(id: String) -> Texture2D:
 	return texture(asset_path(from + ".png")) if from != "" else null
 
 
-## Where a drop-in file is, under web/: web/assets/, or the chosen art version's folder
+## Where a drop-in file is, under art/: art/assets/, or the chosen art version's folder
 ## (world.asset_paths, obsidian_vault/art.py).
 func asset_path(name: String) -> String:
 	return str(world.get("asset_paths", {}).get(name, "assets/" + name))
@@ -1019,7 +1019,7 @@ func _draw_cat(e: Dictionary, at: Vector2, iso: Dictionary, light: Vector3) -> v
 	_canvas.draw_rect(Rect2(at + Vector2(3, -16 - bob), Vector2(1, 1)), eyes)
 
 
-# ---------- the test room (iso.js sampleLights, drawSample; web/js/testroom.js) ----------
+# ---------- the test room (iso.js sampleLights, drawSample; the old browser client's testroom.js) ----------
 
 const SAMPLE_LABEL := 26.0  # two lines: "2x dark, by a fire" and the column
 

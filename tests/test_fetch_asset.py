@@ -102,7 +102,7 @@ class UrlTest(unittest.TestCase):
     def test_refused_url_never_reaches_the_network(self):
         opener = FakeOpener(make_png(2, 2))
         with tempfile.TemporaryDirectory() as tmp:
-            assets = Path(tmp) / "web" / "assets"
+            assets = Path(tmp) / "art" / "assets"
             assets.mkdir(parents=True)
             with self.assertRaises(fa.Refused):
                 fa.fetch("https://evil.com/x.png", str(assets / "a.png"), opener=opener, assets=assets)
@@ -113,7 +113,7 @@ class DestTest(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.base = Path(self._tmp.name).resolve()
-        self.assets = self.base / "web" / "assets"
+        self.assets = self.base / "art" / "assets"
         self.assets.mkdir(parents=True)
         self.addCleanup(self._tmp.cleanup)
 
@@ -137,8 +137,8 @@ class DestTest(unittest.TestCase):
         old = os.getcwd()
         os.chdir(self.base)
         try:
-            self.assertEqual(fa.check_dest("web/assets/wall.png", False, self.assets), self.assets / "wall.png")
-            self._refused("web/assets/../x.png")
+            self.assertEqual(fa.check_dest("art/assets/wall.png", False, self.assets), self.assets / "wall.png")
+            self._refused("art/assets/../x.png")
         finally:
             os.chdir(old)
 
@@ -178,7 +178,7 @@ class PngTest(unittest.TestCase):
 
     def test_expect_size(self):
         with tempfile.TemporaryDirectory() as tmp:
-            assets = Path(tmp).resolve() / "web" / "assets"
+            assets = Path(tmp).resolve() / "art" / "assets"
             assets.mkdir(parents=True)
             with self.assertRaises(fa.Refused) as ctx:
                 fa.fetch(GOOD_URL, str(assets / "a.png"), expect="64x64", opener=FakeOpener(make_png(2, 2)),
@@ -203,7 +203,7 @@ class PngTest(unittest.TestCase):
         self.assertEqual(ctx.exception.code, fa.EXIT_DOWNLOAD)
 
     def test_main_returns_codes(self):
-        self.assertEqual(fa.main(["https://evil.com/x.png", "web/assets/x.png"]), fa.EXIT_URL)
+        self.assertEqual(fa.main(["https://evil.com/x.png", "art/assets/x.png"]), fa.EXIT_URL)
         self.assertEqual(fa.main([GOOD_URL, "/tmp/x.png"]), fa.EXIT_DEST)
         self.assertEqual(fa.main([]), fa.EXIT_USAGE)
 
@@ -228,7 +228,7 @@ class ZipTest(unittest.TestCase):
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        self.assets = Path(self.tmp.name) / "web" / "assets"
+        self.assets = Path(self.tmp.name) / "art" / "assets"
         self.assets.mkdir(parents=True)
 
     def tearDown(self):

@@ -1,5 +1,5 @@
 extends "res://tests/test_case.gd"
-## ui/character.gd: what Save sends, and how a picture is checked (web/js/character.js).
+## ui/character.gd: what Save sends, and how a picture is checked (the old browser client's character.js).
 
 const Character := preload("res://ui/character.gd")
 const SamplePng := preload("res://tests/sample_png.gd")

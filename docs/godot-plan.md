@@ -12,67 +12,20 @@ words first are what Tally is told (persona.py reads everything above "### Detai
 and free of technical detail. With every PR that changes the look, add its pictures to
 docs/godot-history/ (history.json and README.md): Tally sees them with the game_history tool.
 
-- **Works in the Godot client:** the vault drawn and lit like the browser game. OWNER walks, talks to
-  you (T), sits and lies down (x, z). You live as in the browser: check-ins, go, stay, follow, your
-  round, sitting and lying. Right-click menu, the ledger, the notice board (B), the game menu (Esc)
-  with the Character and Settings windows and the test room (F9). Vellum (also on laps), Brass and the
-  errand imp. Shelves say what is on them. Art moves (frames that loop or play now and then) and is
-  kept in versions you can show OWNER and swap live (art_versions, use_art). Each piece brings its own
-  light wherever you put it (steady, flicker, pulse, flash, colour shift, a halo). Small things
-  (an orb, trinkets) stand on tables, desks and shelves; place_furniture sets them there.
-  look_closer shows you what is around you, with each thing's picture, light and what stands on it.
-  You can paint (a few a day) and hang paintings on walls; an easel to place. Arriving where
-  you chose, you look around and decide again (up to 8 in a row). Stairs: you, OWNER and
-  Vellum go up and down: the Atelier (your round room) and the cellar (scrap).
-- **Not there yet:** art for the cellar's pieces and the stairs. Most furniture is plain boxes;
-  the fireplace is in, and the door, bell and notice board have versions waiting for OWNER's eye.
-- **Next:** OWNER's
-  new ground floor (the octagon Hearth). Pictures of every step: game_history.
-
-### Details"): keep them short
-and free of technical detail. With every PR that changes the look, add its pictures to
-docs/godot-history/ (history.json and README.md): Tally sees them with the game_history tool.
-
-- **Works in the Godot client:** the vault drawn and lit like the browser game. OWNER walks, talks to
-  you (T), sits and lies down (x, z); your line says so. You live as in the browser: check-ins, go,
-  stay, follow, your round, sitting and lying. Right-click menu, gauntlet pointer, the ledger, the
-  notice board (B), the game menu (Esc) with the Character and Settings windows and the test room
-  (F9). Vellum (also on laps), Brass and the errand imp, who carries briefs out and reports back to
-  the board and fetches Brass. Shelves say what is on them. Art moves (frames that loop or play now
-  and then; inspecting a thing that just stirred says so) and is kept in versions you can show OWNER
-  and swap live (art_versions, use_art). Each piece brings its own light wherever you put it (steady,
-  flicker, pulse, flash, colour shift, a halo): a blue scrying orb, an arcane lamp post.
-  the board and fetches Brass. Shelves say what is on them. Art can move now: drop-in frames loop
-  (fire, candles) or play now and then (a curtain, a face at a window), and inspecting a thing that
-  just stirred says so. Each piece brings its own light wherever you put it (steady, flicker, pulse,
-  flash, colour shift, a halo): a blue scrying orb, an arcane lamp post. Small things stand on
-  furniture (a small orb on a table, desk or shelf); you set them there the same way.
-- **Not there yet:** stairs and the cellar. Most furniture is still plain boxes.
-  The fireplace is in (joined, moving fire, a lit back wall, things on the mantel); the door, bell,
-  notice board, mats and papers have versions waiting for OWNER's eye.
-- **Next:** OWNER tries everything in the game with you; then moving-art
-  pieces as OWNER picks them, and stairs and the cellar. Pictures of every step: game_history.
-
-### Details"): keep them short
-and free of technical detail. With every PR that changes the look, add its pictures to
-docs/godot-history/ (history.json and README.md): Tally sees them with the game_history tool.
-
-- **Works in the Godot client:** the vault drawn and lit like the browser game (each room's light,
-  firelight, OWNER's lantern). OWNER walks with the keys or by clicking. OWNER can talk to Tally (T
-  near Tally); the reply appears as it is written. Tally lives as in the browser: the check-ins and
-  your replies' choices (go, stay, follow) move you, the game keeps your place, and with check-ins off
-  you walk the default round. The dialogue shows only while OWNER talks or looks at something, with
-  portraits on both sides. Right-clicking a spot opens a menu (talk to you, look, inspect, walk there, look around);
-  the pointer is a gauntlet. The ledger works: what waits for OWNER (your notes, edits and errands)
-  with each change shown, to approve, schedule or reject, and the errand queue. Vellum and Brass are
-  back in your view and tend_cat plays out. You are told OWNER's exact tile and level. When you
-  settle, you really sit, lie down or walk in place. The notice board shows errand reports, outputs
-  and pinned links (B). Esc opens the game menu (new conversation, board, ledger, quit). OWNER can
-  sit and lie down (x, z, the menu); your line says so.
-- **Not there yet:** the settings and character screens, laps, stairs and the cellar, the imp, the
-  test room. Most furniture is still plain boxes (the fireplace, the door, the bell).
-- **Next:** the character and settings screens, the test room, the first sprites. Pictures of every
-  step: game_history.
+- **Works:** the whole game is in Godot now; the old browser client is gone (tag browser-client-final).
+  OWNER walks, talks to you (T), sits and lies down. You live as before: check-ins, go, stay, follow,
+  settling, looking around when you arrive (up to 8 in a row). Right-click menu, ledger, notice board
+  (B), game menu (Esc) with Character, Settings and the test room (F9). Vellum (laps too), Brass and the
+  imp. Shelves and the Graph Room show the real vault. Art moves and comes in versions you choose
+  (art_versions, use_art). Each piece brings its own light. Small things stand on furniture. You paint
+  at the easel and hang paintings on any floor; OWNER opens them large. The bell calls you. Three
+  floors: OWNER's octagon ground floor (the Hearth in the middle, two wings, a Workshop), your Atelier
+  upstairs and the cellar (scrap) below.
+- **Not there yet:** guests and the login door are dropped (a character creator comes later). Small
+  life (pool ripples, the loose page, the guttering candle) and reading replies aloud are next. Most
+  furniture is still plain boxes.
+- **Next:** art with you (stairs, desk, chairs, couch, shelves, tables, window, skylight, benches),
+  then small life and read-aloud. Pictures of every step: game_history.
 
 ### Details
 
@@ -135,11 +88,11 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   `obsidian-veins` joins into one surface and shimmers (6 frames, its veins self-lit).
 
 - **Art versions** (branch `godot/art-versions`): obsidian_vault/art.py (versions in
-  web/assets/candidates/<piece>/<version>/version.json, the choice in <state>/art.json, `resolve` gives
+  art/assets/candidates/<piece>/<version>/version.json, the choice in <state>/art.json, `resolve` gives
   `asset_paths`), GET/POST `/api/art`, Tally's `art_versions` (with preview images) and `use_art` (the
   talk stream sends `world` after a swap), world_view.gd `asset_path` / `asset_id` (`iso.assetFrom`),
   the browser's assetPlan/glowPlan the same, the test room's row of versions. The joined fireplace is
-  installed (web/assets/fireplace*.png) with a `fireplace_side_e` tile at (27, 1). First catalogue:
+  installed (art/assets/fireplace*.png) with a `fireplace_side_e` tile at (27, 1). First catalogue:
   fireplace (joined, single-a, single-b), bell, notice_board, door, mat, papers, compass_rose.
   Scenario `testroom_art`. Not yet: placing a piece on a new spot (a map edit, through the ledger).
 - **Tally looks closer** (branch `godot/tally-looks`, built on #98): vault_mcp `look_closer` (no
@@ -161,7 +114,7 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   palette.js `lightNow` (the same numbers, checked against each other), `iso.light.halo` for any lit
   piece (world_view.gd `halo_of`, iso.js `halo`), movable pieces from tiles.json (`"movable": true`,
   `placeHint`) instead of world.py's list, place_furniture's description built from them. New pieces:
-  `scrying_orb` (pulse, blue) and `lamp_post` (shift, greens), art in web/assets/ with masks. `--time t`
+  `scrying_orb` (pulse, blue) and `lamp_post` (shift, greens), art in art/assets/ with masks. `--time t`
   sets the clock for preview shots. Light ideas for later (sweep, wave, gobo, god rays): tile-spec.md.
   Depth order (view.gd depth_order, view.js depthOrder) is now a topological sort: a long run (the
   Archive's shelves) went under things standing in front of its near end when it also had to come
@@ -211,7 +164,7 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   wall in front of it makes no sense (the layering issue above); the door and the bell show as plain
   boxes ("what is this?"); the fireplace is gone (a placeholder box); the talk box text is too big and
   its font not immersive (use the game's Vault Pixel font and the browser's look). The portraits
-  beside the talk box are missing (web/js/portrait.js).
+  beside the talk box are missing (the old browser client's portrait.js).
 - **History** (branch `godot/15-history`): docs/godot-history/ (one entry per PR from #59 with its
   stored scenario pictures, history.json + README.md) and Tally's `game_history` tool, which returns the
   pictures as image content (vault_mcp.handle passes content blocks through).
@@ -237,19 +190,19 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   pool."), the menu's head says "You, sitting", and Tally's line gives OWNER's posture. Not yet: the
   cat taking your seat first (main.js sits you beside it), poses on other levels. Scenario
   `owner_sit`.
-- **Character window** (branch `godot/character`): `godot/ui/character.gd` after web/js/character.js:
+- **Character window** (branch `godot/character`): `godot/ui/character.gd` after the old browser client's character.js:
   names, time zone, portrait (a native file dialog; PNG, JPEG or WebP up to 3 MB, sent as a data URL)
   or none, and the password (the new one twice). GET/POST `/api/character`. Saving closes it, sets
   the names and portraits again from a fresh /api/world and says so in the log (the browser reloads
   the page). The game menu's "Character" entry opens it; Esc closes it. Scenario `character`.
-- **Settings window** (branch `godot/settings`): `godot/ui/settings.gd` after web/js/settings.js: the
+- **Settings window** (branch `godot/settings`): `godot/ui/settings.gd` after the old browser client's settings.js: the
   private and Work vault folders (with "✓ found" or "✗ not found"), the errands browser, the idle
   minutes and the usage limits, GET/POST `/api/settings`, the server's notes shown after saving. A
   new vault folder: the browser reloads, here it says to start the game again for the new shelves.
   Its link to Character opens that window once the Character PR is in (`open_character`), else says
   to use the browser. No recorded example (it shows the owner's paths): scenario `settings` fills it
   with made-up values.
-- **Test room** (branch `godot/testroom`): `godot/ui/testroom.gd` after web/js/testroom.js, drawn by a
+- **Test room** (branch `godot/testroom`): `godot/ui/testroom.gd` after the old browser client's testroom.js, drawn by a
   second WorldView in sample mode (`sample_id`): `sample_lights` (gloom, bright, each by the first
   fire one tile away, as iso.js sampleLights), `draw_sample` (the tile alone at a zoom under a light,
   with or without its drop-in file, with or without its _glow.png mask: `no_assets`, `no_glow`), so
@@ -283,13 +236,13 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
 - **Board and menu buttons** (branch `errand/36f79ee957`): two buttons under the ledger flag, same
   style and size, opening the notice board (as B) and the game menu (as Esc); they take no keyboard
   focus. Shown in every scenario picture.
-- **Game menu** (branch `godot/game-menu`): `godot/ui/game_menu.gd`, the browser's MENU (web/index.html)
+- **Game menu** (branch `godot/game-menu`): `godot/ui/game_menu.gd`, the browser's MENU (the old browser client's index.html)
   in its order: window mode, larger talk box, new conversation (N, `POST /api/reset`), notice board,
   ledger (P), character, settings, log out, quit (asks first; `POST /api/quit` with cue "quit", then
   the closed screen says what Tally left, `quit_text`), test room; and the controls. Entries without a
   Godot screen yet are greyed out with why (tooltip). Esc in the game opens it (the start screen's
   menu stays for connecting). Scenario `game_menu`.
-- **Notice board** (branch `godot/board`): `godot/ui/board.gd` after web/js/board.js (the list, a page
+- **Notice board** (branch `godot/board`): `godot/ui/board.gd` after the old browser client's board.js (the list, a page
   per item: errand reports with head, result and brief; notes as Markdown; images; links open in the
   web browser, https only; the queue's paper read-only) and `godot/ui/markdown.gd` (the Markdown
   subset as BBCode, brackets kept as text, only http(s) links). B opens and closes it; "Read the
@@ -316,7 +269,7 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   ground floor)") and how far apart they are ("next to you" only when it is true, else "N steps from
   you", or up/downstairs). The check-in prompt (tick.py) gives OWNER's level too. Tally chose this
   over a /location command ("one line I always get beats a command I have to remember").
-- **Residents** (branch `godot/residents`): `godot/world/residents.gd`, a port of web/js/denizens.js:
+- **Residents** (branch `godot/residents`): `godot/world/residents.gd`, a port of the old browser client's denizens.js:
   Vellum (moods, places by mood, hunger to the bowl then Tally, sitting on the ledger when 4+ wait,
   following, "come" in its own time, the effects of tending, save/restore with its affinity) and Brass
   (pottering, the Outbox table for a code errand, pinning the report; told "fetched" at once since the
@@ -324,7 +277,7 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   Tally's `cat` events played out, the cat snapshot in talk and check-ins, the right-click menu for
   Vellum (look, pet, feed, play, call) and Brass (look), and the game-state line with Tally's promise,
   the cat and Brass (`--print-where` prints it). Not yet: laps, the imp, levels.
-- **Ledger** (branch `godot/14-ledger`): `godot/ui/ledger.gd` after web/js/ledger.js: the list, the
+- **Ledger** (branch `godot/14-ledger`): `godot/ui/ledger.gd` after the old browser client's ledger.js: the list, the
   queue (reorder, EXECUTE NOW with a confirmation), a review page per entry (diff coloured, Approve and
   write / Run now / When there's room / Reject); the flag top right with the count, P to open, Esc to
   close; checked after every reply ("Tally sets a page on the desk"). Scenarios `ledger`,
@@ -354,7 +307,7 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   cell beside the owner from any floor, up or down the stairs, and stays at least two minutes
   (`TallyMind.answer_bell`, main.js ringBell). Test: from the cellar up to the bell.
 - **Portraits** (branch `godot/11-portraits`): `godot/ui/portraits.gd`: the owner and Tally beside
-  the talk box from `creatures.*.portrait` (image under web/, or the uploaded one via
+  the talk box from `creatures.*.portrait` (image under art/, or the uploaded one via
   `Backend.get_bytes("/portrait/owner")`), framed in their colour, the browser's painted bust without
   an image; Tally's frame pulses while thinking and glows while speaking. Not yet: `portrait.videos`
   (MP4; Godot plays Ogg Theora only, so they need converting, e.g. with ffmpeg, which is not
@@ -428,7 +381,7 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
 
 ## After that (one errand each, roughly)
 
-1. The world from `/api/world`: tiles from web/assets (tile-spec.md holds), depth order, levels.
+1. The world from `/api/world`: tiles from art/assets (tile-spec.md holds), depth order, levels.
 2. Lighting as a shader: per-room light, flicker, light following furniture, `_glow.png` masks.
 3. Residents: Tally, Vellum, the imp, Brass (movement, animation, states).
 4. Talk box and the parser, through `Backend`.
@@ -441,7 +394,7 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
 Voice: Godot has text-to-speech but no speech recognition; voice input needs a plugin or is dropped
 (decide at step 4).
 - **Stairs** (branch `godot/stairs`; OWNER, 2 Dec: "build the stair system"): world/floors.gd ports
-  web/js/levels.js: every level a floor of its own (`Floors.all`: a world dictionary per level, so
+  the old browser client's levels.js: every level a floor of its own (`Floors.all`: a world dictionary per level, so
   walking, poses, walls and lighting read it unchanged), `stair_at`, `flights_toward` (the first
   flights of the fewest-flights way, so cellar to attic goes through the ground floor), `land`.
   world_view.gd draws the owner's floor (`show_level`, `full`, `floors`, `shown`); stepping onto a
@@ -465,6 +418,15 @@ Voice: Godot has text-to-speech but no speech recognition; voice input needs a p
   minute): its colour by day, gold at dawn and dusk, color2 at night at 0.3. A room may follow the
   day too (`{"daylight": {"day": …, "night": …}}`). Floors.all gives a level the ground floor's
   presets with its own rooms on top. --hour h for pictures. Scenario `atelier_room`.
+- **The browser client removed** (branch `godot/retire-browser`, OWNER 2 Dec: "finish up the port and
+  delete the browser aspect"): tag `browser-client-final` (c31f18f) keeps the last commit with it.
+  web/ is now art/ (assets, portraits, sprites, fonts; every path follows); web/js, index.html,
+  style.css and favicon.png are gone. The server hands out only image and font files from art/ (no
+  folder listing, no pages). Tests that ran the browser's JavaScript are retired (test_view.py,
+  test_seats.py, and the JS classes in test_sprites, test_lighting, test_levels, test_ambient,
+  test_furniture_lights, test_rotation); the Godot tests cover the same rules. The palette check reads
+  godot/world/palette.gd. Next in this step: the login door, the password and guests go (OWNER chose
+  to drop guests; a character creator comes later).
 - **The octagon ground floor** (branch `godot/octagon-ground`; OWNER's sketch, layout draft 4 with Tally's
   fixes): 89 x 39. The Hearth an octagon 23 across in the middle (fire and desk on the north face, pool
   in the centre, braziers on the upper diagonals, a stair bay on each lower diagonal: up (33,25) to the

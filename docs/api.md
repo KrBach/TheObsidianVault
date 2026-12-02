@@ -1,7 +1,7 @@
 # The game's HTTP API
 
-What the game's server (`obsidian_vault/server.py`) answers, for any client: the browser client in
-`web/` today, the Godot client next ([godot-plan.md](godot-plan.md)).
+What the game's server (`obsidian_vault/server.py`) answers, for its client: the Godot client in
+`godot/` ([godot-plan.md](godot-plan.md)), which starts it.
 
 API version: **1** (`API_VERSION` in server.py; `GET /api/health` reports it).
 
@@ -17,7 +17,8 @@ required field). Adding an optional key is not a new version.
 ## Basics
 
 - **Where:** `http://<host>:<port>/` from the settings file (`[server]`, default `127.0.0.1:8765`).
-  Anything not under `/api/` is a static file from `web/`.
+  Anything not under `/api/` is an image or font file from `art/` (portraits, sprites, assets, fonts);
+  other types and folder listings are 404.
 - **Format:** JSON in, JSON out, `Content-Type: application/json`. POST bodies are JSON objects (at
   most 6 MB); a body that is not an object is `400 {"error": "bad request"}`.
 - **Errors:** `{"error": "<text>"}`, or `{"ok": false, "error": "<text>"}` on the POSTs that report
@@ -45,7 +46,7 @@ required field). Adding an optional key is not a new version.
 
 | Endpoint | Answer |
 | --- | --- |
-| `GET /api/world` | Everything to draw and run the vault: `map`, `legend`, `tiles`, `creatures`, `rooms`, `places`, `levels`, `stairs`, `lighting`, `ambient`, `shelves`, `assets` (drop-in sprite files) and `asset_paths` (each file's path under web/: web/assets/ or a chosen art version), `paintings` (Tally's paintings on the walls: `[{id, caption, date, at, level, face}]`), `names`, `role`, `status` (brain, writes mode, tick minutes, errands on), and where things were left: `cat_saved`, `tally_saved`, `brass_saved`. The owner's copy also has the vault rooms (`graph`, `vault_shelves`); a guest's leaves out Tally's reasons. See `world_owner.json`, `world_guest.json`. |
+| `GET /api/world` | Everything to draw and run the vault: `map`, `legend`, `tiles`, `creatures`, `rooms`, `places`, `levels`, `stairs`, `lighting`, `ambient`, `shelves`, `assets` (drop-in sprite files) and `asset_paths` (each file's path under art/: art/assets/ or a chosen art version), `paintings` (Tally's paintings on the walls: `[{id, caption, date, at, level, face}]`), `names`, `role`, `status` (brain, writes mode, tick minutes, errands on), and where things were left: `cat_saved`, `tally_saved`, `brass_saved`. The owner's copy also has the vault rooms (`graph`, `vault_shelves`); a guest's leaves out Tally's reasons. See `world_owner.json`, `world_guest.json`. |
 | `GET /api/vault/stamp` | `{"stamp": "…"}`. Changes when the vault does; fetch the world again then. |
 
 ## Talking

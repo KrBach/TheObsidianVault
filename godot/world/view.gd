@@ -1,5 +1,5 @@
 extends RefCounted
-## The isometric view's geometry: a port of web/js/view.js (keep the two in step). Screen <-> grid
+## The isometric view's geometry: a port of the old browser client's view.js. Screen <-> grid
 ## mapping, whole-step zoom, and depth sorting by footprint.
 ##
 ## Footprints: furniture spanning several cells (the map table, a run of shelves, the desk and its two
@@ -103,7 +103,7 @@ static func draws_before(a: Dictionary, b: Dictionary) -> bool:
 ## something at its far end and before something at its near end; inserting it into a depth-sorted
 ## list could not always do both, and it was then drawn under things standing in front of it.
 ## Pairs are compared only when their depth spans come within NEAR of each other (things further
-## apart never overlap on screen). Same as depthOrder in web/js/view.js.
+## apart never overlap on screen). Same as depthOrder in the old browser client's view.js.
 const NEAR := 8.0
 
 

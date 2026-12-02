@@ -20,7 +20,7 @@ const MAX_FRAMES := 24
 const _FRAME_NAME := "_[fr][0-9]+(_glow)?\\.png$"
 
 
-## Whether a file name in web/assets/ is a frame (fireplace_f1.png, wall_mouse_r2.png, …_f1_glow.png).
+## Whether a file name in art/assets/ is a frame (fireplace_f1.png, wall_mouse_r2.png, …_f1_glow.png).
 static func is_frame_name(name: String) -> bool:
 	var re := RegEx.new()
 	re.compile(_FRAME_NAME)

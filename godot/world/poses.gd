@@ -1,6 +1,5 @@
 extends RefCounted
-## Sitting, lying and walking in place: a port of "furniture and resting" in web/js/main.js (keep them
-## in step). A piece of furniture says what can be done on it (tiles.json "use": poses sit, lie or walk,
+## Sitting, lying and walking in place: a port of "furniture and resting" in the old browser client's main.js. A piece of furniture says what can be done on it (tiles.json "use": poses sit, lie or walk,
 ## and the height of its surface). Plain floor takes sit and lie too. A figure's pose is {} when
 ## standing, else {how, h, floor}; any step clears it. Only the ground floor so far (no levels yet).
 

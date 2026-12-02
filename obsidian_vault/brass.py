@@ -1,15 +1,15 @@
 """Brass, the Artificer: a temporary body on the map that follows the life of a code errand.
 
 Scripted, no model calls. The server works out Brass's stage from the errand records (running, done,
-failed); the browser walks him there.
+failed); the client walks him there.
 
 - queued (propose_errand, kind "code"): nothing happens to him; he goes on pottering;
 - approved: the imp hops off Tally's desk and runs to fetch him from wherever he is ("fetching");
-  when it reaches him the browser calls fetched(), the imp leaves, and he walks to the Outbox table;
+  when it reaches him the client calls fetched(), the imp leaves, and he walks to the Outbox table;
 - running: he works at the Outbox table, tinkering;
 - done or failed: he takes the report to the notice board, pauses, and goes back to his own business.
 
-Between jobs he lives in the vault and potters about (the browser picks where; no model calls).
+Between jobs he lives in the vault and potters about (the client picks where; no model calls).
 OWNER can talk to him (BrassTalk, below): one cheap model call per line, with his soul file.
 
 There is one Brass. With several code errands he goes to the oldest one not yet finished with.

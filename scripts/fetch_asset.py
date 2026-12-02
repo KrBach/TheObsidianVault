@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Save one PixelLab image into web/assets/, the one narrow download a code errand may run.
+"""Save one PixelLab image into art/assets/, the one narrow download a code errand may run.
 
 Usage: python3 scripts/fetch_asset.py <url> <dest> [--force] [--expect WxH]
 
@@ -7,10 +7,10 @@ Usage: python3 scripts/fetch_asset.py <url> <dest> [--force] [--expect WxH]
   /mcp/<kind>/<id>/download for any kind (lowercase letters and hyphens, e.g. tiles-pro), or
   /mcp/{images,objects,characters,tilesets,isometric-tile}/<id>/{image,spritesheet}, with at most the query
   keys `inline` and `layout`. Redirects are not followed (a CDN redirect fails; add ?inline=true).
-- <dest> must resolve, symlinks included, to a .png file under web/assets/. An existing file is kept
+- <dest> must resolve, symlinks included, to a .png file under art/assets/. An existing file is kept
   unless --force is given.
 - A ZIP download (create_tiles_pro sends its sheet as a ZIP of tiles) needs a folder as <dest>
-  instead, under web/assets/ and named in lower case letters, digits and _. Only the .png files in
+  instead, under art/assets/ and named in lower case letters, digits and _. Only the .png files in
   it are saved, as <folder>/<folder>_<n>.png (n: the tile number at the end of the name inside the
   ZIP, else its position), each checked like a single download. Every tile is checked before any is
   written; other files in the ZIP are skipped and listed.
@@ -38,7 +38,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-ASSETS = ROOT / "web" / "assets"
+ASSETS = ROOT / "art" / "assets"
 
 ALLOWED_HOST = "api.pixellab.ai"
 # Any MCP kind's /download (kind: lowercase letters joined by single hyphens), plus the older image forms.
@@ -94,7 +94,7 @@ def check_dest(dest: str, force: bool, assets: Path = ASSETS) -> Path:
     resolved = raw.resolve()
     root = assets.resolve()
     if resolved == root or root not in resolved.parents:
-        raise Refused(EXIT_DEST, f"refused destination: {dest} is not under web/assets/")
+        raise Refused(EXIT_DEST, f"refused destination: {dest} is not under art/assets/")
     if resolved.suffix.lower() != ".png":
         raise Refused(EXIT_DEST, f"refused destination: {dest} must end in .png")
     if resolved.exists() and not force:
@@ -115,7 +115,7 @@ def check_dest_dir(dest: str, assets: Path = ASSETS) -> Path:
     resolved = raw.resolve()
     root = assets.resolve()
     if resolved == root or root not in resolved.parents:
-        raise Refused(EXIT_DEST, f"refused destination: {dest} is not under web/assets/")
+        raise Refused(EXIT_DEST, f"refused destination: {dest} is not under art/assets/")
     if resolved.suffix:
         raise Refused(EXIT_DEST, f"refused destination: {dest} must be a folder for a ZIP of tiles")
     if not FOLDER_RE.match(resolved.name):
@@ -307,7 +307,7 @@ def fetch(url: str, dest: str, force: bool = False, expect: str | None = None,
     data = download(url, opener)
     if data.startswith(ZIP_SIG):
         raise Refused(EXIT_PNG, "the download is a ZIP of tiles, not a PNG: give a folder under "
-                                "web/assets/ as the destination instead of a .png file")
+                                "art/assets/ as the destination instead of a .png file")
     width, height, partial = inspect_png(data)
     if want and (width, height) != want:
         raise Refused(EXIT_PNG, f"wrong size: got {width}x{height}, expected {want[0]}x{want[1]}")
@@ -347,7 +347,7 @@ def fetch_zip(data: bytes, folder: Path, force: bool, want: tuple[int, int] | No
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Save one PixelLab image (or a ZIP of tiles) under web/assets/.")
+    parser = argparse.ArgumentParser(description="Save one PixelLab image (or a ZIP of tiles) under art/assets/.")
     parser.add_argument("url")
     parser.add_argument("dest")
     parser.add_argument("--force", action="store_true", help="overwrite an existing file")

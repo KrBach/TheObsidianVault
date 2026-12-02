@@ -1,4 +1,4 @@
-"""Drop-in sprites: the PNGs in web/assets/ that the browser may load (docs/tile-spec.md).
+"""Drop-in sprites: the PNGs in art/assets/ that the client draws (docs/tile-spec.md).
 
 The browser only requests files on this list, so a tile with no file never causes a failed
 request. Names follow the tile spec: a tile id from world/tiles.json plus ".png", lower case.
@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-ASSET_DIR = Path(__file__).resolve().parents[1] / "web" / "assets"
+ASSET_DIR = Path(__file__).resolve().parents[1] / "art" / "assets"
 NAME = re.compile(r"^[a-z0-9_]+\.png$")
 
 

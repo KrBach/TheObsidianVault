@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Turn the portrait clips in web/portraits/ into sprite sheets the Godot client can play.
+"""Turn the portrait clips in art/portraits/ into sprite sheets the Godot client can play.
 
 The browser plays the MP4 clips (creatures.*.portrait.videos in world/tiles.json). Godot plays no
 MP4, and Homebrew's ffmpeg cannot write Ogg Theora, so each clip becomes one JPEG sprite sheet at the
@@ -20,7 +20,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-CLIPS = ROOT / "web" / "portraits"
+CLIPS = ROOT / "art" / "portraits"
 OUT = ROOT / "godot" / "portraits"
 FPS = 15
 FRAME = (192, 240)  # twice the 96x120 the portrait is drawn at, for sharp screens

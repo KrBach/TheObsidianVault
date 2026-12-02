@@ -391,7 +391,7 @@ def art_versions(state: Path, piece: str = ""):
     from .art import ArtChoice, CANDIDATES
     pieces = ArtChoice(state).summary()
     if not pieces:
-        return "No art versions are kept yet (web/assets/candidates/<piece>/<version>/version.json)."
+        return "No art versions are kept yet (art/assets/candidates/<piece>/<version>/version.json)."
     def shows(p):
         c = pieces[p]["chosen"]
         return "the installed art" if not c else ("its drawn shape" if c == "drawn" else c)
@@ -416,13 +416,13 @@ LIGHT_WORDS = {"steady": "a steady light", "flicker": "a flickering light", "pul
                "strobe": "a light that flashes sharply now and then", "shift": "a light drifting between two colours",
                "daylight": "daylight that follows the hour: white by day, gold at dusk, moonlight at night"}
 NOT_THINGS = {"wall", "floor", "floor_glint"}
-WEB = Path(__file__).resolve().parent.parent / "web"
+ART = Path(__file__).resolve().parent.parent / "art"
 
 
 def _picture(tid: str, tile: dict) -> bytes | None:
-    """The piece's sprite as the game draws it (its drop-in in web/assets/, else its iso.sprite), enlarged."""
+    """The piece's sprite as the game draws it (its drop-in in art/assets/, else its iso.sprite), enlarged."""
     from .pngscale import enlarged
-    for path in (WEB / "assets" / f"{tid}.png", WEB / str(tile.get("iso", {}).get("sprite") or "-")):
+    for path in (ART / "assets" / f"{tid}.png", ART / str(tile.get("iso", {}).get("sprite") or "-")):
         if path.is_file():
             try:
                 return enlarged(path.read_bytes(), 3)
