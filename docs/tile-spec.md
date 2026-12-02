@@ -229,6 +229,13 @@ from the clock and the piece's position, so two of them never move in step and a
 - **shift**: steady strength, the colour drifting from `color` to `color2` and back over `period`
   (6). The arcane lamp post's two greens.
 
+**Lit only when dark:** `"dark_only": true` on any kind (the reading candles; lamp posts later). In
+a room that follows the day (its lighting row has `daylight`, as the Atelier), the light, its flame's
+glow and its `_glow.png` pixels fade in through dusk (18 to 20) and out through dawn (6 to 8): its
+strength times `1 - dayness` (lighting.gd `dark_share`, and the `l_par.w` flag in
+floor_light.gdshader for the floor). By full day the flame stands still on its first frame. In a room
+with no daylight (the ground floor, the cellar) it is always dark there, so the light stays lit.
+
 **Halo:** `"halo": true` (or `{"radius": 24, "alpha": 0.45, "at": px above the anchor}`) draws a soft
 glow on the piece in its light's colour now, swelling with its strength now, added to what is
 beneath (the flames' glow layer). Put `at` on the glowing part (the orb, the crystal).

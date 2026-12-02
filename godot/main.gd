@@ -463,7 +463,15 @@ func _load_world() -> void:
 	if GameSettings.arg("hour") != "":  # --hour h: the time of day daylight follows (windows, the Atelier)
 		Lighting.hour = float(GameSettings.arg("hour"))
 		_world.show_level(_world.shown)
-	if GameSettings.arg("scenario") == "atelier_room":  # up the stairs in the Hearth, into the Atelier at noon
+	if GameSettings.arg("scenario") in ["atelier_room", "atelier_night"]:  # up the stairs in the Hearth, into the Atelier at noon (or 23:00)
+		if GameSettings.arg("scenario") == "atelier_night":
+			Lighting.hour = 23.0
+		# Tally's three reading candles (lit only when dark): unlit at noon, lit at night
+		for lv in _world.world.get("levels", []):
+			if int(lv.get("level", 0)) == 1:
+				for c in [[3, 7], [3, 10], [12, 8]]:
+					var row := String(lv["map"][c[1]])
+					lv["map"][c[1]] = row.substr(0, c[0]) + "i" + row.substr(c[0] + 1)
 		# a sample painting on the Atelier's west wall: paintings hang on every floor
 		_world.world["paintings"] = [{"id": "sample", "caption": "A sample", "date": "2026-12-02", "at": [1, 8], "level": 1, "face": "east"}]
 		_world.set_world(_world.world, Backend.repo_root().path_join("art"))

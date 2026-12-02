@@ -60,6 +60,40 @@ static func base_light(r: Dictionary) -> Vector3:
 	return (hue * (1.0 - warm) + AMBIENT_WARM * warm) * level
 
 
+## The lighting row of the room holding cell (x, y) (the first whose rect holds it), else the default.
+static func room_row_at(world: Dictionary, x: int, y: int):
+	var lighting: Dictionary = world.get("lighting", {})
+	var def = lighting.get("default", {"level": 1, "warm": 0})
+	for q in world.get("rooms", []):
+		var r: Array = q["rect"]
+		if x >= r[0] and x < r[0] + r[2] and y >= r[1] and y < r[1] + r[3]:
+			return lighting.get("rooms", {}).get(q["id"], def)
+	return def
+
+
+## Whether the room holding cell (x, y) follows the day (its lighting row has `daylight`).
+static func follows_day(world: Dictionary, x: int, y: int) -> bool:
+	var row = room_row_at(world, x, y)
+	return row is Dictionary and row.get("daylight") is Dictionary
+
+
+## A light from a tile's iso.light at cell (x, y) of `world`: make_light(), and a `dark_only` light
+## (lit only when it is dark) is marked `dark` when its room follows the day. A room with no daylight
+## is always dark, so there it stays lit.
+static func light_in(world: Dictionary, x: int, y: int, l: Dictionary) -> Dictionary:
+	var out := make_light(x, y, l)
+	out["dark"] = bool(l.get("dark_only", false)) and follows_day(world, x, y)
+	return out
+
+
+## How lit a light is by the hour (0 to 1): 1 - dayness() for a `dark` light (light_in), so it fades
+## in through dusk (18 to 20) and out through dawn (6 to 8); 1 for every other light.
+static func dark_share(l) -> float:
+	if l is Dictionary and l.get("dark", false):
+		return 1.0 - dayness()
+	return 1.0
+
+
 ## Base light per cell: the first room whose rect holds the cell, else the default.
 static func ambient_grid(world: Dictionary) -> Array:
 	var lighting: Dictionary = world.get("lighting", {})
@@ -91,7 +125,7 @@ static func find_lights(world: Dictionary) -> Array:
 			var id = world.get("legend", {}).get(String(map[y])[x], "")
 			var l = world.get("tiles", {}).get(id, {}).get("iso", {}).get("light")
 			if l is Dictionary:
-				lights.append(make_light(x, y, l))
+				lights.append(light_in(world, x, y, l))
 	return lights
 
 
@@ -117,7 +151,15 @@ static func make_light(x: float, y: float, l: Dictionary) -> Dictionary:
 ##           color2 (moonlight) at night, at 0.3 of its strength
 ##   strobe  steady, with a sharp flash (+`flash`, 1.5) every `every` seconds or so (8), gone in ~0.3 s
 ##   shift   steady strength, the colour drifting from `color` to `color2` and back over `period` (6)
+## A `dark` light (light_in: dark_only, in a room that follows the day) gives that times dark_share().
 static func light_now(l: Dictionary, t: float) -> Array:
+	var now := _light_now(l, t)
+	if l.get("dark", false):
+		now[0] = float(now[0]) * dark_share(l)
+	return now
+
+
+static func _light_now(l: Dictionary, t: float) -> Array:
 	var x: float = l["x"]
 	var y: float = l["y"]
 	var rgb: Vector3 = l["rgb"]

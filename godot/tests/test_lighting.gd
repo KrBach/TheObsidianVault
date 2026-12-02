@@ -97,3 +97,32 @@ func test_daylight_follows_the_hour() -> void:
 	var day := Lighting.room_light({"daylight": {"day": {"preset": "bright"}, "night": {"preset": "gloom"}}}, PRESETS)
 	check(day["level"] > 0.3 and day["level"] < 2.05, "a daylit room at dusk is between gloom and bright: %s" % day["level"])
 	Lighting.hour = was
+
+
+## A dark_only light (the reading candles): out at noon, fading in through dusk, fully lit at midnight,
+## but only in a room that follows the day; in a room with no daylight it stays lit at noon.
+func test_dark_only_follows_the_room_daylight() -> void:
+	var was: float = Lighting.hour
+	var w := {"map": ["....", "...."], "rooms": [{"id": "atelier", "rect": [0, 0, 2, 2]}, {"id": "hall", "rect": [2, 0, 2, 2]}],
+			"lighting": {"rooms": {"atelier": {"daylight": {"day": {"level": 2}, "night": {"level": 0.5}}}, "hall": {"level": 1}}}}
+	var spec := {"color": "#ffffff", "radius": 5, "strength": 1.0, "flicker": true, "dark_only": true}
+	var day_room := Lighting.light_in(w, 1, 1, spec)
+	var dark_room := Lighting.light_in(w, 3, 1, spec)
+	var plain := Lighting.light_in(w, 1, 1, {"color": "#ffffff", "radius": 5, "strength": 1.0, "flicker": true})
+	check(day_room["dark"] and not dark_room["dark"] and not plain["dark"], "dark only where the room follows the day")
+	Lighting.hour = 12.0
+	eq(Lighting.dark_share(day_room), 0.0, "out at noon")
+	eq(Lighting.light_now(day_room, 1.0)[0], 0.0, "no light at noon")
+	var plain_hall := Lighting.light_in(w, 3, 1, {"color": "#ffffff", "radius": 5, "strength": 1.0, "flicker": true})
+	eq(Lighting.light_now(dark_room, 1.0)[0], Lighting.light_now(plain_hall, 1.0)[0], "a room with no daylight: lit as before")
+	Lighting.hour = 19.0
+	var dusk := Lighting.dark_share(day_room)
+	check(dusk > 0.0 and dusk < 1.0, "half lit at dusk: %s" % dusk)
+	Lighting.hour = 18.5
+	check(Lighting.dark_share(day_room) < dusk, "the fade grows through dusk, not a snap")
+	Lighting.hour = 0.0
+	eq(Lighting.dark_share(day_room), 1.0, "fully lit at midnight")
+	eq(Lighting.light_now(day_room, 1.0)[0], Lighting.light_now(plain, 1.0)[0], "at midnight as a plain flame")
+	Lighting.hour = 7.0
+	check(Lighting.dark_share(day_room) > 0.0 and Lighting.dark_share(day_room) < 1.0, "fading out at dawn")
+	Lighting.hour = was
