@@ -43,8 +43,8 @@ class TickTest(unittest.TestCase):
         self.w = world()
 
     def test_prompt_names_place_neighbours_and_spots(self):
-        p = build_prompt(self.w, {"tally": {"x": 22, "y": 2}, "player": {"x": 26, "y": 5}, "here_minutes": 3})
-        self.assertIn("(22,2) in The Hearth, by the still pool", p)
+        p = build_prompt(self.w, {"tally": {"x": 44, "y": 12}, "player": {"x": 44, "y": 8}, "here_minutes": 3})
+        self.assertIn("(44,12) in The Hearth, by the still pool", p)
         self.assertIn("still pool", p.split("Near you:")[1].splitlines()[0])
         self.assertIn("(same room)", p)
         for s in self.w["spots"]:
@@ -57,17 +57,17 @@ class TickTest(unittest.TestCase):
         t = Ticker(cfg, FakeBrain('{"go": "stay", "paint": {"prompt": "the easel", "caption": "The day the Atelier opened"}}'),
                    layout=World(cfg.state_dir))
         t.painter = lambda prompt: b"\x89PNG\r\n\x1a\nx"
-        far = t.tick(self.w, {"tally": {"x": 24, "y": 3, "level": 0}})
+        far = t.tick(self.w, {"tally": {"x": 44, "y": 7, "level": 0}})
         self.assertIn("only at an easel", far["painted"])
         near = t.tick(self.w, {"tally": {"x": 9, "y": 10, "level": 1}})
         self.assertEqual(near["painted"], "The day the Atelier opened")
 
     def test_nearby_says_your_desk(self):
-        self.assertIn("your desk", nearby(self.w, 26, 3))
+        self.assertIn("your desk", nearby(self.w, 44, 4))
 
     def test_parse_spot_and_line(self):
         r = parse('Here: {"go": "Pool", "say": "  The pool  is quiet. "}', self.w)
-        self.assertEqual((r["go"], r["at"], r["say"]), ("pool", [22, 2], "The pool is quiet."))
+        self.assertEqual((r["go"], r["at"], r["say"]), ("pool", [44, 12], "The pool is quiet."))
 
     def test_parse_unknown_or_garbage_stays(self):
         for reply in ("", "I'd like to go to the moon", '{"go": "moon"}', "{not json}"):

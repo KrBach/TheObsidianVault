@@ -44,10 +44,10 @@ class LookCloserTest(unittest.TestCase):
         return [b for b in out if b["type"] == "image"]
 
     def test_a_spot_gives_its_piece_what_stands_on_it_and_their_light(self):
-        self.w.place("small_orb", 9, 6)  # the library's reading table
-        out = vault_mcp.call_game(self.w, "look_closer", {"x": 9, "y": 6})
+        self.w.place("small_orb", 19, 10)  # the library's reading table
+        out = vault_mcp.call_game(self.w, "look_closer", {"x": 19, "y": 10})
         text = " ".join(self.texts(out))
-        self.assertIn("table at (9,6)", text)
+        self.assertIn("table at (19,10)", text)
         self.assertIn("On it: small scrying orb", text)
         self.assertIn("swells and fades", text)
         self.assertIn("#4a8cff", text)
@@ -55,9 +55,9 @@ class LookCloserTest(unittest.TestCase):
         self.assertEqual(png[:8], b"\x89PNG\r\n\x1a\n")
 
     def test_every_piece_around_is_placed_even_the_same_kind_twice(self):
-        out = vault_mcp.look_closer(self.w, around=(7, 2))  # shelves at (5,2), (6,2), (5,4), (6,4)...
+        out = vault_mcp.look_closer(self.w, around=(24, 6))  # shelves at (22,5), (25,5), (22,8), (26,8)...
         text = " ".join(self.texts(out))
-        for cell in ("(5,2)", "(6,2)", "(5,4)", "(6,4)"):
+        for cell in ("(22,5)", "(25,5)", "(22,8)", "(26,8)"):
             self.assertIn(cell, text)  # two cells out on the diagonal too (Tally's handoff, 2 Dec)
         self.assertEqual(text.count("Another shelf"), 1, "said once, not a line each")
 

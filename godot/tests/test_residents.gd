@@ -7,7 +7,7 @@ const CLOCK := 1_800_000_000_000.0  # a wall-clock time in milliseconds
 
 func make(seed_value: int = 3) -> RefCounted:
 	var w: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(repo().path_join("tests/api_examples/world_owner.json")))["body"]
-	var ppl := {"player": {"x": 26, "y": 13}, "tally": {"x": 26, "y": 3}}
+	var ppl := {"player": {"x": 44, "y": 34}, "tally": {"x": 44, "y": 4}}
 	return Residents.new(w, ppl, 0.0, CLOCK, seed_value)
 
 
@@ -49,7 +49,7 @@ func test_called_it_comes_over_slowly_and_fed_it_follows() -> void:
 	var r := make()
 	r.apply({"ok": true, "effect": "come"}, "tally", 0.0, CLOCK)
 	run(r, 0, 25_000)  # it comes over in its own time (about 15 s), stays a while, then has its own ideas
-	check(Residents.dist(r.cat_cell(), Vector2i(26, 3)) <= 1, "came to Tally: %s" % r.cat_cell())
+	check(Residents.dist(r.cat_cell(), Vector2i(44, 4)) <= 1, "came to Tally: %s" % r.cat_cell())
 	r.apply({"ok": true, "effect": "fed", "cat": {"fed_at": CLOCK / 1000.0}}, "tally", 60_000.0, CLOCK)
 	eq(r.cat["follow"]["who"], "tally", "fed: it follows")
 	eq(r.cat["mood"], "playful")
@@ -65,13 +65,13 @@ func test_hunger_after_three_hours() -> void:
 
 func test_tallys_game_state_line_for_the_cat() -> void:
 	var r := make()
-	r.cat.merge({"x": 25, "y": 3, "mood": "sleepy", "sleeping": true, "path": []}, true)
-	var text: String = r.cat_text(Vector2i(26, 3), CLOCK)
+	r.cat.merge({"x": 43, "y": 4, "mood": "sleepy", "sleeping": true, "path": []}, true)
+	var text: String = r.cat_text(Vector2i(44, 4), CLOCK)
 	check(text.begins_with(" %s, the vault cat, is asleep, curled up nose to tail" % r.cat_name), text)
-	check("in The Hearth at (25,3)" in text, text)
+	check("in The Hearth at (43,4)" in text, text)
 	check("right next to you (you can tend it with tend_cat)." in text, text)
-	r.cat.merge({"x": 20, "y": 5}, true)
-	check("6 steps from you." in r.cat_text(Vector2i(26, 3), CLOCK), r.cat_text(Vector2i(26, 3), CLOCK))
+	r.cat.merge({"x": 38, "y": 4}, true)
+	check("6 steps from you." in r.cat_text(Vector2i(44, 4), CLOCK), r.cat_text(Vector2i(44, 4), CLOCK))
 	eq(r.snapshot().keys(), ["x", "y", "level", "mood", "asleep", "on", "lap"])
 
 

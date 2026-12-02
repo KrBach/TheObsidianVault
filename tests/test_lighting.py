@@ -18,7 +18,7 @@ from obsidian_vault.world import World
 ROOT = Path(__file__).resolve().parent.parent
 ISO_JS = ROOT / "web" / "js" / "iso.js"
 PALETTE_JS = ROOT / "web" / "js" / "palette.js"
-CANDLE = (30, 12)  # open floor in the Entrance Hall (also used by test_world)
+CANDLE = (46, 33)  # open floor in the Entrance Hall (also used by test_world)
 
 
 def level(world, room):

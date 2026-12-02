@@ -1,4 +1,4 @@
-"""Levels: separate maps, linked by stairs. The ground floor is level 0; the cellar under the Archive is -1.
+"""Levels: separate maps, linked by stairs. The ground floor is level 0; the cellar under the Hearth is -1.
 
 Saves written before levels existed (no "level" anywhere) must keep working and read as level 0.
 """
@@ -54,18 +54,18 @@ class LevelMigrationTest(unittest.TestCase):
     def test_an_old_overlay_without_levels_still_loads(self):
         # a world.json from before levels: a moved candle and a named place with no level
         (self.state / "world.json").write_text(json.dumps(
-            {"tiles": {"30,12": "i"}, "spots": [{"id": "nook", "name": "by the candle", "at": [31, 12], "room": ""}]}),
+            {"ground": GROUND, "tiles": {"46,33": "i"}, "spots": [{"id": "nook", "name": "by the candle", "at": [47, 33], "room": ""}]}),
             encoding="utf-8")
         world = self.w.load()
         nook = next(s for s in world["spots"] if s["id"] == "nook")
         self.assertEqual(nook["level"], 0)
-        self.assertEqual(world["legend"][world["map"][12][30]], "candle")
+        self.assertEqual(world["legend"][world["map"][33][46]], "candle")
         # and Tally can still go there
         self.w.set_intent("go", "nook", "testing")
         self.assertEqual(json.loads((self.state / "intent.json").read_text(encoding="utf-8"))["level"], 0)
 
     def test_a_new_place_is_saved_with_its_level(self):
-        self.w.name_place("nook", "a quiet corner", 31, 12)
+        self.w.name_place("nook", "a quiet corner", 47, 33)
         saved = json.loads((self.state / "world.json").read_text(encoding="utf-8"))
         self.assertEqual(saved["spots"][0]["level"], 0)
 
@@ -106,8 +106,9 @@ class ResidentLevelsInTheBrowserTest(unittest.TestCase):
 
 
 CELLAR = -1
-DOWN, DOWN_TO = (1, 13), (2, 1)  # the stairs in the Archive's south-west corner, and where they land
-UP, UP_TO = (1, 1), (2, 13)  # the stairs back up, and where they land
+GROUND = json.loads((ROOT / "world" / "vault.json").read_text(encoding="utf-8"))["ground"]
+DOWN, DOWN_TO = (55, 25), (2, 1)  # the stairs in the Hearth's south-east bay, and where they land
+UP, UP_TO = (1, 1), (54, 25)  # the stairs back up, and where they land
 
 
 def built_world():
@@ -115,7 +116,7 @@ def built_world():
 
 
 class CellarLoadsTest(unittest.TestCase):
-    """The cellar is a map of its own under the Archive, gloomy, with stairs both ways."""
+    """The cellar is a map of its own under the Hearth, gloomy, with stairs both ways."""
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -137,10 +138,10 @@ class CellarLoadsTest(unittest.TestCase):
         self.assertNotIn("cellar", [s["id"] for s in floor_of(self.world, 0)["spots"]])
         self.assertIsNone(floor_of(self.world, 5))
 
-    def test_the_stairs_link_the_archive_and_the_cellar(self):
+    def test_the_stairs_link_the_hearth_and_the_cellar(self):
         legend = self.world["legend"]
         self.assertEqual(legend[self.world["map"][DOWN[1]][DOWN[0]]], "stairs_down")
-        self.assertEqual(self.w.room_at(self.world, *DOWN)["id"], "archive")
+        self.assertEqual(self.w.room_at(self.world, *DOWN)["id"], "hearth")
         cellar = floor_of(self.world, CELLAR)
         self.assertEqual(legend[cellar["map"][UP[1]][UP[0]]], "stairs_up")
         flights = {(tuple(s["at"]), s["level"]): (tuple(s["to"]), s["to_level"]) for s in self.world["stairs"]}
@@ -205,15 +206,13 @@ class ReachabilityAcrossLevelsTest(unittest.TestCase):
         self.assertIn("the stairs at (1,1) on level -1 lead nowhere", found)
         self.assertIn("stairs from level 0 to level -1 have no way back", found)
         world = copy.deepcopy(self.world)
-        world["stairs"][0]["to"] = [6, 4]  # the cellar table
+        next(s for s in world["stairs"] if s["to_level"] == CELLAR)["to"] = [6, 4]  # the cellar table
         found = self.problems(world)
         self.assertTrue(any("land on (6,4) on level -1, which is not clear floor" in p for p in found), found)
 
     def test_a_cellar_place_is_checked_on_the_cellar_map(self):
         world = copy.deepcopy(self.world)
-        # (6,2), the cellar place, is a Library shelf on the ground floor
-        self.assertTrue(self.tiles[self.world["legend"][self.world["map"][2][6]]]["solid"])
-        self.assertEqual(self.problems(world), [])  # so the cellar place must not be checked on that map
+        self.assertEqual(self.problems(world), [])  # the cellar place is checked on the cellar's own map
         next(s for s in world["spots"] if s["id"] == "cellar")["at"] = [6, 4]  # on the cellar table
         self.assertTrue(any("spot 'cellar' at (6,4) cannot be reached" in p for p in self.problems(world)))
 
@@ -267,7 +266,7 @@ class MapToolsPerLevelTest(unittest.TestCase):
     def test_the_map_text_shows_one_level(self):
         text = self.w.map_text(level=CELLAR)
         self.assertTrue(text.startswith("Level -1, The Cellar"))
-        self.assertIn("Stairs: (1,1) to level 0, coming out at (2,13)", text)
+        self.assertIn("Stairs: (1,1) to level 0, coming out at (54,25)", text)
         self.assertIn("cellar (6,2)", text)
         self.assertEqual(self.w.map_text("cellar").splitlines()[0], "Level -1, The Cellar")
         ground = self.w.map_text()
@@ -316,9 +315,9 @@ class TickOnLevelsTest(unittest.TestCase):
         from obsidian_vault.tick import build_prompt, parse
         world = built_world()
         prompt = build_prompt(world, {"tally": {"x": 6, "y": 2, "level": CELLAR}, "player": {"x": 26, "y": 13}})
-        self.assertIn("You are at (6,2) in The Cellar, down in the cellar, under the Archive.", prompt)
+        self.assertIn("You are at (6,2) in The Cellar, down in the cellar, below the Hearth's east stairs.", prompt)
         self.assertIn("on another level (upstairs)", prompt)
-        self.assertIn("- cellar: down in the cellar, under the Archive, The Cellar", prompt)
+        self.assertIn("- cellar: down in the cellar, below the Hearth's east stairs, The Cellar", prompt)
         self.assertEqual(parse('{"go": "cellar"}', world)["level"], CELLAR)
         self.assertEqual(parse('{"go": "pool"}', world)["level"], 0)
 
@@ -347,12 +346,12 @@ def run_levels_js(body: str):
 class StairTransitionsTest(unittest.TestCase):
     def test_down_and_back_up(self):
         out = run_levels_js(r"""
-const e = { x: 1, y: 13, rx: 1.4, ry: 12.6, level: 0, pose: { how: "sit" } };
+const e = { x: 55, y: 25, rx: 55.4, ry: 24.6, level: 0, pose: { how: "sit" } };
 const r = [];
 const down = stairAt(STAIRS, e.x, e.y, e.level);
 r.push(land(e, down), { x: e.x, y: e.y, rx: e.rx, ry: e.ry, level: e.level, pose: e.pose });
 r.push(stairAt(STAIRS, 2, 1, -1) || null);          // the landing is not itself a flight
-r.push(stairAt(STAIRS, 1, 1, 0) || null);           // (1,1) on the ground floor is plain Library floor
+r.push(stairAt(STAIRS, 1, 1, 0) || null);           // (1,1) on the ground floor is wall, no flight
 const up = stairAt(STAIRS, 1, 1, -1);
 r.push(land(e, up), { x: e.x, y: e.y, level: e.level });
 r.push(stairsToward(STAIRS, 0, -1).map((s) => s.at), stairsToward(STAIRS, -1, 0).map((s) => s.at), stairsToward(STAIRS, 0, 3));
@@ -363,8 +362,8 @@ JSON.stringify(r);
         self.assertIsNone(out[2])
         self.assertIsNone(out[3])
         self.assertEqual(out[4], "up")
-        self.assertEqual(out[5], {"x": 2, "y": 13, "level": 0})
-        self.assertEqual(out[6:], [[[1, 13]], [[1, 1]], []])
+        self.assertEqual(out[5], {"x": 54, "y": 25, "level": 0})
+        self.assertEqual(out[6:], [[[55, 25]], [[1, 1]], []])
 
     def test_main_and_iso_still_parse(self):
         """main.js and iso.js as plain scripts (imports dropped), parsed but not run: catches a syntax slip."""

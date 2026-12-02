@@ -53,16 +53,16 @@ func test_the_owner_walks_round_walls_and_beside_furniture() -> void:
 	v.place_player(spawn)
 	eq(Vector2i(v.player["x"], v.player["y"]), spawn, "placed on the spawn point")
 	# somewhere well inside the Hearth, by the shortest way
-	check(v.walk_to(Vector2i(26, 5)), "a way to the middle of the Hearth")
+	check(v.walk_to(Vector2i(44, 9)), "a way to the middle of the Hearth")
 	var path: Array = v.player["path"]
 	check(path.size() >= 8, "it takes a while: %d steps" % path.size())
-	eq(path[-1], Vector2i(26, 5), "ends where asked")
+	eq(path[-1], Vector2i(44, 9), "ends where asked")
 	for c in path:
 		check(Walking.walkable(v.world, c.x, c.y), "every step walkable: %s" % c)
 	# a key press drops the path; a wall stops the step
-	v.place_player(Vector2i(19, 1))
-	check(not v.step(-1, 0), "the Hearth's west wall")
-	eq(Vector2i(v.player["x"], v.player["y"]), Vector2i(19, 1), "stayed put")
+	v.place_player(Vector2i(17, 1))
+	check(not v.step(-1, 0), "the Library's west wall")
+	eq(Vector2i(v.player["x"], v.player["y"]), Vector2i(17, 1), "stayed put")
 	v.free()
 
 
@@ -83,12 +83,12 @@ func test_clicking_furniture_walks_beside_it() -> void:
 
 func test_tally_stands_at_their_desk_and_in_the_way() -> void:
 	var v := view()
-	eq(Vector2i(v.tally["x"], v.tally["y"]), Vector2i(26, 3), "no save yet: at world.tally")
-	v.place_player(Vector2i(25, 3))
+	eq(Vector2i(v.tally["x"], v.tally["y"]), Vector2i(44, 4), "no save yet: at world.tally")
+	v.place_player(Vector2i(43, 4))
 	check(not v.step(1, 0), "cannot walk through Tally")
-	check(v.walk_to(Vector2i(26, 3)), "clicking Tally walks to beside them")
+	check(v.walk_to(Vector2i(44, 4)), "clicking Tally walks to beside them")
 	var end = v.player["path"][-1] if not v.player["path"].is_empty() else Vector2i(v.player["x"], v.player["y"])
-	eq(absi(end.x - 26) + absi(end.y - 3), 1, "ends next to Tally")
+	eq(absi(end.x - 44) + absi(end.y - 4), 1, "ends next to Tally")
 	v.free()
 
 

@@ -135,7 +135,52 @@ class World:
 
     def overlay(self) -> dict:
         data = _read_json(self.file, {})
-        return {"tiles": dict(data.get("tiles", {})), "spots": list(data.get("spots", [])), "on": dict(data.get("on", {}))}
+        ov = {"tiles": dict(data.get("tiles", {})), "spots": list(data.get("spots", [])), "on": dict(data.get("on", {})),
+              "ground": str(data.get("ground", ""))}
+        ground = str(json.loads(WORLD_FILE.read_text(encoding="utf-8")).get("ground", ""))
+        if ov["ground"] != ground:
+            ov = self._move_to_new_ground(ov, data, ground)
+        return ov
+
+    def _move_to_new_ground(self, ov: dict, data: dict, ground: str) -> dict:
+        """The ground floor was rebuilt (vault.json "ground" changed): Tally's changes to the old ground floor
+        point at cells that now hold something else. They are kept in world-before-<ground>.json (Tally
+        places them again from that list); changes on other floors stay. Paintings on the old ground
+        floor's walls are taken down (kept), and Tally and Vellum start again at the desk and the cushion."""
+        ov = {**ov, "ground": ground}
+        if not self.file.exists():  # a game with no changes of Tally's yet: just mark which ground floor it is on
+            if self.state.is_dir():
+                _write_json(self.file, ov)
+            return ov
+        def ground_key(k):
+            cell = parse_key(k)
+            return cell is not None and cell[2] == DEFAULT_LEVEL
+        old = {"tiles": {k: v for k, v in ov["tiles"].items() if ground_key(k)},
+               "spots": [sp for sp in ov["spots"] if level_of(sp.get("level")) == DEFAULT_LEVEL],
+               "on": {k: v for k, v in ov["on"].items() if ground_key(k)}}
+        ov["tiles"] = {k: v for k, v in ov["tiles"].items() if not ground_key(k)}
+        ov["spots"] = [sp for sp in ov["spots"] if level_of(sp.get("level")) != DEFAULT_LEVEL]
+        ov["on"] = {k: v for k, v in ov["on"].items() if not ground_key(k)}
+        from .atelier import Atelier
+        atelier = Atelier(self.state)
+        old["paintings"] = [p["id"] for p in atelier.all() if p.get("hung") and level_of(p["hung"].get("level")) == DEFAULT_LEVEL]
+        for pid in old["paintings"]:
+            atelier.take_down(pid)
+        name = re.sub(r"[^\w-]", "", ground) or "ground"
+        _write_json(self.state / f"world-before-{name}.json", {"was": data, "moved_out": old})
+        _write_json(self.file, ov)
+        for f in (self.tally_file, self.state / "cat.json"):
+            saved = _read_json(f, None)
+            if isinstance(saved, dict) and level_of(saved.get("level")) == DEFAULT_LEVEL:
+                for k in ("x", "y", "goal", "plan", "pose", "at_talk", "on", "lap"):
+                    saved.pop(k, None)
+                if f == self.tally_file:
+                    saved = None
+                if saved is None:
+                    f.unlink()
+                else:
+                    _write_json(f, saved)
+        return ov
 
     def base(self) -> dict:
         world = json.loads(WORLD_FILE.read_text(encoding="utf-8"))

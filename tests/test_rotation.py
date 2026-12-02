@@ -425,7 +425,7 @@ class DoorTest(unittest.TestCase):
         w = json.loads((ROOT / "world" / "vault.json").read_text(encoding="utf-8"))
         ex, ey = w["exit"]
         mx, my = w["spawn"]
-        self.assertEqual((ex, ey), (26, 14))
+        self.assertEqual((ex, ey), (44, 37))
         self.assertEqual(w["legend"][w["map"][ey][ex]], "door")
         self.assertEqual(w["legend"][w["map"][my][mx]], "mat")  # "no" steps back onto the mat, just inside
         self.assertEqual(abs(ex - mx) + abs(ey - my), 1)

@@ -12,7 +12,7 @@ func view() -> Node2D:
 	var ex = JSON.parse_string(FileAccess.get_file_as_string(repo().path_join("tests/api_examples/world_owner.json")))
 	var v = WorldView.new()
 	v.set_world(ex["body"], repo().path_join("web"))
-	v.place_player(Vector2i(23, 5))
+	v.place_player(Vector2i(41, 12))
 	said = []
 	v.on_log = func(t: String): said.append(t)
 	return v
@@ -53,7 +53,7 @@ func test_z_lies_down_and_a_step_gets_up() -> void:
 
 func test_stopping_on_a_seat_sits_unless_you_just_got_up() -> void:
 	var v := view()
-	v.place_player(Vector2i(22, 3))  # the chair by the still pool
+	v.place_player(Vector2i(49, 14))  # the chair by the still pool
 	v.settle_player()
 	eq(how(v), "sit")
 	v.get_up()
@@ -64,14 +64,14 @@ func test_stopping_on_a_seat_sits_unless_you_just_got_up() -> void:
 
 func test_the_menu_lies_you_down_on_the_couch() -> void:
 	var v := view()
-	var m := Menu.options(v, Vector2i(20, 4))
+	var m := Menu.options(v, Vector2i(39, 14))
 	var opt = m["opts"].filter(func(o): return o[0] == "Lie down on the couch")
 	eq(opt.size(), 1, str(m["opts"].map(func(o): return o[0])))
-	eq(v.rest_at(Vector2i(20, 4), "lie"), "")
+	eq(v.rest_at(Vector2i(39, 14), "lie"), "")
 	arrive(v)
 	eq(how(v), "lie")
 	check(said[-1].begins_with("You lie down"), str(said))
-	var mine := Menu.options(v, Vector2i(20, 4))
+	var mine := Menu.options(v, Vector2i(39, 14))
 	eq(mine["head"], "You, lying")
 	check(mine["opts"].any(func(o): return o[0] == "Get up"), "Get up")
 	check(not mine["opts"].any(func(o): return o[0] == "Lie down on the couch"), "not lying down again")
@@ -80,7 +80,7 @@ func test_the_menu_lies_you_down_on_the_couch() -> void:
 
 func test_tally_hears_the_owners_posture() -> void:
 	var v := view()
-	v.place_player(Vector2i(22, 3))
+	v.place_player(Vector2i(49, 14))
 	v.settle_player()
 	check(Poses.pose_text(v.world, v.player).begins_with("sitting "), Poses.pose_text(v.world, v.player))
 	v.free()
