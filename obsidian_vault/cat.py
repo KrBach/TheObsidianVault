@@ -269,7 +269,7 @@ class Cat:
         n = self.name
         here = level_of(at.get("level")) if isinstance(at, dict) else 0
         if here != level_of(state.get("level")):  # same x and y on another level is not next to it
-            return {"ok": False, "text": f"{n} is on another level of the vault; the cat keeps to the ground floor.",
+            return {"ok": False, "text": f"{n} is on another level of the vault, not on yours.",
                     "effect": "none"}
         dist = steps(me, there)
         if who == "tally" and dist > 1 and self._next_at_talk():
