@@ -150,10 +150,12 @@ def bench(godot: str) -> tuple[bool, list[str]]:
         return False, [f"no bench line (exit {code}): {out.strip()[-400:]}"]
     r = json.loads(line[6:])
     r["draw_ms"] = round(r.get("map_ms", 0) + r.get("things_ms", 0), 2)
-    over = [f"{k} {r[k]} over {budget[k]}" for k in ("draw_ms", "draw_calls", "frame_ms") if r.get(k, 0) > budget[k]]
+    over = [f"{k} {r[k]} over {budget[k]}" for k in ("draw_ms", "draw_calls", "frame_ms", "reload_ms")
+            if k in budget and r.get(k, 0) > budget[k]]
     lines = [f"draw {r['draw_ms']} ms a frame, {r['draw_calls']} draw calls; frame {r['frame_ms']} ms (p95 {r['p95_ms']}, "
-             f"worst {r['worst_ms']}); budget {budget['draw_ms']} ms, {budget['draw_calls']} calls, frame under {budget['frame_ms']}",
-             "parts: " + ", ".join(f"{k[:-3]} {v}" for k, v in sorted(r.items()) if k.endswith("_ms") and k not in ("frame_ms", "p95_ms", "worst_ms"))]
+             f"worst {r['worst_ms']}); reload {r.get('reload_ms', '?')} ms; budget {budget['draw_ms']} ms, {budget['draw_calls']} calls, "
+             f"frame under {budget['frame_ms']}, reload under {budget.get('reload_ms', '-')}",
+             "parts: " + ", ".join(f"{k[:-3]} {v}" for k, v in sorted(r.items()) if k.endswith("_ms") and k not in ("frame_ms", "p95_ms", "worst_ms", "reload_ms"))]
     return not over and not script_errors(out), lines + over + script_errors(out)[:5]
 
 

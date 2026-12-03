@@ -121,12 +121,26 @@ static func depth_order(items: Array) -> Array:
 		return a[1] < b[1])
 	var list: Array = indexed.map(func(e): return e[0])
 	var n := list.size()
-	var lo := []
-	var hi := []
+	var bx0 := PackedFloat64Array()
+	var by0 := PackedFloat64Array()
+	var bx1 := PackedFloat64Array()
+	var by1 := PackedFloat64Array()
+	var lo := PackedFloat64Array()
+	var hi := PackedFloat64Array()
+	var c0 := PackedFloat64Array()  # its columns on screen (x - y): pieces whose columns do not overlap
+	var c1 := PackedFloat64Array()  # are side_by_side, never ordered, so they are skipped without a call
+	var fig := []  # a figure is compared with everything near (draws_before's own rules for sitting)
 	for it in list:
 		var b: Dictionary = it["box"]
 		lo.append(float(b["x0"]) + float(b["y0"]))
 		hi.append(float(b["x1"]) + float(b["y1"]))
+		bx0.append(float(b["x0"]))
+		by0.append(float(b["y0"]))
+		bx1.append(float(b["x1"]))
+		by1.append(float(b["y1"]))
+		c0.append(float(b["x0"]) - float(b["y1"]))
+		c1.append(float(b["x1"]) - float(b["y0"]))
+		fig.append(it.get("figure", false))
 	var after := []  # i -> the indices that must come after i
 	var need := []  # i -> how many must come before it
 	for i in n:
@@ -136,6 +150,18 @@ static func depth_order(items: Array) -> Array:
 		for j in range(i + 1, n):
 			if lo[j] - hi[i] > NEAR:
 				break  # sorted by depth: everything after j is further still
+			if not fig[i] and not fig[j]:  # draws_before for two pieces, inline (the figure rules aside)
+				if c1[i] <= c0[j] or c1[j] <= c0[i]:
+					continue  # side by side on screen: no order between them
+				var i_behind := bx1[i] <= bx0[j] + EPS or by1[i] <= by0[j] + EPS
+				var j_behind := bx1[j] <= bx0[i] + EPS or by1[j] <= by0[i] + EPS
+				if i_behind and not j_behind:
+					after[i].append(j)
+					need[j] += 1
+				elif j_behind and not i_behind:
+					after[j].append(i)
+					need[i] += 1
+				continue
 			if draws_before(list[i], list[j]):
 				after[i].append(j)
 				need[j] += 1
