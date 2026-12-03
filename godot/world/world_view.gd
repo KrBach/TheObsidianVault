@@ -65,6 +65,9 @@ var _pal := {}  # Color -> its texel
 const LIT_MARK := Color(0.5, 0.5, 0.5)  # a lit sprite's factor in a shaded slice: the shader lights it
 var _sig_epoch := 0  # counts world and level changes: every slice draws again after one
 var _floor_levels := {}  # level -> {"chunks": [FloorChunk], "order": standing order}: built on the first visit, kept
+var _stand_atlas := {}  # the level shown: {"tex": ImageTexture, "at": {Texture2D: Rect2}}, its standing art in one texture
+var _floor_choices := []  # the floor pictures a cell picks from (floor_at), once for the art loaded
+var _art_key := ""  # the art the loaded textures came from: kept across a reload unless it changes
 var _floor_atlas := {}  # the level being built: {"tex": ImageTexture, "at": {Texture2D: Rect2}}: one texture, so a band batches
 var _script_lit := {}  # of those, the cells still lit by script: flat pieces, walls with a window or a painting
 var _special := []  # cells of the level shown holding anything but plain floor: lit by script each frame
@@ -333,12 +336,16 @@ func thing_at(point: Vector2) -> Vector2i:
 func set_world(w: Dictionary, web: String) -> void:
 	full = w
 	floors = Floors.all(w)
+	var art_key := JSON.stringify([web, w.get("asset_paths", {}), w.get("assets", [])])
+	if art_key != _art_key:  # the art changed (a version chosen, a file added): load it afresh
+		_art_key = art_key
+		_tex.clear()
+		_frames.clear()
+		_self_lit.clear()
+		_unlit.clear()
+		_floor_choices = []
 	web_dir = web
-	_tex.clear()
-	_frames.clear()
 	_moving_art = w.get("assets", []).any(func(n): return Frames.is_frame_name(str(n)))
-	_self_lit.clear()
-	_unlit.clear()
 	_drop_floors()
 	show_level(int(player.get("level", 0)))
 	var saved = w.get("tally_saved")
@@ -570,15 +577,27 @@ func _numbered(get: Callable) -> Array:
 ## The floor art at (x, y): a drop-in floor.png with its _vN variety picked by position, else the
 ## tile's iso.variants, else its sprite.
 func floor_at(x: int, y: int) -> Texture2D:
-	var base := asset("floor")
-	if base:
-		var list := []
-		for i in BASE_WEIGHT:
-			list.append(base)
-		for n in range(1, MAX_VARIANTS + 1):
-			var v := asset("floor_v%d" % n)
-			if v:
-				list.append(v)
+	if no_assets:  # the test room's "without its file": the drawn floor
+		_floor_choices = []
+		var variants: Array = iso_of("floor").get("variants", [])
+		if not variants.is_empty():
+			var vt := texture(variants[int(floor(Palette.cell_hash(x, y) * variants.size())) % variants.size()])
+			if vt:
+				return vt
+		return sprite_for("floor")[0]
+	if _floor_choices.is_empty():  # worked out once for the art loaded (set_world clears it with the art)
+		var base := asset("floor")
+		_floor_choices = [null]
+		if base:
+			_floor_choices = []
+			for i in BASE_WEIGHT:
+				_floor_choices.append(base)
+			for n in range(1, MAX_VARIANTS + 1):
+				var v := asset("floor_v%d" % n)
+				if v:
+					_floor_choices.append(v)
+	if _floor_choices[0] != null:
+		var list: Array = _floor_choices
 		return list[int(floor(Palette.cell_hash(x, y) * list.size())) % list.size()]
 	var variants: Array = iso_of("floor").get("variants", [])
 	if not variants.is_empty():
@@ -717,6 +736,8 @@ func _show_floor(n: int) -> void:
 	_floor_levels[n] = lv
 	if not lv.has("chunks"):
 		lv["chunks"] = _build_floor_chunks()
+		lv["atlas"] = _make_stand_atlas()
+	_stand_atlas = lv.get("atlas", {})
 	for other in _floor_levels:
 		for c in _floor_levels[other].get("chunks", []):
 			c.visible = other == n
@@ -736,11 +757,12 @@ func _build_floor_chunks() -> Array:
 			var key := y / CHUNK
 			if not groups.has(key):
 				groups[key] = []
-			groups[key].append([Vector2i(x, y), id])  # the id with it: a chunk may redraw on another level
+			# the id and picture with it, worked out once: a chunk may redraw while another level is shown
+			groups[key].append([Vector2i(x, y), id, _floor_tex(Vector2i(x, y), id)])
 	_floor_atlas = _make_floor_atlas(groups)
 	var out := []
 	for key in groups:
-		var glows: bool = not no_glow and groups[key].any(func(c): return _floor_tex(c[0], c[1]) != null and _self_lit_of(_floor_tex(c[0], c[1])) != null)
+		var glows: bool = not no_glow and groups[key].any(func(c): return c[2] != null and _self_lit_of(c[2]) != null)
 		for glow in ([false, true] if glows else [false]):
 			var n := FloorChunk.new()
 			n.view = self
@@ -756,12 +778,73 @@ func _build_floor_chunks() -> Array:
 	return out
 
 
+## The standing art of the level shown (every frame of every piece, wall piece and thing on furniture,
+## with their self-lit masks) in one texture, so a shaded slice draws from one texture and batches.
+func _make_stand_atlas() -> Dictionary:
+	var texs := []
+	var add := func(t):
+		if t is Texture2D and t not in texs and t.get_width() <= 2040:
+			texs.append(t)
+			var g := _self_lit_of(t)
+			if g and g not in texs:
+				texs.append(g)
+	var add_frames := func(id: String):
+		if id == "":
+			return
+		add.call(sprite_for(id)[0])
+		var f: Dictionary = frames_of(id)
+		for t in f["loop"] + f["rare"]:
+			add.call(t)
+	for c in _special:
+		var id := id_at(c.x, c.y)
+		add_frames.call(id)
+		if id == "wall" or id == "window":
+			add_frames.call(wall_name_at(c.x, c.y))
+		if _on.has(c):
+			add_frames.call(_on[c])
+	var out := _pack_atlas(texs, 2048, 4)
+	if not out.is_empty():
+		out["pal"] = {}  # Color -> its texel in the palette row at the bottom (drawn shapes' colours)
+	return out
+
+
+## Textures packed in rows (a 2-pixel gap round each, so nearest sampling never reaches a neighbour)
+## into one: {"tex": ImageTexture, "at": {Texture2D: Rect2}}, or {} with nothing to pack.
+func _pack_atlas(texs: Array, width: int, spare_rows: int = 0) -> Dictionary:
+	var places := {}
+	var x := 0
+	var y := 0
+	var row_h := 0
+	for t in texs:
+		var w := int(t.get_width())
+		var h := int(t.get_height())
+		if x + w + 2 > width:
+			x = 0
+			y += row_h + 2
+			row_h = 0
+		places[t] = Vector2i(x, y)
+		x += w + 2
+		row_h = maxi(row_h, h)
+	if places.is_empty() and spare_rows == 0:
+		return {}
+	var img := Image.create(width, y + row_h + 2 + spare_rows, false, Image.FORMAT_RGBA8)
+	var at := {}
+	for t in texs:
+		var src: Image = t.get_image()
+		if src == null:
+			continue
+		src.convert(Image.FORMAT_RGBA8)
+		img.blit_rect(src, Rect2i(Vector2i.ZERO, src.get_size()), places[t])
+		at[t] = Rect2(places[t], src.get_size())
+	return {"tex": ImageTexture.create_from_image(img), "img": img, "at": at, "pal_y": y + row_h + 2}
+
+
 ## Every floor picture this level uses, side by side in one texture, and where each lies in it.
 func _make_floor_atlas(groups: Dictionary) -> Dictionary:
 	var texs := []
 	for key in groups:
 		for c in groups[key]:
-			var t: Texture2D = _floor_tex(c[0], c[1])
+			var t: Texture2D = c[2]
 			if t and t not in texs:
 				texs.append(t)
 	if texs.is_empty():
@@ -874,10 +957,10 @@ func _floor_tex(c: Vector2i, id: String) -> Texture2D:
 	return tex if tex else floor_at(c.x, c.y)
 
 
-func _draw_floor_cell(canvas: CanvasItem, c: Vector2i, id: String, glow: bool) -> void:
+func _draw_floor_cell(canvas: CanvasItem, c: Vector2i, id: String, tex: Texture2D, glow: bool) -> void:
 	var iso := iso_of(id)
 	var at := View.to_screen(c.x, c.y)
-	var tex := _floor_tex(c, id)
+
 	if glow:
 		var g := _self_lit_of(tex) if tex else null
 		if g:
@@ -909,7 +992,7 @@ class FloorChunk extends Node2D:
 
 	func _draw() -> void:
 		for c in cells:
-			view._draw_floor_cell(self, c[0], c[1], glow)
+			view._draw_floor_cell(self, c[0], c[1], c[2], glow)
 
 
 ## The part of the map on screen, in this node's coordinates, with a margin for tall things (walls,
@@ -1036,6 +1119,15 @@ func _code(mode: float, alpha: float = 1.0) -> Color:
 ## Where a colour sits in the palette texture (a new one is added), as a UV.
 func _pal_uv(c: Color) -> Vector2:
 	var key := Color(c.r, c.g, c.b, 1.0)
+	if not _stand_atlas.is_empty():  # the colour's texel in the atlas's palette row: one texture for the slice
+		var pal: Dictionary = _stand_atlas["pal"]
+		var img: Image = _stand_atlas["img"]
+		if not pal.has(key):
+			var i := pal.size() % img.get_width()
+			pal[key] = i
+			img.set_pixel(i, int(_stand_atlas["pal_y"]), key)
+			_stand_atlas["tex"].update(img)
+		return Vector2((float(pal[key]) + 0.5) / img.get_width(), (float(_stand_atlas["pal_y"]) + 0.5) / img.get_height())
 	if not _pal.has(key):
 		var i := _pal.size() % 256
 		_pal[key] = i
@@ -1048,9 +1140,15 @@ func _pal_uv(c: Color) -> Vector2:
 func _shaded_polygon(points: PackedVector2Array, base: Color, k: float, alpha: float) -> void:
 	var uv := _pal_uv(base)
 	var uvs := PackedVector2Array()
+	var cols := PackedColorArray()
+	var code := _code(k / 2.0, alpha)
 	for i in points.size():
 		uvs.append(uv)
-	_canvas.draw_colored_polygon(points, _code(k / 2.0, alpha), uvs, _pal_tex)
+		cols.append(code)
+	if points.size() <= 4 and not _stand_atlas.is_empty():
+		_canvas.draw_primitive(points, cols, uvs, _stand_atlas["tex"])  # batches with the slice's sprites
+		return
+	_canvas.draw_colored_polygon(points, code, uvs, _pal_tex)
 
 
 ## One standing thing (a piece's cells and what stands on them, or a figure), drawn on _canvas.
@@ -1255,19 +1353,30 @@ func _draw_lit(tex: Texture2D, pos: Vector2, k: float, factor: Color, cut: float
 	if _shading:  # in a shaded slice the colour carries a code, and standing_light.gdshader lights it
 		factor = _code(1.0 if Color(factor.r, factor.g, factor.b) != Color(1, 1, 1) else 0.0, factor.a)
 		glow_mod = _code(0.0, minf(glow, 1.0))
+	var dest := Rect2(pos, size)
+	var src := Rect2(Vector2.ZERO, tex.get_size())
 	if cut < pos.y + size.y:
 		var keep := maxf(cut - pos.y, 0.0)
-		var dest := Rect2(pos, Vector2(size.x, keep))
-		var src := Rect2(Vector2.ZERO, Vector2(tex.get_width(), keep / k))
-		_canvas.draw_texture_rect_region(tex, dest, src, factor)
-		var g := _self_lit_of(tex)
-		if g and lit_sprite and glow > 0.0:
-			_canvas.draw_texture_rect_region(g, dest, src, glow_mod)
-		return
-	_canvas.draw_texture_rect(tex, Rect2(pos, size), false, factor)
-	var lit_px := _self_lit_of(tex)
-	if lit_px and lit_sprite and glow > 0.0:
-		_canvas.draw_texture_rect(lit_px, Rect2(pos, size), false, glow_mod)
+		dest = Rect2(pos, Vector2(size.x, keep))
+		src = Rect2(Vector2.ZERO, Vector2(tex.get_width(), keep / k))
+	_draw_region(tex, dest, src, factor)
+	var g := _self_lit_of(tex)
+	if g and lit_sprite and glow > 0.0:
+		_draw_region(g, dest, src, glow_mod)
+
+
+## Part of a texture into dest: from the level's standing atlas in a shaded slice (so the slice batches),
+## else from the texture itself.
+func _draw_region(tex: Texture2D, dest: Rect2, src: Rect2, modulate: Color) -> void:
+	if _shading and not _stand_atlas.is_empty():
+		var r = _stand_atlas["at"].get(tex)
+		if r is Rect2:
+			_canvas.draw_texture_rect_region(_stand_atlas["tex"], dest, Rect2(r.position + src.position, src.size), modulate)
+			return
+	if src.size == tex.get_size() and src.position == Vector2.ZERO:
+		_canvas.draw_texture_rect(tex, dest, false, modulate)
+	else:
+		_canvas.draw_texture_rect_region(tex, dest, src, modulate)
 
 
 ## The sprite cut to its _glow.png mask's alpha, or null. Only drop-ins have masks (tile-spec.md);

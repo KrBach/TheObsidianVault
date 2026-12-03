@@ -1,6 +1,7 @@
 {
- "_note": "The frame budget scripts/godot_check.py holds the bench to (godot/bench.gd: a crowded Hearth, cap and V-Sync off). draw_ms is our own drawing per frame (the map with its light, plus the furniture and figures): steady from run to run, so it is the line a PR must keep. frame_ms (the whole frame) swings with whatever else the computer is doing, so it only has a loose ceiling. First set just above the 2 Dec numbers (draw 18 ms, 838 calls, frame 23 to 30 ms); tightened after standing things moved to the graphics card (draw 3.6 ms, 834 calls, frame 8.6 ms). Tighten again as each step lands. Tally's aim: a 16 ms frame.",
+ "_note": "The frame budget scripts/godot_check.py holds the bench to (godot/bench.gd: a crowded Hearth, cap and V-Sync off). draw_ms is our own drawing per frame (the map with its light, plus the furniture and figures): steady from run to run, so it is the line a PR must keep. frame_ms (the whole frame) swings with whatever else the computer is doing, so it only has a loose ceiling. First set just above the 2 Dec numbers (draw 18 ms, 838 calls, frame 23 to 30 ms); tightened after standing things moved to the graphics card (draw 3.6 ms, 834 calls, frame 8.6 ms). Tighten again as each step lands. Tally's aim: a 16 ms frame. Tightened again after the atlases and faster reloads (3 Dec: draw 3.4 ms, 102 calls, frame 7 ms, reload 100 ms). reload_ms is a world reload of the bench room (Tally places a piece, hangs a painting).",
  "draw_ms": 6.0,
- "draw_calls": 1000,
- "frame_ms": 25.0
+ "draw_calls": 200,
+ "frame_ms": 20.0,
+ "reload_ms": 150.0
 }

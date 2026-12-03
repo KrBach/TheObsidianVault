@@ -40,7 +40,13 @@ func _process(_delta: float) -> void:
 		_calls += int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 	_last = now
 	if _n >= WARM + FRAMES:
-		print("BENCH " + JSON.stringify(result()))
+		var r := result()
+		# a world reload (Tally places a piece, hangs a painting): the whole floor built again, timed
+		var w: Dictionary = main._world.full
+		var t0 := Time.get_ticks_usec()
+		main._world.set_world(w, main._world.web_dir)
+		r["reload_ms"] = _round(float(Time.get_ticks_usec() - t0) / 1000.0)
+		print("BENCH " + JSON.stringify(r))
 		get_tree().quit()
 
 

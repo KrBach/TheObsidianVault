@@ -434,6 +434,14 @@ Voice: Godot has text-to-speech but no speech recognition; voice input needs a p
   shelves), guest branches in the world, the cat, the parser, ticks and talk, `[server] host/port`, the
   Character window's password fields and the menu's "Leave the vault". The API examples are recorded
   with the token (bad_token replaces the guest and login examples).
+- **Atlases and quick reloads** (branch `godot/atlases-and-reload`; Tally's guardrails, steps 3 and 4): each
+  floor gets a standing atlas (`_make_stand_atlas`: every frame of every piece, wall piece and thing on
+  furniture, their self-lit masks, and a palette row for drawn shapes' colours); shaded slices draw from it
+  (`_draw_region`) and box faces are `draw_primitive` quads, which batch (polygons do not). Reloads: the
+  depth sort skips pieces side by side on screen and compares two pieces inline (`View.depth_order`),
+  textures are kept across a reload unless the art changes (`_art_key`), floor variants are picked from a
+  cached list, and each band keeps its cells' pictures. Bench: 834 to 102 draw calls, frame ~9 to ~7 ms,
+  reload ~480 to ~100 ms (now in the budget: `reload_ms`).
 - **A frame budget, and standing things lit on the graphics card** (branches `godot/frame-budget-bench`,
   `godot/standing-light-gpu`; Tally's performance guardrails, steps 1 and 2): `godot/bench.gd` times a
   crowded Hearth (`--scenario bench --bench`, cap and V-Sync off) and godot_check's `bench` stage fails
