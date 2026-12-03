@@ -404,7 +404,7 @@ class World:
         used = sorted({grid[y][x] for y in range(y0, y0 + h) for x in cols})
         legend = ", ".join(f"{ch!s} {world['tiles'].get(world['legend'][ch], {}).get('name', world['legend'][ch])}"
                            for ch in used if ch in world["legend"])
-        spots = [f"{s['id']} ({s['at'][0]},{s['at'][1]})" for s in f["spots"]
+        spots = [f"{s['id']} ({s['at'][0]},{s['at'][1]},{level_of(s.get('level'))})" for s in f["spots"]
                  if x0 <= s["at"][0] < x0 + w and y0 <= s["at"][1] < y0 + h]
         rooms = "; ".join(f"{r['id']} x{r['rect'][0]}-{r['rect'][0] + r['rect'][2] - 1} "
                           f"y{r['rect'][1]}-{r['rect'][1] + r['rect'][3] - 1}" for r in f.get("rooms", []))
@@ -443,7 +443,7 @@ class World:
             if not s:
                 raise WorldError(f"no place '{spot}'; places: {', '.join(s['id'] for s in world['spots'])}")
             intent.update(spot=s["id"], at=s["at"], level=s["level"], name=s["name"], room=s.get("room", ""))
-            msg = f"You will walk to {s['name']} when this reply ends, and stay {until}."
+            msg = f"You will walk to {s['name']}{self._apart(s)} when this reply ends, and stay {until}."
         elif kind == "stay":
             msg = f"You will stay where you are {until}."
         elif kind == "follow":
@@ -454,6 +454,15 @@ class World:
             raise WorldError(f"unknown intent {kind}")
         _write_json(self.intent_file, intent)
         return msg
+
+    def _apart(self, spot: dict) -> str:
+        """', on level 1 (upstairs)' when a named place is on another level than Tally, else ''."""
+        here = self.tally()
+        mine = level_of(here.get("level")) if isinstance(here, dict) else DEFAULT_LEVEL
+        there = level_of(spot.get("level"))
+        if there == mine:
+            return ""
+        return f" (level {there}, {'upstairs' if there > mine else 'downstairs'} from you)"
 
     def settle(self, how: str, why: str = "", item: str = "", place: str = "", minutes: float = 0) -> str:
         """Sit, lie or walk: on furniture of a kind, the nearest that suits, or the floor. Resolved by the game."""
@@ -476,7 +485,7 @@ class World:
             if not s:
                 raise WorldError(f"no place '{place}'; places: {', '.join(s['id'] for s in world['spots'])}")
             intent.update(spot=s["id"], at=s["at"], level=s["level"], name=s["name"], room=s.get("room", ""))
-            where = s["name"]
+            where = s["name"] + self._apart(s)
         what = {"sit": "sit", "lie": "lie down", "walk": "walk in place"}[how]
         on = f"on the floor {where}" if item == "floor" else (f"on a {world['tiles'][item]['name']}" if item else "on the nearest thing that suits, or the floor")
         if place and item != "floor":

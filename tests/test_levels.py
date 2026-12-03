@@ -11,6 +11,7 @@ from pathlib import Path
 
 from obsidian_vault.cat import Cat
 from obsidian_vault.check_map import check, main as check_map_main
+from obsidian_vault.tick import build_prompt
 from obsidian_vault.world import World, WorldError, floor_of, level_of
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -267,12 +268,12 @@ class MapToolsPerLevelTest(unittest.TestCase):
         text = self.w.map_text(level=CELLAR)
         self.assertTrue(text.startswith("Level -1, The Cellar"))
         self.assertIn("Stairs: (1,1) to level 0, coming out at (54,25)", text)
-        self.assertIn("cellar (6,2)", text)
+        self.assertIn("cellar (6,2,-1)", text)
         self.assertEqual(self.w.map_text("cellar").splitlines()[0], "Level -1, The Cellar")
         ground = self.w.map_text()
         self.assertIn("the ground floor", ground.splitlines()[0])
         self.assertIn("Other levels (pass level to see one): -1 (The Cellar)", ground)
-        self.assertNotIn("cellar (6,2)", ground)
+        self.assertNotIn("cellar (6,2,-1)", ground)
         with self.assertRaises(WorldError):
             self.w.map_text(level=3)
 
@@ -320,6 +321,31 @@ class TickOnLevelsTest(unittest.TestCase):
         self.assertIn("- cellar: down in the cellar, below the Hearth's east stairs, The Cellar", prompt)
         self.assertEqual(parse('{"go": "cellar"}', world)["level"], CELLAR)
         self.assertEqual(parse('{"go": "pool"}', world)["level"], 0)
+
+
+class PlacesSayTheirLevelTest(unittest.TestCase):
+    """Tally walked downstairs to the Hearth's cat_cushion meaning one in the Atelier (3 Dec): every place
+    offered says its level."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.w = World(Path(tmp.name) / "state")
+        self.w.name_place("cat_cushion", "beside Vellum's cushion by the fireplace", 51, 6, 0)
+        self.w.name_place("atelier_cushion", "by the cushion in the Atelier", 12, 4, 1)
+
+    def test_the_check_in_and_the_map_list_both_cushions_with_their_levels(self):
+        world = self.w.load()
+        prompt = build_prompt(world, {"tally": {"x": 9, "y": 10, "level": 1}})
+        self.assertIn("cat_cushion: beside Vellum's cushion by the fireplace, The Hearth (51,6,0)", prompt)
+        self.assertIn("atelier_cushion: by the cushion in the Atelier, The Atelier (12,4,1)", prompt)
+        self.assertIn("cat_cushion (51,6,0)", self.w.map_text(None, 0))
+        self.assertIn("atelier_cushion (12,4,1)", self.w.map_text(None, 1))
+
+    def test_going_to_a_place_on_another_floor_says_so(self):
+        self.w.save_tally({"x": 9, "y": 10, "level": 1})
+        self.assertIn("(level 0, downstairs from you)", self.w.settle("sit", "rest", place="cat_cushion"))
+        self.assertNotIn("level", self.w.set_intent("go", "atelier_cushion", "look"))
 
 
 if __name__ == "__main__":
