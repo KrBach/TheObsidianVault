@@ -968,11 +968,8 @@ func _arrival_check_in() -> void:
 		_arrival_chain = 0
 		return
 	var body: Dictionary = res["body"]
-	if str(body.get("furnished", "")) != "":
-		say("[color=#a89a78]%s[/color]" % _escape("Tally rearranges: " + str(body["furnished"])))
 	_mind.apply_tick(body, Time.get_ticks_msec())
-	if body.get("world", false):
-		await _reload_world()
+	await _after_check_in(body)
 	if body.get("stop", false) or body.get("go", "stay") == "stay":
 		_arrival_chain = 0  # the walk ends here; the normal timer takes over
 
@@ -988,6 +985,17 @@ func _check_in() -> void:
 	_checking = false
 	if res["status"] == 200 and res["body"] is Dictionary and not _busy and not _talking:
 		_mind.apply_tick(res["body"], Time.get_ticks_msec())
+		await _after_check_in(res["body"])
+
+
+## What a check-in did besides moving (tick.py): a piece placed or cleared, a painting made or hung,
+## said in the log; and the world fetched again when it changed (a new piece, a painting on a wall).
+func _after_check_in(body: Dictionary) -> void:
+	for pair in [["furnished", "Tally rearranges: "], ["painted", "Tally paints: "], ["hung", "Tally hangs a painting: "]]:
+		if str(body.get(pair[0], "")) != "":
+			say("[color=#a89a78]%s[/color]" % _escape(pair[1] + str(body[pair[0]])))
+	if body.get("world", false):
+		await _reload_world()
 
 
 # ---------- the right-click menu ----------

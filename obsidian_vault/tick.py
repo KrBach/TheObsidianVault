@@ -124,11 +124,21 @@ def build_prompt(world: dict, payload: dict, memory: str = "", cat: str = "") ->
     rooms = {r["id"]: r["name"] for v in views.values() for r in v.get("rooms", [])}
     for s in spots:
         lines.append(f"- {s['id']}: {s['name']}, {rooms.get(s['room'], s['room'])}")
-    if payload.get("may_paint"):  # the Atelier's schedule, only when OWNER has turned it on (atelier_ticks)
-        lines.append("")
-        lines.append('If something worth remembering happened in the vault, you may paint it: "paint": {"prompt": "what '
-                     'it shows", "caption": "what it marks"}. Only for something that happened, never just to paint, '
-                     'and only standing at the easel in the Atelier: go there first.')
+    lines.append("")
+    lines.append("What a check-in can do (these keys in your answer, and nothing else):")
+    lines.append('- "go" a place id (or "stay"), with "why"; "then": up to two more places; "rest": "sit", "lie" or "walk" '
+                 'where you are; "say": a short line OWNER may see; "cat": "pet", "feed", "play" or "call" when '
+                 'Vellum is next to you; and a thought to think harder about, when the line above offers one.')
+    if payload.get("may_paint"):  # the Atelier's schedule (atelier_ticks, on unless OWNER turned it off)
+        lines.append('- "paint": {"prompt": "what it shows", "caption": "what it marks"}: one painting, only standing at '
+                     'an easel (on it or one step away), only to mark something that happened, never just to paint. '
+                     '"hang": {"x": X, "y": Y, "level": L} hangs your newest unhung painting on a wall with floor in '
+                     'front of it (add "id" for another one).')
+        paints = payload.get("paintings")
+        if isinstance(paints, str) and paints:
+            lines.append("  Your paintings: " + paints[:600])
+    lines.append("Nothing else happens in a check-in: no notes, no errands, no conversation. Do not say you are doing "
+                 "anything that is not on this list; if you mean to, say what you will do when you can.")
     arrived = payload.get("arrived") if isinstance(payload.get("arrived"), dict) else None
     if arrived:
         step, cap = int(payload.get("chain") or 1), int(payload.get("chain_max") or ARRIVAL_CHAIN)
@@ -178,6 +188,7 @@ def parse(reply: str, world: dict) -> dict:
             think = {"about": about, "why": " ".join(str(data["think"].get("why") or "").split())[:300]}
     cat = str(data.get("cat") or "").strip().lower()
     paint = data.get("paint") if isinstance(data.get("paint"), dict) else None
+    hang = data.get("hang") if isinstance(data.get("hang"), dict) else None
     furnish = None  # an arrival check-in's change to the room: place or clear one piece
     if isinstance(data.get("place"), dict) and str(data["place"].get("item") or "").strip():
         furnish = {"place": str(data["place"]["item"]).strip().lower(), "x": data["place"].get("x"), "y": data["place"].get("y")}
@@ -197,6 +208,9 @@ def parse(reply: str, world: dict) -> dict:
         res["tend_cat"] = cat
     if paint and str(paint.get("prompt") or "").strip() and str(paint.get("caption") or "").strip():
         res["paint"] = {"prompt": str(paint["prompt"]), "caption": str(paint["caption"])}
+    if hang and hang.get("x") is not None and hang.get("y") is not None:
+        res["hang"] = {"id": str(hang.get("id") or ""), "x": hang.get("x"), "y": hang.get("y"),
+                       "level": as_level(hang.get("level"))}
     if furnish:
         res["furnish"] = furnish
     if stop:
@@ -334,6 +348,17 @@ class Ticker:
         except OSError:
             self.sketch = "You are Tally. Answer with one JSON object: {\"go\": \"<place id or stay>\", \"say\": \"\"}"
 
+
+    def _paintings_note(self) -> str:
+        """For the check-in: how many painted today, and the paintings not yet hung."""
+        from .atelier import Atelier
+        try:
+            a = Atelier(self.cfg.state_dir, getattr(self.cfg, "atelier_per_day", 5))
+            waiting = [f"{p['id']} '{p['caption']}'" for p in a.all() if not p.get("hung")]
+            return (f"painted today {a.painted_today()} of {a.per_day}; not hung: " + (", ".join(waiting[-5:]) or "none"))
+        except Exception:  # noqa: BLE001 - a note that cannot be read is left out
+            return ""
+
     def tick(self, world: dict, payload: dict) -> dict:
         # Never while Tally is answering the owner, and never two ticks at once.
         brain_lock = getattr(self.brain, "lock", None)
@@ -353,6 +378,7 @@ class Ticker:
                     pass
             if getattr(self.cfg, "atelier_ticks", False):
                 payload["may_paint"] = True
+                payload["paintings"] = self._paintings_note()
             arrived = isinstance(payload.get("arrived"), dict)
             if arrived and self.layout is not None:
                 from .vault_mcp import look_text
@@ -392,6 +418,20 @@ class Ticker:
                 res["painted"] = done["caption"]
             except AtelierError as e:
                 res["painted"] = f"Not painted: {e}"[:200]
+        hang = res.pop("hang", None)
+        if hang and getattr(self.cfg, "atelier_ticks", False):  # the same rules as hang_painting
+            from .atelier import Atelier, AtelierError
+            try:
+                a = Atelier(self.cfg.state_dir, getattr(self.cfg, "atelier_per_day", 5))
+                pid = hang["id"] or next((p["id"] for p in reversed(a.all()) if not p.get("hung")), "")
+                if not pid:
+                    raise AtelierError("no painting waits to be hung")
+                if self.layout is None:
+                    raise AtelierError("the game cannot see the walls")
+                res["hung"] = a.hang(pid, self.layout.load(), int(hang["x"]), int(hang["y"]), int(hang["level"]))
+                res["world"] = True  # the client fetches the world again, painting and all
+            except (AtelierError, TypeError, ValueError) as e:
+                res["hung"] = f"Not hung: {e}"[:200]
         furnish = res.pop("furnish", None)
         arrived = isinstance(payload.get("arrived"), dict)
         if furnish and arrived and self.layout is not None:  # the same rules as place_furniture/clear_furniture
@@ -405,6 +445,9 @@ class Ticker:
         # Write the choice down in Tally's own words, so the conversation and the next tick remember it.
         kind = "settle" if res.get("rest") else ("stay" if res["go"] == "stay" else "go")
         why = res.get("why", "")
+        for key, word in (("painted", "painted"), ("hung", "hung")):
+            if res.get(key):
+                why = f"{why} ({word}: {res[key]})".strip()
         if arrived:  # each step of an arrival chain says which step it was and what it did
             kind = ("place" if furnish and not furnish.get("clear") else "clear") if furnish else ("stop" if res.get("stop") else kind)
             why = f"[arrival {int(payload.get('chain') or 1)}/{int(payload.get('chain_max') or ARRIVAL_CHAIN)}] {why}".strip()

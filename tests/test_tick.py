@@ -62,6 +62,40 @@ class TickTest(unittest.TestCase):
         near = t.tick(self.w, {"tally": {"x": 9, "y": 10, "level": 1}})
         self.assertEqual(near["painted"], "The day the Atelier opened")
 
+    def test_a_check_in_at_the_easel_paints_once_and_hangs_it_next(self):
+        from obsidian_vault.atelier import Atelier
+        from obsidian_vault.world import World
+        cfg = Cfg()
+        cfg.atelier_ticks, cfg.atelier_per_day = True, 5
+        layout = World(cfg.state_dir)
+        reply = '{"go": "stay", "why": "I promised OWNER a woodcut of the Atelier opening", "paint": {"prompt": "a woodcut of a round room", "caption": "The Atelier opens"}}'
+        t = Ticker(cfg, FakeBrain(reply), layout=layout)
+        t.painter = lambda prompt: b"\x89PNG\r\n\x1a\nx"
+        res = t.tick(self.w, {"tally": {"x": 9, "y": 10, "level": 1}})  # one step from the Atelier's easel
+        self.assertEqual(res["painted"], "The Atelier opens")
+        self.assertEqual([p["caption"] for p in Atelier(cfg.state_dir).all()], ["The Atelier opens"])
+        self.assertIn("The Atelier opens", Atelier(cfg.state_dir).text())  # what list_paintings says
+        self.assertIn("(painted: The Atelier opens)", t.moves.for_prompt(4))
+        # the next check-in hangs the newest painting on the Atelier's west wall
+        t.brain = FakeBrain('{"go": "stay", "hang": {"x": 1, "y": 8, "level": 1}}')
+        res = t.tick(self.w, {"tally": {"x": 9, "y": 10, "level": 1}})
+        self.assertIn("Hung", res["hung"])
+        self.assertTrue(res["world"])
+        self.assertEqual(Atelier(cfg.state_dir).all()[0]["hung"]["at"], [1, 8])
+        # away from the easel: refused, nothing painted
+        t.brain = FakeBrain(reply)
+        res = t.tick(self.w, {"tally": {"x": 44, "y": 7, "level": 0}})
+        self.assertIn("only at an easel", res["painted"])
+        self.assertEqual(len(Atelier(cfg.state_dir).all()), 1)
+
+    def test_a_check_in_is_told_what_it_can_do(self):
+        p = build_prompt(self.w, {"may_paint": True, "paintings": "painted today 1 of 5; not hung: ab12 'X'"})
+        self.assertIn("What a check-in can do", p)
+        self.assertIn('"hang"', p)
+        self.assertIn("not hung: ab12 'X'", p)
+        self.assertIn("Do not say you are doing anything that is not on this list", p)
+        self.assertNotIn('"paint"', build_prompt(self.w, {}))
+
     def test_nearby_says_your_desk(self):
         self.assertIn("your desk", nearby(self.w, 44, 4))
 
