@@ -183,7 +183,7 @@ GAME_TOOLS = [
             "(every few minutes), when you can keep it or move on; give minutes only for a firm promise."
         ),
         "inputSchema": _schema({
-            "place": {**S, "description": "A place id, e.g. 'pool', 'maproom', 'desk'. look_at_map lists them."},
+            "place": {**S, "description": "A place id, e.g. 'pool', 'maproom', 'desk'. look_at_map lists them as id (x,y,level): check the level, a place on another floor means taking the stairs."},
             "why": {**S, "description": "Why you are going, in a few words; you will be reminded of it."},
             "minutes": {**N, "description": "Optional firm promise: stay at least this long (at most 120)."},
         }, ["place", "why"]),

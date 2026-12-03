@@ -539,5 +539,12 @@
   "title": "Pixel-snapped camera",
   "what": "Everything 2D snaps to whole screen pixels (Godot's 2D snapping), so the pixel art stays crisp and slides evenly while the camera glides after the owner, still at 30 frames a second. Edges of glows, window glass and buttons moved by at most a pixel.",
   "pictures": []
+ },
+ {
+  "pr": 137,
+  "date": "2026-12-03",
+  "title": "Places say their level; no arrival bursts",
+  "what": "Every list of places Tally is offered (the check-in, look_at_map) gives each as x,y,level, and going or settling at a place on another floor says so (\"level 0, downstairs from you\"). A check-in that says to sit while Tally already sits keeps Tally there, and a walk to the nearest seat no longer counts as an arrival, which had started a burst of check-ins every few seconds.",
+  "pictures": []
  }
 ]

@@ -111,3 +111,30 @@ func test_a_planned_round_does_not_stop_at_each_place() -> void:
 		"plan": [{"go": "pool", "at": [20, 3], "name": "by the pool", "why": "quiet"}]}, 1000)
 	walk(m, 1000, 80)
 	eq(m.arrival_due, {}, "the round goes on by itself")
+
+
+func test_a_settle_in_place_starts_no_arrival_burst() -> void:
+	# 3 Dec, 14:56: check-ins said "sit" while Tally sat; Tally moved to the next seat each time, and that
+	# walk counted as an arrival, so six check-ins came in a minute, all "1 of 8".
+	var m = mind(true)
+	m.apply_tick({"go": "stay", "rest": "sit", "why": "a rest"}, 1000)
+	var now := 1000.0
+	for i in 80:
+		now += TallyMind.STEP_MS
+		m.tick(now)
+	eq(m.pose_how(), "sit", "seated")
+	check(m.arrival_due.is_empty(), "walking to the nearest seat is no arrival")
+	var seat: Vector2i = m.cell()
+	m.apply_tick({"go": "stay", "rest": "sit", "why": "still resting"}, now)
+	for i in 40:
+		now += TallyMind.STEP_MS
+		m.tick(now)
+	eq(m.cell(), seat, "a check-in that says sit, while sitting, stays put")
+	check(m.arrival_due.is_empty(), "and starts no check-in")
+	# a walk to a place Tally chose still ends in an arrival
+	m.apply_tick({"go": "pool", "at": [44, 12], "level": 0, "name": "by the still pool", "why": "look at the pool"}, now)
+	for i in 80:
+		now += TallyMind.STEP_MS
+		m.tick(now)
+	eq(m.cell(), Vector2i(44, 12))
+	eq(m.arrival_due.get("name"), "by the still pool", "an arrival")

@@ -158,7 +158,9 @@ func tick(now: float) -> void:
 			post = goal
 			arrived_at = now
 			_take_wanted_pose()
-			if doing["kind"] == "go" and plan.is_empty():
+			# a walk to a place Tally chose: look around and decide again. Not a settle that only took
+			# Tally to the nearest seat (3 Dec: that started a check-in, which settled again, and so on).
+			if doing["kind"] == "go" and plan.is_empty() and not doing.get("settling", false):
 				arrival_due = {"name": str(goal.get("name", "")), "at": [tally["x"], tally["y"]], "level": level()}
 		return
 	if not plan.is_empty() and now >= wait_until and not doing["firm_until"] > now:
@@ -246,6 +248,7 @@ func settle(ev: Dictionary, firm: float, now: float) -> void:
 		return
 	if send(at, name, str(Poses.room_at(there, at.x, at.y).get("id", "")), str(ev.get("why", "")), firm, now, false, lv):
 		want_pose = g["how"]
+		doing["settling"] = not (ev.get("at") is Array)  # to the nearest seat: no arrival check-in when there
 		if not path.is_empty():
 			on_log.call("Tally goes %s, %s." % ["to lie down" if how == "lie" else "to the treadmill" if how == "walk" else "to sit", name])
 
@@ -366,6 +369,10 @@ func apply_tick(res: Dictionary, now: float) -> void:
 	var new_plan: Array = res.get("plan", []) if res.get("plan") is Array else []
 	var rest := str(res.get("rest", "")) if res.get("rest") is String else ""
 	if rest != "" and (res.get("go") == "stay" or not (res.get("at") is Array)):
+		if pose_how() == rest:  # already sitting (lying, walking in place): a check-in keeps it, not another seat
+			set_doing("stay", str(res.get("why", "settled")), now)
+			plan = new_plan
+			return
 		settle({"how": rest, "why": res.get("why", "settling in")}, 0, now)
 		plan = new_plan
 		return

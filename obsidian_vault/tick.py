@@ -120,10 +120,11 @@ def build_prompt(world: dict, payload: dict, memory: str = "", cat: str = "") ->
         lines.append("")
         lines.append(thought)
     lines.append("")
-    lines.append("Places you can go (id: where, room):")
+    lines.append("Places you can go (id: where, room, (x,y,level)):")
     rooms = {r["id"]: r["name"] for v in views.values() for r in v.get("rooms", [])}
     for s in spots:
-        lines.append(f"- {s['id']}: {s['name']}, {rooms.get(s['room'], s['room'])}")
+        lv = as_level(s.get("level"))
+        lines.append(f"- {s['id']}: {s['name']}, {rooms.get(s['room'], s['room'])} ({s['at'][0]},{s['at'][1]},{lv})")
     lines.append("")
     lines.append("What a check-in can do (these keys in your answer, and nothing else):")
     lines.append('- "go" a place id (or "stay"), with "why"; "then": up to two more places; "rest": "sit", "lie" or "walk" '
