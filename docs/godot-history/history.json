@@ -518,5 +518,12 @@
   "title": "Standing things lit on the graphics card",
   "what": "Walls, furniture and what stands on it are lit by a shader too, and a slice of the scene is drawn again only when it changes (a flame's frame, a wall fading as the owner passes behind it, a piece moved), not each time a candle flickers. On the crowded bench room: our drawing from about 18 ms to 3.6 ms a frame, the whole frame from about 23 ms to 9 ms. Every picture is the same, pixel for pixel.",
   "pictures": []
+ },
+ {
+  "pr": 134,
+  "date": "2026-12-03",
+  "title": "Check-ins can paint and hang",
+  "what": "Tally's check-ins can paint (at an easel, within the day's limit, to mark something that happened) and hang the newest painting on a wall, as in conversation; on unless OWNER turns it off. Each check-in is told what it can do, so it no longer says it is painting when it cannot.",
+  "pictures": []
  }
 ]

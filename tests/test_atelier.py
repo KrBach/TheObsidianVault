@@ -81,8 +81,8 @@ class AtelierTest(unittest.TestCase):
         names = {t["name"] for t in vault_mcp.GAME_TOOLS}
         self.assertTrue({"paint", "list_paintings", "hang_painting", "take_down_painting"} <= names)
 
-    def test_painting_on_a_schedule_ships_switched_off(self):
-        self.assertFalse(Config(core_dir=None).atelier_ticks)
+    def test_painting_on_a_schedule_is_on_unless_owner_turns_it_off(self):
+        self.assertTrue(Config(core_dir=None).atelier_ticks)  # OWNER agreed, 3 Dec 2026
         self.assertNotIn('"paint"', build_prompt(self.world, {}))
         self.assertIn('"paint"', build_prompt(self.world, {"may_paint": True}))
         self.assertEqual(parse('{"go": "stay", "paint": {"prompt": "p", "caption": "c"}}', self.world)["paint"],

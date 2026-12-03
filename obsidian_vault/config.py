@@ -176,7 +176,7 @@ class Config:
     # The Atelier (atelier.py): paintings a day at most, and whether check-ins may paint on their own
     # schedule (off until OWNER turns it on: it is a recurring spend).
     atelier_per_day: int = 5
-    atelier_ticks: bool = False
+    atelier_ticks: bool = True  # check-ins may paint and hang (OWNER agreed, 3 Dec 2026); [atelier] ticks = false turns it off
     tick_model: str = "haiku"
     thoughts_per_day: int = 3  # think-harder handoffs a tick may start on its own (0: off)
     # Conversation rotation (rotation.py): close the conversation after this long without input (0: never),
@@ -364,7 +364,7 @@ def load_config(path: Path | None = None) -> Config:
     )
     atelier = data.get("atelier", {})
     cfg.atelier_per_day = int(atelier.get("per_day", 5))
-    cfg.atelier_ticks = bool(atelier.get("ticks", False))
+    cfg.atelier_ticks = bool(atelier.get("ticks", True))
     errands = data.get("errands", {})
     cfg.errands = bool(errands.get("enabled", True))
     cfg.errand_timeout_minutes = float(errands.get("timeout_minutes", 45))
