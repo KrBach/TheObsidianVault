@@ -67,3 +67,54 @@ func test_vellum_sleeps_curled_up_and_breathes_every_three_seconds() -> void:
 	eq(WorldView.sleep_frame(frames, 0.2), ["f1"], "out")
 	eq(WorldView.sleep_frame(frames, 1.7), ["f2"], "in after 1.5 s")
 	eq(WorldView.sleep_frame(frames, 3.1), ["f1"], "a breath every 3 s")
+
+
+func test_tallys_fidgets_play_now_and_then_and_never_at_time_zero() -> void:
+	var spec = JSON.parse_string(FileAccess.get_file_as_string(repo().path_join("art/characters/tally/fidgets.json")))
+	check(spec is Dictionary, "the fidget file")
+	var F := preload("res://world/fidgets.gd")
+	eq(F.pick(0.0, 7, spec["fidgets"]["ink_rub"].duplicate(), spec), [], "test pictures (time 0) show the standing picture")
+	var south := {}
+	for f in spec["fidgets"]:
+		if spec["fidgets"][f].has("south"):
+			south[f] = spec["fidgets"][f]["south"]
+	eq(south.size(), 3, "all three play facing south")
+	var starts := []
+	var seen := {}
+	var was := false
+	var t := 0.0
+	while t < 600.0:
+		var now: Array = F.pick(t, 7, south, spec)
+		if not now.is_empty() and not was:
+			starts.append(t)
+			seen[now[0]] = true
+		was = not now.is_empty()
+		t += 0.05
+	check(starts.size() >= 600 / 40 and starts.size() <= 600 / 20 + 1, "one every 20-40 s: %d in ten minutes" % starts.size())
+	for i in range(1, starts.size()):
+		check(starts[i] - starts[i - 1] >= 19.9 and starts[i] - starts[i - 1] <= 40.1, "the gap %.1f s" % (starts[i] - starts[i - 1]))
+	eq(seen.size(), 3, "all three come up")
+	var north := {}
+	for f in spec["fidgets"]:
+		if spec["fidgets"][f].has("north"):
+			north[f] = true
+	eq(north.keys(), ["ink_rub"], "from behind only the ink rub plays (Tally: the loupe would read as a wave)")
+
+
+func test_every_fidget_frame_is_drawn_and_on_the_standing_feet() -> void:
+	var dir := repo().path_join("art/characters/tally/")
+	var spec = JSON.parse_string(FileAccess.get_file_as_string(dir + "fidgets.json"))
+	for fidget in spec["fidgets"]:
+		for facing in spec["fidgets"][fidget]:
+			var order: Array = spec["fidgets"][fidget][facing]["order"]
+			eq(int(order[0]), 0, "%s %s starts standing" % [fidget, facing])
+			eq(int(order[-1]), 0, "%s %s ends standing" % [fidget, facing])
+			var stand := Image.load_from_file(dir + facing + ".png")
+			for f in order:
+				if int(f) == 0:
+					continue
+				var path := dir + "fidgets/%s/%s_f%d.png" % [fidget, facing, int(f)]
+				check(FileAccess.file_exists(path), path.get_file())
+				var img := Image.load_from_file(path)
+				eq(img.get_size(), stand.get_size(), path.get_file() + " is the standing picture's size")
+				eq(img.get_used_rect().end.y, stand.get_used_rect().end.y, path.get_file() + " stands on the same feet")

@@ -308,6 +308,15 @@ code per piece. (The browser shows the plain file.)
     `walk-8-frames` template, **one cycle per cell** (iso `"walk_cells": 1`; the default is 2), with
     the standing rules in every frame: the white left forepaw, 2 px, tracked frame to frame where it
     shows; no other white; the other feet #6e7784 or darker; the black tail tip; the two ambers.
+  - **Tally's fidgets (Tally's design and approval, 9 Dec):** `characters/tally/fidgets.json` and
+    `fidgets/<fidget>/<facing>_fN.png` (64x64, frame 0 is the standing picture, same feet). A loupe
+    peer, a ledger tick and an ink rub, each only in the facings where it reads (the loupe from behind
+    would read as a wave): standing only, not walking, sitting, talking or writing a reply
+    (`tally.quiet`), one every 20-40 s from those the facing has. Picked from the clock alone
+    (godot/world/fidgets.gd: 30 s windows, a start 2-12 s in), so test pictures at time 0 stand still.
+    `order` lists frames, `hold` gives a frame's seconds (else `frame`, 0.15 s). Made from PixelLab clips
+    with the body kept still where the clip redrew it, the standing picture's hand fixes carried in, the
+    loupe's belt ring gone while it is in the hand, and lost faces pasted back.
   - **Vellum asleep (Tally approved, 9 Dec):** `characters/vellum/sleep/sleep_f1.png` and `_f2.png`, a
     curled ball, nose in the tail, the black tip lying over the muzzle with a lighter rim, the white
     forepaw clear at the front. One pose, never mirrored. It breathes: frame 2 raises only the top edge

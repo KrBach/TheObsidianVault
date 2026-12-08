@@ -151,6 +151,7 @@ func should_stay() -> bool:
 
 ## One of Tally's moments (every STEP_MS).
 func tick(now: float) -> void:
+	tally["quiet"] = not (busy or talking)  # no fidgets while the owner talks or a reply is being written
 	var is_held := held(now)
 	if doing["kind"] == "follow":
 		_follow_step()
