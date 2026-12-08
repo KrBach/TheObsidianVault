@@ -1,0 +1,7 @@
+{
+ "pr": 154,
+ "date": "2026-12-08",
+ "title": "Smooth walking",
+ "what": "Figures glide from cell to cell at a steady pace, one cell per step (Kristian 170 ms, Tally 380, Brass 430, Vellum 520, the imp 190), instead of rushing onto the next cell and waiting there. A held arrow key walks on as each glide arrives. The logic stays on the grid; only the drawing moves smoothly.",
+ "pictures": []
+}

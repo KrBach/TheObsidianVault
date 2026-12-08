@@ -284,7 +284,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and event.pressed and Walking.KEYS.has(event.keycode):
+		if event.echo:  # a held key walks on as each glide arrives (WorldView._walk_on_held_key), not at the key-repeat rate
+			get_viewport().set_input_as_handled()
+			return
 		var d: Vector2i = Walking.KEYS[event.keycode]
+		_world.walk_keys = true  # the world has the keyboard: holding the key walks on
 		if not _world.step(d.x, d.y) and _world.id_at(_world.player["x"] + d.x, _world.player["y"] + d.y) == "bell":
 			ring_bell()  # walking into the bell rings it (main.js move)
 		get_viewport().set_input_as_handled()
