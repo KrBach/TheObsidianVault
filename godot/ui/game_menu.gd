@@ -16,6 +16,7 @@ const ENTRIES := [
 	["Settings: vault folders, errands browser, usage limits", "settings", true, ""],
 	["Quit the game (Tally writes a handoff first)", "quit", true, ""],
 	["Test room: judge a drop-in sprite (F9)", "testroom", true, ""],
+	["Scale room: grey boxes for the scale guide", "scale", true, "walls, furniture and figures at the guide's sizes; Tab now/proposed"],
 	["Debug mode: performance numbers", "debug", true, "small numbers in the top right corner, and a log for Builder"],
 ]
 const CONTROLS := [

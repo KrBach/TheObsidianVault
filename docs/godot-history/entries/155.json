@@ -1,0 +1,7 @@
+{
+ "pr": 155,
+ "date": "2026-12-08",
+ "title": "The scale room",
+ "what": "A grey-box room for tuning the scale guide every character, animation and piece of furniture will be drawn to: back walls with a doorway, the mantel, the desk, a chair, a two-seat and a three-seat couch with a seat per cell, a bench, a bed and a table, with Tally seated, Vellum lying along the long couch, and today's Tally sprite for comparison. Walk it with the arrow keys and sit on any seat; Tab switches between today's sizes and the proposed ones. The numbers are in godot/ui/scale_guide.json.",
+ "pictures": ["pr155-scale-now.png", "pr155-scale-proposed.png"]
+}

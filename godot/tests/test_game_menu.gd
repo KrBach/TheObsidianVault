@@ -13,8 +13,8 @@ func test_the_talk_font_is_crisp_at_every_window_scale() -> void:
 
 func test_the_browser_entries_in_its_order() -> void:
 	var labels: Array = GameMenu.ENTRIES.map(func(e): return e[1])
-	eq(labels, ["tall", "new", "board", "ledger", "character", "settings", "quit", "testroom", "debug"])
-	eq(GameMenu.enabled_actions(), ["tall", "new", "board", "ledger", "character", "settings", "quit", "testroom", "debug"], "only what the Godot client can do")
+	eq(labels, ["tall", "new", "board", "ledger", "character", "settings", "quit", "testroom", "scale", "debug"])
+	eq(GameMenu.enabled_actions(), ["tall", "new", "board", "ledger", "character", "settings", "quit", "testroom", "scale", "debug"], "only what the Godot client can do")
 	for e in GameMenu.ENTRIES:
 		check(e[2] or str(e[3]) != "", "a greyed-out entry says why: %s" % e[0])
 

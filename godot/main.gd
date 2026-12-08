@@ -18,6 +18,7 @@ const Board := preload("res://ui/board.gd")
 const Character := preload("res://ui/character.gd")
 const Settings := preload("res://ui/settings.gd")
 const TestRoom := preload("res://ui/testroom.gd")
+const ScaleRoom := preload("res://ui/scale_room.gd")
 const GameMenu := preload("res://ui/game_menu.gd")
 const QuitDialog := preload("res://ui/quit_dialog.gd")
 const PaintingView := preload("res://ui/painting_view.gd")
@@ -89,6 +90,7 @@ var _settings: PanelContainer  # ui/settings.gd, over the map while open
 var _settings_layer: CanvasLayer
 var _testroom: PanelContainer  # ui/testroom.gd, over the map while open
 var _testroom_layer: CanvasLayer
+var _scale_layer: CanvasLayer  # ui/scale_room.gd, the grey-box room for the scale guide
 var _board: PanelContainer  # ui/board.gd, over the map while open
 var _board_layer: CanvasLayer
 var _board_on_arrival := false  # "Read the notice board" from afar: open it once there
@@ -219,6 +221,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			_settings_layer.visible = false
 			get_viewport().set_input_as_handled()
 		return  # the settings window is open: the map and keys wait
+	if _scale_layer and _scale_layer.visible:
+		if event.is_action_pressed("ui_cancel"):
+			_scale_layer.visible = false
+		get_viewport().set_input_as_handled()
+		return  # the scale room is open: the map waits
 	if _testroom_layer and _testroom_layer.visible:
 		if event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.pressed and event.keycode == KEY_F9):
 			_testroom_layer.visible = false
@@ -449,6 +456,10 @@ func _load_world() -> void:
 		_settings.fill({"core_dir": {"path": "~/Vault", "exists": true}, "work_dir": {"path": "", "exists": false},
 				"browser": "safari", "browsers": ["safari", "chrome", "off"], "block_budget": 15, "daily_cap": null,
 				"idle_minutes": 30, "config_file": "~/Library/Application Support/TheObsidianVault/config.toml"})
+	if GameSettings.arg("scenario") in ["scale", "scale_now"]:  # the scale room, proposed or today's numbers
+		open_scale_room()
+		if GameSettings.arg("scenario") == "scale_now":
+			_scale_layer.get_child(0).use("now")
 	if GameSettings.arg("scenario") == "testroom":  # the test room on the glint floor (it has a glow mask), or --tile <id>
 		await open_testroom(GameSettings.arg("tile") if GameSettings.arg("tile") != "" else "floor_glint")
 	if GameSettings.arg("scenario") == "testroom_art":  # the test room on the fireplace: its art versions in a row
@@ -1266,6 +1277,9 @@ func _on_game_menu(action: String) -> void:
 		"testroom":
 			_close_game_menu()
 			open_testroom()
+		"scale":
+			_close_game_menu()
+			open_scale_room()
 		"board":
 			_close_game_menu()
 			open_board()
@@ -1587,6 +1601,17 @@ func _use_art(piece: String, version: String) -> void:
 		await _reload_world()
 	else:
 		say(_escape(str(res["body"].get("error", "The art could not be swapped."))))
+
+
+## Open the scale room (the game menu's "Scale room"): grey boxes at the scale guide's sizes.
+func open_scale_room() -> void:
+	if _scale_layer == null:
+		_scale_layer = CanvasLayer.new()
+		_scale_layer.layer = 5
+		add_child(_scale_layer)
+		_scale_layer.add_child(ScaleRoom.new())
+	get_viewport().gui_release_focus()  # Tab and the arrows go to the room, not a text box
+	_scale_layer.visible = true
 
 
 ## Open the test room (F9, or the game menu's "Test room"): judge a drop-in sprite.
