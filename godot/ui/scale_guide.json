@@ -1,0 +1,27 @@
+{
+ "about": "The scale guide (docs/tile-spec.md, 'Scale guide'): heights in art pixels above the floor, footprints in cells. A cell is the 64x32 diamond. 'now' is what the game draws today; 'proposed' is the guide being tuned in the scale room (Esc menu, 'Scale room'). Edit a number, press F5 in the room to see it.",
+ "sets": {
+  "now": {
+   "note": "Today's art: Tally's sprite, tiles.json heights. Couches take 1 cell and seat one.",
+   "figure": 45, "figure_seated": 30, "head": 10,
+   "cat": 23, "cat_lying": 9, "cat_length": 16,
+   "seat": 9, "chair_back": 17,
+   "couch_seat": 7, "couch_back": 14, "couch_arm": 10, "couch_cells": 1, "couch3_cells": 1, "bench_cells": 1,
+   "bench_seat": 8,
+   "bed": 8, "headboard": 14,
+   "table": 13, "desk": 16, "mantel": 34,
+   "door": 56, "wall": 56
+  },
+  "proposed": {
+   "note": "Figures about 10% taller, furniture to a 50 px person (1 px about 3.4 cm upright). A seat per cell: couches take 2 or 3 cells, benches 2.",
+   "figure": 50, "figure_seated": 33, "head": 11,
+   "cat": 20, "cat_lying": 8, "cat_length": 22,
+   "seat": 13, "chair_back": 28,
+   "couch_seat": 12, "couch_back": 24, "couch_arm": 17, "couch_cells": 2, "couch3_cells": 3, "bench_cells": 2,
+   "bench_seat": 13,
+   "bed": 14, "headboard": 30,
+   "table": 22, "desk": 22, "mantel": 38,
+   "door": 62, "wall": 72
+  }
+ }
+}

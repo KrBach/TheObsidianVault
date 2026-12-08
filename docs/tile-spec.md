@@ -80,6 +80,25 @@ outside it is transparent padding, so the anchor stays at (32, height − 16).
   motif at each quarter, so the joins fall in plain field). `rug_runner_y` is `rug_runner` flipped
   left to right; a version brings both files.
 
+## Scale guide (being tuned)
+
+Every figure, animation and piece of furniture is drawn to one scale, so a person fits the chair they
+sit in and the door they walk through. The numbers live in `godot/ui/scale_guide.json`, in two sets:
+`now` (today's art) and `proposed` (the guide). Tune them in the **scale room** (Esc menu, "Scale
+room"): grey blocks at the guide's sizes, walkable with the arrow keys; walking onto a seat sits you
+down. Tab switches now/proposed, 1 and 2 zoom 1x/1.5x, and F5 reads the file again after an edit.
+
+- **Agreed (8 Dec):** extra size comes from drawing the art larger at the same pixel size, never from a
+  non-whole zoom (1.1x makes some pixels 2 wide and some 3, and they shimmer as the camera moves). One
+  pixel density for everything: a larger figure is not sharper than its chair.
+- **A seat per cell.** A two-seat couch takes 2 cells and a three-seat couch 3, so figures can sit side by
+  side; Vellum can also lie along a couch. Benches and other seating likewise: as many cells as seats.
+- **Heights** are in art pixels above the floor (a 50 px person: 1 px is about 3.4 cm upright).
+  `figure_seated` is the top of a seated figure's head above its seat. `door` is the opening; the wall
+  above it closes the doorway.
+- Until the guide is agreed, keep making art at today's sizes (above); the guide replaces them once
+  Kristian signs it off.
+
 ## Wall variants
 
 The renderer works out each wall cell's variant from its four neighbours (`wallVariant` in
