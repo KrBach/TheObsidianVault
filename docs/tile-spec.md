@@ -190,7 +190,7 @@ code per piece. (The browser shows the plain file.)
   it stands still: breathing, a blink.
 - **Walking figures (planned; what the glide asks of the art).** Figures glide from cell to cell at a
   steady pace, one cell per step (`Walking.glide`, #154). Walk frames should fit that movement:
-  - **Pace, one cell per step:** the owner 170 ms, Tally 380, Brass 430, Vellum 520 (about 360 when
+  - **Pace, one cell per step:** the owner 300 ms walking and 170 running (R toggles), Tally 380, Brass 430, Vellum 520 (about 360 when
     hungry), the imp 190. The frame will be picked by distance walked, not by time, so feet keep to the
     floor at any pace and a hurrying Vellum needs no frames of its own.
   - **A cycle is two cells** (left foot, right foot): 8 frames for a cycle, 4 a cell, is the target; 6 (3
@@ -206,6 +206,8 @@ code per piece. (The browser shows the plain file.)
     `_f8`, `tally_walk_ne_f1.png`…, beside `tally.png`.
   - **Walking in place** (the treadmill, the `walk` pose) plays the same south-east cycle at the
     figure's own pace.
+  - **Running** (the owner only, for now): its own cycle, `<name>_run_se_f1.png`…, same rules; without
+    it the walk cycle plays faster, which reads as a hurried walk.
   - **The code still needs** a facing on each figure (from its last step) and frame-by-distance
     playback; both come with the first walk art.
 - Pictures from `godot_check.py` stand still at time 0, so they show frame 0.

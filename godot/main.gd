@@ -279,6 +279,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			say(why)
 		get_viewport().set_input_as_handled()
 		return
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_R and not _talking:
+		GameSettings.set_running(not GameSettings.running)
+		say("[color=#a89a78]%s[/color]" % ("You run. (R to walk)" if GameSettings.running else "You walk. (R to run)"))
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and event.pressed and event.keycode in [KEY_T, KEY_ENTER]:
 		start_talking()
 		get_viewport().set_input_as_handled()
@@ -422,7 +427,7 @@ func _load_world() -> void:
 	_setup_game_menu()
 	var room: Dictionary = _world.room_at(spawn.x, spawn.y)
 	say("[color=#f0b43a]%s[/color]" % room.get("name", "The vault"))
-	say("[color=#8a8098]Walk with the arrow keys or by clicking. T talks to Tally when you are near. B opens the notice board. Esc opens the menu.[/color]")
+	say("[color=#8a8098]Walk with the arrow keys or by clicking; R runs. T talks to Tally when you are near. B opens the notice board. Esc opens the menu.[/color]")
 	if GameSettings.flag("print-where"):  # the game-state line Tally would get now, for checking it
 		print("WHERE " + _where())
 		get_tree().quit()

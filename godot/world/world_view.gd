@@ -23,7 +23,8 @@ const Frames := preload("res://world/frames.gd")
 const Floors := preload("res://world/floors.gd")
 const STEP_RATE := 0.35  # how fast a figure eased onto its cell, per 60th of a second (main.js); now Walking.glide
 var walk_keys := false  # on from a walking key press the world took (main.gd) until the keys are let go
-const OWNER_STEP_MS := 170.0  # one of the owner's steps while walking: the glide takes this long, then the next step starts
+const OWNER_STEP_MS := 300.0  # one of the owner's steps, walking: the glide takes this long, then the next step starts
+const OWNER_RUN_MS := 170.0  # and running (R toggles, GameSettings.running)
 const TALLY_STEP_MS := 380.0  # Tally's (TallyMind.STEP_MS)
 const TH := 32
 ## Flat things are drawn with the floor; only things that stand up are depth-sorted (as in iso.js).
@@ -108,7 +109,7 @@ func _process(delta: float) -> void:
 	time += delta
 	_daylight_clock(delta)
 	var was := Vector2(player["rx"], player["ry"])
-	Walking.glide(player, OWNER_STEP_MS, delta)  # each at its own pace, one cell per step: no hop and wait
+	Walking.glide(player, OWNER_RUN_MS if GameSettings.running else OWNER_STEP_MS, delta)  # each at its own pace, one cell per step: no hop and wait
 	var tally_was := Vector2(tally["rx"], tally["ry"])
 	Walking.glide(tally, float(tally.get("pace", TALLY_STEP_MS)), delta)
 	if Vector2(tally["rx"], tally["ry"]) != tally_was:
