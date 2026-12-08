@@ -10,7 +10,9 @@ named as the game loads them (fireplace.png, fireplace_f1.png, fireplace_side_gl
 tiles have in art/assets/ (and in any other version) with the version's own; choosing "drawn" leaves
 them with no file (the game's drawn shape); no choice keeps art/assets/ as it is. The choice per
 piece is saved in <state_dir>/art.json, so OWNER or Tally can swap and swap back at any time, and
-nothing is ever thrown away. `light` (optional), per tile id, changes that tile's light (iso.light) while
+nothing is ever thrown away. Walls and floor can also be chosen per room (Tally's request, 8 Dec):
+<state_dir>/art-rooms.json, {room id: {piece: version}}; a room without its own choice shows the
+vault-wide one. `light` (optional), per tile id, changes that tile's light (iso.light) while
 the version is chosen, so a warm lantern on the lamp post lights warm, not green. Other files in candidates/ (loose tries, contact sheets) are not versions.
 """
 
@@ -25,6 +27,7 @@ from .atomic import write_text
 
 CANDIDATES = ASSET_DIR / "candidates"
 DRAWN = "drawn"  # the choice that shows no file at all
+ROOM_PIECES = ("walls", "floor")  # the pieces a room can choose for itself
 VERSION_ID = re.compile(r"^[a-z0-9][a-z0-9_-]{0,40}$")
 
 
@@ -74,6 +77,7 @@ class ArtChoice:
 
     def __init__(self, state_dir: Path):
         self.file = Path(state_dir) / "art.json"
+        self.rooms_file = Path(state_dir) / "art-rooms.json"
 
     def get(self) -> dict:
         try:
@@ -83,10 +87,58 @@ class ArtChoice:
             return {}
 
     def version(self) -> float:
+        out = 0.0
+        for f in (self.file, self.rooms_file):
+            try:
+                out = max(out, f.stat().st_mtime_ns / 1e9)
+            except OSError:
+                pass
+        return out
+
+    def rooms(self) -> dict:
+        """{room id: {piece: version}}: the rooms that chose their own walls or floor."""
         try:
-            return self.file.stat().st_mtime_ns / 1e9
-        except OSError:
-            return 0.0
+            data = json.loads(self.rooms_file.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {}
+        if not isinstance(data, dict):
+            return {}
+        return {str(r): {str(p): str(v) for p, v in c.items() if p in ROOM_PIECES} for r, c in data.items() if isinstance(c, dict)}
+
+    def set_room(self, room: str, piece: str, version: str, room_ids, folder: Path = CANDIDATES) -> str:
+        """Choose the walls or floor for one room ("" to follow the vault-wide choice again). Raises
+        ArtError with the choices when the room, piece or version is not there."""
+        rooms = sorted(set(room_ids))
+        if room not in rooms:
+            raise ArtError(f"no room '{room}'. Rooms: {', '.join(rooms)}.")
+        if piece not in ROOM_PIECES:
+            raise ArtError(f"a room can choose its own {' and '.join(ROOM_PIECES)} only, not '{piece}'. Leave out room to change '{piece}' everywhere.")
+        have = versions(folder)
+        ids = [v["id"] for v in have.get(piece, [])]
+        if version and version not in ids:
+            raise ArtError(f"'{piece}' has no version '{version}'. Its versions: {', '.join(ids) or 'none'}, or '' to follow the vault-wide choice.")
+        data = self.rooms()
+        if version:
+            data.setdefault(room, {})[piece] = version
+        else:
+            data.get(room, {}).pop(piece, None)
+            if not data.get(room):
+                data.pop(room, None)
+        self.rooms_file.parent.mkdir(parents=True, exist_ok=True)
+        write_text(self.rooms_file, json.dumps(data, indent=1, sort_keys=True) + "\n")
+        if not version:
+            return f"The {room} follows the vault-wide {piece} again."
+        title = next(v["title"] for v in have[piece] if v["id"] == version)
+        return f"The {room} has its own {piece} now: '{title}' ({version}). Other rooms keep theirs."
+
+    def resolve_rooms(self, base: list[str] | None = None, folder: Path = CANDIDATES) -> dict:
+        """{room id: {file name: path}}: the whole set of files for each room with its own choice, the
+        vault-wide set with that room's walls or floor swapped in."""
+        out = {}
+        for room, choice in self.rooms().items():
+            if choice:
+                out[room] = self.resolve(base, folder, {**self.get(), **choice})
+        return out
 
     def set(self, piece: str, version: str, folder: Path = CANDIDATES) -> str:
         """Choose a version for a piece ("" for art/assets/ as it is, "drawn" for no file). Returns
@@ -111,13 +163,13 @@ class ArtChoice:
         title = next(v["title"] for v in have[piece] if v["id"] == version)
         return f"The {piece} is now '{title}' ({version})."
 
-    def resolve(self, base: list[str] | None = None, folder: Path = CANDIDATES) -> dict:
+    def resolve(self, base: list[str] | None = None, folder: Path = CANDIDATES, choice: dict | None = None) -> dict:
         """The files the game draws with: {file name: path under art/}. art/assets/ first, then each
         chosen version replaces (or, for "drawn", removes) the files of its tiles."""
         names = list_assets() if base is None else list(base)
         paths = {n: "assets/" + n for n in names}
         have = versions(folder)
-        for piece, chosen in self.get().items():
+        for piece, chosen in (self.get() if choice is None else choice).items():
             vs = have.get(piece, [])
             tiles = sorted({t for v in vs for t in v["tiles"]} | {piece})
             if chosen != DRAWN and chosen not in [v["id"] for v in vs]:
@@ -152,4 +204,6 @@ class ArtChoice:
     def summary(self, folder: Path = CANDIDATES) -> dict:
         """For /api/art: {piece: {chosen, versions}}."""
         chosen = self.get()
-        return {p: {"chosen": chosen.get(p, ""), "versions": vs} for p, vs in versions(folder).items()}
+        rooms = self.rooms()
+        return {p: {"chosen": chosen.get(p, ""), "versions": vs, "rooms": {r: c[p] for r, c in sorted(rooms.items()) if p in c}}
+                for p, vs in versions(folder).items()}

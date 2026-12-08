@@ -25,6 +25,7 @@ from .ledger import Ledger, LedgerError
 from .moves import MoveLog
 from . import vault_rooms
 from .art import ArtChoice, ArtError
+from .check_map import floor_views
 from .atelier import Atelier, claude_painter
 from .plan_usage import PlanUsage
 from .assets import list_assets
@@ -157,6 +158,9 @@ class Game:
         # drop-in sprites (docs/tile-spec.md): art/assets/, with the chosen art versions swapped in (art.py)
         world["asset_paths"] = self.art.resolve(list_assets())
         world["assets"] = list(world["asset_paths"])
+        room_art = self.art.resolve_rooms(list_assets())  # rooms with their own walls or floor (art.py)
+        if room_art:
+            world["room_art"] = room_art
         self.art.apply_lights(world)  # a chosen version may bring its own light colour (a warm lantern)
         world["paintings"] = self.atelier.hung(None)  # Tally's paintings on every floor's walls (atelier.py)
         cr = world.get("creatures", {})
@@ -390,7 +394,11 @@ def make_handler(game: Game, token: str):
 
             if self.path == "/api/art":  # OWNER swaps a piece's art (the test room); the game fetches the world again
                 try:
-                    text = game.art.set(str(payload.get("piece", "")), str(payload.get("version", "")))
+                    if payload.get("room"):
+                        rooms = [r["id"] for f in floor_views(game.layout.load()).values() for r in f.get("rooms", [])]
+                        text = game.art.set_room(str(payload["room"]), str(payload.get("piece", "")), str(payload.get("version", "")), rooms)
+                    else:
+                        text = game.art.set(str(payload.get("piece", "")), str(payload.get("version", "")))
                 except ArtError as e:
                     return self._json({"ok": False, "error": str(e)}, HTTPStatus.BAD_REQUEST)
                 return self._json({"ok": True, "text": text, "pieces": game.art.summary()})
