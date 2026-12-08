@@ -48,8 +48,8 @@ required field). Adding an optional key is not a new version.
 ## Talking
 
 `POST /api/talk`. Body `{"text": "…", "where": "<one line of game state, at most 1000 chars>",
-"cat": <cat snapshot>, "tally": <Tally snapshot>}`. A line starting with `>` goes to the scripted parser
-instead (as `/api/cat/parse`) and comes back as one JSON object with `"parser": true` and `"reply"`.
+"cat": <cat snapshot>, "tally": <Tally snapshot>}`. Every line goes to Tally, one starting with `>` too
+(the parser opens from the right-click menu's Interact since 8 Dec).
 
 Otherwise the answer is a **stream** (`text/event-stream`): lines `data: <json>` separated by a blank
 line, until the connection closes. Events, by `type`:
@@ -69,13 +69,13 @@ Other types may appear; ignore what you do not know.
 | Endpoint | Answer |
 | --- | --- |
 | `POST /api/reset` | Close Tally's conversation and start a fresh one (with a handoff). `{"ok": true, …}` |
-| `POST /api/brass/talk` | Owner only. `{"text"}` → `{"ok": true, "reply"}`, one small model call; 502 if it fails. A `>` line goes to the parser, as above. |
+| `POST /api/brass/talk` | Owner only. `{"text"}` → `{"ok": true, "reply"}`, one small model call; 502 if it fails. |
 
 ## The cat (Vellum)
 
 | Endpoint | Answer |
 | --- | --- |
-| `POST /api/cat/parse` | `{"text": "> …", "at": [x, y], "cat": <snapshot>}` → `{"ok", "verb", "text", "effect", "model": false, "cat"}`. Scripted, never a model. |
+| `POST /api/cat/parse` | `{"text": "feed cat", "at": [x, y], "cat": <snapshot>}` → `{"ok", "verb", "text", "effect", "model": false, "cat"}`: a line typed after "Interact with Vellum" in the right-click menu. Scripted, never a model; with no object named, it means Vellum. |
 | `POST /api/cat/<action>` | `<action>` is `pet`, `feed`, `play` or `call`. `{"at": [x, y], "cat": <snapshot>}` → the result and `"cat"`. 400 when too far away. |
 
 ## The client reporting to the server

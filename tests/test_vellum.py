@@ -220,7 +220,7 @@ class DistanceTest(unittest.TestCase):
 
 
 class NeverAModelTest(unittest.TestCase):
-    """A '>' line goes to the parser from every talk route, and no brain is ever asked."""
+    """The parser's own route never asks a model; a '>' in a talk box is plain text since 8 Dec."""
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -261,18 +261,23 @@ class NeverAModelTest(unittest.TestCase):
     def login(self, role="owner", pw=""):
         return "t"  # the session token: the only way in (no login since 2 Dec 2026)
 
-    def test_gt_lines_never_reach_a_model(self):
+    def test_the_parser_never_reaches_a_model(self):
         owner = self.login("owner", "supersecret")
         cat = {"x": 10, "y": 5, "mood": "curious"}
-        for path in ("/api/cat/parse", "/api/talk", "/api/brass/talk"):
-            status, res = self.call(path, {"text": "> look at the cat", "at": [10, 6], "cat": cat}, owner)
-            self.assertEqual(status, 200, (path, res))
-            self.assertEqual(res["text"], WORDS["look"]["curious"], path)
-            self.assertFalse(res["model"])
-        status, res = self.call("/api/talk", {"text": "  > pet", "at": [30, 30], "cat": cat}, owner)
+        status, res = self.call("/api/cat/parse", {"text": "look at the cat", "at": [10, 6], "cat": cat}, owner)
+        self.assertEqual(status, 200, res)
+        self.assertEqual(res["text"], WORDS["look"]["curious"])
+        self.assertFalse(res["model"])
+        status, res = self.call("/api/cat/parse", {"text": "feed", "at": [30, 30], "cat": cat}, owner)
         self.assertEqual(res["text"], WORDS["out_of_range"])
         self.assertEqual(self.calls, [])
 
+    def test_a_gt_line_in_a_talk_box_is_plain_text(self):
+        """Tally's request (8 Dec): the parser opens from the right-click menu only."""
+        owner = self.login("owner", "supersecret")
+        status, res = self.call("/api/brass/talk", {"text": "> look at the cat", "at": [10, 6]}, owner)
+        self.assertNotIn("parser", res)
+        self.assertEqual(len(self.calls), 1, "it went to Brass, as any line")
 
 if __name__ == "__main__":
     unittest.main()

@@ -567,5 +567,12 @@
   "title": "Door jambs on both sides",
   "what": "A door frame now stands on both sides of a doorway: the jamb picture is mirrored when its door is on the wall's left end. When a wall fades because the owner is just behind it, its jamb is drawn as plain wall, so the frame no longer shows through.",
   "pictures": []
+ },
+ {
+  "pr": 144,
+  "date": "2026-12-08",
+  "title": "Interact with Vellum: the word parser in the right-click menu",
+  "what": "Right-click Vellum, choose Interact, and type what you want to do (feed cat, pet, look tail…); the scripted parser answers and the cat's own rules decide what happens. The separate pet, feed, play and call items are gone, and a '>' in Tally's talk box is now just text.",
+  "pictures": []
  }
 ]

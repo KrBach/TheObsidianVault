@@ -6,7 +6,7 @@
     "tally": 0.15
    },
    "asleep": false,
-   "fed_at": 1796101569.418645,
+   "fed_at": 1796724866.6066508,
    "fondness": {
     "owner": "keeps a polite distance from",
     "tally": "keeps a polite distance from"
@@ -33,8 +33,9 @@
   },
   "effect": "none",
   "model": false,
-  "ok": false,
-  "text": "Vellum is too far away to hear you. Or is choosing not to.",
+  "ok": true,
+  "text": "Vellum is upright, ears forward, studying you as if you were a footnote it disagrees with.",
+  "tier": "wary",
   "verb": "look"
  },
  "method": "POST",
@@ -44,7 +45,12 @@
    20,
    5
   ],
-  "text": "> look"
+  "cat": {
+   "mood": "curious",
+   "x": 20,
+   "y": 6
+  },
+  "text": "look at the cat"
  },
  "role": "owner",
  "status": 200

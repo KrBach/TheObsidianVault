@@ -60,6 +60,7 @@ var _line: TextEdit  # Enter sends, Shift+Enter a new line; grows to TALK_LINES_
 var _hint: Label
 var _tall := false  # the larger talk box (E, or the menu)
 var _talking := false
+var _interact_with := ""  # "cat" while the talk box is the word parser's (Interact in the right-click menu)
 var _busy := false
 var _reply_from := -1  # where Tally's reply starts in the log's text, while it streams
 var _mind: RefCounted  # Tally's own movement (world/tally_mind.gd)
@@ -450,6 +451,10 @@ func _load_world() -> void:
 		await open_testroom(GameSettings.arg("tile") if GameSettings.arg("tile") != "" else "floor_glint")
 	if GameSettings.arg("scenario") == "testroom_art":  # the test room on the fireplace: its art versions in a row
 		await open_testroom("fireplace")
+	if GameSettings.arg("scenario") == "interact":  # right-click Vellum, Interact, a line for the word parser
+		_world.place_player(Vector2i(_res.cat["x"], _res.cat["y"]) + Vector2i(0, 1))
+		_on_menu_opts(Menu.options(_world, Vector2i(_res.cat["x"], _res.cat["y"]))["opts"], 1)
+		await send("look at the cat")
 	if GameSettings.arg("scenario") == "imp":  # the imp crossing the Entrance Hall with a report for the board
 		_world.place_player(Vector2i(40, 33))
 		_res.errand_back({"id": "e1", "title": "Compare two lamps", "status": "done"})
@@ -757,8 +762,10 @@ func start_talking() -> void:
 		var up := " (%s)" % Floors.apart_word(int(p.get("level", 0)), t_level) if t_level != int(p.get("level", 0)) else ""
 		say("Tally is in %s%s. Walk up to Tally first." % [room.get("name", Floors.name_of(_world.full, t_level)), up])
 		return
-	if not _talking:
+	if not _talking or _interact_with != "":
 		say("[color=#a89a78]Tally looks up from the ledger.[/color]")
+	_interact_with = ""
+	_line.placeholder_text = "Say something to Tally"
 	_talking = true
 	_show_dialog("tally")
 	_right.set_state("speaking")
@@ -782,8 +789,26 @@ func talk_spots() -> Array:
 	return spots
 
 
+## Interact (the right-click menu): the talk box becomes the word parser for that thing; what you
+## type there goes to the scripted parser (vellum.py), never to Tally or a model. Vellum only, for now.
+func start_interact(what: String) -> void:
+	if _world == null or _res == null or what != "cat":
+		return
+	var n: String = _res.cat_name
+	_interact_with = what
+	_talking = true
+	_show_dialog(null)
+	say("[color=#a89a78]%s[/color]" % _escape("What do you want to do with %s?" % n))
+	_right.set_state("idle")
+	_line.placeholder_text = "What do you want to do with %s? (feed, pet, play, call, look, talk…)" % n
+	_line.visible = true
+	_line.grab_focus()
+	_show_hint()
+
+
 func stop_talking() -> void:
 	_talking = false
+	_interact_with = ""
 	_right.set_state("idle")
 	_hide_at = Time.get_ticks_msec() / 1000.0 + 3.0  # the last words stay up a moment
 	_line.visible = false
@@ -795,6 +820,10 @@ func stop_talking() -> void:
 func send(text: String) -> void:
 	text = text.strip_edges()
 	if text == "" or _busy:
+		return
+	if _interact_with == "cat":
+		_line.clear()
+		await _parse_cat(text)
 		return
 	_line.clear()
 	_busy = true
@@ -923,7 +952,7 @@ func _tally_life(delta: float) -> void:
 		return
 	var now := Time.get_ticks_msec()
 	_mind.busy = _busy
-	_mind.talking = _talking
+	_mind.talking = _talking and _interact_with == ""
 	_step_acc += delta * 1000.0
 	while _step_acc >= TallyMind.STEP_MS:
 		_step_acc -= TallyMind.STEP_MS
@@ -1044,11 +1073,20 @@ func open_menu(cell: Vector2i, at: Vector2) -> void:
 	_ctx.visible = true
 
 
+## Pick option i of a menu (a scenario's right-click, as a player's would be).
+func _on_menu_opts(opts: Array, i: int) -> void:
+	_ctx_opts = opts
+	_on_menu(i)
+
+
 func _on_menu(i: int) -> void:
 	var o: Array = _ctx_opts[i]
 	var cell: Vector2i = o[2]
 	if str(o[1]).begins_with("cat:"):
 		_tend_cat(str(o[1]).substr(4))
+		return
+	if str(o[1]).begins_with("interact:"):
+		start_interact(str(o[1]).substr(9))
 		return
 	match o[1]:
 		"talk":
@@ -1733,6 +1771,26 @@ func _save_cat() -> void:
 ## ground floor, so on any other floor the server said the cat was elsewhere), and the cat as it is now.
 static func tend_body(p: Dictionary, cat: Dictionary) -> Dictionary:
 	return {"at": {"x": p["x"], "y": p["y"], "level": int(p.get("level", 0))}, "cat": cat}
+
+
+## A line for Vellum's word parser (Interact): the server answers from Tally's words (vellum.py) and the
+## cat rules (cat.py) decide what happens, as a tend does.
+func _parse_cat(text: String) -> void:
+	_busy = true
+	_line.editable = false
+	say("[color=#b08a3a]>[/color] %s" % _escape(text))
+	var body := tend_body(_world.player, _res.snapshot())
+	body["text"] = text
+	var res := await Backend.request("POST", "/api/cat/parse", body)
+	var got: Dictionary = res["body"] if res["body"] is Dictionary else {}
+	say(_escape(str(got.get("text", got.get("error", "The cat is not listening just now.")))))
+	if res["status"] == 200:
+		_res.apply(got, "player", Time.get_ticks_msec(), Time.get_unix_time_from_system() * 1000.0)
+		_save_cat()
+	_busy = false
+	_line.editable = true
+	if _talking:
+		_line.grab_focus()
 
 
 ## OWNER tends the cat from the menu: the server (cat.py) decides how it takes it.
