@@ -82,6 +82,26 @@ class ArtTest(unittest.TestCase):
         (self.cand / "bell" / "brass").rmdir()
         self.assertEqual(self.art.resolve(["bell.png"], self.cand), {"bell.png": "assets/bell.png"})
 
+    def test_a_chosen_version_brings_its_own_light(self):
+        version(self.cand, "lamp_post", "warm", ["lamp_post.png"], light={"lamp_post": {"color": "#ffa040"}, "bell": {"color": "#fff"}})
+        version(self.cand, "lamp_post", "green", ["lamp_post.png"])
+        world = {"tiles": {"lamp_post": {"iso": {"light": {"color": "#2ee06a", "radius": 6}}}, "bell": {"iso": {}}}}
+        self.art.apply_lights(world, self.cand)
+        self.assertEqual(world["tiles"]["lamp_post"]["iso"]["light"]["color"], "#2ee06a", "no choice: the tile's own light")
+        self.art.set("lamp_post", "warm", self.cand)
+        self.art.apply_lights(world, self.cand)
+        self.assertEqual(world["tiles"]["lamp_post"]["iso"]["light"], {"color": "#ffa040", "radius": 6}, "the colour changes, the rest stays")
+        self.assertEqual(world["tiles"]["bell"], {"iso": {}}, "only tiles the version draws, and only ones that give light")
+        self.art.set("lamp_post", "green", self.cand)
+        self.assertEqual(self.art.lights(self.cand), {}, "a version without a light changes nothing")
+
+    def test_the_real_candidates_lights_name_their_own_tiles(self):
+        for piece, vs in versions().items():
+            for v in vs:
+                for tile, light in v["lights"].items():
+                    self.assertIn(tile, v["tiles"], f"{piece}/{v['id']}")
+                    self.assertRegex(str(light.get("color", "#000000")), r"^#[0-9a-f]{6}$", f"{piece}/{v['id']}")
+
     def test_the_file_names_of_a_tile(self):
         from obsidian_vault.art import _file_tile
         for n in ["fireplace.png", "fireplace_f3.png", "fireplace_r1_glow.png", "fireplace_glow.png", "floor_v2.png"]:

@@ -123,7 +123,7 @@ port and token as its own handshake, then stays as a relay: when its stdin close
 | --- | --- |
 | `GET /api/paintings` | Tally's paintings (atelier.py): `{paintings: [{id, caption, prompt, made, date, hung: {at, level, face} or null}], today, per_day}`. Owner only. |
 | `GET /api/paintings/<id>.png` | One painting's picture (PNG). Owner only. |
-| `GET /api/art` | The art versions kept for each piece (obsidian_vault/art.py): `{pieces: {piece: {chosen, versions: [{id, title, note, tiles, files, preview}]}}}`. `chosen` is `""` (the installed art), a version id, or `"drawn"`. |
+| `GET /api/art` | The art versions kept for each piece (obsidian_vault/art.py): `{pieces: {piece: {chosen, versions: [{id, title, note, tiles, files, preview, lights}]}}}`; `lights` is `{tile id: light fields}` the version brings (often empty). `chosen` is `""` (the installed art), a version id, or `"drawn"`. |
 | `POST /api/art` | `{piece, version}`: show that version (`""` the installed art, `"drawn"` no file). `{"ok", "text", "pieces"}`; 400 when there is no such piece or version. The game then fetches `/api/world` again, whose `asset_paths` say where each drop-in file now is; a reply in which Tally used `use_art` ends with a `world` event, as for furniture. |
 | `GET /api/character` | `{owner, companion, owner_portrait, timezone, uploaded}` |
 | `POST /api/character` | Names, time zone, portrait upload. `{"ok", …names, timezone}`; 400 on bad input. |

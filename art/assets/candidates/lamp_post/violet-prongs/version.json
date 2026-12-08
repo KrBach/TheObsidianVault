@@ -1,1 +1,1 @@
-{"title": "Iron post, blue-violet crystal", "note": "Black iron post crowned with a pale blue-violet crystal in iron prongs, 64x112. Light colour would need to change to match. No glow mask yet. PixelLab pixflux f5204558.", "tiles": ["lamp_post"]}
+{"title": "Iron post, blue-violet crystal", "note": "Black iron post crowned with a pale blue-violet crystal in iron prongs, 64x112. Its light is blue-violet (set here). Glow mask: the crystal. PixelLab pixflux f5204558.", "tiles": ["lamp_post"], "light": {"lamp_post": {"color": "#8a6aff", "color2": "#c0a8ff"}}}

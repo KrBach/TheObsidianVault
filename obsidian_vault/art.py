@@ -4,13 +4,14 @@ A version is a folder art/assets/candidates/<piece>/<version>/ holding a version
 named as the game loads them (fireplace.png, fireplace_f1.png, fireplace_side_glow.png…):
 
     {"title": "Joined, moving fire", "note": "…", "tiles": ["fireplace", "fireplace_side", ...],
-     "preview": "preview.png"}
+     "preview": "preview.png", "light": {"fireplace": {"color": "#ff8a2a"}}}
 
 `tiles` (default: [piece]) are the tile ids the version draws. Choosing it replaces every file those
 tiles have in art/assets/ (and in any other version) with the version's own; choosing "drawn" leaves
 them with no file (the game's drawn shape); no choice keeps art/assets/ as it is. The choice per
 piece is saved in <state_dir>/art.json, so OWNER or Tally can swap and swap back at any time, and
-nothing is ever thrown away. Other files in candidates/ (loose tries, contact sheets) are not versions.
+nothing is ever thrown away. `light` (optional), per tile id, changes that tile's light (iso.light) while
+the version is chosen, so a warm lantern on the lamp post lights warm, not green. Other files in candidates/ (loose tries, contact sheets) are not versions.
 """
 
 from __future__ import annotations
@@ -58,9 +59,11 @@ def versions(folder: Path = CANDIDATES) -> dict:
             tiles = [str(t) for t in meta.get("tiles") or [piece.name]]
             files = sorted(f.name for f in v.iterdir() if f.is_file() and NAME.match(f.name) and _file_tile(f.name, tiles))
             preview = str(meta.get("preview", ""))
+            light = meta.get("light") if isinstance(meta.get("light"), dict) else {}
             out.setdefault(piece.name, []).append({
                 "id": v.name, "title": str(meta.get("title", v.name)), "note": str(meta.get("note", "")),
                 "tiles": tiles, "files": files,
+                "lights": {str(t): dict(l) for t, l in light.items() if t in tiles and isinstance(l, dict)},
                 "preview": f"assets/candidates/{piece.name}/{v.name}/{preview}" if preview and (v / preview).is_file() else "",
             })
     return out
@@ -127,6 +130,24 @@ class ArtChoice:
             for f in v["files"]:
                 paths[f] = f"assets/candidates/{piece}/{chosen}/{f}"
         return dict(sorted(paths.items()))
+
+    def lights(self, folder: Path = CANDIDATES) -> dict:
+        """{tile id: light fields} from the chosen versions that change their tile's light."""
+        out: dict = {}
+        have = versions(folder)
+        for piece, chosen in self.get().items():
+            v = next((v for v in have.get(piece, []) if v["id"] == chosen), None)
+            if v:
+                out.update(v["lights"])
+        return out
+
+    def apply_lights(self, world: dict, folder: Path = CANDIDATES) -> None:
+        """Change the lights of the tiles whose chosen version says so (only tiles that give light)."""
+        tiles = world.get("tiles", {})
+        for tile, fields in self.lights(folder).items():
+            iso = tiles.get(tile, {}).get("iso", {})
+            if isinstance(iso.get("light"), dict):
+                tiles[tile] = {**tiles[tile], "iso": {**iso, "light": {**iso["light"], **fields}}}
 
     def summary(self, folder: Path = CANDIDATES) -> dict:
         """For /api/art: {piece: {chosen, versions}}."""

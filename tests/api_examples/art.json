@@ -9,6 +9,7 @@
        "barrel.png"
       ],
       "id": "cask-with-tap",
+      "lights": {},
       "note": "A squat cask with a wooden tap.",
       "preview": "assets/candidates/barrel/cask-with-tap/preview.png",
       "tiles": [
@@ -21,12 +22,44 @@
        "barrel.png"
       ],
       "id": "iron-hoops",
+      "lights": {},
       "note": "A tall barrel with three iron hoops.",
       "preview": "assets/candidates/barrel/iron-hoops/preview.png",
       "tiles": [
        "barrel"
       ],
       "title": "Barrel with iron hoops"
+     }
+    ]
+   },
+   "bed": {
+    "chosen": "",
+    "versions": [
+     {
+      "files": [
+       "bed.png"
+      ],
+      "id": "iron-blue",
+      "lights": {},
+      "note": "Whole cot in one 64x48 picture: black iron frame, deep blue blanket, white pillow. PixelLab pixflux 7dd027a1.",
+      "preview": "",
+      "tiles": [
+       "bed"
+      ],
+      "title": "Iron cot, blue blanket"
+     },
+     {
+      "files": [
+       "bed.png"
+      ],
+      "id": "oak-grey",
+      "lights": {},
+      "note": "Whole narrow bed in one 64x48 picture: dark oak frame, grey blanket, pale pillow. A bed is one cell, so the whole bed in one file fits. PixelLab pixflux e61d5485.",
+      "preview": "",
+      "tiles": [
+       "bed"
+      ],
+      "title": "Oak bed, grey blanket"
      }
     ]
    },
@@ -38,6 +71,7 @@
        "bell.png"
       ],
       "id": "brass-gallows",
+      "lights": {},
       "note": "A brass bell hanging from a small wooden gallows stand on a slab.",
       "preview": "assets/candidates/bell/brass-gallows/preview.png",
       "tiles": [
@@ -55,6 +89,7 @@
        "bench.png"
       ],
       "id": "carved-oak",
+      "lights": {},
       "note": "A narrow bench with a low back and arms.",
       "preview": "assets/candidates/bench/carved-oak/preview.png",
       "tiles": [
@@ -67,6 +102,7 @@
        "bench.png"
       ],
       "id": "planks",
+      "lights": {},
       "note": "A long backless bench of thick dark planks.",
       "preview": "assets/candidates/bench/planks/preview.png",
       "tiles": [
@@ -79,12 +115,39 @@
        "bench.png"
       ],
       "id": "stone-slab",
+      "lights": {},
       "note": "A grey slab on two blocks, a cloth folded on it.",
       "preview": "assets/candidates/bench/stone-slab/preview.png",
       "tiles": [
        "bench"
       ],
       "title": "Stone slab bench"
+     },
+     {
+      "files": [
+       "bench.png"
+      ],
+      "id": "window-green",
+      "lights": {},
+      "note": "Low wooden bench with a long muted green cushion, 64x44.",
+      "preview": "",
+      "tiles": [
+       "bench"
+      ],
+      "title": "Window bench, green cushion"
+     },
+     {
+      "files": [
+       "bench.png"
+      ],
+      "id": "window-wine",
+      "lights": {},
+      "note": "Deep wine-red padded seat on dark oak, 64x44. Reads more like an ottoman than a bench.",
+      "preview": "",
+      "tiles": [
+       "bench"
+      ],
+      "title": "Window bench, wine cushion"
      }
     ]
    },
@@ -109,6 +172,7 @@
        "brazier_glow.png"
       ],
       "id": "iron-bowl",
+      "lights": {},
       "note": "A round iron fire bowl on three curved legs over a stone slab, full of coals and a lively fire (6 frames).",
       "preview": "assets/candidates/brazier/iron-bowl/preview.png",
       "tiles": [
@@ -134,6 +198,7 @@
        "brazier_glow.png"
       ],
       "id": "stone-basin",
+      "lights": {},
       "note": "A square carved stone basin on a short pillar, coals and a tall flame with sparks (6 frames).",
       "preview": "assets/candidates/brazier/stone-basin/preview.png",
       "tiles": [
@@ -164,6 +229,7 @@
        "candle_glow.png"
       ],
       "id": "candelabrum",
+      "lights": {},
       "note": "A brass floor candelabrum with three lit candles, their flames flickering out of step (6 frames).",
       "preview": "assets/candidates/candle/candelabrum/preview.png",
       "tiles": [
@@ -189,6 +255,7 @@
        "candle_glow.png"
       ],
       "id": "iron-stand",
+      "lights": {},
       "note": "A thick cream candle on a slender black iron stand with a drip tray, its flame flickering (6 frames).",
       "preview": "assets/candidates/candle/iron-stand/preview.png",
       "tiles": [
@@ -203,10 +270,37 @@
     "versions": [
      {
       "files": [
+       "chair.png"
+      ],
+      "id": "high-back-oak",
+      "lights": {},
+      "note": "Tall carved chair, 64x56. Reads crimson rather than dark oak. One facing only: chair_ne keeps its current art.",
+      "preview": "",
+      "tiles": [
+       "chair"
+      ],
+      "title": "High-backed carved chair"
+     },
+     {
+      "files": [
+       "chair.png"
+      ],
+      "id": "high-back-slats",
+      "lights": {},
+      "note": "Plain worn walnut chair with a tall slatted back, 64x56. One facing only: chair_ne keeps its current art.",
+      "preview": "",
+      "tiles": [
+       "chair"
+      ],
+      "title": "High-backed slatted chair"
+     },
+     {
+      "files": [
        "chair.png",
        "chair_ne.png"
       ],
       "id": "red-armchair",
+      "lights": {},
       "note": "A carved dark armchair with a padded red seat and a tall back (both facings).",
       "preview": "assets/candidates/chair/red-armchair/preview.png",
       "tiles": [
@@ -221,6 +315,7 @@
        "chair_ne.png"
       ],
       "id": "rush-chair",
+      "lights": {},
       "note": "A plain old wooden chair with a ladder back and a woven rush seat (both facings).",
       "preview": "assets/candidates/chair/rush-chair/preview.png",
       "tiles": [
@@ -228,6 +323,50 @@
        "chair_ne"
       ],
       "title": "Rush-seat chair"
+     }
+    ]
+   },
+   "column": {
+    "chosen": "",
+    "versions": [
+     {
+      "files": [
+       "column.png"
+      ],
+      "id": "octagonal",
+      "lights": {},
+      "note": "Octagonal pillar of grey coursed stone with a stepped base, 64x88. PixelLab pixflux 5d59bde2.",
+      "preview": "",
+      "tiles": [
+       "column"
+      ],
+      "title": "Octagonal dressed-stone pillar"
+     },
+     {
+      "files": [
+       "column.png"
+      ],
+      "id": "round-drums",
+      "lights": {},
+      "note": "Round dark grey column on a square plinth with a square capital, full 64x88 height. PixelLab pixflux dda88491.",
+      "preview": "",
+      "tiles": [
+       "column"
+      ],
+      "title": "Round column of stone drums"
+     },
+     {
+      "files": [
+       "column.png"
+      ],
+      "id": "square-ashlar",
+      "lights": {},
+      "note": "Square pillar of grey dressed stone with base and capital, 64x88; shorter than a wall (top at about two-thirds height). PixelLab pixflux 2a92ac88.",
+      "preview": "",
+      "tiles": [
+       "column"
+      ],
+      "title": "Square ashlar pillar"
      }
     ]
    },
@@ -239,6 +378,7 @@
        "compass_rose.png"
       ],
       "id": "sheet-1",
+      "lights": {},
       "note": "Compass rose 1 of 4 from one PixelLab sheet (flat, 64 \u00d7 64 with the diamond in rows 16 to 47).",
       "preview": "assets/candidates/compass_rose/sheet-1/preview.png",
       "tiles": [
@@ -251,6 +391,7 @@
        "compass_rose.png"
       ],
       "id": "sheet-2",
+      "lights": {},
       "note": "Compass rose 2 of 4 from one PixelLab sheet (flat, 64 \u00d7 64 with the diamond in rows 16 to 47).",
       "preview": "assets/candidates/compass_rose/sheet-2/preview.png",
       "tiles": [
@@ -263,6 +404,7 @@
        "compass_rose.png"
       ],
       "id": "sheet-3",
+      "lights": {},
       "note": "Compass rose 3 of 4 from one PixelLab sheet (flat, 64 \u00d7 64 with the diamond in rows 16 to 47).",
       "preview": "assets/candidates/compass_rose/sheet-3/preview.png",
       "tiles": [
@@ -275,6 +417,7 @@
        "compass_rose.png"
       ],
       "id": "sheet-4",
+      "lights": {},
       "note": "Compass rose 4 of 4 from one PixelLab sheet (flat, 64 \u00d7 64 with the diamond in rows 16 to 47).",
       "preview": "assets/candidates/compass_rose/sheet-4/preview.png",
       "tiles": [
@@ -292,6 +435,7 @@
        "couch.png"
       ],
       "id": "blue-daybed",
+      "lights": {},
       "note": "A low wooden daybed with a midnight-blue cushion and pillows.",
       "preview": "assets/candidates/couch/blue-daybed/preview.png",
       "tiles": [
@@ -304,6 +448,7 @@
        "couch.png"
       ],
       "id": "green-velvet",
+      "lights": {},
       "note": "A small two-seat settee in faded green velvet on dark wooden legs.",
       "preview": "assets/candidates/couch/green-velvet/preview.png",
       "tiles": [
@@ -316,6 +461,7 @@
        "couch.png"
       ],
       "id": "wine-chesterfield",
+      "lights": {},
       "note": "A small studded leather sofa in wine red.",
       "preview": "assets/candidates/couch/wine-chesterfield/preview.png",
       "tiles": [
@@ -333,6 +479,7 @@
        "crate.png"
       ],
       "id": "iron-bracketed",
+      "lights": {},
       "note": "A plank crate with iron corners.",
       "preview": "assets/candidates/crate/iron-bracketed/preview.png",
       "tiles": [
@@ -345,6 +492,7 @@
        "crate.png"
       ],
       "id": "old-planks",
+      "lights": {},
       "note": "An older crate, its lid boards loose.",
       "preview": "assets/candidates/crate/old-planks/preview.png",
       "tiles": [
@@ -362,6 +510,7 @@
        "cushion.png"
       ],
       "id": "wine-velvet",
+      "lights": {},
       "note": "A plump floor cushion of faded wine-red velvet with gold tassels (it fills its cell).",
       "preview": "assets/candidates/cushion/wine-velvet/preview.png",
       "tiles": [
@@ -381,6 +530,7 @@
        "desk_side_e.png"
       ],
       "id": "dark-brass",
+      "lights": {},
       "note": "A long dark desk with brass corner fittings: the ledger open in the middle, a brass candlestick and a brass inkwell with a quill.",
       "preview": "assets/candidates/desk/dark-brass/preview.png",
       "tiles": [
@@ -397,6 +547,7 @@
        "desk_side_e.png"
       ],
       "id": "mahogany-drawers",
+      "lights": {},
       "note": "A warm mahogany desk with three drawers: the ledger open with a red ribbon, a quill in an inkwell, a candle on a little stack of books.",
       "preview": "assets/candidates/desk/mahogany-drawers/preview.png",
       "tiles": [
@@ -413,6 +564,7 @@
        "desk_side_e.png"
       ],
       "id": "oak-notes",
+      "lights": {},
       "note": "A plain dark oak desk: the ledger open, a black inkpot with a golden quill, a few loose notes.",
       "preview": "assets/candidates/desk/oak-notes/preview.png",
       "tiles": [
@@ -429,6 +581,7 @@
        "desk_side_e.png"
       ],
       "id": "panelled",
+      "lights": {},
       "note": "A panelled dark desk with brass corners: the ledger open, a brass inkpot and quill, a candle in a brass holder.",
       "preview": "assets/candidates/desk/panelled/preview.png",
       "tiles": [
@@ -448,6 +601,7 @@
        "door.png"
       ],
       "id": "sheet-1",
+      "lights": {},
       "note": "Door threshold 1 of 4 from one PixelLab sheet (flat, 64 \u00d7 64 with the diamond in rows 16 to 47).",
       "preview": "assets/candidates/door/sheet-1/preview.png",
       "tiles": [
@@ -460,6 +614,7 @@
        "door.png"
       ],
       "id": "sheet-2",
+      "lights": {},
       "note": "Door threshold 2 of 4 from one PixelLab sheet (flat, 64 \u00d7 64 with the diamond in rows 16 to 47).",
       "preview": "assets/candidates/door/sheet-2/preview.png",
       "tiles": [
@@ -472,6 +627,7 @@
        "door.png"
       ],
       "id": "sheet-3",
+      "lights": {},
       "note": "Door threshold 3 of 4 from one PixelLab sheet (flat, 64 \u00d7 64 with the diamond in rows 16 to 47).",
       "preview": "assets/candidates/door/sheet-3/preview.png",
       "tiles": [
@@ -484,12 +640,57 @@
        "door.png"
       ],
       "id": "sheet-4",
+      "lights": {},
       "note": "Door threshold 4 of 4 from one PixelLab sheet (flat, 64 \u00d7 64 with the diamond in rows 16 to 47).",
       "preview": "assets/candidates/door/sheet-4/preview.png",
       "tiles": [
        "door"
       ],
       "title": "Door threshold 4"
+     }
+    ]
+   },
+   "easel": {
+    "chosen": "",
+    "versions": [
+     {
+      "files": [
+       "easel.png"
+      ],
+      "id": "landscape-sketch",
+      "lights": {},
+      "note": "Dark stained tripod easel with a small parchment-coloured canvas holding a faint sketch, black outline, 64x72. PixelLab pixflux 786704c0.",
+      "preview": "",
+      "tiles": [
+       "easel"
+      ],
+      "title": "Dark easel, landscape sketch"
+     },
+     {
+      "files": [
+       "easel.png"
+      ],
+      "id": "night-sky",
+      "lights": {},
+      "note": "Sturdy oak tripod easel holding a small deep blue night-sky painting, 64x72. PixelLab pixflux feea33b2.",
+      "preview": "",
+      "tiles": [
+       "easel"
+      ],
+      "title": "Oak easel, night-sky painting"
+     },
+     {
+      "files": [
+       "easel.png"
+      ],
+      "id": "walnut-blank",
+      "lights": {},
+      "note": "Walnut A-frame easel with a bright white blank canvas, 64x72. Carries a lilac cast shadow at its foot that may need removing. PixelLab pixflux 89f88c0e.",
+      "preview": "",
+      "tiles": [
+       "easel"
+      ],
+      "title": "Walnut easel, blank canvas"
      }
     ]
    },
@@ -542,6 +743,7 @@
        "fireplace_side_glow.png"
       ],
       "id": "joined",
+      "lights": {},
       "note": "One fireplace across three cells: the fire set back in the arch, flames moving (6 frames), the back wall lit and pulsing, a cat, teapot, clock, candles and a plant on the mantel. Kristian's choice (1 Dec).",
       "preview": "assets/candidates/fireplace/joined/preview.png",
       "tiles": [
@@ -558,6 +760,7 @@
        "fireplace_side.png"
       ],
       "id": "single-a",
+      "lights": {},
       "note": "Three separate cells: an arched fireplace (grey stone, straight wooden mantel) between two plain stone blocks. Reads as three pieces, not one.",
       "preview": "assets/candidates/fireplace/single-a/preview.png",
       "tiles": [
@@ -574,6 +777,7 @@
        "fireplace_side.png"
       ],
       "id": "single-b",
+      "lights": {},
       "note": "Three separate cells: darker stone, a glowing gold rim, a brighter fire, between two plain stone blocks.",
       "preview": "assets/candidates/fireplace/single-b/preview.png",
       "tiles": [
@@ -585,6 +789,235 @@
      }
     ]
    },
+   "floor": {
+    "chosen": "",
+    "versions": [
+     {
+      "files": [
+       "floor.png",
+       "floor_v1.png",
+       "floor_v2.png"
+      ],
+      "id": "cellar-cobbles",
+      "lights": {},
+      "note": "Dark rough cobblestones, three variants. Tiles 82e305c6 (12-14).",
+      "preview": "",
+      "tiles": [
+       "floor"
+      ],
+      "title": "Cellar cobbles"
+     },
+     {
+      "files": [
+       "floor.png",
+       "floor_v1.png",
+       "floor_v2.png"
+      ],
+      "id": "dark-oak",
+      "lights": {},
+      "note": "Worn dark oak boards on the diagonal, three variants. Tiles 82e305c6 (4-6).",
+      "preview": "",
+      "tiles": [
+       "floor"
+      ],
+      "title": "Dark oak planks"
+     },
+     {
+      "files": [
+       "floor.png",
+       "floor_v1.png",
+       "floor_v2.png"
+      ],
+      "id": "dark-slate",
+      "lights": {},
+      "note": "Second flagstone try: cool dark slate, three variants. Tiles 8cfbc8b6 (0-2).",
+      "preview": "",
+      "tiles": [
+       "floor"
+      ],
+      "title": "Dark slate flagstone"
+     },
+     {
+      "files": [
+       "floor.png",
+       "floor_v1.png",
+       "floor_v2.png"
+      ],
+      "id": "earth-cobbles",
+      "lights": {},
+      "note": "Second cellar try: packed earth with sunken cobbles and grit, three variants. Tiles 8cfbc8b6 (12-14).",
+      "preview": "",
+      "tiles": [
+       "floor"
+      ],
+      "title": "Earth and sunken cobbles"
+     },
+     {
+      "files": [
+       "floor.png",
+       "floor_v1.png",
+       "floor_v2.png"
+      ],
+      "id": "hearth-checker",
+      "lights": {},
+      "note": "Second Hearth try: small slate and terracotta checker that repeats cleanly, three variants. Tiles 8cfbc8b6 (8-10).",
+      "preview": "",
+      "tiles": [
+       "floor"
+      ],
+      "title": "Hearth checker tile"
+     },
+     {
+      "files": [
+       "floor.png",
+       "floor_v1.png"
+      ],
+      "id": "hearth-mosaic",
+      "lights": {},
+      "note": "Small terracotta and slate tiles, two variants. Tiles 6c6c5858 (2, 3).",
+      "preview": "",
+      "tiles": [
+       "floor"
+      ],
+      "title": "Hearth mosaic"
+     },
+     {
+      "files": [
+       "floor.png",
+       "floor_v1.png",
+       "floor_v2.png"
+      ],
+      "id": "herringbone-brick",
+      "lights": {},
+      "note": "Worn red-brown brick in herringbone, three variants. Tiles 6c6c5858 (4-6).",
+      "preview": "",
+      "tiles": [
+       "floor"
+      ],
+      "title": "Herringbone brick (wildcard)"
+     },
+     {
+      "files": [
+       "floor.png",
+       "floor_v1.png",
+       "floor_v2.png"
+      ],
+      "id": "marble-cream",
+      "lights": {},
+      "note": "Large cream slabs with soft grey veining, three variants. Much brighter than the other floors: check it under the room light before choosing. Tiles cb6f9213 (0-2); a cooler grey-white set is unused in floors/sheet_marble (4-7).",
+      "preview": "",
+      "tiles": [
+       "floor"
+      ],
+      "title": "Pale cream marble"
+     },
+     {
+      "files": [
+       "floor.png",
+       "floor_v1.png",
+       "floor_v2.png"
+      ],
+      "id": "marble-dark-grey",
+      "lights": {},
+      "note": "Charcoal slabs with light grey veining, three variants; the closest in brightness to the stone floors. Tiles cb6f9213 (12-14).",
+      "preview": "",
+      "tiles": [
+       "floor"
+      ],
+      "title": "Dark grey marble"
+     },
+     {
+      "files": [
+       "floor.png",
+       "floor_v1.png",
+       "floor_v2.png"
+      ],
+      "id": "marble-green",
+      "lights": {},
+      "note": "Deep green slabs with pale green veins, three variants. Tiles cb6f9213 (8-10).",
+      "preview": "",
+      "tiles": [
+       "floor"
+      ],
+      "title": "Dark green marble"
+     },
+     {
+      "files": [
+       "floor.png",
+       "floor_v1.png",
+       "floor_v2.png"
+      ],
+      "id": "pale-boards",
+      "lights": {},
+      "note": "Light scrubbed pine, for the Atelier. Very light: may wash out characters. Tiles 82e305c6 (8-10).",
+      "preview": "",
+      "tiles": [
+       "floor"
+      ],
+      "title": "Pale scrubbed boards"
+     },
+     {
+      "files": [
+       "floor.png",
+       "floor_v1.png",
+       "floor_v2.png"
+      ],
+      "id": "sandstone-slabs",
+      "lights": {},
+      "note": "Large worn warm-grey slabs, three variants. Tiles 6c6c5858 (8-10).",
+      "preview": "",
+      "tiles": [
+       "floor"
+      ],
+      "title": "Sandstone slabs (wildcard)"
+     },
+     {
+      "files": [
+       "floor.png",
+       "floor_v1.png",
+       "floor_v2.png"
+      ],
+      "id": "walnut-parquet",
+      "lights": {},
+      "note": "Small dark walnut blocks, three variants. Tiles 6c6c5858 (12-14).",
+      "preview": "",
+      "tiles": [
+       "floor"
+      ],
+      "title": "Walnut parquet (wildcard)"
+     },
+     {
+      "files": [
+       "floor.png",
+       "floor_v1.png",
+       "floor_v2.png"
+      ],
+      "id": "wide-oak",
+      "lights": {},
+      "note": "Second oak try: wide muted scuffed boards, three variants. Tiles 8cfbc8b6 (4-6).",
+      "preview": "",
+      "tiles": [
+       "floor"
+      ],
+      "title": "Wide dark oak boards"
+     },
+     {
+      "files": [
+       "floor.png",
+       "floor_v1.png",
+       "floor_v2.png"
+      ],
+      "id": "worn-flagstone",
+      "lights": {},
+      "note": "Irregular grey flagstones, three variants. Tiles 82e305c6 (0-2).",
+      "preview": "",
+      "tiles": [
+       "floor"
+      ],
+      "title": "Worn flagstone"
+     }
+    ]
+   },
    "hammock": {
     "chosen": "",
     "versions": [
@@ -593,12 +1026,70 @@
        "hammock.png"
       ],
       "id": "rope-frame",
+      "lights": {},
       "note": "A cream cloth hammock slung between two posts on a low wooden frame, a folded blanket in it.",
       "preview": "assets/candidates/hammock/rope-frame/preview.png",
       "tiles": [
        "hammock"
       ],
       "title": "Hammock on a frame"
+     }
+    ]
+   },
+   "lamp_post": {
+    "chosen": "",
+    "versions": [
+     {
+      "files": [
+       "lamp_post.png",
+       "lamp_post_glow.png"
+      ],
+      "id": "green-cage",
+      "lights": {},
+      "note": "Black iron post with a bright green crystal in an iron cage, stone foot, 64x112; fits the lamp's green light. Glow mask: the crystal. PixelLab pixflux 341a5297.",
+      "preview": "",
+      "tiles": [
+       "lamp_post"
+      ],
+      "title": "Iron post, caged green crystal"
+     },
+     {
+      "files": [
+       "lamp_post.png",
+       "lamp_post_glow.png"
+      ],
+      "id": "violet-prongs",
+      "lights": {
+       "lamp_post": {
+        "color": "#8a6aff",
+        "color2": "#c0a8ff"
+       }
+      },
+      "note": "Black iron post crowned with a pale blue-violet crystal in iron prongs, 64x112. Its light is blue-violet (set here). Glow mask: the crystal. PixelLab pixflux f5204558.",
+      "preview": "",
+      "tiles": [
+       "lamp_post"
+      ],
+      "title": "Iron post, blue-violet crystal"
+     },
+     {
+      "files": [
+       "lamp_post.png",
+       "lamp_post_glow.png"
+      ],
+      "id": "warm-lantern",
+      "lights": {
+       "lamp_post": {
+        "color": "#ffa040",
+        "color2": "#ffd080"
+       }
+      },
+      "note": "Wrought iron post with a warm yellow lantern on a stone base, 64x112. Its light is warm (set here). Glow mask: the lantern's panes. PixelLab pixflux cdc64db8.",
+      "preview": "",
+      "tiles": [
+       "lamp_post"
+      ],
+      "title": "Iron post, warm lantern"
      }
     ]
    },
@@ -610,6 +1101,7 @@
        "map_table.png"
       ],
       "id": "parchment",
+      "lights": {},
       "note": "An old parchment map with ink coastlines and rivers on dark wood. Each cell has a faint frame, so the table reads as panels.",
       "preview": "assets/candidates/map_table/parchment/preview.png",
       "tiles": [
@@ -622,6 +1114,7 @@
        "map_table.png"
       ],
       "id": "sea-chart",
+      "lights": {},
       "note": "A sea chart on a dark oak table with brass-studded edges. Each cell has a strong frame and brass corners.",
       "preview": "assets/candidates/map_table/sea-chart/preview.png",
       "tiles": [
@@ -634,6 +1127,7 @@
        "map_table.png"
       ],
       "id": "vault-plan",
+      "lights": {},
       "note": "A pale vellum plan of a vault (corridors, rooms, a grid) on dark wood. Its cells join into one surface.",
       "preview": "assets/candidates/map_table/vault-plan/preview.png",
       "tiles": [
@@ -651,6 +1145,7 @@
        "mat.png"
       ],
       "id": "sheet-1",
+      "lights": {},
       "note": "Mat 1 of 4 from one PixelLab sheet (flat, 64 \u00d7 64 with the diamond in rows 16 to 47).",
       "preview": "assets/candidates/mat/sheet-1/preview.png",
       "tiles": [
@@ -663,6 +1158,7 @@
        "mat.png"
       ],
       "id": "sheet-2",
+      "lights": {},
       "note": "Mat 2 of 4 from one PixelLab sheet (flat, 64 \u00d7 64 with the diamond in rows 16 to 47).",
       "preview": "assets/candidates/mat/sheet-2/preview.png",
       "tiles": [
@@ -675,6 +1171,7 @@
        "mat.png"
       ],
       "id": "sheet-3",
+      "lights": {},
       "note": "Mat 3 of 4 from one PixelLab sheet (flat, 64 \u00d7 64 with the diamond in rows 16 to 47).",
       "preview": "assets/candidates/mat/sheet-3/preview.png",
       "tiles": [
@@ -687,6 +1184,7 @@
        "mat.png"
       ],
       "id": "sheet-4",
+      "lights": {},
       "note": "Mat 4 of 4 from one PixelLab sheet (flat, 64 \u00d7 64 with the diamond in rows 16 to 47).",
       "preview": "assets/candidates/mat/sheet-4/preview.png",
       "tiles": [
@@ -704,6 +1202,7 @@
        "notice_board.png"
       ],
       "id": "cork-on-posts",
+      "lights": {},
       "note": "A framed cork board with cream papers on two posts and a stone footing, facing lower right.",
       "preview": "assets/candidates/notice_board/cork-on-posts/preview.png",
       "tiles": [
@@ -721,6 +1220,7 @@
        "papers.png"
       ],
       "id": "sheet-1",
+      "lights": {},
       "note": "Loose papers 1 of 4 from one PixelLab sheet (flat, 64 \u00d7 64 with the diamond in rows 16 to 47).",
       "preview": "assets/candidates/papers/sheet-1/preview.png",
       "tiles": [
@@ -733,6 +1233,7 @@
        "papers.png"
       ],
       "id": "sheet-2",
+      "lights": {},
       "note": "Loose papers 2 of 4 from one PixelLab sheet (flat, 64 \u00d7 64 with the diamond in rows 16 to 47).",
       "preview": "assets/candidates/papers/sheet-2/preview.png",
       "tiles": [
@@ -745,6 +1246,7 @@
        "papers.png"
       ],
       "id": "sheet-3",
+      "lights": {},
       "note": "Loose papers 3 of 4 from one PixelLab sheet (flat, 64 \u00d7 64 with the diamond in rows 16 to 47).",
       "preview": "assets/candidates/papers/sheet-3/preview.png",
       "tiles": [
@@ -757,6 +1259,7 @@
        "papers.png"
       ],
       "id": "sheet-4",
+      "lights": {},
       "note": "Loose papers 4 of 4 from one PixelLab sheet (flat, 64 \u00d7 64 with the diamond in rows 16 to 47).",
       "preview": "assets/candidates/papers/sheet-4/preview.png",
       "tiles": [
@@ -774,6 +1277,7 @@
        "pool.png"
       ],
       "id": "deep-blue",
+      "lights": {},
       "note": "Deep blue water with a pale highlight; the cells show as repeating bands.",
       "preview": "assets/candidates/pool/deep-blue/preview.png",
       "tiles": [
@@ -786,6 +1290,7 @@
        "pool.png"
       ],
       "id": "ink-swirl",
+      "lights": {},
       "note": "Dark water with violet and teal ink swirls (calmed from neon); each cell has a stone frame.",
       "preview": "assets/candidates/pool/ink-swirl/preview.png",
       "tiles": [
@@ -811,12 +1316,145 @@
        "pool_glow.png"
       ],
       "id": "obsidian-veins",
+      "lights": {},
       "note": "Black obsidian under still water with faint cyan ink veins; the tiles join into one surface; a slow shimmer (6 frames), the veins self-lit.",
       "preview": "assets/candidates/pool/obsidian-veins/preview.png",
       "tiles": [
        "pool"
       ],
       "title": "Obsidian with ink veins"
+     }
+    ]
+   },
+   "rug_area": {
+    "chosen": "",
+    "versions": [
+     {
+      "files": [
+       "rug_area.png"
+      ],
+      "id": "blue-medallion",
+      "lights": {},
+      "note": "Whole small rug filling the diamond (64x64 canvas), deep blue with a muted red and ochre medallion. Own border per tile. New kind: needs a rug_area tile. Tiles 2b8f6f60 (5).",
+      "preview": "",
+      "tiles": [
+       "rug_area"
+      ],
+      "title": "Area rug, blue medallion"
+     },
+     {
+      "files": [
+       "rug_area.png"
+      ],
+      "id": "red-border",
+      "lights": {},
+      "note": "A whole small rug filling the 64x32 diamond (64x64 canvas like a floor tile), deep red, ochre border, quiet geometric field. Each tile carries its own border, so several side by side read as separate mats, not one big rug. New kind: needs a rug_area tile. Tiles 2b8f6f60 (0).",
+      "preview": "",
+      "tiles": [
+       "rug_area"
+      ],
+      "title": "Area rug, red with ochre border"
+     },
+     {
+      "files": [
+       "rug_area.png"
+      ],
+      "id": "wine-diamond",
+      "lights": {},
+      "note": "Whole small rug filling the diamond (64x64 canvas), dark wine red with small deep blue diamonds; the quietest of the three. Own border per tile. New kind: needs a rug_area tile. Tiles 2b8f6f60 (13).",
+      "preview": "",
+      "tiles": [
+       "rug_area"
+      ],
+      "title": "Area rug, dark wine with blue diamonds"
+     }
+    ]
+   },
+   "rug_round": {
+    "chosen": "",
+    "versions": [
+     {
+      "files": [
+       "rug_round.png"
+      ],
+      "id": "blue-ochre",
+      "lights": {},
+      "note": "Small round woven rug, deep blue with faded ochre rings, 64x32 flat. New kind: needs a rug_round tile. PixelLab pixflux c0a6f729.",
+      "preview": "",
+      "tiles": [
+       "rug_round"
+      ],
+      "title": "Round rug, deep blue"
+     },
+     {
+      "files": [
+       "rug_round.png"
+      ],
+      "id": "braided-ochre",
+      "lights": {},
+      "note": "Braided rag rug in ochre, rust and brown rings, 64x32 flat; the brightest of the three. New kind: needs a rug_round tile. PixelLab pixflux ca340f53.",
+      "preview": "",
+      "tiles": [
+       "rug_round"
+      ],
+      "title": "Round braided rug, ochre and rust"
+     },
+     {
+      "files": [
+       "rug_round.png"
+      ],
+      "id": "red-ochre",
+      "lights": {},
+      "note": "Small round woven rug, deep red with an ochre ring, 64x32 flat on the floor. New kind: needs a rug_round tile before it shows in the game. PixelLab pixflux c33749d8.",
+      "preview": "",
+      "tiles": [
+       "rug_round"
+      ],
+      "title": "Round rug, red and ochre"
+     }
+    ]
+   },
+   "rug_runner": {
+    "chosen": "",
+    "versions": [
+     {
+      "files": [
+       "rug_runner.png"
+      ],
+      "id": "blue-ochre",
+      "lights": {},
+      "note": "Narrow runner strip, upper-left to lower-right, 64x32; stops short of the tile edges like the red one. New kind: needs a rug_runner tile. PixelLab pixflux 8cd35c03.",
+      "preview": "",
+      "tiles": [
+       "rug_runner"
+      ],
+      "title": "Runner, deep blue with ochre borders"
+     },
+     {
+      "files": [
+       "rug_runner.png"
+      ],
+      "id": "ochre-stripe",
+      "lights": {},
+      "note": "Thin striped strip, upper-left to lower-right, 64x32; reads more like a plank than a carpet. Weakest of the three. New kind: needs a rug_runner tile. PixelLab pixflux 722f983b.",
+      "preview": "",
+      "tiles": [
+       "rug_runner"
+      ],
+      "title": "Runner, ochre stripes"
+     },
+     {
+      "files": [
+       "rug_runner.png"
+      ],
+      "id": "red-ochre",
+      "lights": {},
+      "note": "Narrow runner strip lying upper-left to lower-right, 64x32. It stops short of the tile edges, so runs of it will show gaps until trimmed or redrawn. New kind: needs a rug_runner tile (and a mirrored file for the other axis). PixelLab pixflux be4e4f5c.",
+      "preview": "",
+      "tiles": [
+       "rug_runner"
+      ],
+      "title": "Runner, red with ochre borders"
      }
     ]
    },
@@ -828,6 +1466,7 @@
        "scrap_heap.png"
       ],
       "id": "broken-things",
+      "lights": {},
       "note": "A chair back, a lantern, bottles and rods on a patch of grit.",
       "preview": "assets/candidates/scrap_heap/broken-things/preview.png",
       "tiles": [
@@ -840,12 +1479,68 @@
        "scrap_heap.png"
       ],
       "id": "pots-and-chain",
+      "lights": {},
       "note": "A cracked pot, a frame and a coil of chain.",
       "preview": "assets/candidates/scrap_heap/pots-and-chain/preview.png",
       "tiles": [
        "scrap_heap"
       ],
       "title": "Pots and chain"
+     }
+    ]
+   },
+   "scrying_orb": {
+    "chosen": "",
+    "versions": [
+     {
+      "files": [
+       "scrying_orb.png",
+       "scrying_orb_glow.png"
+      ],
+      "id": "cyan-pedestal",
+      "lights": {},
+      "note": "Glowing cyan-blue glass on a dark carved pedestal, 64x62; fits the orb's blue light. PixelLab pixflux 08d9e128. Glow mask: the glass ball.",
+      "preview": "",
+      "tiles": [
+       "scrying_orb"
+      ],
+      "title": "Bright blue orb on a dark pedestal"
+     },
+     {
+      "files": [
+       "scrying_orb.png",
+       "scrying_orb_glow.png"
+      ],
+      "id": "teal-claw",
+      "lights": {
+       "scrying_orb": {
+        "color": "#30d8d0"
+       }
+      },
+      "note": "Pale teal glowing glass on a dark stand, 64x62; the brightest orb. PixelLab pixflux e532ce4f. Glow mask: the glass ball. Its light matches the glass (set here).",
+      "preview": "",
+      "tiles": [
+       "scrying_orb"
+      ],
+      "title": "Teal orb in an iron stand"
+     },
+     {
+      "files": [
+       "scrying_orb.png",
+       "scrying_orb_glow.png"
+      ],
+      "id": "violet-runes",
+      "lights": {
+       "scrying_orb": {
+        "color": "#a050ff"
+       }
+      },
+      "note": "Small violet-blue glowing orb on a squat dark stone column, 64x62; the quietest of the three. PixelLab pixflux 27d46e70. Glow mask: the glass ball. Its light matches the glass (set here).",
+      "preview": "",
+      "tiles": [
+       "scrying_orb"
+      ],
+      "title": "Small violet orb on a rune column"
      }
     ]
    },
@@ -857,6 +1552,7 @@
        "shelf.png"
       ],
       "id": "black-iron",
+      "lights": {},
       "note": "A black-stained bookcase with iron fittings: ancient tomes, scrolls, a cobweb.",
       "preview": "assets/candidates/shelf/black-iron/preview.png",
       "tiles": [
@@ -869,6 +1565,7 @@
        "shelf.png"
       ],
       "id": "brass-curios",
+      "lights": {},
       "note": "A red-wood bookcase with brass trim: books in rich colours, a skull, a candle stub and a potion bottle.",
       "preview": "assets/candidates/shelf/brass-curios/preview.png",
       "tiles": [
@@ -881,6 +1578,7 @@
        "shelf.png"
       ],
       "id": "dark-oak",
+      "lights": {},
       "note": "A dark oak bookcase: old leather books, a few lying flat, a scroll.",
       "preview": "assets/candidates/shelf/dark-oak/preview.png",
       "tiles": [
@@ -893,6 +1591,7 @@
        "shelf.png"
       ],
       "id": "stone-alcove",
+      "lights": {},
       "note": "Shelves set into a stone alcove with an arched frame, as if part of the wall.",
       "preview": "assets/candidates/shelf/stone-alcove/preview.png",
       "tiles": [
@@ -910,6 +1609,7 @@
        "skylight.png"
       ],
       "id": "leaded",
+      "lights": {},
       "note": "Small blue and grey panes in lead.",
       "preview": "assets/candidates/skylight/leaded/preview.png",
       "tiles": [
@@ -922,6 +1622,7 @@
        "skylight.png"
       ],
       "id": "nine-panes",
+      "lights": {},
       "note": "A square of pale glass panes in an iron frame.",
       "preview": "assets/candidates/skylight/nine-panes/preview.png",
       "tiles": [
@@ -934,6 +1635,7 @@
        "skylight.png"
       ],
       "id": "one-pane",
+      "lights": {},
       "note": "A single bright pane of glass.",
       "preview": "assets/candidates/skylight/one-pane/preview.png",
       "tiles": [
@@ -951,6 +1653,7 @@
        "stairs_down.png"
       ],
       "id": "dark-opening",
+      "lights": {},
       "note": "Grey flagstone steps going down into a square black opening.",
       "preview": "assets/candidates/stairs_down/dark-opening/preview.png",
       "tiles": [
@@ -963,6 +1666,7 @@
        "stairs_down.png"
       ],
       "id": "deep-well",
+      "lights": {},
       "note": "Steps lost in darkness almost at once.",
       "preview": "assets/candidates/stairs_down/deep-well/preview.png",
       "tiles": [
@@ -975,6 +1679,7 @@
        "stairs_down.png"
       ],
       "id": "spiral",
+      "lights": {},
       "note": "Narrow steps curling down into a round stairwell.",
       "preview": "assets/candidates/stairs_down/spiral/preview.png",
       "tiles": [
@@ -987,6 +1692,7 @@
        "stairs_down.png"
       ],
       "id": "worn-steps",
+      "lights": {},
       "note": "Lighter, worn steps you can see further down.",
       "preview": "assets/candidates/stairs_down/worn-steps/preview.png",
       "tiles": [
@@ -1004,6 +1710,7 @@
        "stairs_up.png"
       ],
       "id": "blue-edged",
+      "lights": {},
       "note": "Rising steps with a few blue glints in the stone.",
       "preview": "assets/candidates/stairs_up/blue-edged/preview.png",
       "tiles": [
@@ -1016,6 +1723,7 @@
        "stairs_up.png"
       ],
       "id": "grey-steps",
+      "lights": {},
       "note": "Flagstone steps rising out of the floor.",
       "preview": "assets/candidates/stairs_up/grey-steps/preview.png",
       "tiles": [
@@ -1028,6 +1736,7 @@
        "stairs_up.png"
       ],
       "id": "pale-steps",
+      "lights": {},
       "note": "Steps lit from above, each lighter than the last.",
       "preview": "assets/candidates/stairs_up/pale-steps/preview.png",
       "tiles": [
@@ -1045,6 +1754,7 @@
        "table.png"
       ],
       "id": "oak-legs",
+      "lights": {},
       "note": "A sturdy square table on four legs.",
       "preview": "assets/candidates/table/oak-legs/preview.png",
       "tiles": [
@@ -1056,13 +1766,319 @@
       "files": [
        "table.png"
       ],
+      "id": "refectory-dark",
+      "lights": {},
+      "note": "Heavy dark plank top, 64x48. Has stray pale shapes between the legs; a clean-up pass would be needed.",
+      "preview": "",
+      "tiles": [
+       "table"
+      ],
+      "title": "Refectory table, dark oak"
+     },
+     {
+      "files": [
+       "table.png"
+      ],
+      "id": "refectory-trestle",
+      "lights": {},
+      "note": "Scrubbed pale top on dark trestles, 64x48.",
+      "preview": "",
+      "tiles": [
+       "table"
+      ],
+      "title": "Refectory trestle table"
+     },
+     {
+      "files": [
+       "table.png"
+      ],
       "id": "round-pedestal",
+      "lights": {},
       "note": "A round tavern table on one turned leg.",
       "preview": "assets/candidates/table/round-pedestal/preview.png",
       "tiles": [
        "table"
       ],
       "title": "Round pedestal table"
+     }
+    ]
+   },
+   "treadmill": {
+    "chosen": "",
+    "versions": [
+     {
+      "files": [
+       "treadmill.png"
+      ],
+      "id": "brass-frame",
+      "lights": {},
+      "note": "Dark belt on an oak base with a tall brass handrail frame, 64x64; the old-fashioned one. PixelLab pixflux 7b98eaaa.",
+      "preview": "",
+      "tiles": [
+       "treadmill"
+      ],
+      "title": "Brass-framed treadmill"
+     },
+     {
+      "files": [
+       "treadmill.png"
+      ],
+      "id": "console-blue",
+      "lights": {},
+      "note": "Black iron treadmill with tall uprights, a hand bar and a small pale-blue lit console, 64x64. Reads plainly as a treadmill. PixelLab pixflux 4de89016.",
+      "preview": "",
+      "tiles": [
+       "treadmill"
+      ],
+      "title": "Iron treadmill, lit console"
+     },
+     {
+      "files": [
+       "treadmill.png"
+      ],
+      "id": "iron-ember",
+      "lights": {},
+      "note": "Black iron treadmill with an arched upright and a small ember-orange gauge, orange marks on the belt, 64x64. PixelLab pixflux 6a4c0009.",
+      "preview": "",
+      "tiles": [
+       "treadmill"
+      ],
+      "title": "Iron treadmill, ember gauge"
+     },
+     {
+      "files": [
+       "treadmill.png"
+      ],
+      "id": "iron-grey",
+      "lights": {},
+      "note": "Dark grey belt on a black iron frame with an upright rail, 64x48; small in its canvas. PixelLab pixflux 20ed0964.",
+      "preview": "",
+      "tiles": [
+       "treadmill"
+      ],
+      "title": "Iron treadmill with rail"
+     },
+     {
+      "files": [
+       "treadmill.png"
+      ],
+      "id": "wood-brass",
+      "lights": {},
+      "note": "Low wooden frame with a dark belt, 64x48. Reads more like a daybed than a treadmill: weak. PixelLab pixflux b73aee96.",
+      "preview": "",
+      "tiles": [
+       "treadmill"
+      ],
+      "title": "Wood and brass treadmill"
+     }
+    ]
+   },
+   "walls": {
+    "chosen": "",
+    "versions": [
+     {
+      "files": [
+       "wall.png",
+       "wall_left.png",
+       "wall_left_door.png",
+       "wall_right.png",
+       "wall_right_door.png"
+      ],
+      "id": "brick-skirting",
+      "lights": {},
+      "note": "Weathered red-brown brick over a dark oak skirting board. Tiles ea0b9ac8 (0, 2), stone-jamb brick ea0b9ac8 (14).",
+      "preview": "",
+      "tiles": [
+       "wall",
+       "wall_left",
+       "wall_right",
+       "wall_left_door",
+       "wall_right_door"
+      ],
+      "title": "Brick with oak skirting (wildcard)"
+     },
+     {
+      "files": [
+       "wall.png",
+       "wall_left.png",
+       "wall_left_door.png",
+       "wall_right.png",
+       "wall_right_door.png"
+      ],
+      "id": "cellar-stone",
+      "lights": {},
+      "note": "Rough dark rubble stone with moss, for the cellar. Tiles 24512eb6 (8, 10), jamb with a wooden post f1207635 (9).",
+      "preview": "",
+      "tiles": [
+       "wall",
+       "wall_left",
+       "wall_right",
+       "wall_left_door",
+       "wall_right_door"
+      ],
+      "title": "Damp cellar rubble"
+     },
+     {
+      "files": [
+       "wall.png",
+       "wall_left.png",
+       "wall_left_door.png",
+       "wall_right.png",
+       "wall_right_door.png"
+      ],
+      "id": "dark-panelling",
+      "lights": {},
+      "note": "Dark panelled wood, for the Library and Scriptorium. Tiles 24512eb6 (12, 14), jamb f1207635 (13).",
+      "preview": "",
+      "tiles": [
+       "wall",
+       "wall_left",
+       "wall_right",
+       "wall_left_door",
+       "wall_right_door"
+      ],
+      "title": "Dark wood panelling"
+     },
+     {
+      "files": [
+       "wall.png",
+       "wall_left.png",
+       "wall_left_door.png",
+       "wall_right.png",
+       "wall_right_door.png"
+      ],
+      "id": "dressed-stone",
+      "lights": {},
+      "note": "Neat grey ashlar courses, for the Hearth and halls. PixelLab tiles 24512eb6 (0, 1) and jamb f1207635 (1).",
+      "preview": "",
+      "tiles": [
+       "wall",
+       "wall_left",
+       "wall_right",
+       "wall_left_door",
+       "wall_right_door"
+      ],
+      "title": "Dark dressed stone"
+     },
+     {
+      "files": [
+       "wall.png",
+       "wall_left.png",
+       "wall_left_door.png",
+       "wall_right.png",
+       "wall_right_door.png"
+      ],
+      "id": "frieze-stone",
+      "lights": {},
+      "note": "Second try at dressed stone: a carved band near the top, pale top face. Tiles ea0b9ac8 (8, 10), jamb f1207635 (0).",
+      "preview": "",
+      "tiles": [
+       "wall",
+       "wall_left",
+       "wall_right",
+       "wall_left_door",
+       "wall_right_door"
+      ],
+      "title": "Grey stone with frieze"
+     },
+     {
+      "files": [
+       "wall.png",
+       "wall_left.png",
+       "wall_left_door.png",
+       "wall_right.png",
+       "wall_right_door.png"
+      ],
+      "id": "ochre-plaster",
+      "lights": {},
+      "note": "Second try at the bright-room wall: aged ochre plaster, more muted than the cream one. Tiles ea0b9ac8 (4, 6), jamb f1207635 (4).",
+      "preview": "",
+      "tiles": [
+       "wall",
+       "wall_left",
+       "wall_right",
+       "wall_left_door",
+       "wall_right_door"
+      ],
+      "title": "Ochre plaster, dark timber"
+     },
+     {
+      "files": [
+       "wall.png",
+       "wall_left.png",
+       "wall_left_door.png",
+       "wall_right.png",
+       "wall_right_door.png"
+      ],
+      "id": "plaster-timber",
+      "lights": {},
+      "note": "Bright plaster with dark half-timbering, for bright rooms like the Atelier. Light; may glare in bright light. Tiles 24512eb6 (4, 7), jamb f1207635 (5).",
+      "preview": "",
+      "tiles": [
+       "wall",
+       "wall_left",
+       "wall_right",
+       "wall_left_door",
+       "wall_right_door"
+      ],
+      "title": "Cream plaster, dark timber"
+     }
+    ]
+   },
+   "window": {
+    "chosen": "",
+    "versions": [
+     {
+      "files": [
+       "window.png"
+      ],
+      "id": "plaster-timber",
+      "lights": {},
+      "note": "Cream plaster block with a dark timber frame and a rectangular leaded window on the right face, 64x88; matches the plaster-timber walls. Tiles b5f3ad02 (5).",
+      "preview": "",
+      "tiles": [
+       "window"
+      ],
+      "title": "Plaster and timber, leaded window"
+     },
+     {
+      "files": [
+       "window.png"
+      ],
+      "id": "stone-arched",
+      "lights": {},
+      "note": "Grey ashlar wall block (64x88, like the dressed-stone walls) with a tall narrow arched leaded window on its left face only. Tiles b5f3ad02 (1).",
+      "preview": "",
+      "tiles": [
+       "window"
+      ],
+      "title": "Dressed stone, arched window"
+     },
+     {
+      "files": [
+       "window.png"
+      ],
+      "id": "stone-grille",
+      "lights": {},
+      "note": "Grey ashlar block with a round-topped window behind an iron grille on each face, 64x88; darker, more cellar-like. Tiles b5f3ad02 (13).",
+      "preview": "",
+      "tiles": [
+       "window"
+      ],
+      "title": "Dressed stone, round window with grille"
+     },
+     {
+      "files": [
+       "window.png"
+      ],
+      "id": "stone-lancet",
+      "lights": {},
+      "note": "Grey ashlar block with a tall pale-blue lancet window on each visible face, 64x88; matches the dressed-stone walls. Tiles b5f3ad02 (8).",
+      "preview": "",
+      "tiles": [
+       "window"
+      ],
+      "title": "Dressed stone, lancet windows"
      }
     ]
    }
