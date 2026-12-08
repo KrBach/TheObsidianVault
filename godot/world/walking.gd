@@ -66,6 +66,8 @@ const SNAP := 2.5
 static func glide(e: Dictionary, pace_ms: float, delta: float) -> void:
 	var at := Vector2(float(e["rx"]), float(e["ry"]))
 	var to := Vector2(float(e["x"]), float(e["y"]))
+	if at != to and at.distance_to(to) <= SNAP:
+		e["facing"] = facing(to - at)  # turned towards the step, and kept when it stops
 	if at.distance_to(to) > SNAP:
 		at = to
 	else:
@@ -73,6 +75,19 @@ static func glide(e: Dictionary, pace_ms: float, delta: float) -> void:
 	e["rx"] = at.x
 	e["ry"] = at.y
 	e["moving"] = at != to
+
+
+## The screen direction a step on the grid goes, as a character's facing (docs/tile-spec.md,
+## "Characters"): +x is south-east on screen, +y south-west, both together straight south.
+const FACINGS := {
+	Vector2i(1, 0): "south-east", Vector2i(0, 1): "south-west", Vector2i(-1, 0): "north-west", Vector2i(0, -1): "north-east",
+	Vector2i(1, 1): "south", Vector2i(-1, -1): "north", Vector2i(1, -1): "east", Vector2i(-1, 1): "west",
+}
+
+
+static func facing(d: Vector2) -> String:
+	var n := d.normalized()  # by direction only: the last bit of a glide turns the same way as the first
+	return FACINGS.get(Vector2i(roundi(n.x * 1.4), roundi(n.y * 1.4)), "south")
 
 
 static func ease(value: float, target: float, rate: float, delta: float) -> float:

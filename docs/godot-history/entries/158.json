@@ -1,0 +1,7 @@
+{
+ "pr": 158,
+ "date": "2026-12-08",
+ "title": "Characters: the owner's mage, in eight facings",
+ "what": "The first character in the shared character format: art/characters/mage/, one standing picture per facing, made in PixelLab from OWNER's own reference and turned into all eight directions. The owner is now drawn as the mage instead of the placeholder cone, turns towards each step and keeps that way when stopping. The tile spec gains a Characters section with the format and the contrast rule.",
+ "pictures": ["pr158-mage-before-after.png"]
+}

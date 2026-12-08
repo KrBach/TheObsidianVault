@@ -42,6 +42,7 @@ var on_level := func(_level: int): pass  # the owner took the stairs: main.gd cl
 var on_exit := func(_from: Vector2i): pass  # the owner stepped onto the front door from inside: main.gd asks "Leave the vault?"
 var web_dir := ""
 var _tex := {}  # path under art/ -> Texture2D, or null when it would not load
+var _feet := {}  # a character picture's path -> the point under its feet (character_frame)
 var _frames := {}  # tile id or sprite path -> {"loop": [Texture2D…], "rare": [Texture2D…]} (frames.gd)
 var _moving_art := false  # some art has frames, so the view redraws every frame
 var _order := []  # the standing items, back to front (rebuilt when the world changes)
@@ -493,6 +494,25 @@ func texture(rel: String) -> Texture2D:
 		var img := Image.load_from_file(web_dir.path_join(rel)) if FileAccess.file_exists(web_dir.path_join(rel)) else null
 		_tex[rel] = ImageTexture.create_from_image(img) if img else null
 	return _tex[rel]
+
+
+## A character's picture for a facing (iso.character: a folder under art/characters/ with one file per
+## facing, south.png … north-west.png), and the point under its feet: [texture, anchor], or [null, …]
+## when the folder or the facing is missing. The feet are the lowest opaque row, found once per file.
+func character_frame(name: String, facing: String) -> Array:
+	var rel := "characters/%s/%s.png" % [name, facing]
+	var tex := texture(rel)
+	if tex == null and facing != "south":
+		return character_frame(name, "south")
+	if tex == null:
+		return [null, Vector2.ZERO]
+	if not _feet.has(rel):
+		var img := tex.get_image()
+		var feet := img.get_height() - 1
+		while feet > 0 and img.get_region(Rect2i(0, feet, img.get_width(), 1)).is_invisible():
+			feet -= 1
+		_feet[rel] = Vector2(img.get_width() / 2.0, feet + 1)
+	return [tex, _feet[rel]]
 
 
 ## A cell drawn by a bigger sprite on another cell (iso.hideWhenSprite: the desk's ends, while the desk
@@ -1219,7 +1239,7 @@ func _animated(id: String) -> bool:
 
 ## Whether a tall thing at (x, y) is faded and cut down because the owner is just behind it.
 func _cut_at(x: int, y: int, h: float) -> bool:
-	# Only what really hides the owner (Kristian, 8 Dec: the old cone, 7 cells deep and widening, cut
+	# Only what really hides the owner (OWNER, 8 Dec: the old cone, 7 cells deep and widening, cut
 	# walls that hid nothing): a tall thing drawn after the owner whose picture overlaps the owner's on
 	# screen. Across: the piece is a cell wide (64 px) and the figure about CUT_FIGURE_W, so they overlap
 	# when their centres are under (64 + CUT_FIGURE_W) / 2 apart. Up: its top (h above its diamond's
@@ -1442,7 +1462,7 @@ func _draw_standing(x: int, y: int, id: String, piece: Vector2i = Vector2i(-1, -
 
 ## The top of a wall cut down to a stump: the wall's own stone cap (the top TH rows of its sprite),
 ## lowered onto the stump, so a cut wall reads as a low wall of the same stone and a thick block of
-## walls as a low plinth, not a dark slab (Kristian, 8 Dec, after #153).
+## walls as a low plinth, not a dark slab (OWNER, 8 Dec, after #153).
 func _stump_cap(tex: Texture2D, anchor_scale: Array, at: Vector2, factor: Color, mirrored: bool) -> void:
 	var k: float = anchor_scale[1]
 	var a: Vector2 = anchor_scale[0]
@@ -1662,7 +1682,13 @@ func _draw_figure(e: Dictionary) -> void:
 		var pivot := Vector2(at.x, at.y - h - 3)
 		_canvas.draw_set_transform_matrix(Transform2D(-PI / 2 * 0.86, Vector2(0.92, 0.92), 0.0, pivot) * Transform2D(0.0, -Vector2(at.x, at.y - 22)))
 	var tex := texture(str(iso.get("sprite", "")))
-	if tex and not e["moving"]:  # standing still, a figure breathes and blinks (its sprite's frames)
+	var char_anchor = null
+	if iso.has("character"):  # a character: its picture for the way it faces (docs/tile-spec.md, "Characters")
+		var cf := character_frame(str(iso["character"]), str(e.get("facing", "south")))
+		if cf[0]:
+			tex = cf[0]
+			char_anchor = cf[1]
+	if tex and char_anchor == null and not e["moving"]:  # standing still, a figure breathes and blinks (its sprite's frames)
 		var t := Frames.pick(frames_of_path(str(iso["sprite"])), time, Vector2i(absi(str(e["kind"]).hash()) % 997, 1))
 		if t:
 			tex = t
@@ -1670,7 +1696,7 @@ func _draw_figure(e: Dictionary) -> void:
 	if tex:
 		var k := float(iso.get("scale", 1.0))
 		var a = iso.get("anchor")
-		var anchor := Vector2(a[0], a[1]) if a is Array else Vector2(tex.get_width() / 2.0, tex.get_height())
+		var anchor: Vector2 = char_anchor if char_anchor != null else (Vector2(a[0], a[1]) if a is Array else Vector2(tex.get_width() / 2.0, tex.get_height()))
 		_draw_lit(tex, at - Vector2(0, 0 if e["moving"] else bob) - anchor * k, k, Lighting.sprite_factor(light), cut)
 		_canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
 		return

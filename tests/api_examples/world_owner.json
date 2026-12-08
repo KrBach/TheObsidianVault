@@ -264,6 +264,7 @@
     "fg": "#ffe066",
     "glyph": "@",
     "iso": {
+     "character": "mage",
      "color": "#b08a3a",
      "light": {
       "color": "#ffd9a0",
@@ -2288,7 +2289,7 @@
     }
    ]
   },
-  "vault_stamp": "5bee3179bb02749d"
+  "vault_stamp": "2dc88ef7975f4848"
  },
  "method": "GET",
  "path": "/api/world",
