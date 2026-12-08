@@ -765,6 +765,8 @@ func _show_dialog(who) -> void:
 	if who is String and who == "tally":
 		_left.show_person(_tally_card.get("name", "Tally"), _tally_card.get("colour", Color("#5fe0d0")),
 				_tally_card.get("image"), _tally_card.get("clips", {}))
+		_left.set_mouths(_tally_card.get("mouths", {}))
+		_left.set_blink(_tally_card.get("blink"))
 		_left.modulate.a = 1.0
 	elif who is Dictionary:
 		_left.show_thing(who.get("name", ""), who.get("sprite"))
@@ -870,6 +872,7 @@ func send(text: String) -> void:
 		extra["cat"] = _res.snapshot()
 	await Backend.talk(text, _where(), extra, _on_talk_event)
 	_log.append_text("\n")
+	_left.hush(1.0)  # the words are all there: the mouth catches up within a second
 	_left.set_state("idle")
 	_check_ledger(true)  # Tally may have set something on the desk
 	_busy = false
@@ -882,6 +885,7 @@ func _on_talk_event(ev: Dictionary) -> void:
 	match str(ev.get("type", "")):
 		"delta":
 			_left.set_state("speaking")
+			_left.speak_more(str(ev.get("text", "")))  # Tally's mouth follows the words as they come
 			_last_reply += str(ev.get("text", ""))
 			_log.append_text(_escape(str(ev.get("text", ""))))
 		"intent":  # Tally said where they will be: go, stay, follow…
@@ -1205,8 +1209,11 @@ func _setup_cards(w: Dictionary) -> void:
 			if not clip.is_empty():
 				list.append(clip)
 		clips[state] = list
+	var t_iso: Dictionary = t.get("iso", {}) if t.get("iso") is Dictionary else {}
+	var own := _character_portrait(web, str(t_iso.get("character", "")))  # Tally's pixel portrait (8 Dec)
 	_tally_card = {"name": str(t.get("name", names.get("companion", "Tally"))), "colour": Color(str(tp.get("frame", "#5fe0d0"))),
-			"image": _image(web, str(tp.get("image", ""))), "clips": clips}
+			"image": _image(web, str(tp.get("image", ""))) if str(tp.get("image", "")) != "" else own.get("image"),
+			"clips": clips, "mouths": own.get("mouths", {}), "blink": own.get("blink")}
 	var pl: Dictionary = creatures.get("player", {})
 	var pp: Dictionary = pl.get("portrait", {}) if pl.get("portrait") is Dictionary else {}
 	_right.show_person(str(pl.get("name", names.get("owner", "You"))), Color(str(pp.get("frame", "#d9b060"))))
@@ -1221,17 +1228,22 @@ func _setup_cards(w: Dictionary) -> void:
 			_right.set_image(img)
 	else:  # no portrait of OWNER's own: the character's, and it talks (docs/tile-spec.md, "Characters")
 		var iso: Dictionary = pl.get("iso", {}) if pl.get("iso") is Dictionary else {}
-		_owner_portrait(web, str(iso.get("character", "")))
+		var mage := _character_portrait(web, str(iso.get("character", "")))
+		if mage.get("image"):
+			_right.set_image(mage["image"])
+			_right.set_mouths(mage["mouths"])
+			_right.set_blink(mage["blink"])
 
 
-## OWNER's card from the character's portrait (characters/<name>/portrait.png) and its mouth shapes.
-func _owner_portrait(web: String, character: String) -> void:
+## A character's portrait (characters/<name>/portrait.png), its mouth shapes and its closed eyes, as
+## far as they are there: {image, mouths, blink}, or {} without a portrait.
+func _character_portrait(web: String, character: String) -> Dictionary:
 	var img := _image(web, "characters/%s/portrait.png" % character) if character != "" else null
 	if img == null:
-		return
-	_right.set_image(img)
-	_right.set_mouths(PortraitCard.load_mouths(web.path_join("characters/%s/portrait_mouths.png" % character),
-			web.path_join("characters/%s/portrait_mouths.json" % character)))
+		return {}
+	var dir := "characters/%s/" % character
+	return {"image": img, "blink": _image(web, dir + "portrait_blink.png"),
+			"mouths": PortraitCard.load_mouths(web.path_join(dir + "portrait_mouths.png"), web.path_join(dir + "portrait_mouths.json"))}
 
 
 static func _image(web: String, rel: String) -> Image:

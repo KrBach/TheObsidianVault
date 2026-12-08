@@ -43,3 +43,53 @@ func test_the_mage_has_a_portrait_with_seven_mouth_shapes_and_rest_is_the_portra
 	var rest := sheet.get_region(Rect2i(0, 0, still.get_width(), still.get_height()))
 	rest.convert(still.get_format())
 	eq(rest.get_data(), still.get_data(), "at rest the mouth is the portrait's own, so nothing jumps when it stops")
+
+
+func test_a_streamed_reply_adds_to_what_is_being_said_and_hush_cuts_it_short() -> void:
+	var C := PortraitCard
+	var card = PortraitCard.new()
+	var art := repo().path_join("art/characters/tally/")
+	card.set_mouths(PortraitCard.load_mouths(art + "portrait_mouths.png", art + "portrait_mouths.json"))
+	card.speak_more("Hello")
+	var one: float = card.speaking_for()
+	card.speak_more(" there, Builder. The ledger is in order and the cat is fed.")
+	check(card.speaking_for() > one * 3.0, "the rest of the reply joins the end")
+	eq(card._mouth_seq.filter(func(s): return s[0] == C.REST and s[1] > 90.0).size() >= 1, true, "punctuation still rests")
+	card.hush(1.0)
+	check(card.speaking_for() <= 1.1, "done talking: at most a second more")
+	eq(card._mouth_seq[-1][0], C.REST, "and it ends at rest")
+	card._process(5.0)
+	check(not card.speaking(), "then still")
+	card.free()
+
+
+func test_the_eyes_blink_now_and_then_and_only_briefly() -> void:
+	var card = PortraitCard.new()
+	card._process(30.0)
+	check(not card.blinking(), "no closed eyes, no blinking")
+	card.set_blink(Image.load_from_file(repo().path_join("art/characters/tally/portrait_blink.png")))
+	check(not card.blinking(), "not straight away")
+	var closed := 0
+	for i in 600:  # ten seconds at 60 frames a second
+		card._process(1.0 / 60.0)
+		if card.blinking():
+			closed += 1
+	check(closed > 0, "at least once in ten seconds (every 3 to 7)")
+	check(closed <= 3 * 8, "each blink a few frames only (0.12 s)")
+	card.free()
+
+
+func test_tallys_portrait_mouths_and_blink_fit_together() -> void:
+	var art := repo().path_join("art/characters/tally/")
+	var still := Image.load_from_file(art + "portrait.png")
+	var m := PortraitCard.load_mouths(art + "portrait_mouths.png", art + "portrait_mouths.json")
+	eq(m["cols"], 7, "seven shapes")
+	eq(m["frame"], Vector2(still.get_width(), still.get_height()), "each the portrait's size")
+	var sheet: Image = m["texture"].get_image()
+	var rest := sheet.get_region(Rect2i(0, 0, still.get_width(), still.get_height()))
+	rest.convert(still.get_format())
+	eq(rest.get_data(), still.get_data(), "at rest the mouth is the portrait's own")
+	var blink := Image.load_from_file(art + "portrait_blink.png")
+	eq(blink.get_size(), still.get_size(), "the closed eyes are the portrait's size")
+	var drawn := blink.get_used_rect()
+	check(drawn.size.y <= 8 and drawn.position.y > 50 and drawn.end.y < 80, "only the eye band is drawn: %s" % drawn)
