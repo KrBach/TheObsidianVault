@@ -47,6 +47,7 @@ var painting_tex := {}  # painting id -> Texture2D, fetched by main.gd from /api
 var _on := {}  # Vector2i -> the id of what stands on the furniture there (world.on)
 var _on_light := {}  # Vector2i -> that thing's light, for its halo
 var _wall_variants := {}  # "x,y" -> the wall piece by its neighbours (walls.gd)
+var _jambs_mirrored := {}  # "x,y" -> true: a jamb whose door is on its screen-left end (walls.gd jamb_mirrored)
 var extra_lights := []  # moving ones (the owner's lantern…): Lighting.make_light() dictionaries
 var time := 0.0  # seconds, for the flicker; stands still in test runs, so pictures repeat exactly
 var _light := []  # this frame's light per cell
@@ -414,6 +415,12 @@ func show_level(n: int) -> void:
 			_lights.append(l)
 			_on_light[cell] = l
 	_wall_variants = Walls.all(w)
+	_jambs_mirrored = {}
+	for key in _wall_variants:
+		if str(_wall_variants[key]).ends_with("_door"):
+			var xy: PackedStringArray = key.split(",")
+			if Walls.jamb_mirrored(w.get("map", []), w.get("legend", {}), int(xy[0]), int(xy[1])):
+				_jambs_mirrored[key] = true
 	_special.clear()
 	_script_lit.clear()
 	var map: Array = w["map"]
@@ -575,6 +582,20 @@ func wall_name_at(x: int, y: int) -> String:
 		if asset(in_room(name, room)):
 			return in_room(name, room)
 	return ""
+
+
+## The wall file drawn at (x, y) and whether it is mirrored: [name, mirrored]. A jamb whose door is on
+## its screen-left end is mirrored (walls.gd); while the wall is faded (`cut`, the owner just behind
+## it) a jamb is drawn as its plain run, so the door frame never shows through the wall.
+func wall_drawn_at(x: int, y: int, cut: bool) -> Array:
+	var name := wall_name_at(x, y)
+	if not name.ends_with("_door"):
+		return [name, false]
+	if cut:
+		var plain := name.trim_suffix("_door")
+		if asset(plain):
+			return [plain, false]
+	return [name, _jambs_mirrored.has("%d,%d" % [x, y])]
 
 
 ## A tile's sprite: its drop-in asset, else its iso.sprite. [texture, is_asset]
@@ -1362,10 +1383,13 @@ func _draw_standing(x: int, y: int, id: String, piece: Vector2i = Vector2i(-1, -
 	var cut := _cut_at(x, y, h)
 	var place := piece if piece.x >= 0 else Vector2i(x, y)
 	var s := sprite_at(id, place)
+	var mirrored := false
 	if id == "wall" or id == "window":  # the wall piece by its neighbours (walls.gd), with its own frames (a mouse hole)
-		var name := wall_name_at(x, y)
+		var piece_drawn := wall_drawn_at(x, y, cut)
+		var name: String = piece_drawn[0]
 		if name != "":
 			s = [Frames.pick(frames_of(name), time, place), true]
+			mirrored = piece_drawn[1]
 	if s[0]:
 		var factor := _factor(id, s, light)
 		if cut:
@@ -1382,7 +1406,7 @@ func _draw_standing(x: int, y: int, id: String, piece: Vector2i = Vector2i(-1, -
 				if share <= 0.0:
 					return
 				factor.a *= share  # the flame fading in over it
-		_draw_sprite(s[0], at_anchor(id, s), at, factor, share)
+		_draw_sprite(s[0], at_anchor(id, s), at, factor, share, mirrored)
 		return
 	var f := 1.0 if iso.get("shape") == "block" else float(iso.get("f", 0.6))
 	var alpha := 1.0
@@ -1413,10 +1437,12 @@ func _factor(id: String, s: Array, light: Vector3) -> Color:
 	return Lighting.sprite_factor(light)
 
 
-func _draw_sprite(tex: Texture2D, anchor_scale: Array, at: Vector2, factor: Color, glow: float = 1.0) -> void:
+func _draw_sprite(tex: Texture2D, anchor_scale: Array, at: Vector2, factor: Color, glow: float = 1.0, mirrored: bool = false) -> void:
 	var k: float = anchor_scale[1]
 	var a: Vector2 = anchor_scale[0]
-	_draw_lit(tex, at - a * k, k, factor, INF, glow)
+	if mirrored:  # flipped about the anchor (a jamb: the anchor is the picture's middle)
+		a.x = tex.get_width() - a.x
+	_draw_lit(tex, at - a * k, k, factor, INF, glow, mirrored)
 
 
 ## A sprite multiplied by `factor` (above 1 brightens, as the browser's "lighter" pass), then its
@@ -1424,7 +1450,7 @@ func _draw_sprite(tex: Texture2D, anchor_scale: Array, at: Vector2, factor: Colo
 ## A sprite at `pos`, scaled by k and lit; with `cut`, only what lies above that screen y (a seat's
 ## front edge).
 ## `glow` (0 to 1) scales the self-lit pass: a dark_only flame by day shows none of it.
-func _draw_lit(tex: Texture2D, pos: Vector2, k: float, factor: Color, cut: float = INF, glow: float = 1.0) -> void:
+func _draw_lit(tex: Texture2D, pos: Vector2, k: float, factor: Color, cut: float = INF, glow: float = 1.0, mirrored: bool = false) -> void:
 	var size := tex.get_size() * k
 	var lit_sprite := factor != Color.WHITE  # an unlit piece needs no self-lit pass on top
 	var glow_mod := Color(1, 1, 1, minf(glow, 1.0))
@@ -1437,6 +1463,8 @@ func _draw_lit(tex: Texture2D, pos: Vector2, k: float, factor: Color, cut: float
 		var keep := maxf(cut - pos.y, 0.0)
 		dest = Rect2(pos, Vector2(size.x, keep))
 		src = Rect2(Vector2.ZERO, Vector2(tex.get_width(), keep / k))
+	if mirrored:  # a negative width draws the picture flipped left to right
+		dest = Rect2(dest.position.x + dest.size.x, dest.position.y, -dest.size.x, dest.size.y)
 	_draw_region(tex, dest, src, factor)
 	var g := _self_lit_of(tex)
 	if g and lit_sprite and glow > 0.0:

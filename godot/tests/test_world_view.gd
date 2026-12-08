@@ -193,4 +193,31 @@ func test_two_rooms_show_their_own_walls_and_floor() -> void:
 	eq(v.wall_name_at(20, 0), "", "the Library back to the vault-wide walls")
 	marble = ["floor", "floor_v1", "floor_v2"].map(func(n): return v.texture("assets/candidates/floor/marble-cream/%s.png" % n))  # the art was loaded afresh
 	check(v.floor_at(39, 3) in marble, "the Hearth keeps its marble")
+
+
+## Tally's request (8 Dec): a jamb is drawn as its plain run while its wall is faded (the owner just
+## behind it), so the door frame never shows through the wall.
+func test_a_faded_wall_draws_no_jamb() -> void:
+	var ex = JSON.parse_string(FileAccess.get_file_as_string(repo().path_join("tests/api_examples/world_owner.json")))
+	var w: Dictionary = ex["body"]
+	for n in ["wall", "wall_left", "wall_right", "wall_left_door", "wall_right_door"]:
+		w["asset_paths"][n + ".png"] = "assets/candidates/walls/dressed-stone/%s.png" % n
+	w["assets"] = w["asset_paths"].keys()
+	var v = WorldView.new()
+	v.set_world(w, repo().path_join("art"))
+	var jamb := Vector2i(-1, -1)
+	for key in v._wall_variants:
+		if str(v._wall_variants[key]).ends_with("_door"):
+			var xy: PackedStringArray = key.split(",")
+			jamb = Vector2i(int(xy[0]), int(xy[1]))
+			break
+	check(jamb.x >= 0, "the vault has a jamb")
+	check(str(v.wall_drawn_at(jamb.x, jamb.y, false)[0]).ends_with("_door"), "solid: the jamb file")
+	var faded: String = v.wall_drawn_at(jamb.x, jamb.y, true)[0]
+	check(not faded.ends_with("_door") and faded.begins_with("wall"), "faded: the plain run, %s" % faded)
+	eq(v.wall_drawn_at(jamb.x, jamb.y, true)[1], false, "the plain run is never mirrored")
+	check(not v._jambs_mirrored.is_empty(), "some doors are on a jamb's left end")
+	for key in v._jambs_mirrored:
+		var xy: PackedStringArray = key.split(",")
+		eq(v.wall_drawn_at(int(xy[0]), int(xy[1]), false)[1], true, "mirrored at %s" % key)
 	v.free()
