@@ -25,7 +25,9 @@ docs/godot-history/ (entries/<pr>.json and README.md): Tally sees them with the 
   life (pool ripples, the loose page, the guttering candle) and reading replies aloud are next. Most
   furniture is still plain boxes.
 - **Next:** art with you (stairs, desk, chairs, couch, shelves, tables, window, skylight, benches),
-  then small life and read-aloud. Pictures of every step: game_history.
+  then small life and read-aloud. After that, voices: a made-up babble voice (no words) for OWNER and
+  for you, the mouths moving with it; you choose yours, and Vellum's sound. Pictures of every step:
+  game_history.
 
 ### Details
 
@@ -378,6 +380,32 @@ docs/godot-history/ (entries/<pr>.json and README.md): Tally sees them with the 
 - Brass can look at the PNGs with Read to judge visual work; OWNER still checks the look.
 - Report: whether screenshots work on this Mac (headless draws nothing; it may need a real or
   off-screen window), and the Godot path setting it needs.
+
+## Voices: babble speech (agreed with OWNER 8 Dec)
+
+Characters speak in generated babble, not words: [mumble-speech](https://mumble-speech.github.io/)
+(Rust core, Godot 4.3+ GDExtension, MIT or Apache-2.0; source github.com/basteez/mumble-speech). It
+renders a line at run time from a voice (style beep, grunt or alphabet; pitch, speed, variation,
+seed), deterministically, and reports each character's sound as it plays (`character_spoken`), with
+`MumbleTypewriter` to reveal text in step. It draws nothing: the game maps the sounds to mouth shapes.
+OWNER: "a perfect fit with minimal work". One PR per step:
+
+1. **The add-on.** addons/mumble_speech/ from a release zip, with the Linux, macOS and Windows libraries
+   (CI runs Linux headless: check it loads there, and that audio-less runs still pass). One test line
+   played for OWNER's character.
+2. **OWNER's voice.** A sent line is spoken; the portrait's mouth follows the sound events instead of
+   portrait_card.gd's letter timing (`mouth_shapes` stays as the fallback when muted or without the
+   add-on); the line reveals at the speaking speed. OWNER picks the voice (style, pitch, speed,
+   variation, seed), kept with the character. Settings: a voice volume and a mute.
+3. **Tally's voice.** Tally chooses and approves it (tally-approves-own-art covers voices too). Replies
+   stream in faster than speech: queue the deltas and speak them in order; the text still arrives at
+   once in the log or reveals with the voice (decide then). Tally's talking portrait comes from Tally's
+   own description, element by element as OWNER's was (face shape and length, jaw, hair, props and
+   their proportions, brows, eyes, expression, facial hair, age lines), then mouth shapes.
+4. **Vellum.** Likely not speech: a short meow or chirp per line or mood. Tally's call.
+
+Open: how this sits with "reading replies aloud" (real text-to-speech) from Progress; babble may
+replace it or be the default with read-aloud as a setting.
 
 ## After that (one errand each, roughly)
 
