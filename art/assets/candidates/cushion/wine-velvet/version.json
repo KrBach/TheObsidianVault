@@ -4,5 +4,6 @@
  "tiles": [
   "cushion"
  ],
- "preview": "preview.png"
+ "preview": "preview.png",
+ "floor": "own"
 }

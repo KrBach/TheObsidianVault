@@ -462,6 +462,13 @@ func _load_world() -> void:
 		await open_testroom(GameSettings.arg("tile") if GameSettings.arg("tile") != "" else "floor_glint")
 	if GameSettings.arg("scenario") == "testroom_art":  # the test room on the fireplace: its art versions in a row
 		await open_testroom("fireplace")
+	if GameSettings.arg("scenario") in ["doorway", "cutaway"]:  # the Library's door in dressed stone: from the Entrance Hall (a jamb each side), or just inside (the wall in front cut to a stump)
+		var w: Dictionary = _world.full.duplicate(true)
+		for n in ["wall", "wall_left", "wall_right", "wall_left_door", "wall_right_door"]:
+			w["asset_paths"][n + ".png"] = "assets/candidates/walls/dressed-stone/%s.png" % n
+		w["assets"] = w["asset_paths"].keys()
+		_world.set_world(w, Backend.repo_root().path_join("art"))
+		_world.place_player(Vector2i(34, 16) if GameSettings.arg("scenario") == "doorway" else Vector2i(29, 10))
 	if GameSettings.arg("scenario") == "interact":  # right-click Vellum, Interact, a line for the word parser
 		_world.place_player(Vector2i(_res.cat["x"], _res.cat["y"]) + Vector2i(0, 1))
 		_on_menu_opts(Menu.options(_world, Vector2i(_res.cat["x"], _res.cat["y"]))["opts"], 1)
@@ -1574,10 +1581,13 @@ func _reload_world() -> void:
 	var res := await Backend.get_world()
 	if res["status"] == 200:
 		var keep := Vector2i(_world.player["x"], _world.player["y"])
+		var keep_pose: Dictionary = _world.player["pose"]  # kept if the seat is still there
 		var t_keep := {"x": _world.tally["x"], "y": _world.tally["y"], "rx": _world.tally["rx"], "ry": _world.tally["ry"], "level": _world.tally.get("level", 0)}
 		_world.set_world(res["body"], Backend.repo_root().path_join("art"))
 		_world.tally.merge(t_keep, true)  # Tally stays where they are, not where the game last saved them
 		_world.place_player(keep)
+		if TallyMind.still_posed(_world.world, {"x": keep.x, "y": keep.y, "pose": keep_pose}):
+			_world.player["pose"] = keep_pose  # a change elsewhere does not stand the owner up; a cleared seat does
 		if _mind:
 			_mind.set_world(res["body"])  # Tally walks the changed rooms
 		if _res:

@@ -28,6 +28,9 @@ const OWNER_RUN_MS := 170.0  # and running (R toggles, GameSettings.running)
 const TALLY_STEP_MS := 380.0  # Tally's (TallyMind.STEP_MS)
 const TH := 32
 ## Flat things are drawn with the floor; only things that stand up are depth-sorted (as in iso.js).
+const STUMP := 6.0  # how high a wall cut away in front of the owner still stands, in pixels
+const STUMP_FACE := Color(0.16, 0.13, 0.17)  # its cut face: the dark core of the wall
+const STUMP_RIM := Color(0.42, 0.38, 0.36)  # and the cut stone along its front edges
 const FLAT := ["floor", "glint", "inlay", "door", "edge", "mat", "rug", "papers", "pool", "stairs"]
 const MAX_VARIANTS := 9
 const BASE_WEIGHT := 3  # the plain floor.png is this many times as common as each _vN file
@@ -442,7 +445,7 @@ func show_level(n: int) -> void:
 		for x in String(map[y]).length():
 			var id := id_at(x, y)
 			var shape := str(iso_of(id).get("shape", ""))
-			if id != "" and shape not in ["floor", "inlay", "glint"]:
+			if id != "" and shape not in ["floor", "inlay", "glint"]:  # motes: lit with the floor, drawn by _draw_flat
 				_special.append(Vector2i(x, y))
 				if shape in FLAT or id == "window" or _paintings.has(Vector2i(x, y)):
 					_script_lit[Vector2i(x, y)] = true
@@ -775,7 +778,7 @@ func _draw() -> void:
 		var id := id_at(c.x, c.y)
 		var iso := iso_of(id)
 		var shape: String = str(iso.get("shape", ""))
-		if shape in FLAT and shape not in ["floor", "inlay", "glint"]:
+		if shape in FLAT and shape not in ["floor", "inlay"]:
 			_draw_flat(c.x, c.y, id, iso)
 	var items := []
 	for it in _order:
@@ -1065,9 +1068,7 @@ func _floor_tex(c: Vector2i, id: String) -> Texture2D:
 	var tex: Texture2D = null
 	if shape == "inlay":
 		tex = sprite_for(id)[0]
-	elif shape == "glint":
-		tex = sprite_for("floor_glint")[0]
-	return tex if tex else floor_at(c.x, c.y)
+	return tex if tex else floor_at(c.x, c.y)  # glint: the room's floor; its motes lie on it (_draw_flat)
 
 
 func _draw_floor_cell(canvas: CanvasItem, c: Vector2i, id: String, tex: Texture2D, glow: bool) -> void:
@@ -1360,10 +1361,8 @@ func _draw_floor(x: int, y: int, id: String, iso: Dictionary) -> void:
 	var tex: Texture2D = null
 	if shape == "inlay":
 		tex = sprite_for(id)[0]
-	elif shape == "glint":
-		tex = sprite_for("floor_glint")[0]
 	if tex == null:
-		tex = floor_at(x, y)
+		tex = floor_at(x, y)  # glint: the room's floor; its motes lie on it (_draw_flat)
 	# a slight per-tile difference in brightness, so the floor never looks stamped (as iso.js)
 	var k := 0.93 + 0.14 * Palette.cell_hash(x * 3 + 1, y * 7 + 2)
 	var light: Vector3 = _light[y][x]
@@ -1404,6 +1403,10 @@ func _draw_standing(x: int, y: int, id: String, piece: Vector2i = Vector2i(-1, -
 		if name != "":
 			s = [Frames.pick(frames_of(name), time, place), true]
 			mirrored = piece_drawn[1]
+	if s[0] and cut and (id == "wall" or id == "window"):  # cut away to a stump, its cut face on top (Tally's 8 Dec item 11)
+		_draw_sprite(s[0], at_anchor(id, s), at, _factor(id, s, light), 1.0, mirrored, at.y - STUMP)
+		_stump_top(at + Vector2(0, -STUMP), light)
+		return
 	if s[0]:
 		var factor := _factor(id, s, light)
 		if cut:
@@ -1430,6 +1433,20 @@ func _draw_standing(x: int, y: int, id: String, piece: Vector2i = Vector2i(-1, -
 	_box(at, f, h, Palette.col(iso.get("color", "iron")), light, alpha)
 
 
+## The cut face on top of a wall cut down to a stump: a dark diamond the size of the cell. In iso it also
+## covers the faces above the stump's height, so the cut reads level.
+func _stump_top(c: Vector2, light: Vector3) -> void:
+	var w := View.TW / 2.0
+	var h := View.TH / 2.0
+	var rim := PackedVector2Array([c + Vector2(0, -h), c + Vector2(w, 0), c + Vector2(0, h), c + Vector2(-w, 0)])
+	var core := PackedVector2Array([c + Vector2(0, -h), c + Vector2(w - 3, 0), c + Vector2(0, h - 2), c + Vector2(-w + 3, 0)])
+	for part in [[rim, STUMP_RIM], [core, STUMP_FACE]]:  # a lighter stone edge along its front, the dark core inside
+		if _shading:
+			_shaded_polygon(part[0], part[1], 1.0, 1.0)
+		else:
+			_canvas.draw_colored_polygon(part[0], Lighting.lit(part[1], light, 1.0))
+
+
 ## The point in a sprite placed on the tile's diamond centre, and its scale: [anchor, scale]. Drop-in
 ## files use the spec's anchor at scale 1; an iso.sprite may set its own.
 func at_anchor(id: String, s: Array) -> Array:
@@ -1451,12 +1468,12 @@ func _factor(id: String, s: Array, light: Vector3) -> Color:
 	return Lighting.sprite_factor(light)
 
 
-func _draw_sprite(tex: Texture2D, anchor_scale: Array, at: Vector2, factor: Color, glow: float = 1.0, mirrored: bool = false) -> void:
+func _draw_sprite(tex: Texture2D, anchor_scale: Array, at: Vector2, factor: Color, glow: float = 1.0, mirrored: bool = false, below: float = -INF) -> void:
 	var k: float = anchor_scale[1]
 	var a: Vector2 = anchor_scale[0]
 	if mirrored:  # flipped about the anchor (a jamb: the anchor is the picture's middle)
 		a.x = tex.get_width() - a.x
-	_draw_lit(tex, at - a * k, k, factor, INF, glow, mirrored)
+	_draw_lit(tex, at - a * k, k, factor, INF, glow, mirrored, below)
 
 
 ## A sprite multiplied by `factor` (above 1 brightens, as the browser's "lighter" pass), then its
@@ -1464,7 +1481,7 @@ func _draw_sprite(tex: Texture2D, anchor_scale: Array, at: Vector2, factor: Colo
 ## A sprite at `pos`, scaled by k and lit; with `cut`, only what lies above that screen y (a seat's
 ## front edge).
 ## `glow` (0 to 1) scales the self-lit pass: a dark_only flame by day shows none of it.
-func _draw_lit(tex: Texture2D, pos: Vector2, k: float, factor: Color, cut: float = INF, glow: float = 1.0, mirrored: bool = false) -> void:
+func _draw_lit(tex: Texture2D, pos: Vector2, k: float, factor: Color, cut: float = INF, glow: float = 1.0, mirrored: bool = false, below: float = -INF) -> void:
 	var size := tex.get_size() * k
 	var lit_sprite := factor != Color.WHITE  # an unlit piece needs no self-lit pass on top
 	var glow_mod := Color(1, 1, 1, minf(glow, 1.0))
@@ -1477,6 +1494,10 @@ func _draw_lit(tex: Texture2D, pos: Vector2, k: float, factor: Color, cut: float
 		var keep := maxf(cut - pos.y, 0.0)
 		dest = Rect2(pos, Vector2(size.x, keep))
 		src = Rect2(Vector2.ZERO, Vector2(tex.get_width(), keep / k))
+	if below > pos.y:  # only what lies below that screen y (a wall cut down to a stump)
+		var drop := minf(below - pos.y, size.y)
+		dest = Rect2(Vector2(pos.x, pos.y + drop), Vector2(size.x, size.y - drop))
+		src = Rect2(Vector2(0, drop / k), Vector2(tex.get_width(), (size.y - drop) / k))
 	if mirrored:  # a negative width draws the picture flipped left to right
 		dest = Rect2(dest.position.x + dest.size.x, dest.position.y, -dest.size.x, dest.size.y)
 	_draw_region(tex, dest, src, factor)
@@ -1488,6 +1509,13 @@ func _draw_lit(tex: Texture2D, pos: Vector2, k: float, factor: Color, cut: float
 ## Part of a texture into dest: from the level's standing atlas in a shaded slice (so the slice batches),
 ## else from the texture itself.
 func _draw_region(tex: Texture2D, dest: Rect2, src: Rect2, modulate: Color) -> void:
+	if dest.size.x < 0:  # flipped left to right: a negative width draws nothing in a lit slice, so mirror
+		# the canvas about the picture's middle and draw it the right way round
+		var mid := dest.position.x + dest.size.x / 2.0
+		_canvas.draw_set_transform(Vector2(2.0 * mid, 0.0), 0.0, Vector2(-1.0, 1.0))
+		_draw_region(tex, Rect2(dest.position.x + dest.size.x, dest.position.y, -dest.size.x, dest.size.y), src, modulate)
+		_canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
+		return
 	if _shading and not _stand_atlas.is_empty():
 		var r = _stand_atlas["at"].get(tex)
 		if r is Rect2:
@@ -2005,20 +2033,20 @@ func draw_sample(id: String, light: Vector3, zoom: int, at: Vector2, with_file: 
 	var shape: String = str(iso.get("shape", ""))
 	var f := Lighting.sprite_factor(light)
 	if shape != "block":
-		var tex: Texture2D = sprite_for(id)[0] if shape == "inlay" else (sprite_for("floor_glint")[0] if shape == "glint" else null)
+		var tex: Texture2D = sprite_for(id)[0] if shape == "inlay" else null
 		if tex == null:
 			tex = floor_at(0, 0)
 		if tex:
 			_draw_lit(tex, -tex.get_size() / 2.0, 1.0, f)
 		else:
 			_diamond(Vector2.ZERO, 1.0, Lighting.lit(Palette.col(iso.get("floor", "glass")), light))
-	if shape in FLAT and shape not in ["floor", "inlay", "glint"]:
+	if shape in FLAT and shape not in ["floor", "inlay"]:
 		var s := sprite_for(id)
 		if s[0]:
 			_draw_sprite(s[0], at_anchor(id, s), Vector2.ZERO, _factor(id, s, light))
 		else:
 			_diamond(Vector2.ZERO, 0.8, Lighting.lit(Palette.col(iso.get("color", "iron")), light))
-	elif shape not in ["floor", "inlay", "glint"]:
+	elif shape not in ["floor", "inlay"]:
 		var s := sprite_for(id)
 		if s[0]:
 			_draw_sprite(s[0], at_anchor(id, s), Vector2.ZERO, _factor(id, s, light))

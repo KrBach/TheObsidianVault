@@ -4,5 +4,6 @@
  "tiles": [
   "hammock"
  ],
- "preview": "preview.png"
+ "preview": "preview.png",
+ "floor": "plate"
 }
