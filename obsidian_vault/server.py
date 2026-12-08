@@ -607,7 +607,10 @@ def make_handler(game: Game, token: str):
                         reply.append(event.get("text", ""))
                     if event.get("type") == "done":
                         game.ticker.last_talk.add(said, "".join(reply))  # the next tick builds on it
-                        # Tally's tools said where to be, or changed the room: tell the game before closing.
+                        # Tally's tools changed the room, or said where to be: tell the game before closing. The
+                        # room first, so a settle in the chair Tally just placed finds it (Tally's request, 8 Dec).
+                        if (game.layout.version(), game.art.version(), game.atelier_version()) != layout_before:  # the room, its art or its paintings
+                            self.wfile.write(f"data: {json.dumps({'type': 'world'})}\n\n".encode())
                         intent = game.layout.take_intent()
                         if intent:
                             game.moves.add("talk", intent.get("kind", ""), intent.get("name", ""),
@@ -617,8 +620,6 @@ def make_handler(game: Game, token: str):
                         cat = game.cat.take_pending()  # Tally tended the cat
                         if cat:
                             self.wfile.write(f"data: {json.dumps({'type': 'cat', 'events': cat})}\n\n".encode())
-                        if (game.layout.version(), game.art.version(), game.atelier_version()) != layout_before:  # the room, its art or its paintings
-                            self.wfile.write(f"data: {json.dumps({'type': 'world'})}\n\n".encode())
                     self.wfile.write(f"data: {json.dumps(event)}\n\n".encode())
                     self.wfile.flush()
             except (BrokenPipeError, ConnectionResetError):
