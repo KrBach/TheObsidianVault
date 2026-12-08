@@ -6,7 +6,8 @@ so a pull never overwrites them) and are laid over the map whenever the game loa
 
 Every change is checked with the same map check as the repo (check_map.check): if a candle
 would block a doorway or a pool would cut a room off, the change is refused with the reason.
-Walls, doors, shelves and Tally's desk cannot be moved from here.
+Walls, doors and shelves cannot be moved from here. Tally's desk can (Kristian agreed, 8 Dec): it moves
+as one piece, and Tally's place behind it, the "desk" place and what stands on it go with it.
 
 Tally also tells the game where they mean to be (go somewhere, stay put, follow OWNER, or
 wander freely). That intent is written to <state_dir>/intent.json by the vault tools and
@@ -40,7 +41,8 @@ TILES_FILE = REPO_ROOT / "world" / "tiles.json"
 
 def movable_ids(tiles: dict) -> list[str]:
     """Furniture Tally may place or clear: the tiles marked "movable" in world/tiles.json, each with its
-    own light (iso.light) wherever it goes. Everything else (walls, doors, shelves, the desk) is fixed."""
+    own light (iso.light) wherever it goes. Everything else (walls, doors, shelves) is fixed; the desk
+moves as one piece of its own (World.move_desk)."""
     return [tid for tid, t in tiles.items() if isinstance(t, dict) and t.get("movable")]
 
 
@@ -63,6 +65,7 @@ def _tile_defs() -> dict:
 
 MOVABLE = movable_ids(_tile_defs())
 FLOORS = {"floor", "floor_glint"}
+DESK = ("desk_side", "desk", "desk_side_e")  # Tally's desk, west to east: it moves as one piece, by its middle cell
 POSES = ("sit", "lie", "walk")
 MAX_CHANGES = 400
 MAX_SPOTS = 30
@@ -136,7 +139,7 @@ class World:
     def overlay(self) -> dict:
         data = _read_json(self.file, {})
         ov = {"tiles": dict(data.get("tiles", {})), "spots": list(data.get("spots", [])), "on": dict(data.get("on", {})),
-              "ground": str(data.get("ground", ""))}
+              "ground": str(data.get("ground", "")), "desk": data.get("desk") if isinstance(data.get("desk"), list) else None}
         ground = str(json.loads(WORLD_FILE.read_text(encoding="utf-8")).get("ground", ""))
         if ov["ground"] != ground:
             ov = self._move_to_new_ground(ov, data, ground)
@@ -157,7 +160,8 @@ class World:
             return cell is not None and cell[2] == DEFAULT_LEVEL
         old = {"tiles": {k: v for k, v in ov["tiles"].items() if ground_key(k)},
                "spots": [sp for sp in ov["spots"] if level_of(sp.get("level")) == DEFAULT_LEVEL],
-               "on": {k: v for k, v in ov["on"].items() if ground_key(k)}}
+               "on": {k: v for k, v in ov["on"].items() if ground_key(k)}, "desk": ov.get("desk")}
+        ov["desk"] = None  # the desk starts where the new ground floor has it
         ov["tiles"] = {k: v for k, v in ov["tiles"].items() if not ground_key(k)}
         ov["spots"] = [sp for sp in ov["spots"] if level_of(sp.get("level")) != DEFAULT_LEVEL]
         ov["on"] = {k: v for k, v in ov["on"].items() if not ground_key(k)}
@@ -195,6 +199,7 @@ class World:
         ov = self.overlay() if overlay is None else overlay
         floors = {world["level"]: world, **{lv["level"]: lv for lv in world["levels"]}}
         rows = {n: [list(r) for r in f["map"]] for n, f in floors.items()}
+        shift = self._move_desk_in(world, rows[world["level"]], ov.get("desk"))  # before Tally's other changes: the desk wins its cells
         moved = set()  # (x, y, level) where the furniture of the built map was cleared or replaced
         for key, ch in ov["tiles"].items():
             cell = parse_key(key)
@@ -226,10 +231,93 @@ class World:
                 world["on"].append({"x": x, "y": y, "level": n, "item": item})
         # A built-in place on a piece of furniture that has since moved points at nothing: drop it.
         built = [s for s in world.get("spots", []) if (*s["at"], s["level"]) not in moved]
+        if shift:  # the desk moved: Tally's place behind it (the "desk" place, Tally's post) goes with it
+            post = list(world["tally"])
+            moved_post = [post[0] + shift[0], post[1] + shift[1]]
+            world["tally"] = moved_post
+            for s in built:
+                if s["at"] == post and s["level"] == world["level"]:
+                    s["at"] = moved_post
+                    r = self.room_at(world, *moved_post)
+                    if r:
+                        s["room"] = r["id"]
+            world["tally_posts"] = [{**p, "at": moved_post} if list(p.get("at", [])) == post else p for p in world.get("tally_posts", [])]
         base_ids = {s["id"] for s in built}
         world["spots"] = built + [
             {**s, "mine": True} for s in ov["spots"] if s.get("id") not in base_ids]
         return with_levels(world)
+
+    @staticmethod
+    def desk_at(world: dict, rows=None) -> list | None:
+        """The middle cell of Tally's desk on the ground floor ([x, y]), or None."""
+        grid = rows if rows is not None else world["map"]
+        for y, row in enumerate(grid):
+            for x, ch in enumerate(row):
+                if world["legend"].get(ch) == "desk":
+                    return [x, y]
+        return None
+
+    def _move_desk_in(self, world: dict, grid: list, to) -> tuple | None:
+        """Lay the desk at `to` (its middle cell) in the ground floor's rows: the built desk's cells become
+        floor. Returns the shift (dx, dy), or None when it stays (or cannot go there any more)."""
+        at = self.desk_at(world, grid)
+        if not at or not isinstance(to, list) or len(to) != 2 or list(to) == at:
+            return None
+        x, y = int(to[0]), int(to[1])
+        floor = next(ch for ch, tid in world["legend"].items() if tid == "floor")
+        chars = {tid: next(ch for ch, t in world["legend"].items() if t == tid) for tid in DESK}
+        old = [(at[0] + i - 1, at[1]) for i in range(3)]
+        new = [(x + i - 1, y) for i in range(3)]
+        for cx, cy in new:  # the built map changed under it (a wall there now): the desk stays where it was built
+            if not (0 <= cy < len(grid) and 0 <= cx < len(grid[cy])):
+                return None
+            here = world["legend"].get(grid[cy][cx], "")
+            if here not in FLOORS and (cx, cy) not in old:
+                return None
+        for cx, cy in old:
+            grid[cy][cx] = floor
+        for (cx, cy), tid in zip(new, DESK):
+            grid[cy][cx] = chars[tid]
+        return (x - at[0], y - at[1])
+
+    def move_desk(self, x: int, y: int, level=DEFAULT_LEVEL) -> str:
+        """Tally moves the desk: (x, y) is where its middle goes; its ends go one cell west and east."""
+        x, y, level = int(x), int(y), level_of(level)
+        world = self.load()
+        if level != world["level"]:
+            raise WorldError("the desk stays on the ground floor, where the ledger is kept")
+        at = self.desk_at(world)
+        if at == [x, y]:
+            return f"The desk is already at ({x},{y})."
+        old = {(at[0] + i - 1, at[1]) for i in range(3)} if at else set()
+        post = [x + world["tally"][0] - at[0], y + world["tally"][1] - at[1]] if at else None
+        for cx in (x - 1, x, x + 1):
+            here = self._tile(world, cx, y)
+            if (cx, y) in old:
+                continue
+            if here not in FLOORS:
+                raise WorldError(f"the desk needs bare floor at ({x - 1},{y}), ({x},{y}) and ({x + 1},{y}); "
+                                 f"({cx},{y}) is {world['tiles'].get(here, {}).get('name', here) or 'nothing'}")
+            why = self._protected(world, cx, y)
+            if why and [cx, y] != world.get("tally"):
+                raise WorldError(why)
+        if post:
+            behind = self._tile(world, *post)
+            if world["tiles"].get(behind, {}).get("solid") and tuple(post) not in old:
+                raise WorldError(f"your place behind the desk would be ({post[0]},{post[1]}), and that is "
+                                 f"{world['tiles'][behind].get('name', behind)}; you need to stand there")
+        ov = self.overlay()
+        ov["desk"] = [x, y]
+        if at:  # what stands on the desk moves with it
+            dx, dy = x - at[0], y - at[1]
+            for cx, cy in old:
+                item = ov["on"].pop(tile_key(cx, cy, world["level"]), None)
+                if item:
+                    ov["on"][tile_key(cx + dx, cy + dy, world["level"])] = item
+        world = self._commit(ov, f"move the desk to ({x},{y})")
+        room = self.room_at(world, x, y)
+        return (f"Moved your desk to ({x - 1}-{x + 1},{y}) in {room['name'] if room else 'the vault'}, with the ledger. "
+                f"Your place behind it, the 'desk' place, is now ({world['tally'][0]},{world['tally'][1]}).")
 
     def _floor(self, world: dict, level) -> dict:
         f = floor_of(world, level)
@@ -297,8 +385,10 @@ class World:
 
     def place(self, item: str, x: int, y: int, level=DEFAULT_LEVEL) -> str:
         item = str(item).strip().lower().replace(" ", "_")
+        if item in ("desk", "tallys_desk", "my_desk", "your_desk"):
+            return self.move_desk(x, y, level)
         if item not in MOVABLE:
-            raise WorldError(f"{item} cannot be placed; you can place: {', '.join(MOVABLE)}")
+            raise WorldError(f"{item} cannot be placed; you can place: {', '.join(MOVABLE)}, or move your desk ('desk')")
         x, y, level = int(x), int(y), level_of(level)
         world = self.load()
         here = self._tile(world, x, y, level)
@@ -344,6 +434,9 @@ class World:
             name = world["tiles"].get(on, {}).get("name", on)
             return f"Took the {name} off the {world['tiles'].get(self._tile(world, x, y, level), {}).get('name', 'furniture')} at ({x},{y}){self._on(level)}."
         here = self._tile(world, x, y, level)
+        if here in DESK:
+            raise WorldError("your desk can be moved (place_furniture with item 'desk' and the cell for its middle), "
+                             "not cleared: the ledger lives on it")
         if here not in MOVABLE:
             raise WorldError(f"({x},{y}){self._on(level)} is {here or 'nothing'}, which cannot be moved from here")
         ov = self.overlay()
