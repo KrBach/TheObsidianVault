@@ -24,6 +24,9 @@ const Floors := preload("res://world/floors.gd")
 const STEP_RATE := 0.35  # how fast a figure eases onto its cell, per 60th of a second (main.js)
 const TH := 32
 ## Flat things are drawn with the floor; only things that stand up are depth-sorted (as in iso.js).
+const STUMP := 6.0  # how high a wall cut away in front of the owner still stands, in pixels
+const STUMP_FACE := Color(0.16, 0.13, 0.17)  # its cut face: the dark core of the wall
+const STUMP_RIM := Color(0.42, 0.38, 0.36)  # and the cut stone along its front edges
 const FLAT := ["floor", "glint", "inlay", "door", "edge", "mat", "rug", "papers", "pool", "stairs"]
 const MAX_VARIANTS := 9
 const BASE_WEIGHT := 3  # the plain floor.png is this many times as common as each _vN file
@@ -1390,6 +1393,10 @@ func _draw_standing(x: int, y: int, id: String, piece: Vector2i = Vector2i(-1, -
 		if name != "":
 			s = [Frames.pick(frames_of(name), time, place), true]
 			mirrored = piece_drawn[1]
+	if s[0] and cut and (id == "wall" or id == "window"):  # cut away to a stump, its cut face on top (Tally's 8 Dec item 11)
+		_draw_sprite(s[0], at_anchor(id, s), at, _factor(id, s, light), 1.0, mirrored, at.y - STUMP)
+		_stump_top(at + Vector2(0, -STUMP), light)
+		return
 	if s[0]:
 		var factor := _factor(id, s, light)
 		if cut:
@@ -1416,6 +1423,20 @@ func _draw_standing(x: int, y: int, id: String, piece: Vector2i = Vector2i(-1, -
 	_box(at, f, h, Palette.col(iso.get("color", "iron")), light, alpha)
 
 
+## The cut face on top of a wall cut down to a stump: a dark diamond the size of the cell. In iso it also
+## covers the faces above the stump's height, so the cut reads level.
+func _stump_top(c: Vector2, light: Vector3) -> void:
+	var w := View.TW / 2.0
+	var h := View.TH / 2.0
+	var rim := PackedVector2Array([c + Vector2(0, -h), c + Vector2(w, 0), c + Vector2(0, h), c + Vector2(-w, 0)])
+	var core := PackedVector2Array([c + Vector2(0, -h), c + Vector2(w - 3, 0), c + Vector2(0, h - 2), c + Vector2(-w + 3, 0)])
+	for part in [[rim, STUMP_RIM], [core, STUMP_FACE]]:  # a lighter stone edge along its front, the dark core inside
+		if _shading:
+			_shaded_polygon(part[0], part[1], 1.0, 1.0)
+		else:
+			_canvas.draw_colored_polygon(part[0], Lighting.lit(part[1], light, 1.0))
+
+
 ## The point in a sprite placed on the tile's diamond centre, and its scale: [anchor, scale]. Drop-in
 ## files use the spec's anchor at scale 1; an iso.sprite may set its own.
 func at_anchor(id: String, s: Array) -> Array:
@@ -1437,12 +1458,12 @@ func _factor(id: String, s: Array, light: Vector3) -> Color:
 	return Lighting.sprite_factor(light)
 
 
-func _draw_sprite(tex: Texture2D, anchor_scale: Array, at: Vector2, factor: Color, glow: float = 1.0, mirrored: bool = false) -> void:
+func _draw_sprite(tex: Texture2D, anchor_scale: Array, at: Vector2, factor: Color, glow: float = 1.0, mirrored: bool = false, below: float = -INF) -> void:
 	var k: float = anchor_scale[1]
 	var a: Vector2 = anchor_scale[0]
 	if mirrored:  # flipped about the anchor (a jamb: the anchor is the picture's middle)
 		a.x = tex.get_width() - a.x
-	_draw_lit(tex, at - a * k, k, factor, INF, glow, mirrored)
+	_draw_lit(tex, at - a * k, k, factor, INF, glow, mirrored, below)
 
 
 ## A sprite multiplied by `factor` (above 1 brightens, as the browser's "lighter" pass), then its
@@ -1450,7 +1471,7 @@ func _draw_sprite(tex: Texture2D, anchor_scale: Array, at: Vector2, factor: Colo
 ## A sprite at `pos`, scaled by k and lit; with `cut`, only what lies above that screen y (a seat's
 ## front edge).
 ## `glow` (0 to 1) scales the self-lit pass: a dark_only flame by day shows none of it.
-func _draw_lit(tex: Texture2D, pos: Vector2, k: float, factor: Color, cut: float = INF, glow: float = 1.0, mirrored: bool = false) -> void:
+func _draw_lit(tex: Texture2D, pos: Vector2, k: float, factor: Color, cut: float = INF, glow: float = 1.0, mirrored: bool = false, below: float = -INF) -> void:
 	var size := tex.get_size() * k
 	var lit_sprite := factor != Color.WHITE  # an unlit piece needs no self-lit pass on top
 	var glow_mod := Color(1, 1, 1, minf(glow, 1.0))
@@ -1463,6 +1484,10 @@ func _draw_lit(tex: Texture2D, pos: Vector2, k: float, factor: Color, cut: float
 		var keep := maxf(cut - pos.y, 0.0)
 		dest = Rect2(pos, Vector2(size.x, keep))
 		src = Rect2(Vector2.ZERO, Vector2(tex.get_width(), keep / k))
+	if below > pos.y:  # only what lies below that screen y (a wall cut down to a stump)
+		var drop := minf(below - pos.y, size.y)
+		dest = Rect2(Vector2(pos.x, pos.y + drop), Vector2(size.x, size.y - drop))
+		src = Rect2(Vector2(0, drop / k), Vector2(tex.get_width(), (size.y - drop) / k))
 	if mirrored:  # a negative width draws the picture flipped left to right
 		dest = Rect2(dest.position.x + dest.size.x, dest.position.y, -dest.size.x, dest.size.y)
 	_draw_region(tex, dest, src, factor)
