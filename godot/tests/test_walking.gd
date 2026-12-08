@@ -68,3 +68,16 @@ func test_a_figure_glides_one_cell_per_step_at_a_steady_pace() -> void:
 	e.merge({"x": 9, "y": 4}, true)
 	Walking.glide(e, 380.0, 1.0 / 60.0)
 	eq(Vector2(e["rx"], e["ry"]), Vector2(9, 4), "a far jump is put there at once")
+
+
+## Characters (docs/tile-spec.md): a figure turns towards each step and keeps that facing when it stops.
+func test_a_figure_faces_the_way_it_steps_on_screen() -> void:
+	eq(Walking.facing(Vector2(1, 0)), "south-east", "+x goes down-right on screen")
+	eq(Walking.facing(Vector2(0, -1)), "north-east", "-y goes up-right")
+	eq(Walking.facing(Vector2(1, 1)), "south", "both together straight down")
+	eq(Walking.facing(Vector2(-1, 1)), "west", "and across to the left")
+	var e := {"x": 1, "y": 0, "rx": 0.0, "ry": 0.0}
+	for i in 40:
+		Walking.glide(e, 300.0, 1.0 / 60.0)
+	eq(e["facing"], "south-east", "turned towards the step")
+	check(not e["moving"], "arrived, and still facing that way")

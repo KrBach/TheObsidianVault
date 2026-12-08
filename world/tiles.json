@@ -1167,6 +1167,7 @@
       "fg": "#ffe066",
       "name": "Owner",
       "iso": {
+        "character": "mage",
         "color": "#b08a3a",
         "ring": "#7ee08a",
         "light": {

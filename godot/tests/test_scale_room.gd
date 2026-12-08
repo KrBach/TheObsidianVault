@@ -17,7 +17,7 @@ func test_the_guide_has_now_and_proposed_with_the_same_numbers() -> void:
 	r.free()
 
 
-## A seat per cell (Kristian, 8 Dec): the chair, two on the small couch, three on the long one, two on the bench.
+## A seat per cell (OWNER, 8 Dec): the chair, two on the small couch, three on the long one, two on the bench.
 func test_proposed_couches_and_benches_seat_one_per_cell() -> void:
 	var r := ScaleRoom.new()
 	eq(r.seats().size(), 8, "proposed: 1 + 2 + 3 + 2 seats")

@@ -96,7 +96,7 @@ down. Tab switches now/proposed, 1 and 2 zoom 1x/1.5x, and F5 reads the file aga
 - **Heights** are in art pixels above the floor (a 50 px person: 1 px is about 3.4 cm upright).
   `figure_seated` is the top of a seated figure's head above its seat. `door` is the opening; the wall
   above it closes the doorway.
-- **Agreed 8 Dec (Kristian, after walking the scale room).** New art is drawn to the guide. Today's
+- **Agreed 8 Dec (OWNER, after walking the scale room).** New art is drawn to the guide. Today's
   art keeps the sizes above until it is redrawn; replace a piece only by one drawn to the guide.
 
 The agreed numbers (the `proposed` set), in art pixels above the floor:
@@ -119,6 +119,27 @@ The agreed numbers (the `proposed` set), in art pixels above the floor:
 Footprints in cells: chair 1, two-seat couch 2, three-seat couch 3, bench 2 (a seat per cell), bed 1 × 2,
 desk 3. A wall piece drawn to the guide is 64 × 104 (72 + 32); the doorway's jambs and lintel leave a
 62 px opening.
+
+## Characters
+
+Every person in the game is a **character**: a folder `art/characters/<name>/` with one standing picture
+per facing, `south.png`, `south-west.png`, `west.png`, `north-west.png`, `north.png`, `north-east.png`,
+`east.png`, `south-east.png` (what PixelLab's character tool exports as rotations). A creature in
+world/tiles.json uses one with `iso.character: "<name>"`; the owner is `mage`. Fixed characters, no
+paperdolls: the character creator will offer more of them, all in this one format (8 Dec).
+
+- **Facing:** a figure turns towards each step it takes and keeps that way when it stops. +x on the map is
+  south-east on screen, +y south-west, both together south. A missing facing shows `south`.
+- **Canvas and feet:** any canvas (PixelLab's is 64 × 64); the game finds the feet as the lowest drawn
+  row of each picture and stands that on the cell, so empty rows under the feet are fine.
+- **Size:** to the scale guide: a 50 px standing figure (the mage is 49).
+- **Contrast (OWNER, 8 Dec):** at this size dark on dark vanishes. Mid-tone main colours, wide bright
+  accent bands, a light glint on small things (glasses, eyes, brass); or, for a dark-coated figure, the
+  contrast at the edges: pale collar and cuffs, a lighter rim along the silhouette. Check new art in the
+  game on a dark floor at the 2× screen size before adopting it.
+- **Tally and Vellum** change only with Tally's approval.
+- Poses (sitting, lying) still use the placeholder handling on the standing picture until a character
+  has pose art.
 
 ## Wall variants
 
@@ -243,14 +264,11 @@ code per piece. (The browser shows the plain file.)
   - **A cycle is two cells** (left foot, right foot): 8 frames for a cycle, 4 a cell, is the target; 6 (3
     a cell) is the least that reads as walking. Frame 0 is a contact pose, with the feet at the cell's
     centre.
-  - **Facings:** routes step along the map's x and y, which on screen are the four diagonals (south-east,
-    south-west, north-east, north-west); the keyboard adds the other four (Home, PgUp, End, PgDn). Draw
-    south-east (facing the camera) and north-east (facing away); the game mirrors them for south-west
-    and north-west. The four straight-on facings are optional: without them a figure uses the nearest
-    diagonal.
-  - **Size and anchor as the standing sprite:** the same canvas, the feet on the anchor, no floor under
-    them, lit by their cell like the rest. Names, once the code reads them: `tally_walk_se_f1.png`…
-    `_f8`, `tally_walk_ne_f1.png`…, beside `tally.png`.
+  - **Facings:** all eight, as a character's standing pictures (see "Characters"): routes step along
+    the map's x and y, which on screen are the four diagonals; the keyboard adds the other four.
+  - **Size and anchor as the standing picture:** the same canvas, feet at the same row, no floor under
+    them, lit by their cell like the rest. Names, once the code reads them:
+    `art/characters/<name>/walk/<facing>_f1.png`… `_f8`.
   - **Walking in place** (the treadmill, the `walk` pose) plays the same south-east cycle at the
     figure's own pace.
   - **Running** (the owner only, for now): its own cycle, `<name>_run_se_f1.png`…, same rules; without

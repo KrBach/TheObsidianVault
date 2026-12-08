@@ -1,5 +1,5 @@
 extends "res://tests/test_case.gd"
-## world_view.gd _cut_at: only what really hides the owner is cut away (Kristian, 8 Dec).
+## world_view.gd _cut_at: only what really hides the owner is cut away (OWNER, 8 Dec).
 
 const WorldView := preload("res://world/world_view.gd")
 
