@@ -38,3 +38,15 @@ func test_the_recorded_world_has_every_wall_named() -> void:
 	var all := Walls.all(w)
 	check(all.size() > 100, "many walls: %d" % all.size())
 	check(all.values().all(func(n): return n in Walls.VARIANTS), "only known pieces")
+
+
+## Tally's request (8 Dec): a jamb file has its frame on the right, so a door on the screen-left end
+## (W of an east-west run, S of a north-south one) draws it mirrored.
+func test_a_jamb_is_mirrored_when_its_door_is_on_the_left() -> void:
+	var m := func(rows: Array): return Walls.jamb_mirrored(rows, LEGEND, 1, 1)
+	check(m.call(["...", "+##", "..."]), "door W (up-left): mirrored")
+	check(not m.call(["...", "##+", "..."]), "door E (down-right): as drawn")
+	check(m.call([".#.", ".#.", ".+."]), "door S (down-left): mirrored")
+	check(not m.call([".+.", ".#.", ".#."]), "door N (up-right): as drawn")
+	check(not m.call(["...", "+#+", "..."]), "between two doors: as drawn")
+	check(not m.call(["...", "###", "..."]), "no door: not a jamb")

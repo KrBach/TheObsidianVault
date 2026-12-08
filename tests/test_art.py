@@ -102,6 +102,40 @@ class ArtTest(unittest.TestCase):
                     self.assertIn(tile, v["tiles"], f"{piece}/{v['id']}")
                     self.assertRegex(str(light.get("color", "#000000")), r"^#[0-9a-f]{6}$", f"{piece}/{v['id']}")
 
+    def test_two_rooms_show_different_walls_and_floors(self):
+        version(self.cand, "floor", "oak", ["floor.png", "floor_v1.png"])
+        version(self.cand, "floor", "marble", ["floor.png"])
+        version(self.cand, "walls", "stone", ["wall.png", "wall_left.png"], tiles=["wall", "wall_left", "wall_right"])
+        base = ["floor.png", "floor_v1.png", "floor_v2.png", "wall.png", "wall_right.png", "bell.png"]
+        rooms = ["hearth", "library", "graph"]
+        self.art.set("floor", "oak", self.cand)
+        self.art.set_room("hearth", "walls", "stone", rooms, self.cand)
+        self.art.set_room("library", "floor", "marble", rooms, self.cand)
+        by_room = self.art.resolve_rooms(base, self.cand)
+        self.assertEqual(sorted(by_room), ["hearth", "library"], "only rooms with a choice of their own")
+        hearth, library = by_room["hearth"], by_room["library"]
+        self.assertEqual(hearth["wall_left.png"], "assets/candidates/walls/stone/wall_left.png")
+        self.assertNotIn("wall_right.png", hearth, "the room's walls version replaces every wall file")
+        self.assertEqual(hearth["floor.png"], "assets/candidates/floor/oak/floor.png", "the Hearth keeps the vault-wide floor")
+        self.assertEqual(library["floor.png"], "assets/candidates/floor/marble/floor.png")
+        self.assertNotIn("floor_v1.png", library, "marble has no variants: none borrowed from oak")
+        self.assertEqual(library["wall.png"], "assets/wall.png", "the library keeps the installed walls")
+        self.assertEqual(hearth["bell.png"], "assets/bell.png")
+        self.assertEqual(self.art.summary(self.cand)["floor"]["rooms"], {"library": "marble"})
+        self.assertEqual(self.art.summary(self.cand)["bell"]["rooms"], {}, "only walls and floor go per room")
+        self.art.set_room("library", "floor", "", rooms, self.cand)
+        self.assertEqual(sorted(self.art.resolve_rooms(base, self.cand)), ["hearth"], "switching one leaves the other alone")
+        self.assertEqual(self.art.resolve_rooms(base, self.cand)["hearth"]["wall_left.png"], "assets/candidates/walls/stone/wall_left.png")
+
+    def test_a_room_choice_says_what_there_is(self):
+        version(self.cand, "floor", "oak", ["floor.png"])
+        with self.assertRaisesRegex(ArtError, "Rooms: graph, hearth"):
+            self.art.set_room("kitchen", "floor", "oak", ["hearth", "graph"], self.cand)
+        with self.assertRaisesRegex(ArtError, "walls and floor only"):
+            self.art.set_room("hearth", "bell", "brass", ["hearth"], self.cand)
+        with self.assertRaisesRegex(ArtError, "Its versions: oak"):
+            self.art.set_room("hearth", "floor", "nope", ["hearth"], self.cand)
+
     def test_the_file_names_of_a_tile(self):
         from obsidian_vault.art import _file_tile
         for n in ["fireplace.png", "fireplace_f3.png", "fireplace_r1_glow.png", "fireplace_glow.png", "floor_v2.png"]:
@@ -123,6 +157,12 @@ class TallyArtToolsTest(unittest.TestCase):
             self.assertEqual(ArtChoice(Path(tmp)).get(), {"fireplace": "single-a"})
             with self.assertRaises(WorldError):
                 vault_mcp.call_game(world, "use_art", {"piece": "fireplace", "version": "nope"})
+            said = vault_mcp.call_game(world, "use_art", {"piece": "floor", "version": "wide-oak", "room": "hearth"})
+            self.assertIn("The hearth has its own floor", said)
+            self.assertEqual(ArtChoice(Path(tmp)).rooms(), {"hearth": {"floor": "wide-oak"}})
+            self.assertIn("rooms of their own: hearth wide-oak", vault_mcp.call_game(world, "art_versions", {}))
+            with self.assertRaises(WorldError):
+                vault_mcp.call_game(world, "use_art", {"piece": "floor", "version": "wide-oak", "room": "nowhere"})
             names = {t["name"] for t in vault_mcp.GAME_TOOLS}
             self.assertTrue({"art_versions", "use_art"} <= names)
 

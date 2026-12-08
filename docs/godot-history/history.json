@@ -555,6 +555,41 @@
   "pictures": []
  },
  {
+  "pr": 142,
+  "date": "2026-12-08",
+  "title": "Walls and floor per room",
+  "what": "Tally can give a room its own walls or floor (use_art with a room) while the rest of the vault keeps the vault-wide choice. A room's far walls show its own walls, and switching one room leaves the others alone.",
+  "pictures": []
+ },
+ {
+  "pr": 143,
+  "date": "2026-12-08",
+  "title": "Door jambs on both sides",
+  "what": "A door frame now stands on both sides of a doorway: the jamb picture is mirrored when its door is on the wall's left end. When a wall fades because the owner is just behind it, its jamb is drawn as plain wall, so the frame no longer shows through.",
+  "pictures": []
+ },
+ {
+  "pr": 144,
+  "date": "2026-12-08",
+  "title": "Interact with Vellum: the word parser in the right-click menu",
+  "what": "Right-click Vellum, choose Interact, and type what you want to do (feed cat, pet, look tail…); the scripted parser answers and the cat's own rules decide what happens. The separate pet, feed, play and call items are gone, and a '>' in Tally's talk box is now just text.",
+  "pictures": []
+ },
+ {
+  "pr": 145,
+  "date": "2026-12-08",
+  "title": "Tally's desk moves",
+  "what": "Tally can move the desk with place_furniture (item 'desk', the cell for its middle). It moves as one piece, and Tally's place behind it, the 'desk' place and whatever stands on it go with it; Vellum still finds it, and it can never be cleared.",
+  "pictures": []
+ },
+ {
+  "pr": 146,
+  "date": "2026-12-08",
+  "title": "Settle finds the chair just placed",
+  "what": "When Tally places a chair and settles in the same reply, the game now loads the changed room before acting on the settle, so Tally sits in the new chair underfoot instead of walking to the chair by the pool.",
+  "pictures": []
+ },
+ {
   "pr": 147,
   "date": "2026-12-08",
   "title": "Rugs",

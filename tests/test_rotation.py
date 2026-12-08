@@ -348,6 +348,23 @@ class ServerRotationTest(unittest.TestCase):
         self.assertEqual(status, 200)
         return [json.loads(line[6:]) for line in body.split("\n") if line.startswith("data: ")]
 
+    def test_a_changed_room_comes_before_the_settle(self):
+        """Tally's request (8 Dec): Tally placed a chair and settled in the same reply, and the game sat them in
+        another chair: the settle came before the changed room. Now the "world" event comes first."""
+        layout = self.game.layout
+
+        def talk(text):
+            layout.place("chair", 44, 6)
+            layout.settle("sit", "trying the new chair", item="chair")
+            yield {"type": "delta", "text": "There."}
+            yield {"type": "done"}
+
+        self.brain.talk = talk
+        kinds = [e.get("type") for e in self.talk("sit in the new chair")]
+        self.assertIn("world", kinds)
+        self.assertIn("intent", kinds)
+        self.assertLess(kinds.index("world"), kinds.index("intent"), kinds)
+
     def test_a_new_day_closes_the_old_conversation_before_the_message(self):
         rot = self.game.rotation
         rot.state["last_turn"] = day_start(local_now()).timestamp() - 3600  # before 04:00 today
@@ -422,3 +439,4 @@ class DoorTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

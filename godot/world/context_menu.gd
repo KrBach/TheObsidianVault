@@ -27,11 +27,9 @@ static func options(view: Node2D, cell: Vector2i) -> Dictionary:
 	var opts := []
 	var head := ""
 	var res = view.residents
-	if res and Vector2i(res.cat["x"], res.cat["y"]) == cell:  # Vellum: tended through the server (cat.py)
+	if res and Vector2i(res.cat["x"], res.cat["y"]) == cell:  # Vellum: the word parser does the rest (vellum.py)
 		var n: String = res.cat_name
-		var o := [["Look at %s" % n, "look_cat", cell], ["Pet %s" % n, "cat:pet", cell], ["Feed %s" % n, "cat:feed", cell],
-				["Play with %s (the quill on a string)" % n, "cat:play", cell], ["Call %s (\"pspsps\")" % n, "cat:call", cell]]
-		return {"head": n, "opts": o}
+		return {"head": n, "opts": [["Look at %s" % n, "look_cat", cell], ["Interact with %s…" % n, "interact:cat", cell]]}
 	if res and not res.imp["hidden"] and Vector2i(res.imp["x"], res.imp["y"]) == cell:
 		return {"head": "an imp", "opts": [["Look at the imp", "look_imp", cell]]}
 	if res and not res.brass["hidden"] and Vector2i(res.brass["x"], res.brass["y"]) == cell:

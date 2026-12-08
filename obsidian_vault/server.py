@@ -25,6 +25,7 @@ from .ledger import Ledger, LedgerError
 from .moves import MoveLog
 from . import vault_rooms
 from .art import ArtChoice, ArtError
+from .check_map import floor_views
 from .atelier import Atelier, claude_painter
 from .plan_usage import PlanUsage
 from .assets import list_assets
@@ -157,6 +158,9 @@ class Game:
         # drop-in sprites (docs/tile-spec.md): art/assets/, with the chosen art versions swapped in (art.py)
         world["asset_paths"] = self.art.resolve(list_assets())
         world["assets"] = list(world["asset_paths"])
+        room_art = self.art.resolve_rooms(list_assets())  # rooms with their own walls or floor (art.py)
+        if room_art:
+            world["room_art"] = room_art
         self.art.apply_lights(world)  # a chosen version may bring its own light colour (a warm lantern)
         world["paintings"] = self.atelier.hung(None)  # Tally's paintings on every floor's walls (atelier.py)
         cr = world.get("creatures", {})
@@ -237,7 +241,8 @@ class Game:
         return {"owner": self.cfg.owner, "companion": self.cfg.companion, "owner_portrait": self.cfg.owner_portrait}
 
     def cat_parse(self, payload: dict) -> dict:
-        """A '>' line for Vellum: the scripted parser (vellum.py), never a model."""
+        """A line for Vellum from the right-click menu's Interact: the scripted parser (vellum.py), never a model.
+        (Since 8 Dec a '>' in the talk box is plain text to Tally or Brass, Tally's request.)"""
         self.vellum.companion = self.cfg.companion
         self.vellum.archive_dir = self.cfg.core_dir / "archive" if self.cfg.core_dir else None
         cat = payload.get("cat") if isinstance(payload.get("cat"), dict) else None
@@ -390,7 +395,11 @@ def make_handler(game: Game, token: str):
 
             if self.path == "/api/art":  # OWNER swaps a piece's art (the test room); the game fetches the world again
                 try:
-                    text = game.art.set(str(payload.get("piece", "")), str(payload.get("version", "")))
+                    if payload.get("room"):
+                        rooms = [r["id"] for f in floor_views(game.layout.load()).values() for r in f.get("rooms", [])]
+                        text = game.art.set_room(str(payload["room"]), str(payload.get("piece", "")), str(payload.get("version", "")), rooms)
+                    else:
+                        text = game.art.set(str(payload.get("piece", "")), str(payload.get("version", "")))
                 except ArtError as e:
                     return self._json({"ok": False, "error": str(e)}, HTTPStatus.BAD_REQUEST)
                 return self._json({"ok": True, "text": text, "pieces": game.art.summary()})
@@ -454,13 +463,8 @@ def make_handler(game: Game, token: str):
                 except CatError as e:
                     return self._json({"ok": False, "error": str(e)}, HTTPStatus.BAD_REQUEST)
 
-            if self.path == "/api/cat/parse":  # a '>' line for Vellum: scripted, never a model
+            if self.path == "/api/cat/parse":  # a line typed after "Interact with Vellum": scripted, never a model
                 return self._json(game.cat_parse(payload))
-
-            # A '>' line is always for the parser, whoever the talk box was open to: it never reaches a model.
-            if self.path in ("/api/talk", "/api/brass/talk") and str(payload.get("text", "")).lstrip().startswith(">"):
-                res = game.cat_parse(payload)
-                return self._json({**res, "reply": res["text"], "parser": True})
 
             if self.path.startswith("/api/cat/") and self.path.split("/")[-1] in CAT_ACTIONS:
                 try:
@@ -607,7 +611,10 @@ def make_handler(game: Game, token: str):
                         reply.append(event.get("text", ""))
                     if event.get("type") == "done":
                         game.ticker.last_talk.add(said, "".join(reply))  # the next tick builds on it
-                        # Tally's tools said where to be, or changed the room: tell the game before closing.
+                        # Tally's tools changed the room, or said where to be: tell the game before closing. The
+                        # room first, so a settle in the chair Tally just placed finds it (Tally's request, 8 Dec).
+                        if (game.layout.version(), game.art.version(), game.atelier_version()) != layout_before:  # the room, its art or its paintings
+                            self.wfile.write(f"data: {json.dumps({'type': 'world'})}\n\n".encode())
                         intent = game.layout.take_intent()
                         if intent:
                             game.moves.add("talk", intent.get("kind", ""), intent.get("name", ""),
@@ -617,8 +624,6 @@ def make_handler(game: Game, token: str):
                         cat = game.cat.take_pending()  # Tally tended the cat
                         if cat:
                             self.wfile.write(f"data: {json.dumps({'type': 'cat', 'events': cat})}\n\n".encode())
-                        if (game.layout.version(), game.art.version(), game.atelier_version()) != layout_before:  # the room, its art or its paintings
-                            self.wfile.write(f"data: {json.dumps({'type': 'world'})}\n\n".encode())
                     self.wfile.write(f"data: {json.dumps(event)}\n\n".encode())
                     self.wfile.flush()
             except (BrokenPipeError, ConnectionResetError):

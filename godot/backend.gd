@@ -217,8 +217,8 @@ func get_world() -> Dictionary:
 
 ## One line to Tally (POST /api/talk, docs/api.md). Tally's reply streams in as events, each passed to
 ## on_event as it arrives: {"type": "delta", "text"}, "action", "intent", "cat", "world", "error",
-## "done". A line starting with ">" goes to the cat's parser and comes back as one {"type": "parser",
-## "reply", …} event. Ends with a "done" event in every case (an "error" first when it failed).
+## "done". Ends with a "done" event in every case (an "error" first when it failed). (A ">" line is plain
+## text since 8 Dec: the cat's parser opens from the right-click menu, /api/cat/parse.)
 func talk(text: String, where: String, extra: Dictionary, on_event: Callable) -> void:
 	if not offline.is_empty():  # tests and scenarios: a fixed, short reply
 		on_event.call({"type": "delta", "text": "(offline) Tally nods."})
