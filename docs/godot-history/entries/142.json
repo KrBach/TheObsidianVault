@@ -1,0 +1,7 @@
+{
+ "pr": 142,
+ "date": "2026-12-08",
+ "title": "Walls and floor per room",
+ "what": "Tally can give a room its own walls or floor (use_art with a room) while the rest of the vault keeps the vault-wide choice. A room's far walls show its own walls, and switching one room leaves the others alone.",
+ "pictures": []
+}

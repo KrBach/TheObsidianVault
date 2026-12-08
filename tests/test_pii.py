@@ -20,6 +20,9 @@ ROOT = Path(__file__).resolve().parent.parent
 # Built from pieces so this file does not trip its own checks.
 _U, _H = "Users", "home"
 HOME_PATH = re.compile(r"(?:/" + _U + r"/|/" + _H + r"/|[A-Za-z]:\\" + _U + r"\\)(?!<|\$|%|\{|USER|NAME|you\b|me\b|name\b|runner\b|Shared\b)[A-Za-z0-9._-]+")
+# A session scratchpad (/private/tmp/claude-<uid>/...) or Claude Code's project folder name for a home
+# folder (-Users-<name>-...): both carry the account and leak from helper scripts copied into the repo.
+SCRATCH = re.compile(r"/private/tmp/claude-\d+|-" + _U + r"-(?!<)[A-Za-z0-9._]+")
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}")
 ALLOWED_EMAIL = re.compile(r"@(?:(?:[A-Za-z0-9-]+\.)*example\.(?:com|org|net)|example|anthropic\.com|"
                            r"users\.noreply\.github\.com|noreply\.github\.com)$", re.I)
@@ -49,6 +52,7 @@ def tracked_files() -> list[Path]:
 
 def findings(text: str) -> list[str]:
     found = [m.group(0) for m in HOME_PATH.finditer(text)]
+    found += [m.group(0) for m in SCRATCH.finditer(text)]
     found += [m.group(0) for m in EMAIL.finditer(text) if not ALLOWED_EMAIL.search(m.group(0))]
     for rx in PHONE:
         found += [m.group(0) for m in rx.finditer(text)]
@@ -60,6 +64,8 @@ class PIIGuardTest(unittest.TestCase):
         u = "/" + _U + "/"
         self.assertTrue(findings(f"core_dir = \"{u}robin/Vault\""))
         self.assertTrue(findings("C:\\" + _U + "\\robin\\vault"))
+        self.assertTrue(findings("/private/tmp/" + "claude-501/s/abc/scratchpad/x.py"))
+        self.assertTrue(findings("projects/-" + _U + "-robin-Vault/tools"))
         self.assertTrue(findings("mail robin" + "@" + "proton.me"))
         pairs = " ".join(["12", "34", "56", "78"])  # made-up numbers, in pieces so this file passes its own check
         self.assertTrue(findings("call +45 " + pairs))

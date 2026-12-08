@@ -1,0 +1,9 @@
+{
+ "pr": 101,
+ "date": "2026-12-01",
+ "title": "Tally's desk, four versions",
+ "what": "Sprite run 1: four desks with the ledger, each painted as one piece over a three-cell guide and cut into cells (a new right-end tile, desk_side_e); swap them with use_art.",
+ "pictures": [
+  "pr101-desks.png"
+ ]
+}

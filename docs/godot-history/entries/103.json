@@ -1,0 +1,9 @@
+{
+ "pr": 103,
+ "date": "2026-12-01",
+ "title": "The map table",
+ "what": "Sprite run 3: one map-table cell that tiles across all 18 cells, in three versions; the vault plan in the Map Room here.",
+ "pictures": [
+  "pr103-map-table.png"
+ ]
+}

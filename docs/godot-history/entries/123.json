@@ -1,0 +1,7 @@
+{
+ "pr": 123,
+ "date": "2026-12-02",
+ "title": "The browser client removed",
+ "what": "The clean break from the proof of concept: the browser game's code is gone (the git tag browser-client-final keeps it), its art lives in art/ for the Godot client, and the server hands out only pictures and fonts. Nothing on screen changes.",
+ "pictures": []
+}

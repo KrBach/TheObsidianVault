@@ -1,0 +1,7 @@
+{
+ "pr": 144,
+ "date": "2026-12-08",
+ "title": "Interact with Vellum: the word parser in the right-click menu",
+ "what": "Right-click Vellum, choose Interact, and type what you want to do (feed cat, pet, look tail…); the scripted parser answers and the cat's own rules decide what happens. The separate pet, feed, play and call items are gone, and a '>' in Tally's talk box is now just text.",
+ "pictures": []
+}

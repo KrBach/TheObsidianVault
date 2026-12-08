@@ -1,8 +1,10 @@
 # The Godot client, as it was built
 
 One entry per pull request with a picture of what changed: the scenario pictures each step stored as
-known-good (scripts/godot_check.py). `history.json` holds the same list; Tally sees it with the
-`game_history` tool. **Add an entry with every PR that changes what the game looks like.**
+known-good (scripts/godot_check.py). The list Tally sees with the `game_history` tool is in `entries/`, one file per PR
+(`entries/<pr>.json`: `{"pr", "date", "title", "what", "pictures"}`, pictures beside this README), so
+two PRs never conflict over it. **Add an entry with every PR that changes what the game looks like.**
+The sections below stop at PR #115; later PRs are in `entries/` only.
 
 ## PR #59: The test harness (2026-11-30)
 

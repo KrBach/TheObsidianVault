@@ -368,12 +368,23 @@ GAME_NAMES = {t["name"] for t in GAME_TOOLS}
 HISTORY = Path(__file__).resolve().parent.parent / "docs" / "godot-history"
 
 
+def history_entries(folder: Path = HISTORY) -> list[dict]:
+    """The Godot rebuild's history, one file per pull request (docs/godot-history/entries/<pr>.json, so
+    PRs never conflict over it), oldest first: by date, then by pr number."""
+    entries = []
+    for f in sorted((folder / "entries").glob("*.json")):
+        try:
+            entries.append(json.loads(f.read_text(encoding="utf-8")))
+        except (OSError, ValueError):
+            continue
+    return sorted(entries, key=lambda e: (str(e.get("date", "")), e["pr"] if isinstance(e.get("pr"), int) else 0))
+
+
 def game_history(pr=None, folder: Path = HISTORY):
-    """The Godot rebuild's history (docs/godot-history/history.json): the list as text, or one pull
-    request's entry with its screenshots as image content blocks Tally can look at."""
-    try:
-        entries = json.loads((folder / "history.json").read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    """The Godot rebuild's history (history_entries): the list as text, or one pull request's entry
+    with its screenshots as image content blocks Tally can look at."""
+    entries = history_entries(folder)
+    if not entries:
         return "There is no history of the Godot rebuild in this copy of the game."
     if pr in (None, ""):
         return "\n".join(f"PR #{e['pr']} ({e['date']}): {e['title']}. {e['what']}" for e in entries) + \

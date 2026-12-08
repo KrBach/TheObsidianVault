@@ -1,0 +1,9 @@
+{
+ "pr": 112,
+ "date": "2026-12-02",
+ "title": "Glow layering",
+ "what": "Glows are drawn in depth order: what stands in front of a fire covers its glow. Left: the brazier's glow on the wall in front of it; right: fixed.",
+ "pictures": [
+  "pr112-glow-before-after.png"
+ ]
+}

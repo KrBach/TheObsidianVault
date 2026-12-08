@@ -1,0 +1,9 @@
+{
+ "pr": 147,
+ "date": "2026-12-08",
+ "title": "Rugs",
+ "what": "Four rugs Tally can lay with place_furniture: a round rug, a square rug (several side by side read as separate mats), and a runner east-west and north-south. Runners meet edge to edge, so a row reads as one rug. They lie flat, are walked over, and Tally can sit or lie on one. Art: Brass's round and square rugs; the runners redrawn so they tile, in red and deep blue.",
+ "pictures": [
+  "pr147-rugs.png"
+ ]
+}

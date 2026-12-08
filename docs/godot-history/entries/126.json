@@ -1,0 +1,7 @@
+{
+ "pr": 126,
+ "date": "2026-12-02",
+ "title": "Smoother on the big floor",
+ "what": "The game lights and draws only what is on screen, and only with the lights that reach it, instead of the whole 89 x 39 floor every frame; and it runs at 30 frames a second to spare the battery. Nothing on screen changes.",
+ "pictures": []
+}
