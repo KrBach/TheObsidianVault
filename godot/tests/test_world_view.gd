@@ -193,6 +193,7 @@ func test_two_rooms_show_their_own_walls_and_floor() -> void:
 	eq(v.wall_name_at(20, 0), "", "the Library back to the vault-wide walls")
 	marble = ["floor", "floor_v1", "floor_v2"].map(func(n): return v.texture("assets/candidates/floor/marble-cream/%s.png" % n))  # the art was loaded afresh
 	check(v.floor_at(39, 3) in marble, "the Hearth keeps its marble")
+	v.free()
 
 
 ## Tally's request (8 Dec): a jamb is drawn as its plain run while its wall is faded (the owner just
@@ -220,6 +221,7 @@ func test_a_faded_wall_draws_no_jamb() -> void:
 	for key in v._jambs_mirrored:
 		var xy: PackedStringArray = key.split(",")
 		eq(v.wall_drawn_at(int(xy[0]), int(xy[1]), false)[1], true, "mirrored at %s" % key)
+	v.free()
 
 
 ## Tally's request (8 Dec, item 4): rugs lie flat on the floor, are walked over, draw from their own

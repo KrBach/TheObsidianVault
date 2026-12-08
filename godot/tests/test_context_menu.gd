@@ -68,6 +68,7 @@ func test_vellum_has_interact_and_no_separate_tends() -> void:
 	eq(labels(m), ["Look at %s" % n, "Interact with %s…" % n])
 	eq(m["opts"][1][1], "interact:cat")
 	check(not m["opts"].any(func(o): return str(o[1]).begins_with("cat:")), "no pet, feed, play or call items")
+	v.free()
 
 
 ## Tally's request (8 Dec): the desk moves. With it one step south, the desk still offers talking to
