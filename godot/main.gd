@@ -773,6 +773,7 @@ func _show_dialog(who) -> void:
 		_left.show_person(_res.cat_name.capitalize() if _res else "Vellum", _cat_card["colour"], _cat_card["image"])
 		_left.set_blink(_cat_card.get("blink"), _cat_card.get("blink_half"), _cat_card.get("pace", {}))
 		_left.set_sound(_cat_card.get("sound"))
+		_left.set_eyes_closed(_res != null and _res.cat.get("sleeping", false))  # asleep: eyes shut, no blinking
 		_left.modulate.a = 1.0
 	elif who is Dictionary:
 		_left.show_thing(who.get("name", ""), who.get("sprite"))
@@ -1885,6 +1886,7 @@ func _parse_cat(text: String) -> void:
 	if res["status"] == 200:
 		_res.apply(got, "player", Time.get_ticks_msec(), Time.get_unix_time_from_system() * 1000.0)
 		_save_cat()
+		_left.set_eyes_closed(_res.cat.get("sleeping", false))  # it may have woken up
 	_busy = false
 	_line.editable = true
 	if _talking:

@@ -156,3 +156,19 @@ func test_vellums_portrait_and_overlays_match_tallys_rules() -> void:
 				tip_black += 1
 	check(white_right > 150 and white_left == 0, "one white forepaw, on the viewer's right (%d / %d)" % [white_right, white_left])
 	check(tip_black >= 30, "a black tail tip that shows (%d px)" % tip_black)
+
+
+func test_asleep_vellums_card_keeps_its_eyes_shut() -> void:
+	var art := repo().path_join("art/characters/vellum/")
+	var card = PortraitCard.new()
+	card.set_blink(Image.load_from_file(art + "portrait_blink.png"), Image.load_from_file(art + "portrait_blink_half.png"), {"every": [5, 10]})
+	card.set_eyes_closed(true)
+	for i in 60 * 30:
+		card._process(1.0 / 60.0)
+		check(card.blinking(), "eyes shut the whole time")
+		if not card.blinking():
+			break
+	card.set_eyes_closed(false)
+	check(not card.blinking(), "awake: eyes open again")
+	card.free()
+

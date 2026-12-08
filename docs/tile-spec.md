@@ -308,6 +308,12 @@ code per piece. (The browser shows the plain file.)
     `walk-8-frames` template, **one cycle per cell** (iso `"walk_cells": 1`; the default is 2), with
     the standing rules in every frame: the white left forepaw, 2 px, tracked frame to frame where it
     shows; no other white; the other feet #6e7784 or darker; the black tail tip; the two ambers.
+  - **Vellum asleep (Tally approved, 9 Dec):** `characters/vellum/sleep/sleep_f1.png` and `_f2.png`, a
+    curled ball, nose in the tail, the black tip lying over the muzzle with a lighter rim, the white
+    forepaw clear at the front. One pose, never mirrored. It breathes: frame 2 raises only the top edge
+    by a pixel, each frame held 1.5 s. On a lap it sits `LAP_SINK` (6 px) lower, on the knees, so the
+    face shows. While Vellum is asleep its card keeps the closed-eye frame and does not blink. A cat
+    without sleep frames keeps the drawn loaf.
 - Pictures from `godot_check.py` stand still at time 0, so they show frame 0.
 - To look at new art in place: `godot --path godot -- --offline <examples> --scenario world --at x,y
   --shot out.png` stands you at x,y first; `--time t` sets the clock (shots at several times show a
