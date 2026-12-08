@@ -287,6 +287,13 @@ code per piece. (The browser shows the plain file.)
   - **In the game (#159):** the frame is picked by distance walked, a cycle of the frames every two cells;
     a figure with no walk frames glides on its standing picture. The mage's walk is PixelLab's
     `walking-8-frames` template on its character, all eight facings.
+  - **Tally and Vellum (Tally approved, 8 Dec):** all eight facings drawn, none mirrored. Tally's walk
+    is the same template on Tally's own skeleton (skeleton-v3), with a half arm swing in W, E and SE so
+    the ledger stays under the arm; the ledger in W is a flat 5x7 book with a spine, and N, NE and NW
+    show a parchment edge (N and NE a brass glint under the belt too). Vellum's is the cat
+    `walk-8-frames` template, **one cycle per cell** (iso `"walk_cells": 1`; the default is 2), with
+    the standing rules in every frame: the white left forepaw, 2 px, tracked frame to frame where it
+    shows; no other white; the other feet #6e7784 or darker; the black tail tip; the two ambers.
 - Pictures from `godot_check.py` stand still at time 0, so they show frame 0.
 - To look at new art in place: `godot --path godot -- --offline <examples> --scenario world --at x,y
   --shot out.png` stands you at x,y first; `--time t` sets the clock (shots at several times show a

@@ -238,7 +238,8 @@
      "eyes": "#e0a030",
      "paw": "#e8e2d6",
      "shape": "cat",
-     "tip": "#141218"
+     "tip": "#141218",
+     "walk_cells": 1
     },
     "name": "Vellum",
     "portrait": {
@@ -2290,7 +2291,7 @@
     }
    ]
   },
-  "vault_stamp": "8a58c66e7cf1862b"
+  "vault_stamp": "bfaf581bb003c4df"
  },
  "method": "GET",
  "path": "/api/world",
