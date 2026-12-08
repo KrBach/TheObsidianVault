@@ -142,6 +142,8 @@ paperdolls: the character creator will offer more of them, all in this one forma
   (Tally: slate blue with darker folds), not an outline, which looks cut out and flickers when walking.
 - Poses (sitting, lying) still use the placeholder handling on the standing picture until a character
   has pose art.
+- **Vellum** is `vellum` (Tally's choice and approval, 8 Dec): one white left forepaw, 2 px where it can be
+  seen, a black tail tip in every facing. Asleep it is still drawn as a loaf until it has sleeping art.
 
 ## Wall variants
 

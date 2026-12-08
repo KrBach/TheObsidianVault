@@ -1784,7 +1784,7 @@ func _standing_order() -> Array:
 
 
 ## Vellum, drawn small in its own colours (iso: color, eyes, paw, tip): curled up asleep, else sitting
-## with its tail up. A simple stand-in for the browser's drawCat until there is a sprite.
+## with its tail up. Awake, a cat with iso.character stands in its picture (docs/tile-spec.md, "Characters").
 ## The errand imp until it has a sprite (iso.js drawImp): small, soot-coloured, horned, in a hurry; a
 ## rolled report when it brings one back, and a hop with the paper fluttering up at the board.
 func _draw_imp(e: Dictionary, at: Vector2, iso: Dictionary, light: Vector3) -> void:
@@ -1825,7 +1825,13 @@ func _draw_cat(e: Dictionary, at: Vector2, iso: Dictionary, light: Vector3) -> v
 	var tip := Lighting.lit(Palette.col(iso.get("tip", "#141218")), light, 1.4)
 	var paw := Lighting.lit(Palette.col(iso.get("paw", "#e8e2d6")), light, 1.0)
 	_ellipse(at, Vector2(8, 4), Color(0, 0, 0, 0.35))
-	if e.get("sleeping", false):  # a loaf, nose to tail
+	if iso.has("character") and not e.get("sleeping", false):  # awake: Vellum's picture for the way it faces
+		var cf := character_frame(str(iso["character"]), str(e.get("facing", "south")))
+		if cf[0]:
+			_draw_lit(cf[0], at - cf[1], 1.0, Lighting.sprite_factor(light))
+			_canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
+			return
+	if e.get("sleeping", false):  # a loaf, nose to tail (drawn until Vellum has sleeping art)
 		_ellipse(at + Vector2(0, -4), Vector2(8, 5), body)
 		_ellipse(at + Vector2(4, -6), Vector2(4, 3.5), dark)
 		_canvas.draw_line(at + Vector2(-7, -2), at + Vector2(3, -1), tip, 2.0)
