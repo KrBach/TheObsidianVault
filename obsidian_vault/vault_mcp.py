@@ -308,7 +308,9 @@ GAME_TOOLS = [
         "description": (
             "Put a piece of furniture on a floor tile, or swap one for another. The vault is yours to arrange. "
             "The change is checked against the map rules (every room reachable, doors open, braziers against a wall) "
-            "and refused with the reason if it breaks one. Walls, doors, shelves and your desk cannot be moved. "
+            "and refused with the reason if it breaks one. Walls, doors and shelves cannot be moved. "
+            "Your desk can: item 'desk', with x, y the cell for its middle (its ends go one cell west and east, on the "
+            "ground floor); the ledger, your place behind it (the 'desk' place) and what stands on it go with it. "
             "Each piece brings its own light wherever it goes (a brazier's orange, an orb's blue). "
             "A column is a free-standing stone pillar: solid like a wall, allowed next to walls, for framing an arch or a doorway."
         ),
@@ -320,7 +322,7 @@ GAME_TOOLS = [
     },
     {
         "name": "clear_furniture",
-        "description": "Remove a movable piece of furniture, leaving bare floor.",
+        "description": "Remove a movable piece of furniture, leaving bare floor. (Your desk moves with place_furniture; it is not cleared.)",
         "inputSchema": _schema({"x": I, "y": I, "level": LEVEL}, ["x", "y"]),
     },
     {

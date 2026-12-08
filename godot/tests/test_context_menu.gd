@@ -68,4 +68,34 @@ func test_vellum_has_interact_and_no_separate_tends() -> void:
 	eq(labels(m), ["Look at %s" % n, "Interact with %s…" % n])
 	eq(m["opts"][1][1], "interact:cat")
 	check(not m["opts"].any(func(o): return str(o[1]).begins_with("cat:")), "no pet, feed, play or call items")
+
+
+## Tally's request (8 Dec): the desk moves. With it one step south, the desk still offers talking to
+## Tally at their place behind it, and Vellum still finds it when the ledger is busy.
+func test_a_moved_desk_still_works() -> void:
+	const Residents := preload("res://world/residents.gd")
+	var ex = JSON.parse_string(FileAccess.get_file_as_string(repo().path_join("tests/api_examples/world_owner.json")))
+	var w: Dictionary = ex["body"]
+	var map: Array = w["map"]
+	var mid := Vector2i(-1, -1)
+	for y in map.size():
+		var x := String(map[y]).find("d")
+		if x >= 0 and w["legend"].get("d") == "desk":
+			mid = Vector2i(x, y)
+			break
+	check(mid.x >= 0, "the desk on the map")
+	var row: String = map[mid.y]
+	map[mid.y] = row.substr(0, mid.x - 1) + "..." + row.substr(mid.x + 2)
+	var below: String = map[mid.y + 1]
+	map[mid.y + 1] = below.substr(0, mid.x - 1) + "edD" + below.substr(mid.x + 2)
+	w["tally"] = [mid.x, mid.y]  # the place behind it, one step south too
+	var v = WorldView.new()
+	v.set_world(w, repo().path_join("art"))
+	v.place_player(Vector2i(mid.x, mid.y + 2))
+	v.tally.merge({"x": mid.x, "y": mid.y}, true)
+	var m := Menu.options(v, Vector2i(mid.x, mid.y + 1))
+	check("Talk to Tally across the desk" in labels(m), str(labels(m)))
+	var r = Residents.new(v.world, {"player": v.player, "tally": v.tally}, 0.0, 1.8e12, 3)
+	var desks: Array = r.cells_where(func(c): return r.id_at(c) == "desk")
+	eq(desks, [Vector2i(mid.x, mid.y + 1)], "Vellum finds the desk where it is now")
 	v.free()
