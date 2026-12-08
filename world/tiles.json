@@ -1186,7 +1186,7 @@
       "name": "Tally",
       "desc": "Tally, keeper of the ledger. A careful cartographer's apprentice.",
       "iso": {
-        "sprite": "sprites/tally_v2.png",
+        "character": "tally",
         "color": "#2f8f86",
         "hood": true,
         "glow": "#5fe0d0",

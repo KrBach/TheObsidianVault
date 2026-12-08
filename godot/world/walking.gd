@@ -72,6 +72,7 @@ static func glide(e: Dictionary, pace_ms: float, delta: float) -> void:
 		at = to
 	else:
 		at = at.move_toward(to, delta * 1000.0 / maxf(pace_ms, 1.0))
+	e["walked"] = float(e.get("walked", 0.0)) + Vector2(float(e["rx"]), float(e["ry"])).distance_to(at)  # cells, for walk frames
 	e["rx"] = at.x
 	e["ry"] = at.y
 	e["moving"] = at != to

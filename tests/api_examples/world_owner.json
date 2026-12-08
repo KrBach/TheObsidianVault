@@ -284,6 +284,7 @@
     "fg": "#5fe0d0",
     "glyph": "\u03c4",
     "iso": {
+     "character": "tally",
      "color": "#2f8f86",
      "glow": "#5fe0d0",
      "hood": true,
@@ -292,7 +293,6 @@
       "radius": 2.5,
       "strength": 0.35
      },
-     "sprite": "sprites/tally_v2.png",
      "states": {
       "speaking": {
        "fps": 8,
@@ -2290,7 +2290,7 @@
     }
    ]
   },
-  "vault_stamp": "19068eefaeb120e7"
+  "vault_stamp": "8a58c66e7cf1862b"
  },
  "method": "GET",
  "path": "/api/world",
