@@ -1,0 +1,9 @@
+{
+ "pr": 82,
+ "date": "2026-12-01",
+ "title": "A bigger talk box",
+ "what": "A wider, taller talk box with a Close button and the keys in its frame (Esc: close, Enter: send, Shift+Enter: new line); the text gets smaller where the window is scaled up enough to keep it crisp, and E makes the box larger still.",
+ "pictures": [
+  "pr82-talk.png"
+ ]
+}

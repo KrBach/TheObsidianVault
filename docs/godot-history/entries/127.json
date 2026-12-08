@@ -1,0 +1,9 @@
+{
+ "pr": 127,
+ "date": "2026-12-02",
+ "title": "Debug mode: performance numbers",
+ "what": "Esc menu, Debug mode: small numbers in the top right corner (frames per second, how long the map, its light and the furniture take to draw, cells and lights on screen, draw calls, nodes, memory, video memory, free disk) and a line every 5 seconds in a log for Builder. Off by default.",
+ "pictures": [
+  "pr127-debug-readout.png"
+ ]
+}

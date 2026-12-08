@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import tempfile
+import json
 import unittest
 from pathlib import Path
 
@@ -79,6 +80,22 @@ class GameHistoryToolTest(unittest.TestCase):
         self.assertTrue(base64.b64decode(images[0]["data"]).startswith(b"\x89PNG"))
         self.assertIn("No entry", vault_mcp.call_game(None, "game_history", {"pr": 1}))
 
+    def test_history_entries_are_one_file_per_pr_and_well_formed(self):
+        # one file per PR, so two PRs never conflict over the history (it was one list, history.json)
+        from obsidian_vault import vault_mcp
+        folder = vault_mcp.HISTORY
+        self.assertFalse((folder / "history.json").exists(), "entries live in entries/<pr>.json now")
+        entries = vault_mcp.history_entries()
+        self.assertGreater(len(entries), 60)
+        for f in sorted((folder / "entries").glob("*.json")):
+            e = json.loads(f.read_text(encoding="utf-8"))
+            self.assertEqual(sorted(e), ["date", "pictures", "pr", "title", "what"], f.name)
+            self.assertEqual(f.stem, str(e["pr"]), f"{f.name} holds PR {e['pr']}")
+            for pic in e["pictures"]:
+                self.assertTrue((folder / pic).is_file(), f"{f.name}: {pic} is missing")
+        keys = [(e["date"], e["pr"] if isinstance(e["pr"], int) else 0) for e in entries]
+        self.assertEqual(keys, sorted(keys), "oldest first")
+
     def test_the_server_passes_image_blocks_through(self):
         from obsidian_vault import vault_mcp
 
@@ -90,9 +107,3 @@ class GameHistoryToolTest(unittest.TestCase):
         self.assertEqual(kinds, ["text", "image"])
         self.assertFalse(out["result"]["isError"])
 
-    def test_every_picture_in_the_history_exists(self):
-        folder = Path(__file__).resolve().parents[1] / "docs" / "godot-history"
-        import json
-        for e in json.loads((folder / "history.json").read_text(encoding="utf-8")):
-            for f in e["pictures"]:
-                self.assertTrue((folder / f).is_file(), f)

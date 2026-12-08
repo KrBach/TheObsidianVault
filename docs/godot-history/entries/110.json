@@ -1,0 +1,7 @@
+{
+ "pr": 110,
+ "date": "2026-12-02",
+ "title": "The plan's real usage",
+ "what": "Tally's usage line leads with the plan's own figures (the 5-hour block and the week, from Claude Code's rate_limit_event) before the API-price estimate.",
+ "pictures": []
+}

@@ -1,0 +1,7 @@
+{
+ "pr": 135,
+ "date": "2026-12-03",
+ "title": "Atlases and quick reloads",
+ "what": "Each floor's standing art (every frame, its glow masks, and the colours of the plain boxes) sits in one texture, and the boxes are drawn as batched quads: the crowded bench room went from about 830 draw calls a frame to about 100. A world reload (Tally places a piece or hangs a painting) went from about 480 ms to about 100 ms, so the half-second stall in the morning log is gone. Pictures differ from before by at most one step of colour.",
+ "pictures": []
+}

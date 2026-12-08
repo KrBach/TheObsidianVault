@@ -1,0 +1,7 @@
+{
+ "pr": 132,
+ "date": "2026-12-02",
+ "title": "A frame budget",
+ "what": "godot_check now times a crowded Hearth (three times its furniture and lights, Tally, Vellum and the owner) with the frame cap off, and fails a change that makes drawing slower or adds draw calls past the budget. First numbers: about 18 ms of drawing and 838 draw calls a frame; Tally's aim is a 16 ms frame.",
+ "pictures": []
+}

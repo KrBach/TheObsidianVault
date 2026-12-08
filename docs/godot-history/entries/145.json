@@ -1,0 +1,7 @@
+{
+ "pr": 145,
+ "date": "2026-12-08",
+ "title": "Tally's desk moves",
+ "what": "Tally can move the desk with place_furniture (item 'desk', the cell for its middle). It moves as one piece, and Tally's place behind it, the 'desk' place and whatever stands on it go with it; Vellum still finds it, and it can never be cleared.",
+ "pictures": []
+}

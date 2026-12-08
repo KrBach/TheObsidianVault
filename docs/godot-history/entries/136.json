@@ -1,0 +1,7 @@
+{
+ "pr": 136,
+ "date": "2026-12-03",
+ "title": "Pixel-snapped camera",
+ "what": "Everything 2D snaps to whole screen pixels (Godot's 2D snapping), so the pixel art stays crisp and slides evenly while the camera glides after the owner, still at 30 frames a second. Edges of glows, window glass and buttons moved by at most a pixel.",
+ "pictures": []
+}

@@ -1,0 +1,9 @@
+{
+ "pr": 87,
+ "date": "2026-12-01",
+ "title": "The test room",
+ "what": "The test room (F9, or the game menu): pick a tile and see its drop-in file next to the art drawn without it, at every zoom, in the dark, in bright light and by a fire, with a third column without the file's glow mask (here the glint floor).",
+ "pictures": [
+  "pr87-testroom.png"
+ ]
+}

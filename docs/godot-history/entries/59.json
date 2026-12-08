@@ -1,0 +1,9 @@
+{
+ "pr": 59,
+ "date": "2026-11-30",
+ "title": "The test harness",
+ "what": "The Godot client's first screen: it starts the game's server and checks it; scenario pictures begin here.",
+ "pictures": [
+  "pr59-shell.png"
+ ]
+}

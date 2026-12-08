@@ -1,0 +1,9 @@
+{
+ "pr": 86,
+ "date": "2026-12-01",
+ "title": "The Settings window",
+ "what": "The Settings window from the game menu: the vault folders (found or not), the browser for session errands, when the talk closes when idle, and the usage limits the errand queue keeps to (here with made-up values).",
+ "pictures": [
+  "pr86-settings.png"
+ ]
+}

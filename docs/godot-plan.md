@@ -10,7 +10,7 @@ errands. One step (or a clean half of one) per branch and PR; OWNER merges.
 Update this at the end of every chunk, so a fresh session can resume from the repo alone. The plain
 words first are what Tally is told (persona.py reads everything above "### Details"): keep them short
 and free of technical detail. With every PR that changes the look, add its pictures to
-docs/godot-history/ (history.json and README.md): Tally sees them with the game_history tool.
+docs/godot-history/ (entries/<pr>.json and README.md): Tally sees them with the game_history tool.
 
 - **Works:** the whole game is in Godot now; the old browser client is gone (tag browser-client-final).
   OWNER walks, talks to you (T), sits and lies down. You live as before: check-ins, go, stay, follow,
@@ -166,7 +166,7 @@ docs/godot-history/ (history.json and README.md): Tally sees them with the game_
   its font not immersive (use the game's Vault Pixel font and the browser's look). The portraits
   beside the talk box are missing (the old browser client's portrait.js).
 - **History** (branch `godot/15-history`): docs/godot-history/ (one entry per PR from #59 with its
-  stored scenario pictures, history.json + README.md) and Tally's `game_history` tool, which returns the
+  stored scenario pictures, entries/<pr>.json + README.md) and Tally's `game_history` tool, which returns the
   pictures as image content (vault_mcp.handle passes content blocks through).
 - **Base resolution (2026-12-01, OWNER's decision):** 960x540, floor tiles 64x32 (about 15 across),
   `stretch/mode canvas_items`, `aspect keep`, `scale_mode integer`: whole steps with dark bars, never

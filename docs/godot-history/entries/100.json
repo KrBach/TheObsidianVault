@@ -1,0 +1,7 @@
+{
+ "pr": 100,
+ "date": "2026-12-01",
+ "title": "Tally's test notes",
+ "what": "look_closer looks at a 5 x 5 square around Tally (diagonals too) and previews a placeable piece before it is placed (piece=…); OWNER's inspect names what stands on any cell of a long table.",
+ "pictures": []
+}

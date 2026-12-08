@@ -1,0 +1,7 @@
+{
+ "pr": 146,
+ "date": "2026-12-08",
+ "title": "Settle finds the chair just placed",
+ "what": "When Tally places a chair and settles in the same reply, the game now loads the changed room before acting on the settle, so Tally sits in the new chair underfoot instead of walking to the chair by the pool.",
+ "pictures": []
+}
