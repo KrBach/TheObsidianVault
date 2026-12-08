@@ -29,8 +29,6 @@ const TALLY_STEP_MS := 380.0  # Tally's (TallyMind.STEP_MS)
 const TH := 32
 ## Flat things are drawn with the floor; only things that stand up are depth-sorted (as in iso.js).
 const STUMP := 6.0  # how high a wall cut away in front of the owner still stands, in pixels
-const STUMP_FACE := Color(0.16, 0.13, 0.17)  # its cut face: the dark core of the wall
-const STUMP_RIM := Color(0.42, 0.38, 0.36)  # and the cut stone along its front edges
 const FLAT := ["floor", "glint", "inlay", "door", "edge", "mat", "rug", "papers", "pool", "stairs"]
 const MAX_VARIANTS := 9
 const BASE_WEIGHT := 3  # the plain floor.png is this many times as common as each _vN file
@@ -1405,7 +1403,7 @@ func _draw_standing(x: int, y: int, id: String, piece: Vector2i = Vector2i(-1, -
 			mirrored = piece_drawn[1]
 	if s[0] and cut and (id == "wall" or id == "window"):  # cut away to a stump, its cut face on top (Tally's 8 Dec item 11)
 		_draw_sprite(s[0], at_anchor(id, s), at, _factor(id, s, light), 1.0, mirrored, at.y - STUMP)
-		_stump_top(at + Vector2(0, -STUMP), light)
+		_stump_cap(s[0], at_anchor(id, s), at, _factor(id, s, light), mirrored)
 		return
 	if s[0]:
 		var factor := _factor(id, s, light)
@@ -1433,18 +1431,18 @@ func _draw_standing(x: int, y: int, id: String, piece: Vector2i = Vector2i(-1, -
 	_box(at, f, h, Palette.col(iso.get("color", "iron")), light, alpha)
 
 
-## The cut face on top of a wall cut down to a stump: a dark diamond the size of the cell. In iso it also
-## covers the faces above the stump's height, so the cut reads level.
-func _stump_top(c: Vector2, light: Vector3) -> void:
-	var w := View.TW / 2.0
-	var h := View.TH / 2.0
-	var rim := PackedVector2Array([c + Vector2(0, -h), c + Vector2(w, 0), c + Vector2(0, h), c + Vector2(-w, 0)])
-	var core := PackedVector2Array([c + Vector2(0, -h), c + Vector2(w - 3, 0), c + Vector2(0, h - 2), c + Vector2(-w + 3, 0)])
-	for part in [[rim, STUMP_RIM], [core, STUMP_FACE]]:  # a lighter stone edge along its front, the dark core inside
-		if _shading:
-			_shaded_polygon(part[0], part[1], 1.0, 1.0)
-		else:
-			_canvas.draw_colored_polygon(part[0], Lighting.lit(part[1], light, 1.0))
+## The top of a wall cut down to a stump: the wall's own stone cap (the top TH rows of its sprite),
+## lowered onto the stump, so a cut wall reads as a low wall of the same stone and a thick block of
+## walls as a low plinth, not a dark slab (Kristian, 8 Dec, after #153).
+func _stump_cap(tex: Texture2D, anchor_scale: Array, at: Vector2, factor: Color, mirrored: bool) -> void:
+	var k: float = anchor_scale[1]
+	var a: Vector2 = anchor_scale[0]
+	if mirrored:
+		a.x = tex.get_width() - a.x
+	var pos := at - a * k
+	var drop := (tex.get_height() - View.TH) * k - STUMP  # the wall's height above its floor, less the stump
+	pos.y += drop
+	_draw_lit(tex, pos, k, factor, pos.y + View.TH * k, 1.0, mirrored)
 
 
 ## The point in a sprite placed on the tile's diamond centre, and its scale: [anchor, scale]. Drop-in
