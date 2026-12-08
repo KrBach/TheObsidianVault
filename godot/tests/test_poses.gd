@@ -92,3 +92,20 @@ func test_a_check_in_rest_settles_and_a_save_restores_the_pose() -> void:
 	again.tally["y"] = saved["y"]
 	again.restore(saved, 0, 0)
 	eq(again.pose_how(), "lie", "still lying after a restart")
+
+
+## Tally's request (8 Dec): Tally stood at the desk, placed a chair there and settled (sit, item chair, no
+## place), and sat in the chair by the pool: the settle came before the new map. With the chair on the
+## map (main.gd now holds an intent until the changed room is loaded), the chair underfoot is the nearest.
+func test_a_chair_placed_underfoot_is_the_one_settled_in() -> void:
+	var m := mind()
+	var w := world()
+	w["status"]["tick_minutes"] = 6.0
+	var row: String = w["map"][4]
+	w["map"][4] = row.substr(0, 44) + "H" + row.substr(45)  # a chair_ne where Tally stands
+	eq(w["legend"]["H"], "chair_ne")
+	m.set_world(w)
+	m.apply_intent({"kind": "settle", "how": "sit", "item": "chair", "why": "trying the new chair"}, 1000)
+	walk(m, 1000, 20)
+	eq(m.cell(), Vector2i(44, 4), "in the chair underfoot")
+	eq(m.pose_how(), "sit")

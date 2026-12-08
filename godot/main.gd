@@ -61,6 +61,10 @@ var _hint: Label
 var _tall := false  # the larger talk box (E, or the menu)
 var _talking := false
 var _interact_with := ""  # "cat" while the talk box is the word parser's (Interact in the right-click menu)
+
+
+var _world_loading := false  # a "world" event is fetching the changed rooms: an intent waits for it
+var _held_intent = null  # the intent that came while it did (a settle in the chair just placed)
 var _busy := false
 var _reply_from := -1  # where Tally's reply starts in the log's text, while it streams
 var _mind: RefCounted  # Tally's own movement (world/tally_mind.gd)
@@ -855,7 +859,9 @@ func _on_talk_event(ev: Dictionary) -> void:
 			_last_reply += str(ev.get("text", ""))
 			_log.append_text(_escape(str(ev.get("text", ""))))
 		"intent":  # Tally said where they will be: go, stay, follow…
-			if _mind:
+			if _world_loading:  # Tally changed the room in the same reply: act on the new one
+				_held_intent = ev
+			elif _mind:
 				_mind.apply_intent(ev, Time.get_ticks_msec())
 		"action":
 			_log.append_text("\n[color=#a89a78]%s[/color]\n" % _escape(str(ev.get("text", ""))))
@@ -871,7 +877,12 @@ func _on_talk_event(ev: Dictionary) -> void:
 					_res.apply(c, "tally", Time.get_ticks_msec(), Time.get_unix_time_from_system() * 1000.0)
 			_save_cat()
 		"world":  # Tally changed the room, or a piece's art (use_art): draw it again
+			_world_loading = true
 			await _reload_world()
+			_world_loading = false
+			if _held_intent != null and _mind:  # a settle or go from the same reply, on the room as it is now
+				_mind.apply_intent(_held_intent, Time.get_ticks_msec())
+			_held_intent = null
 
 
 ## Where everyone is, for Tally (the browser's game-state line, shortened for now).
