@@ -237,7 +237,8 @@ class Game:
         return {"owner": self.cfg.owner, "companion": self.cfg.companion, "owner_portrait": self.cfg.owner_portrait}
 
     def cat_parse(self, payload: dict) -> dict:
-        """A '>' line for Vellum: the scripted parser (vellum.py), never a model."""
+        """A line for Vellum from the right-click menu's Interact: the scripted parser (vellum.py), never a model.
+        (Since 8 Dec a '>' in the talk box is plain text to Tally or Brass, Tally's request.)"""
         self.vellum.companion = self.cfg.companion
         self.vellum.archive_dir = self.cfg.core_dir / "archive" if self.cfg.core_dir else None
         cat = payload.get("cat") if isinstance(payload.get("cat"), dict) else None
@@ -454,13 +455,8 @@ def make_handler(game: Game, token: str):
                 except CatError as e:
                     return self._json({"ok": False, "error": str(e)}, HTTPStatus.BAD_REQUEST)
 
-            if self.path == "/api/cat/parse":  # a '>' line for Vellum: scripted, never a model
+            if self.path == "/api/cat/parse":  # a line typed after "Interact with Vellum": scripted, never a model
                 return self._json(game.cat_parse(payload))
-
-            # A '>' line is always for the parser, whoever the talk box was open to: it never reaches a model.
-            if self.path in ("/api/talk", "/api/brass/talk") and str(payload.get("text", "")).lstrip().startswith(">"):
-                res = game.cat_parse(payload)
-                return self._json({**res, "reply": res["text"], "parser": True})
 
             if self.path.startswith("/api/cat/") and self.path.split("/")[-1] in CAT_ACTIONS:
                 try:

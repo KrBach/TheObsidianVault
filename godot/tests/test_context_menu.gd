@@ -54,3 +54,18 @@ func test_descriptions() -> void:
 	check(Menu.look_around(v, Vector2i(44, 8)).begins_with("The Hearth."), Menu.look_around(v, Vector2i(44, 8)))
 	eq(Menu.options(v, Vector2i(-5, -5)), {}, "off the map")
 	v.free()
+
+
+## Tally's request (8 Dec): the word parser does the work. Vellum's menu is Look and Interact, with no
+## separate pet, feed, play or call items.
+func test_vellum_has_interact_and_no_separate_tends() -> void:
+	const Residents := preload("res://world/residents.gd")
+	var v := view()
+	var r = Residents.new(v.world, {"player": v.player, "tally": v.tally}, 0.0, 1.8e12, 3)
+	v.residents = r
+	var m := Menu.options(v, Vector2i(r.cat["x"], r.cat["y"]))
+	var n: String = r.cat_name
+	eq(labels(m), ["Look at %s" % n, "Interact with %s…" % n])
+	eq(m["opts"][1][1], "interact:cat")
+	check(not m["opts"].any(func(o): return str(o[1]).begins_with("cat:")), "no pet, feed, play or call items")
+	v.free()
