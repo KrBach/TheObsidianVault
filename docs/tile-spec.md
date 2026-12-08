@@ -80,7 +80,7 @@ outside it is transparent padding, so the anchor stays at (32, height − 16).
   motif at each quarter, so the joins fall in plain field). `rug_runner_y` is `rug_runner` flipped
   left to right; a version brings both files.
 
-## Scale guide (being tuned)
+## Scale guide (agreed 8 Dec)
 
 Every figure, animation and piece of furniture is drawn to one scale, so a person fits the chair they
 sit in and the door they walk through. The numbers live in `godot/ui/scale_guide.json`, in two sets:
@@ -96,8 +96,29 @@ down. Tab switches now/proposed, 1 and 2 zoom 1x/1.5x, and F5 reads the file aga
 - **Heights** are in art pixels above the floor (a 50 px person: 1 px is about 3.4 cm upright).
   `figure_seated` is the top of a seated figure's head above its seat. `door` is the opening; the wall
   above it closes the doorway.
-- Until the guide is agreed, keep making art at today's sizes (above); the guide replaces them once
-  Kristian signs it off.
+- **Agreed 8 Dec (Kristian, after walking the scale room).** New art is drawn to the guide. Today's
+  art keeps the sizes above until it is redrawn; replace a piece only by one drawn to the guide.
+
+The agreed numbers (the `proposed` set), in art pixels above the floor:
+
+| What | Height | Today |
+|---|---|---|
+| Standing figure, top of head | 50 | 45 |
+| Seated figure, head top above the seat | 33 | 30 |
+| Head | 11 | 10 |
+| Chair seat / chair back | 13 / 28 | 9 / 17 |
+| Couch seat / back / arm | 12 / 24 / 17 | 7 / 14 / 10 |
+| Bench seat | 13 | 8 |
+| Bed top / headboard | 14 / 30 | 8 / 14 |
+| Table, desk | 22 | 13, 16 |
+| Mantel | 38 | 34 |
+| Door opening | 62 | 56 |
+| Wall | 72 | 56 |
+| Vellum sitting / lying / length | 20 / 8 / 22 | 23 / 9 / 16 |
+
+Footprints in cells: chair 1, two-seat couch 2, three-seat couch 3, bench 2 (a seat per cell), bed 1 × 2,
+desk 3. A wall piece drawn to the guide is 64 × 104 (72 + 32); the doorway's jambs and lintel leave a
+62 px opening.
 
 ## Wall variants
 
