@@ -32,3 +32,18 @@ func test_a_missing_facing_falls_back_to_south_and_a_missing_character_to_none()
 
 func Walking_facings() -> Array:
 	return preload("res://world/walking.gd").FACINGS.values()
+
+
+## Walk frames (docs/tile-spec.md, "Walking figures"): 8 per facing, a cycle every two cells walked.
+func test_the_mage_walks_with_eight_frames_a_facing_paced_by_distance() -> void:
+	var v = WorldView.new()
+	v.web_dir = repo().path_join("art")
+	for f in Walking_facings():
+		eq(v.character_walk("mage", f).size(), 8, "8 walk frames, %s" % f)
+	var frames: Array = v.character_walk("mage", "south-east")
+	eq(WorldView.walk_frame(frames, 0.0), frames[0], "a contact pose at the start")
+	eq(WorldView.walk_frame(frames, 0.25), frames[1], "a frame every quarter cell")
+	eq(WorldView.walk_frame(frames, 1.0), frames[4], "the other foot at one cell")
+	eq(WorldView.walk_frame(frames, 2.0), frames[0], "round again after two cells")
+	eq(v.character_walk("nobody", "south"), [], "no walk frames: the standing picture")
+	v.free()
