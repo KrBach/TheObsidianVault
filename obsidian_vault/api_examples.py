@@ -147,7 +147,7 @@ def write(out_dir: Path = OUT_DIR) -> list[Path]:
 # items' shapes. Some objects are maps keyed by data (tile ids, glyphs, room ids): their keys change
 # whenever the map does, so only the shape of their values counts.
 
-MAP_LIKE = {"tiles", "creatures", "legend", "places", "rooms", "presets", "pieces"}  # by the key's own name, at any depth
+MAP_LIKE = {"tiles", "creatures", "legend", "places", "rooms", "presets", "pieces", "lights"}  # by the key's own name, at any depth
 
 
 def shape(value, path: str = ""):

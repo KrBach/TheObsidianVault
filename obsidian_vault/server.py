@@ -157,6 +157,7 @@ class Game:
         # drop-in sprites (docs/tile-spec.md): art/assets/, with the chosen art versions swapped in (art.py)
         world["asset_paths"] = self.art.resolve(list_assets())
         world["assets"] = list(world["asset_paths"])
+        self.art.apply_lights(world)  # a chosen version may bring its own light colour (a warm lantern)
         world["paintings"] = self.atelier.hung(None)  # Tally's paintings on every floor's walls (atelier.py)
         cr = world.get("creatures", {})
         if "player" in cr:

@@ -60,8 +60,9 @@ outside it is transparent padding, so the anchor stays at (32, height − 16).
     unlike walls it has no variants by neighbour.
   - `graph_node`, `cat_bowl`, `quill_toy`: no height set in tiles.json; 64 × 32 plus whatever stands up
   - Taller is allowed: the extra height simply reaches further up the screen.
-- **Multi-cell pieces** other than the desk (`map_table`, `fireplace`, `couch`, `bed`, shelf runs) draw
-  one file per cell, so for now a big piece is cut into one-cell pieces that tile together.
+- **Multi-cell pieces** other than the desk (`map_table`, `fireplace`, `couch`, shelf runs) draw
+  one file per cell, so for now a big piece is cut into one-cell pieces that tile together. A bed is
+  one cell: one file holds the whole bed.
 - Characters (`tally`, `cat`, `imp`, `brass`, `player`) are not covered by drop-in files yet; they use
   `iso.sprite` in tiles.json as before.
 
@@ -210,6 +211,9 @@ Candidate art is kept side by side, never thrown away, and swapped in live (obsi
 - **A tile can borrow** another's file: `iso.assetFrom` (the fireplace's right cheek,
   `fireplace_side_e`, draws `fireplace_side.png` when it has no file of its own), so single-cell and
   joined versions both fit the same map.
+- **A version can bring its own light:** `"light": {"<tile id>": {"color": "#ffa040", …}}` in its
+  `version.json` changes that tile's `iso.light` fields while the version is chosen (a warm lantern on
+  the lamp post lights warm, not green). Only tiles that already give light take it.
 - To add a version: make the folder, its files and `version.json` (a preview helps Tally), and it is
   on the list the next time the world loads. To retire one, delete its folder; a piece showing it
   falls back to the installed art.

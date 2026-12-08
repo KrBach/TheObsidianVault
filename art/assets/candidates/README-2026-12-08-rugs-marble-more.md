@@ -18,11 +18,13 @@ in `art_versions` straight away; the three rug kinds do not until a tile exists 
   `window/sheet_windows` (b5f3ad02: 0-3 stone arched, 4-7 plaster, 8-11 stone lancet, 12-15 grille).
 - `column` (64 x 88): square-ashlar, round-drums, octagonal.
 - `scrying_orb` (64 x 62): cyan-pedestal, teal-claw, violet-runes.
-- `lamp_post` (64 x 112): green-cage, warm-lantern, violet-prongs. Warm and violet would want their
-  light colour changed in tiles.json.
-- `bed` (64 x 48): oak-grey, iron-blue. The bed is two cells and draws one file per cell, so a
-  whole-bed picture repeats until it is cut into a head and a foot piece.
-- `treadmill` (64 x 48): wood-brass (reads like a daybed, weak), iron-grey.
+- `lamp_post` (64 x 112): green-cage, warm-lantern, violet-prongs. Each has a glow mask (the crystal or
+  the lantern's panes); warm and violet bring their own light colour in version.json (Builder, 8 Dec).
+- `bed` (64 x 48): oak-grey, iron-blue. A bed is one cell on the map, so the whole bed in one file
+  fits (checked in the test room, 8 Dec).
+- `treadmill` (64 x 48): wood-brass (reads like a daybed, weak), iron-grey. Builder added three that
+  read plainly as treadmills (64 x 64, tall uprights and a hand bar): console-blue, brass-frame,
+  iron-ember (6 more generations, 8 Dec).
 
 ## Needs wiring first (no tile id yet)
 
@@ -38,9 +40,8 @@ in `art_versions` straight away; the three rug kinds do not until a tile exists 
 The rugs need tile ids (flat, walkable, drawn under furniture and characters); that is Builder's
 furniture work from the 8 Dec requests note, not done here.
 
-## Not done
+## Not done (updated by Builder, 8 Dec)
 
-- No `_glow.png` masks for the new orbs and lamp posts. Without one the glass and crystals are lit
-  like the rest of the sprite. The mask is the glowing pixels only (see "Self-lit mask" in
-  docs/tile-spec.md); make it before choosing one of these as a light source.
-- No tiled previews and no test-room check.
+- Glow masks: done for the three orbs and three lamp posts (the glass and crystals only); the teal and
+  violet orbs bring a light colour that matches their glass. All checked in the test room.
+- The runner rugs (seamless runs, the other axis) are done with the rug piece itself (requests item 4).

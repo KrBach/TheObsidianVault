@@ -446,8 +446,8 @@ func _load_world() -> void:
 		_settings.fill({"core_dir": {"path": "~/Vault", "exists": true}, "work_dir": {"path": "", "exists": false},
 				"browser": "safari", "browsers": ["safari", "chrome", "off"], "block_budget": 15, "daily_cap": null,
 				"idle_minutes": 30, "config_file": "~/Library/Application Support/TheObsidianVault/config.toml"})
-	if GameSettings.arg("scenario") == "testroom":  # the test room on the glint floor, which has a glow mask
-		await open_testroom("floor_glint")
+	if GameSettings.arg("scenario") == "testroom":  # the test room on the glint floor (it has a glow mask), or --tile <id>
+		await open_testroom(GameSettings.arg("tile") if GameSettings.arg("tile") != "" else "floor_glint")
 	if GameSettings.arg("scenario") == "testroom_art":  # the test room on the fireplace: its art versions in a row
 		await open_testroom("fireplace")
 	if GameSettings.arg("scenario") == "imp":  # the imp crossing the Entrance Hall with a report for the board
