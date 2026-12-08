@@ -546,5 +546,12 @@
   "title": "Places say their level; no arrival bursts",
   "what": "Every list of places Tally is offered (the check-in, look_at_map) gives each as x,y,level, and going or settling at a place on another floor says so (\"level 0, downstairs from you\"). A check-in that says to sit while Tally already sits keeps Tally there, and a walk to the nearest seat no longer counts as an arrival, which had started a burst of check-ins every few seconds.",
   "pictures": []
+ },
+ {
+  "pr": 139,
+  "date": "2026-12-08",
+  "title": "The front door asks \"Leave the vault?\"",
+  "what": "Stepping onto the front door from inside asks whether to leave. Leave quits as the menu's Quit does, and Tally's closing turn hears it was the door; Stay (or Esc) steps back onto the welcome mat.",
+  "pictures": []
  }
 ]
