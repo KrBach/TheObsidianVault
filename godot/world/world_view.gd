@@ -1474,6 +1474,13 @@ func _draw_lit(tex: Texture2D, pos: Vector2, k: float, factor: Color, cut: float
 ## Part of a texture into dest: from the level's standing atlas in a shaded slice (so the slice batches),
 ## else from the texture itself.
 func _draw_region(tex: Texture2D, dest: Rect2, src: Rect2, modulate: Color) -> void:
+	if dest.size.x < 0:  # flipped left to right: a negative width draws nothing in a lit slice, so mirror
+		# the canvas about the picture's middle and draw it the right way round
+		var mid := dest.position.x + dest.size.x / 2.0
+		_canvas.draw_set_transform(Vector2(2.0 * mid, 0.0), 0.0, Vector2(-1.0, 1.0))
+		_draw_region(tex, Rect2(dest.position.x + dest.size.x, dest.position.y, -dest.size.x, dest.size.y), src, modulate)
+		_canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
+		return
 	if _shading and not _stand_atlas.is_empty():
 		var r = _stand_atlas["at"].get(tex)
 		if r is Rect2:
