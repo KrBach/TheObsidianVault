@@ -164,6 +164,37 @@ func test_the_front_door_asks_and_no_steps_back_onto_the_mat() -> void:
 	v.free()
 
 
+## Tally's request (8 Dec): walls and floor per room. The Hearth gets a marble floor, the Library stone
+## walls; everything else keeps the vault-wide art, and changing one room leaves the other alone.
+func test_two_rooms_show_their_own_walls_and_floor() -> void:
+	var ex = JSON.parse_string(FileAccess.get_file_as_string(repo().path_join("tests/api_examples/world_owner.json")))
+	var w: Dictionary = ex["body"]
+	var base: Dictionary = w["asset_paths"]
+	var hearth := base.duplicate()
+	for n in ["floor.png", "floor_v1.png", "floor_v2.png"]:
+		hearth[n] = "assets/candidates/floor/marble-cream/" + n
+	var library := base.duplicate()
+	for n in ["wall.png", "wall_left.png", "wall_right.png", "wall_left_door.png", "wall_right_door.png"]:
+		library[n] = "assets/candidates/walls/dressed-stone/" + n
+	w["room_art"] = {"hearth": hearth, "library": library}
+	var v = WorldView.new()
+	v.set_world(w, repo().path_join("art"))
+	var marble := ["floor", "floor_v1", "floor_v2"].map(func(n): return v.texture("assets/candidates/floor/marble-cream/%s.png" % n))
+	check(v.floor_at(39, 3) in marble, "the Hearth's floor is marble")
+	eq(v.art_room_at(39, 3), "hearth")
+	check(v.floor_at(20, 1) not in marble, "the Library keeps the vault-wide floor")
+	eq(v.art_room_at(20, 0), "library", "the Library's far wall looks into the Library")
+	check(v.wall_name_at(20, 0).begins_with("library|wall"), v.wall_name_at(20, 0))
+	eq(v.art_room_at(16, 5), "library", "the west wall looks east into the Library, not into the wall below it (the Graph Room's rect)")
+	check(v.wall_asset_at(20, 0) == v.texture(library[v.wall_name_at(20, 0).get_slice("|", 1) + ".png"]), "stone walls in the Library")
+	eq(v.wall_name_at(39, 2), "", "the Hearth's walls stay the vault-wide (drawn) ones")
+	w["room_art"] = {"hearth": hearth}
+	v.set_world(w, repo().path_join("art"))
+	eq(v.wall_name_at(20, 0), "", "the Library back to the vault-wide walls")
+	marble = ["floor", "floor_v1", "floor_v2"].map(func(n): return v.texture("assets/candidates/floor/marble-cream/%s.png" % n))  # the art was loaded afresh
+	check(v.floor_at(39, 3) in marble, "the Hearth keeps its marble")
+
+
 ## Tally's request (8 Dec): a jamb is drawn as its plain run while its wall is faded (the owner just
 ## behind it), so the door frame never shows through the wall.
 func test_a_faded_wall_draws_no_jamb() -> void:
