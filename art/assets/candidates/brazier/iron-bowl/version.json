@@ -4,5 +4,6 @@
  "tiles": [
   "brazier"
  ],
- "preview": "preview.png"
+ "preview": "preview.png",
+ "floor": "plate"
 }
