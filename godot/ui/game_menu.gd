@@ -4,7 +4,7 @@ extends PanelContainer
 ## why, so the menu matches the browser's without pretending. Quitting asks first, then shows what
 ## Tally left (main.gd does the calls).
 
-signal chosen(action: String)  # "ledger", "board", "new", "quit", "close", "close_game"
+signal chosen(action: String)  # "ledger", "board", "new", "quit", "close", "close_game", "door_leave", "door_stay"
 
 ## [label, action, enabled, why-not]: the browser's entries, in its order.
 const ENTRIES := [
@@ -107,6 +107,17 @@ func _pick(action: String) -> void:
 	_body.add_child(row)
 	row.add_child(_button("Quit", func(): chosen.emit("quit")))
 	row.add_child(_button("Stay", func(): show_entries()))
+
+
+## At the front door (main.js atTheDoor): leave, as Quit does, or step back onto the mat.
+func ask_leave() -> void:
+	_clear()
+	_body.add_child(_head("THE FRONT DOOR"))
+	_body.add_child(_text("Leave the vault? Tally writes a handoff for next time, and the game closes."))
+	var row := HBoxContainer.new()
+	_body.add_child(row)
+	row.add_child(_button("Leave", func(): chosen.emit("door_leave")))
+	row.add_child(_button("Stay", func(): chosen.emit("door_stay")))
 
 
 ## A message in place of the menu (while Tally writes the handoff, and after), with one button.

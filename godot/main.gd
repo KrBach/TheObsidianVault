@@ -49,6 +49,7 @@ var _painting_view: PaintingView
 var frame_times := {}  # this frame's parts in µs (tally, residents, rest): the bench reads them
 var _quit_then: Callable  # what quitting means where it was asked for (the menu's Quit, the window's close)
 var _quit_cue := ""
+var _door_from = null  # Vector2i: where the owner stood before stepping onto the front door, while it asks
 var _status: Label
 var _mode: OptionButton
 var _retry: Button
@@ -382,6 +383,7 @@ func _load_world() -> void:
 	_world = WorldView.new()
 	_world.on_log = func(t: String): say("[color=#a89a78]%s[/color]" % _escape(t))
 	_world.on_level = _on_level
+	_world.on_exit = _at_the_door
 	add_child(_world)
 	move_child(_world, 0)  # below the menu
 	_world.set_world(res["body"], Backend.repo_root().path_join("art"))
@@ -1177,6 +1179,23 @@ func open_game_menu() -> void:
 func _close_game_menu() -> void:
 	if not _quitting:
 		_game_menu_layer.visible = false
+		if _door_from != null:  # closed without an answer at the front door: stay
+			_stay_inside()
+
+
+## The owner stepped onto the front door from inside: ask before leaving (main.js atTheDoor).
+func _at_the_door(from: Vector2i) -> void:
+	if _quitting or _game_menu_layer == null:
+		return
+	_door_from = from
+	_game_menu.ask_leave()
+	_game_menu_layer.visible = true
+
+
+func _stay_inside() -> void:
+	var from: Vector2i = _door_from
+	_door_from = null
+	_world.step_back_from_door(from)
 
 
 ## The vault's status line in the menu (the browser's "THE VAULT").
@@ -1216,6 +1235,10 @@ func _on_game_menu(action: String) -> void:
 			_game_menu.show_entries(_vault_status())
 		"quit":
 			request_quit(quit_game, "quit")
+		"door_leave":  # _door_from stays set: "Keep playing" in the errands warning leaves the question open
+			request_quit(quit_game.bind("door"), "door")
+		"door_stay":
+			_close_game_menu()
 		"close_game":
 			get_tree().quit()
 
@@ -1235,14 +1258,14 @@ func new_conversation() -> void:
 
 ## Quit: Tally gets one last turn (an interaction-log line and a handoff), then the server stops and
 ## the game closes (main.js leaveVault).
-func quit_game() -> void:
+func quit_game(cue: String = "quit") -> void:
 	if _quitting:
 		return
 	_quitting = true
 	if _mind:
 		_save_tally()
 	_game_menu.show_message("QUIT", "You put the vault away for now. Tally finishes the page in the ledger…")
-	var res := await Backend.request("POST", "/api/quit", {"cue": "quit"})
+	var res := await Backend.request("POST", "/api/quit", {"cue": cue})
 	var body: Dictionary = res["body"] if res["body"] is Dictionary else {}
 	if res["status"] != 200:
 		_quitting = false
