@@ -1,0 +1,7 @@
+{
+ "pr": 150,
+ "date": "2026-12-08",
+ "title": "Mirrored door jambs draw",
+ "what": "The jamb on a doorway's second side (#143) was never drawn: it was flipped with a negative width, which draws nothing when the walls are lit. That left the right-hand side of a door plain from outside and a hole in the wall by the Library's west door (the 'strange block'). Now the picture is flipped by mirroring the canvas, and both jambs show.",
+ "pictures": ["pr150-jamb-before.png", "pr150-jamb-after.png"]
+}
