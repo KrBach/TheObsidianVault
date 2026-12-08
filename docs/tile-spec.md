@@ -77,7 +77,7 @@ E (x + 1) down-right, S (y + 1) down-left, W (x − 1) up-left.
 | --- | --- | --- |
 | `wall_right.png` | E and W | a run along x, like a room's back-right wall (`\` on screen) |
 | `wall_left.png` | N and S | a run along y, like a room's back-left wall (`/` on screen) |
-| `wall_right_door.png`, `wall_left_door.png` | as above, one of the two is a door | the jamb beside a door (the door may be on either end) |
+| `wall_right_door.png`, `wall_left_door.png` | as above, one of the two is a door | the jamb beside a door, with its frame on the right; the game mirrors it when the door is on the left end (W of an east-west run, S of a north-south one), and draws the plain run while the wall is faded |
 | `wall_corner_inner.png` | S and E | top of the screen: a room's back corner, seen from inside |
 | `wall_corner_outer.png` | N and W | bottom of the screen: the corner pointing at the camera |
 | `wall_corner_left.png` | N and E | the left corner of a room on screen |
