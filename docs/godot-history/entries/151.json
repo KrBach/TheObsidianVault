@@ -1,0 +1,7 @@
+{
+ "pr": 151,
+ "date": "2026-12-08",
+ "title": "A cleared seat stands its sitter up",
+ "what": "When Tally clears the chair someone sits in, Tally or the owner stands up instead of staying half drawn in a sitting pose over bare floor. walk_with_owner and go_to always end a settle, even with no step to take. A change elsewhere in the room no longer stands the owner up.",
+ "pictures": []
+}

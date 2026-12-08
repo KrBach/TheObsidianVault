@@ -109,3 +109,35 @@ func test_a_chair_placed_underfoot_is_the_one_settled_in() -> void:
 	walk(m, 1000, 20)
 	eq(m.cell(), Vector2i(44, 4), "in the chair underfoot")
 	eq(m.pose_how(), "sit")
+
+
+## Tally's 8 Dec item 14: Tally sat in a chair, cleared it, and was drawn half there, still "sitting";
+## walk_with_owner did not stand them up. Now a cleared seat stands them, and a follow ends a settle.
+func test_clearing_the_seat_stands_tally_and_follow_ends_a_settle() -> void:
+	var m := mind()
+	m.apply_intent({"kind": "settle", "how": "sit", "item": "chair", "why": "to read"}, 1000)
+	var now := walk(m, 1000, 60)
+	eq(m.pose_how(), "sit", "seated")
+	var c: Vector2i = m.cell()
+	var w: Dictionary = m.world.duplicate(true)
+	var row: String = w["map"][c.y]
+	w["map"][c.y] = row.substr(0, c.x) + "." + row.substr(c.x + 1)  # clear_furniture on the chair
+	m.set_world(w)
+	eq(m.pose_how(), "", "the chair went, so Tally stands")
+	m.set_pose("sit")  # sat on the bare floor where the chair was
+	eq(m.pose_how(), "sit")
+	m.player.merge({"x": c.x + 1, "y": c.y, "rx": float(c.x + 1), "ry": float(c.y)}, true)  # the owner right beside
+	m.apply_intent({"kind": "follow", "why": "walk with me"}, now)
+	eq(m.pose_how(), "", "walk_with_owner stands Tally up even with no step to take")
+
+
+func test_a_change_elsewhere_leaves_a_sitter_seated() -> void:
+	var m := mind()
+	m.apply_intent({"kind": "settle", "how": "sit", "item": "chair", "why": "to read"}, 1000)
+	walk(m, 1000, 60)
+	var w: Dictionary = m.world.duplicate(true)
+	var row: String = w["map"][10]
+	w["map"][10] = row.substr(0, 37) + "r" + row.substr(38)  # a rug laid across the room
+	m.set_world(w)
+	eq(m.pose_how(), "sit", "still seated")
+	check(TallyMind.still_posed(m.world, m.tally), "the pose still fits")
