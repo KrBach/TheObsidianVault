@@ -144,3 +144,21 @@ func test_a_shaded_slice_draws_again_only_when_it_changes() -> void:
 	check(v._is_shaded(still), "a piece is lit on the graphics card")
 	check(not v._is_shaded({"e": v.player, "cells": []}), "a figure keeps script light")
 	v.free()
+
+
+func test_the_front_door_asks_and_no_steps_back_onto_the_mat() -> void:
+	var v := view()
+	var mat := Vector2i(v.spawn_cell())
+	var door := Vector2i(int(v.full["exit"][0]), int(v.full["exit"][1]))
+	eq(door - mat, Vector2i(0, 1), "the mat is just inside the door")
+	v.place_player(mat)
+	var asked := []
+	var said := []
+	v.on_exit = func(from: Vector2i): asked.append(from)
+	v.on_log = func(t: String): said.append(t)
+	check(v.step(0, 1), "onto the front door")
+	eq(asked, [mat], "asked once, from the mat")
+	v.step_back_from_door(asked[0])
+	eq(Vector2i(v.player["x"], v.player["y"]), mat, "back on the mat")
+	eq(said, ["You step back onto the mat."])
+	v.free()

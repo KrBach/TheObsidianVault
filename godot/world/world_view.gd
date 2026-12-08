@@ -33,6 +33,7 @@ var full := {}  # the world as the server sent it: the ground floor, with every 
 var floors := {}  # level -> that floor's world (floors.gd)
 var shown := 0  # the level drawn
 var on_level := func(_level: int): pass  # the owner took the stairs: main.gd closes the talk line, says where
+var on_exit := func(_from: Vector2i): pass  # the owner stepped onto the front door from inside: main.gd asks "Leave the vault?"
 var web_dir := ""
 var _tex := {}  # path under art/ -> Texture2D, or null when it would not load
 var _frames := {}  # tile id or sprite path -> {"loop": [Texture2D…], "rare": [Texture2D…]} (frames.gd)
@@ -176,7 +177,26 @@ func step(dx: int, dy: int, along_path: bool = false) -> bool:
 	var flight := Floors.stair_at(full, nx, ny, int(player["level"]))
 	if not flight.is_empty():
 		take_stairs(player, flight)
+	elif at_front_door(nx, ny):
+		player["path"] = []
+		on_exit.call(Vector2i(nx - dx, ny - dy))
 	return true
+
+
+## The front door (the world's exit), on the ground floor: it is in the outer wall, so any step onto it
+## is from inside (main.js atTheDoor).
+func at_front_door(x: int, y: int) -> bool:
+	var e = full.get("exit", [])
+	return e is Array and e.size() == 2 and int(player["level"]) == int(full.get("level", Floors.GROUND)) \
+		and x == int(e[0]) and y == int(e[1])
+
+
+## "No" at the door: back onto the welcome mat just inside, or where the owner came from if the mat is taken.
+func step_back_from_door(from: Vector2i) -> void:
+	var mat := spawn_cell()
+	var back := Vector2i(mat) if Walking.walkable(world, int(mat.x), int(mat.y), _others()) else from
+	place_player(back)
+	on_log.call("You step back onto the mat.")
 
 
 ## Down (or up) the stairs, to the landing on the other level (main.js takeStairs). The view goes with

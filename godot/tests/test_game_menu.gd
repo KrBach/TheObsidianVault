@@ -51,3 +51,17 @@ func test_the_debug_readout_says_its_numbers_in_short_lines() -> void:
 	eq(t.split("\n").size(), 5)
 	check(t.begins_with("30 fps  process 12.3 ms (drawing in it)  redraws 30/s"), t)
 	check("light 3.2" in t and "1043 cells" in t and "memory 120 MB" in t and "disk free 210 GB" in t, t)
+
+
+func test_the_front_door_asks_leave_or_stay() -> void:
+	var m = GameMenu.new()
+	m.ask_leave()
+	var labels := []
+	var got := []
+	m.chosen.connect(func(a): got.append(a))
+	for b in m.find_children("*", "Button", true, false):
+		labels.append(b.text)
+		b.pressed.emit()
+	eq(labels, ["Leave", "Stay"])
+	eq(got, ["door_leave", "door_stay"])
+	m.free()
