@@ -1,0 +1,7 @@
+{
+ "pr": 159,
+ "date": "2026-12-08",
+ "title": "The mage walks",
+ "what": "The owner's mage has walk frames: PixelLab's 8-frame walk on its character, in all eight facings (art/characters/mage/walk/). The frame is picked by distance walked, a full cycle every two cells, so the feet keep to the floor whether the owner walks or runs; the treadmill plays the same cycle in place.",
+ "pictures": ["pr159-mage-walk.png"]
+}

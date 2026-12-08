@@ -43,6 +43,7 @@ var on_exit := func(_from: Vector2i): pass  # the owner stepped onto the front d
 var web_dir := ""
 var _tex := {}  # path under art/ -> Texture2D, or null when it would not load
 var _feet := {}  # a character picture's path -> the point under its feet (character_frame)
+var _walks := {}  # "name/facing" -> its walk frames, [[texture, feet], …] (character_walk)
 var _frames := {}  # tile id or sprite path -> {"loop": [Texture2D…], "rare": [Texture2D…]} (frames.gd)
 var _moving_art := false  # some art has frames, so the view redraws every frame
 var _order := []  # the standing items, back to front (rebuilt when the world changes)
@@ -506,13 +507,41 @@ func character_frame(name: String, facing: String) -> Array:
 		return character_frame(name, "south")
 	if tex == null:
 		return [null, Vector2.ZERO]
+	return [tex, _feet_of(rel, tex)]
+
+
+## A character's walk frames for a facing (characters/<name>/walk/<facing>_f1.png …), each
+## [texture, feet]; empty when it has none. A walk cycle is two cells (docs/tile-spec.md).
+func character_walk(name: String, facing: String) -> Array:
+	var key := "%s/%s" % [name, facing]
+	if not _walks.has(key):
+		var out := []
+		var i := 1
+		while true:
+			var rel := "characters/%s/walk/%s_f%d.png" % [name, facing, i]
+			var tex := texture(rel)
+			if tex == null:
+				break
+			out.append([tex, _feet_of(rel, tex)])
+			i += 1
+		_walks[key] = out
+	return _walks[key]
+
+
+## The walk frame for a figure that has walked `walked` cells: a cycle of the frames per two cells, so
+## the feet keep to the floor at any pace.
+static func walk_frame(frames: Array, walked: float) -> Array:
+	return frames[int(floorf(walked * frames.size() / 2.0)) % frames.size()]
+
+
+func _feet_of(rel: String, tex: Texture2D) -> Vector2:
 	if not _feet.has(rel):
 		var img := tex.get_image()
 		var feet := img.get_height() - 1
 		while feet > 0 and img.get_region(Rect2i(0, feet, img.get_width(), 1)).is_invisible():
 			feet -= 1
 		_feet[rel] = Vector2(img.get_width() / 2.0, feet + 1)
-	return [tex, _feet[rel]]
+	return _feet[rel]
 
 
 ## A cell drawn by a bigger sprite on another cell (iso.hideWhenSprite: the desk's ends, while the desk
@@ -1685,6 +1714,11 @@ func _draw_figure(e: Dictionary) -> void:
 	var char_anchor = null
 	if iso.has("character"):  # a character: its picture for the way it faces (docs/tile-spec.md, "Characters")
 		var cf := character_frame(str(iso["character"]), str(e.get("facing", "south")))
+		var walking: bool = e["moving"] or how == "walk"  # the treadmill walks in place at the figure's own pace
+		var frames := character_walk(str(iso["character"]), str(e.get("facing", "south"))) if walking else []
+		if not frames.is_empty():
+			var walked := float(e.get("walked", 0.0)) if e["moving"] else time * 1000.0 / OWNER_STEP_MS
+			cf = walk_frame(frames, walked)
 		if cf[0]:
 			tex = cf[0]
 			char_anchor = cf[1]
