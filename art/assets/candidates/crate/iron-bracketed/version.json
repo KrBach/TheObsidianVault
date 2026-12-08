@@ -4,5 +4,6 @@
  "tiles": [
   "crate"
  ],
- "preview": "preview.png"
+ "preview": "preview.png",
+ "floor": "own"
 }

@@ -4,5 +4,6 @@
  "tiles": [
   "barrel"
  ],
- "preview": "preview.png"
+ "preview": "preview.png",
+ "floor": "own"
 }

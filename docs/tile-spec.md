@@ -43,6 +43,13 @@ outside it is transparent padding, so the anchor stays at (32, height − 16).
 - **Wall pieces** (`wall` and its variants): **64 × 88** (56 + 32), every variant the same size and
   anchor. There is one wall tile id in the map, but the file can differ by orientation; see "Wall
   variants" below. Walls between the owner and the camera are drawn at 30% opacity.
+- **No floor under furniture.** A furniture picture holds the piece and nothing else: no floor square,
+  rubble or patch of grass under it (the room draws its own floor, and a painted square shows on every
+  other floor). A base that belongs to the piece (an orb's pedestal, a column's foot) is fine.
+  `tests/test_art_floor.py` looks for a thin sheet at floor level; a version it flags says which it is in
+  its version.json: `"floor": "own"` (looked at: its own base) or `"floor": "plate"` (a painted floor
+  still to cut). The motes (`floor_glint`) are the same: specks on a transparent picture, over the room's
+  floor.
 - **Furniture** (height `h` → canvas 64 × (h + 32), object footprint `f`):
   - `shelf` h 46, f 0.85 → 64 × 78; `archive_shelf` h 30, f 0.85 → 64 × 62 (one file per cell; a run
     of shelves repeats it)
