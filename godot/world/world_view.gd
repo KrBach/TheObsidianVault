@@ -21,7 +21,11 @@ const Poses := preload("res://world/poses.gd")
 const Walls := preload("res://world/walls.gd")
 const Frames := preload("res://world/frames.gd")
 const Floors := preload("res://world/floors.gd")
-const STEP_RATE := 0.35  # how fast a figure eases onto its cell, per 60th of a second (main.js)
+const STEP_RATE := 0.35  # how fast a figure eased onto its cell, per 60th of a second (main.js); now Walking.glide
+var walk_keys := false  # on from a walking key press the world took (main.gd) until the keys are let go
+const OWNER_STEP_MS := 300.0  # one of the owner's steps, walking: the glide takes this long, then the next step starts
+const OWNER_RUN_MS := 170.0  # and running (R toggles, GameSettings.running)
+const TALLY_STEP_MS := 380.0  # Tally's (TallyMind.STEP_MS)
 const TH := 32
 ## Flat things are drawn with the floor; only things that stand up are depth-sorted (as in iso.js).
 const STUMP := 6.0  # how high a wall cut away in front of the owner still stands, in pixels
@@ -108,23 +112,20 @@ func _process(delta: float) -> void:
 	time += delta
 	_daylight_clock(delta)
 	var was := Vector2(player["rx"], player["ry"])
-	player["rx"] = Walking.ease(player["rx"], player["x"], STEP_RATE, delta)
-	player["ry"] = Walking.ease(player["ry"], player["y"], STEP_RATE, delta)
-	player["moving"] = absf(player["x"] - player["rx"]) + absf(player["y"] - player["ry"]) > 0.05
+	Walking.glide(player, OWNER_RUN_MS if GameSettings.running else OWNER_STEP_MS, delta)  # each at its own pace, one cell per step: no hop and wait
 	var tally_was := Vector2(tally["rx"], tally["ry"])
-	tally["rx"] = Walking.ease(tally["rx"], tally["x"], STEP_RATE, delta)
-	tally["ry"] = Walking.ease(tally["ry"], tally["y"], STEP_RATE, delta)
-	tally["moving"] = absf(tally["x"] - tally["rx"]) + absf(tally["y"] - tally["ry"]) > 0.05
+	Walking.glide(tally, float(tally.get("pace", TALLY_STEP_MS)), delta)
 	if Vector2(tally["rx"], tally["ry"]) != tally_was:
 		queue_redraw()
-	if residents:  # the residents ease a little slower (denizens: 0.25)
+	if residents:
 		for e in [residents.cat, residents.brass, residents.imp]:
 			var e_was := Vector2(e["rx"], e["ry"])
-			e["rx"] = Walking.ease(e["rx"], e["x"], 0.25, delta)
-			e["ry"] = Walking.ease(e["ry"], e["y"], 0.25, delta)
-			e["moving"] = absf(e["x"] - e["rx"]) + absf(e["y"] - e["ry"]) > 0.05
+			var pace: float = e.get("pace", {"brass": residents.BRASS_STEP_MS, "imp": residents.IMP_STEP_MS}.get(e["kind"], 450))
+			Walking.glide(e, pace, delta)
 			if Vector2(e["rx"], e["ry"]) != e_was:
 				queue_redraw()
+	if not player["moving"] and player["path"].is_empty():
+		_walk_on_held_key()
 	if not player["moving"] and not player["path"].is_empty():
 		var next: Vector2i = player["path"].pop_front()
 		step(next.x - player["x"], next.y - player["y"], true)
@@ -165,6 +166,19 @@ func place_player(cell: Vector2i, level: int = -999) -> void:
 		show_level(level)
 	player.merge({"x": cell.x, "y": cell.y, "rx": float(cell.x), "ry": float(cell.y), "moving": false, "path": [], "pose": {}}, true)
 	queue_redraw()
+
+
+## A walking key still held when a step's glide arrives takes the next step, so holding a key walks at
+## the owner's own pace (OWNER_STEP_MS) in one smooth movement.
+func _walk_on_held_key() -> void:
+	if not walk_keys:
+		return
+	for key in Walking.KEYS:
+		if Input.is_key_pressed(key):
+			var d: Vector2i = Walking.KEYS[key]
+			step(d.x, d.y)
+			return
+	walk_keys = false  # let go: the next walk starts with a press the world takes
 
 
 ## One step by (dx, dy), if the cell is walkable. A key press drops any path being walked.

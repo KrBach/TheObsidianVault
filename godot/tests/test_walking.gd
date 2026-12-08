@@ -46,3 +46,25 @@ func test_easing_does_not_depend_on_the_frame_rate() -> void:
 		at30 = Walking.ease(at30, 1.0, 0.35, 1.0 / 30.0)
 	check(absf(at60 - at30) < 1e-6, "one second at 60 and 30 fps lands at the same place")
 	check(absf(Walking.ease(0.0, 1.0, 0.35, 1.0 / 60.0) - 0.35) < 1e-6, "one frame at 60 fps is the browser's step")
+
+
+## Tally's 8 Dec item 15: a figure glides between cells at a steady pace (one cell per step), not a
+## quick ease and a wait, so a walk has no visible steps; far jumps snap.
+func test_a_figure_glides_one_cell_per_step_at_a_steady_pace() -> void:
+	var e := {"x": 1, "y": 0, "rx": 0.0, "ry": 0.0}
+	var speeds := []
+	var last := 0.0
+	for i in 10:  # ten frames of a 380 ms step at 60 fps cover about 0.44 of the cell, evenly
+		Walking.glide(e, 380.0, 1.0 / 60.0)
+		speeds.append(snappedf(e["rx"] - last, 0.0001))
+		last = e["rx"]
+	check(speeds.all(func(v): return absf(v - speeds[0]) < 0.0002), "steady: %s" % [speeds])
+	check(absf(e["rx"] - 10.0 / 60.0 * 1000.0 / 380.0) < 0.001, "one cell per step: %f" % e["rx"])
+	check(e["moving"], "still on its way")
+	for i in 30:
+		Walking.glide(e, 380.0, 1.0 / 60.0)
+	eq(e["rx"], 1.0, "arrives exactly")
+	check(not e["moving"], "and stops")
+	e.merge({"x": 9, "y": 4}, true)
+	Walking.glide(e, 380.0, 1.0 / 60.0)
+	eq(Vector2(e["rx"], e["ry"]), Vector2(9, 4), "a far jump is put there at once")
