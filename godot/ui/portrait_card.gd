@@ -3,6 +3,8 @@ extends VBoxContainer
 ## The picture is an image, a sprite (for a thing you inspect), or the browser's painted bust. The
 ## frame glows while its character thinks or speaks, and a creature's `portrait.videos` play in turn
 ## for that state, as sprite sheets (Godot plays no MP4: scripts/convert_portraits.py makes them).
+## A character's portrait may come with mouth shapes (characters/<name>/portrait_mouths.png and .json):
+## then speak() plays a line once, a shape per sound, worked out here from the letters.
 
 const W := 96  # the picture, in the 960x540 view (the browser's 120x150, scaled to fit)
 const H := 120
@@ -19,6 +21,13 @@ var _state := "idle"
 var _clips := {}  # state -> [clip dictionaries]
 var _clip_turn := {}
 var _time := 0.0
+var _mouth_view: TextureRect  # the mouth shape being said, over the still picture
+var _mouths: Dictionary = {}  # {texture, frame: Vector2, cols, ms} (load_mouths)
+var _mouth_seq: Array = []  # [shape, ms] pairs of the line being said
+var _mouth_time := 0.0
+
+## Mouth shapes, the sheet's columns (PixelLab's visemes): see mouth_shapes().
+enum { REST, CLOSED, SMALL, MEDIUM, WIDE, ROUND, TEETH }
 
 
 func _init() -> void:
@@ -39,7 +48,11 @@ func _init() -> void:
 	_clip_view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_clip_view.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_clip_view.visible = false
-	for c in [_bust, _art, _clip_view]:
+	_mouth_view = TextureRect.new()
+	_mouth_view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_mouth_view.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_mouth_view.visible = false
+	for c in [_bust, _art, _clip_view, _mouth_view]:
 		c.position = Vector2(3, 3)
 		c.size = Vector2(W, H)
 		frame.add_child(c)
@@ -58,6 +71,7 @@ func show_person(name: String, colour: Color, image: Image = null, clips: Dictio
 	_bust.queue_redraw()
 	_label.add_theme_color_override("font_color", colour)
 	_art.texture = ImageTexture.create_from_image(image) if image else null
+	set_mouths({})
 	_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_bust.visible = image == null
 	_clips = clips
@@ -78,6 +92,93 @@ func show_thing(name: String, sprite: Texture2D, colour: Color = Color("#a89a78"
 func set_image(image: Image) -> void:
 	_art.texture = ImageTexture.create_from_image(image)
 	_bust.visible = false
+
+
+## The mouth shapes that go with the picture (load_mouths); {} for none.
+func set_mouths(mouths: Dictionary) -> void:
+	_mouths = mouths
+	_mouth_seq = []
+	_mouth_view.visible = false
+
+
+## Say a line: its mouth shapes play once over the picture, then the picture is still again.
+func speak(text: String) -> void:
+	if _mouths.is_empty():
+		return
+	_mouth_seq = mouth_shapes(text, float(_mouths["ms"]))
+	_mouth_time = 0.0
+	var atlas := AtlasTexture.new()
+	atlas.atlas = _mouths["texture"]
+	_mouth_view.texture = atlas
+	_show_mouth(REST)
+	_mouth_view.visible = true
+
+
+func speaking() -> bool:
+	return not _mouth_seq.is_empty()
+
+
+func _show_mouth(shape: int) -> void:
+	var f: Vector2 = _mouths["frame"]
+	var cols: int = _mouths["cols"]
+	(_mouth_view.texture as AtlasTexture).region = Rect2(Vector2(shape % cols, shape / cols) * f, f)
+
+
+## A line as mouth shapes, [shape, ms] each: a shape per sound, held `ms`, the closed lips for m, b and
+## p, a short rest between words and a longer one at , . ! ?, and the mouth at rest at the end. The
+## same shape twice running is held, not repeated. Norwegian's æ ø å are vowels too.
+static func mouth_shapes(text: String, ms := 90.0) -> Array:
+	var out := []
+	var t := text.to_lower()
+	var i := 0
+	while i < t.length():
+		var c := t[i]
+		var shape := -1
+		var hold := ms
+		if t.substr(i, 2) in ["th", "sh", "ch"]:
+			shape = TEETH
+			i += 1
+		elif c in "aæ":
+			shape = WIDE
+		elif c == "e":
+			shape = MEDIUM
+		elif c in "iy":
+			shape = SMALL
+		elif c in "ouwqøå":
+			shape = ROUND
+		elif c in "mbp":
+			shape = CLOSED
+		elif c in "lrh":
+			shape = SMALL
+		elif c in "sztdnckgjxfv":
+			shape = TEETH
+		elif c in ",.!?;:":
+			shape = REST
+			hold = ms * 2
+		elif c in " \n\t-":
+			shape = REST
+		i += 1
+		if shape < 0:
+			continue
+		if not out.is_empty() and out[-1][0] == shape:
+			out[-1][1] += hold if shape == REST else 0.0
+			continue
+		out.append([shape, hold])
+	if out.is_empty() or out[-1][0] != REST:
+		out.append([REST, ms])
+	return out
+
+
+## Mouth shapes from their sheet and notes (characters/<name>/portrait_mouths.png and .json), or {}.
+static func load_mouths(sheet: String, meta: String) -> Dictionary:
+	if not (FileAccess.file_exists(sheet) and FileAccess.file_exists(meta)):
+		return {}
+	var m = JSON.parse_string(FileAccess.get_file_as_string(meta))
+	var img := Image.load_from_file(sheet)
+	if not (m is Dictionary and img):
+		return {}
+	return {"texture": ImageTexture.create_from_image(img), "cols": int(m["cols"]), "ms": float(m.get("ms", 90)),
+			"frame": Vector2(m["frame"][0], m["frame"][1])}
 
 
 ## "idle", "thinking" (before the first words) or "speaking".
@@ -129,6 +230,15 @@ static func load_clip(sheet: String, meta: String) -> Dictionary:
 
 func _process(delta: float) -> void:
 	_time += delta
+	if not _mouth_seq.is_empty():  # saying a line: on to the next shape when this one has been held
+		_mouth_time += delta * 1000.0
+		while not _mouth_seq.is_empty() and _mouth_time >= float(_mouth_seq[0][1]):
+			_mouth_time -= float(_mouth_seq[0][1])
+			_mouth_seq.pop_front()
+		if _mouth_seq.is_empty():
+			_mouth_view.visible = false
+		else:
+			_show_mouth(int(_mouth_seq[0][0]))
 	if not _clip.is_empty():  # the clip plays on; at its end the next one for this state takes over
 		_clip_time += delta
 		var n := int(_clip_time * _clip["fps"])

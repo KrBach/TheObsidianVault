@@ -140,6 +140,13 @@ paperdolls: the character creator will offer more of them, all in this one forma
   game on a dark floor at the 2× screen size before adopting it.
 - **Tally and Vellum** change only with Tally's approval. A dark coat works when its body is a lighter dark
   (Tally: slate blue with darker folds), not an outline, which looks cut out and flickers when walking.
+- **Portrait:** `portrait.png` in the folder is the character's talk-box picture (any size near 4:5; the
+  mage's is 128 × 160, shown at 96 × 120). The owner's card uses it when OWNER has set no portrait of their
+  own. `portrait_mouths.png` with `portrait_mouths.json` makes it talk: one row of the portrait with
+  PixelLab's seven mouth shapes (rest, closed, small_open, medium_open, wide_open, round, teeth), only the
+  mouth changed, rest the portrait itself. A sent line plays once, a shape per sound (portrait_card.gd).
+  The mage's (8 Dec): PixelLab regenerated from a description of OWNER element by element (face shape,
+  jaw, hair, square glasses, brows, eyes, a neutral look, goatee, light lines at 40), then hand-fixed.
 - Poses (sitting, lying) still use the placeholder handling on the standing picture until a character
   has pose art.
 - **Vellum** is `vellum` (Tally's choice and approval, 8 Dec): one white left forepaw, 2 px where it can be

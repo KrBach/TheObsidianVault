@@ -1,0 +1,7 @@
+{
+ "pr": 164,
+ "date": "2026-12-08",
+ "title": "OWNER's portrait, and it talks",
+ "what": "OWNER's talk-box card shows the mage's own portrait now, and it moves its mouth as each line is sent. The portrait took a few rounds: converting the painted one did not match the sprite, so PixelLab regenerated it from a description of OWNER element by element (face shape, jaw, hair, square glasses like the sprite's, brows, eyes, a neutral look, goatee, light lines at 40), and Builder hand-fixed the pick (forehead tone, a warmer beard, a pin taken off). PixelLab made the seven mouth shapes from it; only the mouths are kept, so the rest of the face never shifts. The game picks a shape for each sound from the letters.",
+ "pictures": ["pr164-owner-portrait-ingame.png", "pr164-owner-mouths.png"]
+}
