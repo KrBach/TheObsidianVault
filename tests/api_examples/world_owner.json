@@ -233,6 +233,7 @@
     "fg": "#9aa4b0",
     "glyph": "c",
     "iso": {
+     "character": "vellum",
      "color": "#4a525c",
      "eyes": "#e0a030",
      "paw": "#e8e2d6",
@@ -2289,7 +2290,7 @@
     }
    ]
   },
-  "vault_stamp": "2dc88ef7975f4848"
+  "vault_stamp": "19068eefaeb120e7"
  },
  "method": "GET",
  "path": "/api/world",
