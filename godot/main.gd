@@ -61,8 +61,6 @@ var _hint: Label
 var _tall := false  # the larger talk box (E, or the menu)
 var _talking := false
 var _interact_with := ""  # "cat" while the talk box is the word parser's (Interact in the right-click menu)
-
-
 var _world_loading := false  # a "world" event is fetching the changed rooms: an intent waits for it
 var _held_intent = null  # the intent that came while it did (a settle in the chair just placed)
 var _busy := false
