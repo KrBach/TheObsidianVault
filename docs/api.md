@@ -42,7 +42,7 @@ required field). Adding an optional key is not a new version.
 
 | Endpoint | Answer |
 | --- | --- |
-| `GET /api/world` | Everything to draw and run the vault: `map`, `legend`, `tiles`, `creatures`, `rooms`, `places`, `levels`, `stairs`, `lighting`, `ambient`, `shelves`, `assets` (drop-in sprite files) and `asset_paths` (each file's path under art/: art/assets/ or a chosen art version), `paintings` (Tally's paintings on the walls: `[{id, caption, date, at, level, face}]`), `names`, `role`, `status` (brain, writes mode, tick minutes, errands on), and where things were left: `cat_saved`, `tally_saved`, `brass_saved`. The owner's copy also has the vault rooms (`graph`, `vault_shelves`); a guest's leaves out Tally's reasons. See `world_owner.json`, `world_guest.json`. |
+| `GET /api/world` | Everything to draw and run the vault: `map`, `legend`, `tiles`, `creatures`, `rooms`, `places`, `levels`, `stairs`, `lighting`, `ambient`, `shelves`, `assets` (drop-in sprite files) and `asset_paths` (each file's path under art/: art/assets/ or a chosen art version), `room_art` (only when a room chose its own walls or floor: `{room id: {file: path}}`, that room's whole set), `paintings` (Tally's paintings on the walls: `[{id, caption, date, at, level, face}]`), `names`, `role`, `status` (brain, writes mode, tick minutes, errands on), and where things were left: `cat_saved`, `tally_saved`, `brass_saved`. The owner's copy also has the vault rooms (`graph`, `vault_shelves`); a guest's leaves out Tally's reasons. See `world_owner.json`, `world_guest.json`. |
 | `GET /api/vault/stamp` | `{"stamp": "…"}`. Changes when the vault does; fetch the world again then. |
 
 ## Talking
@@ -123,8 +123,8 @@ port and token as its own handshake, then stays as a relay: when its stdin close
 | --- | --- |
 | `GET /api/paintings` | Tally's paintings (atelier.py): `{paintings: [{id, caption, prompt, made, date, hung: {at, level, face} or null}], today, per_day}`. Owner only. |
 | `GET /api/paintings/<id>.png` | One painting's picture (PNG). Owner only. |
-| `GET /api/art` | The art versions kept for each piece (obsidian_vault/art.py): `{pieces: {piece: {chosen, versions: [{id, title, note, tiles, files, preview, lights}]}}}`; `lights` is `{tile id: light fields}` the version brings (often empty). `chosen` is `""` (the installed art), a version id, or `"drawn"`. |
-| `POST /api/art` | `{piece, version}`: show that version (`""` the installed art, `"drawn"` no file). `{"ok", "text", "pieces"}`; 400 when there is no such piece or version. The game then fetches `/api/world` again, whose `asset_paths` say where each drop-in file now is; a reply in which Tally used `use_art` ends with a `world` event, as for furniture. |
+| `GET /api/art` | The art versions kept for each piece (obsidian_vault/art.py): `{pieces: {piece: {chosen, versions: [{id, title, note, tiles, files, preview, lights}], rooms}}}` (`rooms`: `{room id: version}` for rooms with their own; only `walls` and `floor` can have any); `lights` is `{tile id: light fields}` the version brings (often empty). `chosen` is `""` (the installed art), a version id, or `"drawn"`. |
+| `POST /api/art` | `{piece, version, room?}`: show that version (`""` the installed art, `"drawn"` no file). With `room`, that room's own `walls` or `floor` (`""`: follow the vault-wide one again). `{"ok", "text", "pieces"}`; 400 when there is no such piece or version. The game then fetches `/api/world` again, whose `asset_paths` say where each drop-in file now is; a reply in which Tally used `use_art` ends with a `world` event, as for furniture. |
 | `GET /api/character` | `{owner, companion, owner_portrait, timezone, uploaded}` |
 | `POST /api/character` | Names, time zone, portrait upload. `{"ok", …names, timezone}`; 400 on bad input. |
 | `GET /api/settings` | The settings window's view: vault folders and options. Holds the owner's own paths, so it has no stored example. |
