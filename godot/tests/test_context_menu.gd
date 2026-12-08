@@ -56,6 +56,20 @@ func test_descriptions() -> void:
 	v.free()
 
 
+## Tally's request (8 Dec): the word parser does the work. Vellum's menu is Look and Interact, with no
+## separate pet, feed, play or call items.
+func test_vellum_has_interact_and_no_separate_tends() -> void:
+	const Residents := preload("res://world/residents.gd")
+	var v := view()
+	var r = Residents.new(v.world, {"player": v.player, "tally": v.tally}, 0.0, 1.8e12, 3)
+	v.residents = r
+	var m := Menu.options(v, Vector2i(r.cat["x"], r.cat["y"]))
+	var n: String = r.cat_name
+	eq(labels(m), ["Look at %s" % n, "Interact with %s…" % n])
+	eq(m["opts"][1][1], "interact:cat")
+	check(not m["opts"].any(func(o): return str(o[1]).begins_with("cat:")), "no pet, feed, play or call items")
+
+
 ## Tally's request (8 Dec): the desk moves. With it one step south, the desk still offers talking to
 ## Tally at their place behind it, and Vellum still finds it when the ledger is busy.
 func test_a_moved_desk_still_works() -> void:

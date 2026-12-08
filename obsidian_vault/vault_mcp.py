@@ -20,6 +20,7 @@ from .ledger import Ledger, LedgerError
 from .cat import Cat, CatError
 from .rotation import Handoff, HandoffError
 from .world import World, WorldError
+from .check_map import floor_views
 
 PROTOCOL = "2025-06-18"
 
@@ -256,9 +257,12 @@ GAME_TOOLS = [
         "description": (
             "Swap the art a piece shows, live: one of its versions (art_versions), 'drawn' for the game's plain drawn "
             "shape, or '' for the installed art. Nothing is thrown away; swap back any time. OWNER sees it when your "
-            "reply ends. Swap when OWNER asks, or to show them a version they wanted to see."
+            "reply ends. Swap when OWNER asks, or to show them a version they wanted to see. With room (a room id, "
+            "e.g. 'hearth'): 'walls' or 'floor' for that room only, so rooms can differ; '' there follows the "
+            "vault-wide choice again."
         ),
-        "inputSchema": _schema({"piece": S, "version": {**S, "description": "A version id, 'drawn' or ''."}}, ["piece", "version"]),
+        "inputSchema": _schema({"piece": S, "version": {**S, "description": "A version id, 'drawn' or ''."},
+                                "room": {**S, "description": "Optional: a room id, for its own 'walls' or 'floor'."}}, ["piece", "version"]),
     },
     {
         "name": "look_closer",
@@ -396,7 +400,9 @@ def art_versions(state: Path, piece: str = ""):
         return "No art versions are kept yet (art/assets/candidates/<piece>/<version>/version.json)."
     def shows(p):
         c = pieces[p]["chosen"]
-        return "the installed art" if not c else ("its drawn shape" if c == "drawn" else c)
+        out = "the installed art" if not c else ("its drawn shape" if c == "drawn" else c)
+        rooms = pieces[p].get("rooms") or {}
+        return out + ("" if not rooms else " (rooms of their own: " + ", ".join(f"{r} {v}" for r, v in rooms.items()) + ")")
     if not piece:
         return "\n".join(f"{p}: shows {shows(p)}; versions: " + ", ".join(f"{v['id']} ({v['title']})" for v in d["versions"])
                          for p, d in pieces.items()) + "\n\nAsk for one piece to see its versions' pictures."
@@ -578,6 +584,9 @@ def call_game(world: World, name: str, args: dict):
     if name == "use_art":
         from .art import ArtChoice, ArtError
         try:
+            if args.get("room"):
+                rooms = [r["id"] for f in floor_views(world.load()).values() for r in f.get("rooms", [])]
+                return ArtChoice(world.state).set_room(str(args["room"]), str(args.get("piece", "")), str(args.get("version") or ""), rooms) + " OWNER sees it when your reply ends."
             return ArtChoice(world.state).set(str(args.get("piece", "")), str(args.get("version") or "")) + " OWNER sees it when your reply ends."
         except ArtError as e:
             raise WorldError(str(e))

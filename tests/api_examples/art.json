@@ -3,6 +3,7 @@
   "pieces": {
    "barrel": {
     "chosen": "",
+    "rooms": {},
     "versions": [
      {
       "files": [
@@ -34,6 +35,7 @@
    },
    "bed": {
     "chosen": "",
+    "rooms": {},
     "versions": [
      {
       "files": [
@@ -65,6 +67,7 @@
    },
    "bell": {
     "chosen": "",
+    "rooms": {},
     "versions": [
      {
       "files": [
@@ -83,6 +86,7 @@
    },
    "bench": {
     "chosen": "",
+    "rooms": {},
     "versions": [
      {
       "files": [
@@ -153,6 +157,7 @@
    },
    "brazier": {
     "chosen": "",
+    "rooms": {},
     "versions": [
      {
       "files": [
@@ -210,6 +215,7 @@
    },
    "candle": {
     "chosen": "",
+    "rooms": {},
     "versions": [
      {
       "files": [
@@ -267,6 +273,7 @@
    },
    "chair": {
     "chosen": "",
+    "rooms": {},
     "versions": [
      {
       "files": [
@@ -328,6 +335,7 @@
    },
    "column": {
     "chosen": "",
+    "rooms": {},
     "versions": [
      {
       "files": [
@@ -372,6 +380,7 @@
    },
    "compass_rose": {
     "chosen": "",
+    "rooms": {},
     "versions": [
      {
       "files": [
@@ -429,6 +438,7 @@
    },
    "couch": {
     "chosen": "",
+    "rooms": {},
     "versions": [
      {
       "files": [
@@ -473,6 +483,7 @@
    },
    "crate": {
     "chosen": "",
+    "rooms": {},
     "versions": [
      {
       "files": [
@@ -504,6 +515,7 @@
    },
    "cushion": {
     "chosen": "",
+    "rooms": {},
     "versions": [
      {
       "files": [
@@ -522,6 +534,7 @@
    },
    "desk": {
     "chosen": "",
+    "rooms": {},
     "versions": [
      {
       "files": [
@@ -595,6 +608,7 @@
    },
    "door": {
     "chosen": "",
+    "rooms": {},
     "versions": [
      {
       "files": [
@@ -652,6 +666,7 @@
    },
    "easel": {
     "chosen": "",
+    "rooms": {},
     "versions": [
      {
       "files": [
@@ -696,6 +711,7 @@
    },
    "fireplace": {
     "chosen": "",
+    "rooms": {},
     "versions": [
      {
       "files": [
@@ -791,6 +807,7 @@
    },
    "floor": {
     "chosen": "",
+    "rooms": {},
     "versions": [
      {
       "files": [
@@ -1020,6 +1037,7 @@
    },
    "hammock": {
     "chosen": "",
+    "rooms": {},
     "versions": [
      {
       "files": [
@@ -1038,6 +1056,7 @@
    },
    "lamp_post": {
     "chosen": "",
+    "rooms": {},
     "versions": [
      {
       "files": [
@@ -1095,6 +1114,7 @@
    },
    "map_table": {
     "chosen": "",
+    "rooms": {},
     "versions": [
      {
       "files": [
@@ -1139,6 +1159,7 @@
    },
    "mat": {
     "chosen": "",
+    "rooms": {},
     "versions": [
      {
       "files": [
@@ -1196,6 +1217,7 @@
    },
    "notice_board": {
     "chosen": "",
+    "rooms": {},
     "versions": [
      {
       "files": [
@@ -1214,6 +1236,7 @@
    },
    "papers": {
     "chosen": "",
+    "rooms": {},
     "versions": [
      {
       "files": [
@@ -1271,6 +1294,7 @@
    },
    "pool": {
     "chosen": "",
+    "rooms": {},
     "versions": [
      {
       "files": [
@@ -1328,6 +1352,7 @@
    },
    "rug_area": {
     "chosen": "",
+    "rooms": {},
     "versions": [
      {
       "files": [
@@ -1372,6 +1397,7 @@
    },
    "rug_round": {
     "chosen": "",
+    "rooms": {},
     "versions": [
      {
       "files": [
@@ -1416,6 +1442,7 @@
    },
    "rug_runner": {
     "chosen": "",
+    "rooms": {},
     "versions": [
      {
       "files": [
@@ -1460,6 +1487,7 @@
    },
    "scrap_heap": {
     "chosen": "",
+    "rooms": {},
     "versions": [
      {
       "files": [
@@ -1491,6 +1519,7 @@
    },
    "scrying_orb": {
     "chosen": "",
+    "rooms": {},
     "versions": [
      {
       "files": [
@@ -1546,6 +1575,7 @@
    },
    "shelf": {
     "chosen": "",
+    "rooms": {},
     "versions": [
      {
       "files": [
@@ -1603,6 +1633,7 @@
    },
    "skylight": {
     "chosen": "",
+    "rooms": {},
     "versions": [
      {
       "files": [
@@ -1647,6 +1678,7 @@
    },
    "stairs_down": {
     "chosen": "",
+    "rooms": {},
     "versions": [
      {
       "files": [
@@ -1704,6 +1736,7 @@
    },
    "stairs_up": {
     "chosen": "",
+    "rooms": {},
     "versions": [
      {
       "files": [
@@ -1748,6 +1781,7 @@
    },
    "table": {
     "chosen": "",
+    "rooms": {},
     "versions": [
      {
       "files": [
@@ -1805,6 +1839,7 @@
    },
    "treadmill": {
     "chosen": "",
+    "rooms": {},
     "versions": [
      {
       "files": [
@@ -1875,6 +1910,7 @@
    },
    "walls": {
     "chosen": "",
+    "rooms": {},
     "versions": [
      {
       "files": [
@@ -2027,6 +2063,7 @@
    },
    "window": {
     "chosen": "",
+    "rooms": {},
     "versions": [
      {
       "files": [
