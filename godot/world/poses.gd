@@ -5,7 +5,7 @@ extends RefCounted
 
 const Walking := preload("res://world/walking.gd")
 
-const FLOOR_REST := ["floor", "floor_glint", "mat", "compass_rose", "papers"]
+const FLOOR_REST := ["floor", "floor_glint", "mat", "compass_rose", "papers", "rug_round", "rug_area", "rug_runner", "rug_runner_y"]
 const POSE_WORD := {"sit": "sitting", "lie": "lying", "walk": "walking in place"}
 
 

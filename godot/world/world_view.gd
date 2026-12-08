@@ -24,7 +24,7 @@ const Floors := preload("res://world/floors.gd")
 const STEP_RATE := 0.35  # how fast a figure eases onto its cell, per 60th of a second (main.js)
 const TH := 32
 ## Flat things are drawn with the floor; only things that stand up are depth-sorted (as in iso.js).
-const FLAT := ["floor", "glint", "inlay", "door", "edge", "mat", "papers", "pool", "stairs"]
+const FLAT := ["floor", "glint", "inlay", "door", "edge", "mat", "rug", "papers", "pool", "stairs"]
 const MAX_VARIANTS := 9
 const BASE_WEIGHT := 3  # the plain floor.png is this many times as common as each _vN file
 

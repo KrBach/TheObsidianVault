@@ -1423,10 +1423,11 @@
       ],
       "id": "blue-ochre",
       "lights": {},
-      "note": "Narrow runner strip, upper-left to lower-right, 64x32; stops short of the tile edges like the red one. New kind: needs a rug_runner tile. PixelLab pixflux 8cd35c03.",
+      "note": "Narrow runner strip, upper-left to lower-right, 64x32; stops short of the tile edges like the red one. New kind: needs a rug_runner tile. PixelLab pixflux 8cd35c03. Builder, 8 Dec: about two cells long in one tile, so it overlaps its neighbours and does not tile, and it runs north-south only; kept for reference. Use woven-red or woven-blue.",
       "preview": "",
       "tiles": [
-       "rug_runner"
+       "rug_runner",
+       "rug_runner_y"
       ],
       "title": "Runner, deep blue with ochre borders"
      },
@@ -1436,10 +1437,11 @@
       ],
       "id": "ochre-stripe",
       "lights": {},
-      "note": "Thin striped strip, upper-left to lower-right, 64x32; reads more like a plank than a carpet. Weakest of the three. New kind: needs a rug_runner tile. PixelLab pixflux 722f983b.",
+      "note": "Thin striped strip, upper-left to lower-right, 64x32; reads more like a plank than a carpet. Weakest of the three. New kind: needs a rug_runner tile. PixelLab pixflux 722f983b. Builder, 8 Dec: about two cells long in one tile, so it overlaps its neighbours and does not tile, and it runs north-south only; kept for reference. Use woven-red or woven-blue.",
       "preview": "",
       "tiles": [
-       "rug_runner"
+       "rug_runner",
+       "rug_runner_y"
       ],
       "title": "Runner, ochre stripes"
      },
@@ -1449,12 +1451,43 @@
       ],
       "id": "red-ochre",
       "lights": {},
-      "note": "Narrow runner strip lying upper-left to lower-right, 64x32. It stops short of the tile edges, so runs of it will show gaps until trimmed or redrawn. New kind: needs a rug_runner tile (and a mirrored file for the other axis). PixelLab pixflux be4e4f5c.",
+      "note": "Narrow runner strip lying upper-left to lower-right, 64x32. It stops short of the tile edges, so runs of it will show gaps until trimmed or redrawn. New kind: needs a rug_runner tile (and a mirrored file for the other axis). PixelLab pixflux be4e4f5c. Builder, 8 Dec: about two cells long in one tile, so it overlaps its neighbours and does not tile, and it runs north-south only; kept for reference. Use woven-red or woven-blue.",
       "preview": "",
       "tiles": [
-       "rug_runner"
+       "rug_runner",
+       "rug_runner_y"
       ],
       "title": "Runner, red with ochre borders"
+     },
+     {
+      "files": [
+       "rug_runner.png",
+       "rug_runner_y.png"
+      ],
+      "id": "woven-blue",
+      "lights": {},
+      "note": "As woven-red, in the deep blue of the blue-ochre round rug. Drawn by script (Builder, 8 Dec). rug_runner runs east-west, rug_runner_y north-south.",
+      "preview": "",
+      "tiles": [
+       "rug_runner",
+       "rug_runner_y"
+      ],
+      "title": "Runner, woven deep blue with ochre borders"
+     },
+     {
+      "files": [
+       "rug_runner.png",
+       "rug_runner_y.png"
+      ],
+      "id": "woven-red",
+      "lights": {},
+      "note": "Drawn by script (Builder, 8 Dec), not PixelLab: a band from one cell edge to the other, ochre borders on its long sides and a small ochre diamond at each quarter, so a row of runners reads as one rug with no seam. rug_runner runs east-west (along x); rug_runner_y is the same file flipped, running north-south. The default in art/assets.",
+      "preview": "",
+      "tiles": [
+       "rug_runner",
+       "rug_runner_y"
+      ],
+      "title": "Runner, woven red with ochre borders"
      }
     ]
    },

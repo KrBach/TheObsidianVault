@@ -162,3 +162,36 @@ func test_the_front_door_asks_and_no_steps_back_onto_the_mat() -> void:
 	eq(Vector2i(v.player["x"], v.player["y"]), mat, "back on the mat")
 	eq(said, ["You step back onto the mat."])
 	v.free()
+
+
+## Tally's request (8 Dec, item 4): rugs lie flat on the floor, are walked over, draw from their own
+## files, and Tally can sit or lie on one. A row of runners east-west, a column north-south.
+func test_rugs_lie_flat_and_are_walked_over() -> void:
+	const Poses := preload("res://world/poses.gd")
+	var ex = JSON.parse_string(FileAccess.get_file_as_string(repo().path_join("tests/api_examples/world_owner.json")))
+	var w: Dictionary = ex["body"]
+	var letter := {}
+	for ch in w["legend"]:
+		letter[w["legend"][ch]] = ch
+	var map: Array = w["map"]
+	var put := func(x: int, y: int, id: String):
+		var row: String = map[y]
+		check(row[x] == ".", "floor at %d,%d for the %s" % [x, y, id])
+		map[y] = row.substr(0, x) + letter[id] + row.substr(x + 1)
+	var cells := {Vector2i(37, 8): "rug_round", Vector2i(37, 11): "rug_area",
+		Vector2i(41, 10): "rug_runner", Vector2i(42, 10): "rug_runner", Vector2i(43, 10): "rug_runner",
+		Vector2i(46, 10): "rug_runner_y", Vector2i(46, 11): "rug_runner_y"}
+	for c in cells:
+		put.call(c.x, c.y, cells[c])
+	var v = WorldView.new()
+	v.set_world(w, repo().path_join("art"))
+	for c in cells:
+		eq(v.id_at(c.x, c.y), cells[c])
+		check(str(v.iso_of(cells[c]).get("shape", "")) in WorldView.FLAT, "%s is flat" % cells[c])
+		check(Walking.walkable(v.world, c.x, c.y), "%s walked over" % cells[c])
+		eq(v.asset_id(cells[c]), cells[c], "drawn from its own file")
+		check(Poses.can_pose(v.world, c.x, c.y, "sit") and Poses.can_pose(v.world, c.x, c.y, "lie"), "sit or lie on the %s" % cells[c])
+	for item in v._order:
+		for c in item["cells"]:
+			check(not cells.has(c), "a rug in the standing order at %s" % c)
+	v.free()

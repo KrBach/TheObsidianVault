@@ -135,7 +135,7 @@ The **notice board** (`b`, or the board button in the top bar) hangs in the Entr
 
 ## Furniture: sitting, lying down, walking in place
 
-Furniture says what you can do on it (`use` in [world/tiles.json](world/tiles.json): the poses `sit`, `lie` or `walk`, and the height of its surface). Stop on a piece and you take its first pose; any step gets you up. Plain floor takes sitting and lying too, so you can sit by the pool. In the vault now: a couch by the pool, chairs by the pool, in the Library, the Scriptorium and the Map Room, a hammock in the Graph Room, a bench in the Entrance Hall and a reading table. Beds, treadmills and cushions can be placed (`place_furniture`).
+Furniture says what you can do on it (`use` in [world/tiles.json](world/tiles.json): the poses `sit`, `lie` or `walk`, and the height of its surface). Stop on a piece and you take its first pose; any step gets you up. Plain floor takes sitting and lying too, so you can sit by the pool. In the vault now: a couch by the pool, chairs by the pool, in the Library, the Scriptorium and the Map Room, a hammock in the Graph Room, a bench in the Entrance Hall and a reading table. Beds, treadmills, cushions and rugs can be placed (`place_furniture`); a rug is plain floor for sitting and lying.
 
 - You: `x` to sit (where you stand, or the nearest seat), `z` to lie down; the same key again gets you up. Walking onto a chair or the couch sits you down.
 - Tally: `settle` (sit, lie or walk; an optional kind of furniture or `floor`; an optional place to go first), or `rest` in a tick. Each choice goes in Tally's moves journal like any other, and the game_state line says when either of you is sitting or lying somewhere.

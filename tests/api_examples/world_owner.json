@@ -80,6 +80,10 @@
    "lamp_post_glow.png": "assets/lamp_post_glow.png",
    "mantel_clock.png": "assets/mantel_clock.png",
    "potted_plant.png": "assets/potted_plant.png",
+   "rug_area.png": "assets/rug_area.png",
+   "rug_round.png": "assets/rug_round.png",
+   "rug_runner.png": "assets/rug_runner.png",
+   "rug_runner_y.png": "assets/rug_runner_y.png",
    "scrying_orb.png": "assets/scrying_orb.png",
    "scrying_orb_glow.png": "assets/scrying_orb_glow.png",
    "small_orb.png": "assets/small_orb.png",
@@ -144,6 +148,10 @@
    "lamp_post_glow.png",
    "mantel_clock.png",
    "potted_plant.png",
+   "rug_area.png",
+   "rug_round.png",
+   "rug_runner.png",
+   "rug_runner_y.png",
    "scrying_orb.png",
    "scrying_orb_glow.png",
    "small_orb.png",
@@ -351,6 +359,7 @@
    "E": "fireplace_side_e",
    "F": "fireplace",
    "H": "chair_ne",
+   "I": "rug_runner_y",
    "L": "lamp_post",
    "M": "map_table",
    "N": "notice_board",
@@ -365,6 +374,7 @@
    "X": "crate",
    "Y": "hammock",
    "\\": "graph_edge",
+   "a": "rug_area",
    "b": "bench",
    "c": "couch",
    "d": "desk",
@@ -373,8 +383,10 @@
    "h": "chair",
    "i": "candle",
    "k": "skylight",
+   "n": "rug_runner",
    "o": "graph_node",
    "q": "quill_toy",
+   "r": "rug_round",
    "u": "cushion",
    "v": "cat_bowl",
    "w": "scribe_desk",
@@ -1847,6 +1859,64 @@
     "name": "quill on a string",
     "solid": false
    },
+   "rug_area": {
+    "bg": "#0a0710",
+    "desc": "A square of woven rug with its own border; lay several side by side for a bigger one.",
+    "fg": "#8a2a30",
+    "glyph": "\u2592",
+    "iso": {
+     "color": "wine",
+     "floor": "glass",
+     "shape": "rug"
+    },
+    "movable": true,
+    "name": "rug",
+    "solid": false
+   },
+   "rug_round": {
+    "bg": "#0a0710",
+    "desc": "A small round woven rug, soft underfoot.",
+    "fg": "#a03a3a",
+    "glyph": "o",
+    "iso": {
+     "color": "wine",
+     "floor": "glass",
+     "shape": "rug"
+    },
+    "movable": true,
+    "name": "round rug",
+    "solid": false
+   },
+   "rug_runner": {
+    "bg": "#0a0710",
+    "desc": "A long narrow rug.",
+    "fg": "#8a2a30",
+    "glyph": "=",
+    "iso": {
+     "color": "wine",
+     "floor": "glass",
+     "shape": "rug"
+    },
+    "movable": true,
+    "name": "runner",
+    "placeHint": "runs east-west; lay several in a row",
+    "solid": false
+   },
+   "rug_runner_y": {
+    "bg": "#0a0710",
+    "desc": "A long narrow rug.",
+    "fg": "#8a2a30",
+    "glyph": "\u2016",
+    "iso": {
+     "color": "wine",
+     "floor": "glass",
+     "shape": "rug"
+    },
+    "movable": true,
+    "name": "runner",
+    "placeHint": "runs north-south; lay several in a column",
+    "solid": false
+   },
    "scrap_heap": {
     "bg": "#0a0710",
     "desc": "Scrap: a cracked lantern, two chair legs, the gears of something that once ticked. Too good to throw away, too broken to use.",
@@ -2218,7 +2288,7 @@
     }
    ]
   },
-  "vault_stamp": "adf80417fa57acdd"
+  "vault_stamp": "5bee3179bb02749d"
  },
  "method": "GET",
  "path": "/api/world",
