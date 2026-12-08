@@ -244,7 +244,10 @@
     "name": "Vellum",
     "portrait": {
      "frame": "#c08a40",
-     "image": "portraits/vellum.jpg"
+     "stored_painted": {
+      "image": "portraits/vellum.jpg",
+      "note": "Vellum's painted portrait, kept as a stored version like Tally's; the pixel portrait in characters/vellum/ is used"
+     }
     }
    },
    "imp": {

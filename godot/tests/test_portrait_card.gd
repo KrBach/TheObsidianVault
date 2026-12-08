@@ -93,3 +93,66 @@ func test_tallys_portrait_mouths_and_blink_fit_together() -> void:
 	eq(blink.get_size(), still.get_size(), "the closed eyes are the portrait's size")
 	var drawn := blink.get_used_rect()
 	check(drawn.size.y <= 8 and drawn.position.y > 50 and drawn.end.y < 80, "only the eye band is drawn: %s" % drawn)
+
+
+func test_vellum_blinks_at_its_own_pace_with_a_slow_blink_now_and_then() -> void:
+	var art := repo().path_join("art/characters/vellum/")
+	var pace = JSON.parse_string(FileAccess.get_file_as_string(art + "portrait_blink.json"))
+	check(pace is Dictionary, "the pace file")
+	var card = PortraitCard.new()
+	card.set_blink(Image.load_from_file(art + "portrait_blink.png"), Image.load_from_file(art + "portrait_blink_half.png"), pace)
+	var blinks := 0
+	var slow := 0
+	var was := false
+	var half_seen := false
+	for i in 60 * 120:  # two minutes at 60 frames a second
+		card._process(1.0 / 60.0)
+		var now: bool = card.blinking()
+		if now and not was:
+			blinks += 1
+			if card._blink_view.texture == card._blink_half_tex:
+				slow += 1
+		half_seen = half_seen or (now and card._blink_view.texture == card._blink_half_tex)
+		was = now
+	check(blinks >= 120 / 10 - 2 and blinks <= 120 / 5 + 2, "every 5 to 10 seconds: %d in two minutes" % blinks)
+	check(slow >= 1, "a slow blink now and then (%d of %d)" % [slow, blinks])
+	check(half_seen, "the slow blink goes through half-closed eyes")
+	card.free()
+
+
+func test_vellum_makes_the_sound_face_for_cat_sounds_only() -> void:
+	var C := PortraitCard
+	check(C.has_sound("Vellum purrs."), "purrs")
+	check(C.has_sound("A short mrrrp from the cushion."), "mrrp, any length")
+	check(C.has_sound("Vellum meows at the door"), "meows")
+	check(not C.has_sound("Vellum looks for somewhere to sleep."), "not 'mew' inside 'somewhere'")
+	check(not C.has_sound("Vellum ignores you."), "no sound, no face")
+	var card = PortraitCard.new()
+	card.set_sound(Image.load_from_file(repo().path_join("art/characters/vellum/portrait_mrrp.png")))
+	card.sound()
+	check(card.sounding(), "the sound face shows")
+	card._process(0.5)
+	check(not card.sounding(), "for a moment only")
+	card.free()
+
+
+func test_vellums_portrait_and_overlays_match_tallys_rules() -> void:
+	var art := repo().path_join("art/characters/vellum/")
+	var still := Image.load_from_file(art + "portrait.png")
+	for f in ["portrait_blink.png", "portrait_blink_half.png", "portrait_mrrp.png"]:
+		var ov := Image.load_from_file(art + f)
+		eq(ov.get_size(), still.get_size(), f + " is the portrait's size")
+		check(ov.get_used_rect().size.y <= 10, f + " changes one band only: %s" % ov.get_used_rect())
+	var white_right := 0
+	var white_left := 0
+	var tip_black := 0
+	for y in range(110, 160):
+		for x in still.get_width():
+			var c := still.get_pixel(x, y)
+			if c.a > 0.5 and minf(c.r, minf(c.g, c.b)) > 0.85:
+				if x < 64: white_left += 1
+				else: white_right += 1
+			if c.a > 0.5 and maxf(c.r, maxf(c.g, c.b)) < 0.08 and y >= 149:
+				tip_black += 1
+	check(white_right > 150 and white_left == 0, "one white forepaw, on the viewer's right (%d / %d)" % [white_right, white_left])
+	check(tip_black >= 30, "a black tail tip that shows (%d px)" % tip_black)

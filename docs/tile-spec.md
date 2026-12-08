@@ -155,6 +155,12 @@ paperdolls: the character creator will offer more of them, all in this one forma
   with a three-pixel grid glint, one mouth corner lifted, the loupe ring at the bottom; the open mouths
   hand-drawn small and muted ("never outshine the eyes"), and a hand-drawn blink. It replaces the
   painted portrait and its clips, which stay in art/portraits/ (`portrait.stored_painted`).
+  Vellum's (9 Dec, Tally's description and approval): a loaf, half-lidded amber eyes, the white left
+  forepaw in full, the tail round the front ending in a 9 px black tip with a lighter rim so it shows on
+  the card. It shows when OWNER interacts with Vellum. Its blink keeps a cat's pace
+  (`portrait_blink.json`: every 5-10 s, 0.25 s, and one in four a slow blink through
+  `portrait_blink_half.png`), and `portrait_mrrp.png` shows for 0.4 s when the parser's reply has a cat
+  sound in it (mrrp, meow, purr…). No mouth shapes: Vellum never speaks.
 - Poses (sitting, lying) still use the placeholder handling on the standing picture until a character
   has pose art.
 - **Vellum** is `vellum` (Tally's choice and approval, 8 Dec): one white left forepaw, 2 px where it can be

@@ -1126,7 +1126,7 @@
         "tip": "#141218"
       },
       "portrait": {
-        "image": "portraits/vellum.jpg",
+        "stored_painted": {"note": "Vellum's painted portrait, kept as a stored version like Tally's; the pixel portrait in characters/vellum/ is used", "image": "portraits/vellum.jpg"},
         "frame": "#c08a40"
       }
     },

@@ -1,0 +1,7 @@
+{
+ "pr": 167,
+ "date": "2026-12-09",
+ "title": "Vellum's portrait, with a cat's blink and a mrrp",
+ "what": "Interacting with Vellum now shows Vellum's own card on the left of the talk box. Tally described it (a loaf, half-lidded unimpressed amber eyes, the white left forepaw, the black tail tip) and picked one of eight; PixelLab redid only the paws and tail so the white paw shows in full, and Builder drew the tail's 9 px black tip with a lighter rim so it reads on the dark card. Vellum blinks at a cat's pace, now and then a slow blink through half-closed eyes, and makes a small mrrp face when the reply has a cat sound in it. Vellum never speaks, so no lip-sync.",
+ "pictures": ["pr167-vellum-card-ingame.png", "pr167-vellum-frames.png"]
+}
