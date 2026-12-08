@@ -32,7 +32,8 @@ diamond). Keep the object inside the footprint `f` (fraction of the 64 × 32 dia
 outside it is transparent padding, so the anchor stays at (32, height − 16).
 
 - **Floor tiles** (`floor`, `floor_glint`, and flat things: `door`, `mat`, `papers`, `pool`,
-  `graph_edge`, `compass_rose`, `stairs_down`, `stairs_up`): **64 × 32**, the diamond filled edge to
+  `graph_edge`, `compass_rose`, `stairs_down`, `stairs_up`, the rugs `rug_round`, `rug_area`, `rug_runner`,
+  `rug_runner_y`): **64 × 32**, the diamond filled edge to
   edge, corners transparent, no padding. A floor file replaces every floor variant. A **64 × 64** file with the diamond centred in it (rows 16–47, the rest
   transparent), as PixelLab's `create_tiles_pro` sends them, is fine as it comes: floors are placed by
   their centre, so both sizes draw the same. Do not crop it. For variety, add
@@ -65,6 +66,12 @@ outside it is transparent padding, so the anchor stays at (32, height − 16).
   one cell: one file holds the whole bed.
 - Characters (`tally`, `cat`, `imp`, `brass`, `player`) are not covered by drop-in files yet; they use
   `iso.sprite` in tiles.json as before.
+
+- **Runners** (`rug_runner` east-west along x, `rug_runner_y` north-south along y): the band runs from
+  the middle of one diamond edge to the middle of the opposite one and is cut square there, so cells in
+  a row meet with no seam. Keep any pattern repeating evenly within the cell (the woven versions put a
+  motif at each quarter, so the joins fall in plain field). `rug_runner_y` is `rug_runner` flipped
+  left to right; a version brings both files.
 
 ## Wall variants
 

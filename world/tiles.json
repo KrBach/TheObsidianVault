@@ -1051,6 +1051,64 @@
         "color": "#2c2630",
         "floor": "glass"
       }
+    },
+    "rug_round": {
+      "movable": true,
+      "bg": "#0a0710",
+      "solid": false,
+      "glyph": "o",
+      "fg": "#a03a3a",
+      "name": "round rug",
+      "desc": "A small round woven rug, soft underfoot.",
+      "iso": {
+        "shape": "rug",
+        "floor": "glass",
+        "color": "wine"
+      }
+    },
+    "rug_area": {
+      "movable": true,
+      "bg": "#0a0710",
+      "solid": false,
+      "glyph": "▒",
+      "fg": "#8a2a30",
+      "name": "rug",
+      "desc": "A square of woven rug with its own border; lay several side by side for a bigger one.",
+      "iso": {
+        "shape": "rug",
+        "floor": "glass",
+        "color": "wine"
+      }
+    },
+    "rug_runner": {
+      "movable": true,
+      "bg": "#0a0710",
+      "solid": false,
+      "placeHint": "runs east-west; lay several in a row",
+      "glyph": "=",
+      "fg": "#8a2a30",
+      "name": "runner",
+      "desc": "A long narrow rug.",
+      "iso": {
+        "shape": "rug",
+        "floor": "glass",
+        "color": "wine"
+      }
+    },
+    "rug_runner_y": {
+      "movable": true,
+      "bg": "#0a0710",
+      "solid": false,
+      "placeHint": "runs north-south; lay several in a column",
+      "glyph": "‖",
+      "fg": "#8a2a30",
+      "name": "runner",
+      "desc": "A long narrow rug.",
+      "iso": {
+        "shape": "rug",
+        "floor": "glass",
+        "color": "wine"
+      }
     }
   },
   "creatures": {
