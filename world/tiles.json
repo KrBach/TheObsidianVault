@@ -1119,7 +1119,7 @@
       "call": "Vellum",
       "desc": "Vellum, the vault cat: a small slate-grey shorthair with amber eyes, one white forepaw and a black tail tip, as if dipped in the inkwell. Named after the skin books were written on, which suits a cat that sleeps on pages.",
       "iso": {
-        "character": "vellum", "shape": "cat",
+        "character": "vellum", "shape": "cat", "walk_cells": 1,
         "color": "#4a525c",
         "eyes": "#e0a030",
         "paw": "#e8e2d6",
