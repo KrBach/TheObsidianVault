@@ -511,7 +511,7 @@ func character_frame(name: String, facing: String) -> Array:
 
 
 ## A character's walk frames for a facing (characters/<name>/walk/<facing>_f1.png …), each
-## [texture, feet]; empty when it has none. A walk cycle is two cells (docs/tile-spec.md).
+## [texture, feet]; empty when it has none. A walk cycle is iso "walk_cells" cells, two by default (docs/tile-spec.md).
 func character_walk(name: String, facing: String) -> Array:
 	var key := "%s/%s" % [name, facing]
 	if not _walks.has(key):
@@ -528,10 +528,11 @@ func character_walk(name: String, facing: String) -> Array:
 	return _walks[key]
 
 
-## The walk frame for a figure that has walked `walked` cells: a cycle of the frames per two cells, so
-## the feet keep to the floor at any pace.
-static func walk_frame(frames: Array, walked: float) -> Array:
-	return frames[int(floorf(walked * frames.size() / 2.0)) % frames.size()]
+## The walk frame for a figure that has walked `walked` cells: a cycle of the frames per `cells` cells
+## (two for a person, one for Vellum's shorter stride: tiles.json iso "walk_cells"), so the feet keep to
+## the floor at any pace.
+static func walk_frame(frames: Array, walked: float, cells := 2.0) -> Array:
+	return frames[int(floorf(walked * frames.size() / cells)) % frames.size()]
 
 
 func _feet_of(rel: String, tex: Texture2D) -> Vector2:
@@ -1718,7 +1719,7 @@ func _draw_figure(e: Dictionary) -> void:
 		var frames := character_walk(str(iso["character"]), str(e.get("facing", "south"))) if walking else []
 		if not frames.is_empty():
 			var walked := float(e.get("walked", 0.0)) if e["moving"] else time * 1000.0 / OWNER_STEP_MS
-			cf = walk_frame(frames, walked)
+			cf = walk_frame(frames, walked, float(iso.get("walk_cells", 2.0)))
 		if cf[0]:
 			tex = cf[0]
 			char_anchor = cf[1]
@@ -1827,6 +1828,9 @@ func _draw_cat(e: Dictionary, at: Vector2, iso: Dictionary, light: Vector3) -> v
 	_ellipse(at, Vector2(8, 4), Color(0, 0, 0, 0.35))
 	if iso.has("character") and not e.get("sleeping", false):  # awake: Vellum's picture for the way it faces
 		var cf := character_frame(str(iso["character"]), str(e.get("facing", "south")))
+		var frames := character_walk(str(iso["character"]), str(e.get("facing", "south"))) if e["moving"] else []
+		if not frames.is_empty():  # walking: a frame by the distance walked, one cycle per iso "walk_cells"
+			cf = walk_frame(frames, float(e.get("walked", 0.0)), float(iso.get("walk_cells", 2.0)))
 		if cf[0]:
 			_draw_lit(cf[0], at - cf[1], 1.0, Lighting.sprite_factor(light))
 			_canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
