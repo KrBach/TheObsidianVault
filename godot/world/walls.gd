@@ -42,6 +42,20 @@ static func variant(map: Array, legend: Dictionary, x: int, y: int) -> String:
 	return "wall_cross"
 
 
+## Whether the jamb at (x, y) is drawn mirrored: a jamb file has its door frame on the right, so a
+## door on the screen-left end of the wall (W of an east-west run, S of a north-south one) mirrors it.
+## A wall between two doors keeps the file as it is.
+static func jamb_mirrored(map: Array, legend: Dictionary, x: int, y: int) -> bool:
+	var at := func(cx: int, cy: int):
+		return legend.get(String(map[cy])[cx]) if cy >= 0 and cy < map.size() and cx >= 0 and cx < String(map[cy]).length() else null
+	match variant(map, legend, x, y):
+		"wall_right_door":
+			return at.call(x - 1, y) == "door" and at.call(x + 1, y) != "door"
+		"wall_left_door":
+			return at.call(x, y + 1) == "door" and at.call(x, y - 1) != "door"
+	return false
+
+
 ## The names to try for a variant, best first: a jamb falls back to its plain run, then every variant
 ## to the one wall file. After the list comes the drawn wall.
 static func chain(v: String) -> Array:
