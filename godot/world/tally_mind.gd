@@ -63,6 +63,21 @@ func _init(w: Dictionary, t: Dictionary, p: Dictionary, seed_value: int = 0) -> 
 func set_world(w: Dictionary) -> void:
 	world = w
 	floors = Floors.all(w)
+	if not still_posed(here_w(), tally):  # the seat was cleared or swapped under Tally: they stand (Tally's 8 Dec item 14)
+		tally["pose"] = {}
+		want_pose = ""
+
+
+## Whether a figure's pose still fits the cell it is on in `w`: the same kind of seat (or bare floor for
+## a floor pose), at the same height. A cleared chair leaves a "sit" at chair height over nothing.
+static func still_posed(w: Dictionary, e: Dictionary) -> bool:
+	var p = e.get("pose")
+	if not p is Dictionary or p.is_empty():
+		return true
+	var x := int(e.get("x", 0))
+	var y := int(e.get("y", 0))
+	var how := str(p.get("how", ""))
+	return Poses.can_pose(w, x, y, how) and Poses.pose_on(w, x, y, how) == p
 
 
 func level() -> int:
@@ -317,6 +332,7 @@ func apply_intent(ev: Dictionary, now: float) -> void:
 		"go":
 			if ev.get("at") is Array:
 				want_pose = ""
+				set_pose("")  # a new order ends a settle, even when the place is here
 				if send(_vec(ev["at"]), str(ev.get("name", "")), str(ev.get("room", "")), str(ev.get("why", "")), firm, now, false, level_of(ev)) and not path.is_empty():
 					on_log.call("Tally sets off, %s." % ev.get("name", ""))
 		"settle":
@@ -328,6 +344,8 @@ func apply_intent(ev: Dictionary, now: float) -> void:
 		"follow":
 			path = []
 			plan = []
+			want_pose = ""
+			set_pose("")  # walking with the owner ends a settle, even when they are already beside them
 			set_doing("follow", str(ev.get("why", "")), now, {"firm_until": now + firm if firm > 0 else 0.0})
 			on_log.call("Tally falls in beside you.")
 		"free":

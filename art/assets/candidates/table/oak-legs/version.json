@@ -4,5 +4,6 @@
  "tiles": [
   "table"
  ],
- "preview": "preview.png"
+ "preview": "preview.png",
+ "floor": "own"
 }

@@ -1,0 +1,7 @@
+{
+ "pr": 153,
+ "date": "2026-12-08",
+ "title": "Walls in front are cut away, not glass",
+ "what": "A wall between the owner and the camera used to be drawn whole at a third of its strength, a translucent slab over the threshold. Now it is cut down to a stump a few pixels high with its cut face on top: a dark core in a rim of stone.",
+ "pictures": ["pr153-cutaway-before.png", "pr153-cutaway-after.png"]
+}

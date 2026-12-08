@@ -57,5 +57,23 @@ static func bfs(start: Vector2i, goals: Array, passable: Callable):
 
 ## Eases `value` toward `target` as the browser's per-frame `v += (target - v) * rate`, at 60 frames
 ## a second, whatever the frame rate.
+## A figure glides from where it is drawn (rx, ry) towards its cell at a steady pace: one cell in
+## `pace_ms`, the time between its steps, so a walk reads as one movement, not a hop and a wait
+## (Tally's 8 Dec item 15). More than SNAP cells away it is put there at once (a teleport, a reload).
+const SNAP := 2.5
+
+
+static func glide(e: Dictionary, pace_ms: float, delta: float) -> void:
+	var at := Vector2(float(e["rx"]), float(e["ry"]))
+	var to := Vector2(float(e["x"]), float(e["y"]))
+	if at.distance_to(to) > SNAP:
+		at = to
+	else:
+		at = at.move_toward(to, delta * 1000.0 / maxf(pace_ms, 1.0))
+	e["rx"] = at.x
+	e["ry"] = at.y
+	e["moving"] = at != to
+
+
 static func ease(value: float, target: float, rate: float, delta: float) -> float:
 	return target + (value - target) * pow(1.0 - rate, delta * 60.0)

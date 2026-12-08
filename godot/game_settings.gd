@@ -16,6 +16,7 @@ var window_size := BASE  # the windowed size, remembered between runs
 var testing := false
 var python := ""  # empty: Backend looks in the usual places
 var debug := false  # Debug mode (Esc menu): the performance readout in the top right, and user://perf.log
+var running := false  # the owner runs rather than walks (R toggles it)
 
 var _cfg := ConfigFile.new()
 
@@ -42,6 +43,7 @@ func _ready() -> void:
 		window_mode = "windowed"
 	python = str(_cfg.get_value("server", "python", ""))
 	debug = debug or bool(_cfg.get_value("debug", "on", false))
+	running = bool(_cfg.get_value("walk", "running", false)) if not testing else false
 	var saved = _cfg.get_value("window", "size", BASE)
 	if saved is Vector2i:
 		window_size = saved.max(MIN_WINDOW)
@@ -86,6 +88,14 @@ func _remember_size() -> void:
 		return
 	window_size = DisplayServer.window_get_size().max(MIN_WINDOW)
 	_cfg.set_value("window", "size", window_size)
+	_cfg.save(PATH)
+
+
+func set_running(on: bool) -> void:
+	running = on
+	if testing:
+		return
+	_cfg.set_value("walk", "running", on)
 	_cfg.save(PATH)
 
 
