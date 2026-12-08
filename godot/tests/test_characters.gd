@@ -4,17 +4,22 @@ extends "res://tests/test_case.gd"
 const WorldView := preload("res://world/world_view.gd")
 
 
-func test_the_mage_has_all_eight_facings_and_stands_on_its_feet() -> void:
+func test_the_mage_and_tally_have_all_eight_facings_and_stand_on_their_feet() -> void:
 	var v = WorldView.new()
 	v.web_dir = repo().path_join("art")
+	for who in ["mage", "tally"]:
+		_stands_in_eight_facings(v, who)
+	v.free()
+
+
+func _stands_in_eight_facings(v, who: String) -> void:
 	for f in Walking_facings():
-		var cf: Array = v.character_frame("mage", f)
-		check(cf[0] != null, "mage %s" % f)
+		var cf: Array = v.character_frame(who, f)
+		check(cf[0] != null, "%s %s" % [who, f])
 		var anchor: Vector2 = cf[1]
 		var img: Image = cf[0].get_image()
-		check(not img.get_region(Rect2i(0, int(anchor.y) - 1, img.get_width(), 1)).is_invisible(), "the feet row is drawn (%s)" % f)
-		check(int(anchor.y) == img.get_height() or img.get_region(Rect2i(0, int(anchor.y), img.get_width(), img.get_height() - int(anchor.y))).is_invisible(), "nothing below the feet (%s)" % f)
-	v.free()
+		check(not img.get_region(Rect2i(0, int(anchor.y) - 1, img.get_width(), 1)).is_invisible(), "the feet row is drawn (%s %s)" % [who, f])
+		check(int(anchor.y) == img.get_height() or img.get_region(Rect2i(0, int(anchor.y), img.get_width(), img.get_height() - int(anchor.y))).is_invisible(), "nothing below the feet (%s %s)" % [who, f])
 
 
 func test_a_missing_facing_falls_back_to_south_and_a_missing_character_to_none() -> void:
