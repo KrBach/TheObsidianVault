@@ -28,6 +28,7 @@ const OWNER_RUN_MS := 170.0  # and running (R toggles, GameSettings.running)
 const TALLY_STEP_MS := 380.0  # Tally's (TallyMind.STEP_MS)
 const TH := 32
 ## Flat things are drawn with the floor; only things that stand up are depth-sorted (as in iso.js).
+const CUT_FIGURE_W := 20.0  # how wide the owner is on screen, for what a wall in front hides (_cut_at)
 const STUMP := 6.0  # how high a wall cut away in front of the owner still stands, in pixels
 const FLAT := ["floor", "glint", "inlay", "door", "edge", "mat", "rug", "papers", "pool", "stairs"]
 const MAX_VARIANTS := 9
@@ -1218,8 +1219,16 @@ func _animated(id: String) -> bool:
 
 ## Whether a tall thing at (x, y) is faded and cut down because the owner is just behind it.
 func _cut_at(x: int, y: int, h: float) -> bool:
+	# Only what really hides the owner (Kristian, 8 Dec: the old cone, 7 cells deep and widening, cut
+	# walls that hid nothing): a tall thing drawn after the owner whose picture overlaps the owner's on
+	# screen. Across: the piece is a cell wide (64 px) and the figure about CUT_FIGURE_W, so they overlap
+	# when their centres are under (64 + CUT_FIGURE_W) / 2 apart. Up: its top (h above its diamond's
+	# bottom corner) comes above the owner's feet.
 	var ahead: float = x + y - (player["rx"] + player["ry"])
-	return h > 20 and ahead > 0 and ahead <= 7 and absf(x - y - (player["rx"] - player["ry"])) <= 3 + ahead * 0.5
+	if h <= 20 or ahead <= 0:
+		return false
+	var across := absf(x - y - (player["rx"] - player["ry"])) * View.TW / 2.0
+	return across < (View.TW + CUT_FIGURE_W) / 2.0 and ahead * View.TH / 2.0 < h + View.TH / 2.0
 
 
 ## How a draw in a shaded slice is lit (standing_light.gdshader): mode 0 unlit, 1 a sprite, or a
