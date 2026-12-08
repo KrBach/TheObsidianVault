@@ -4,5 +4,6 @@
  "tiles": [
   "candle"
  ],
- "preview": "preview.png"
+ "preview": "preview.png",
+ "floor": "plate"
 }

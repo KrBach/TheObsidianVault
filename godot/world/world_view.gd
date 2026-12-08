@@ -431,7 +431,7 @@ func show_level(n: int) -> void:
 		for x in String(map[y]).length():
 			var id := id_at(x, y)
 			var shape := str(iso_of(id).get("shape", ""))
-			if id != "" and shape not in ["floor", "inlay", "glint"]:
+			if id != "" and shape not in ["floor", "inlay", "glint"]:  # motes: lit with the floor, drawn by _draw_flat
 				_special.append(Vector2i(x, y))
 				if shape in FLAT or id == "window" or _paintings.has(Vector2i(x, y)):
 					_script_lit[Vector2i(x, y)] = true
@@ -764,7 +764,7 @@ func _draw() -> void:
 		var id := id_at(c.x, c.y)
 		var iso := iso_of(id)
 		var shape: String = str(iso.get("shape", ""))
-		if shape in FLAT and shape not in ["floor", "inlay", "glint"]:
+		if shape in FLAT and shape not in ["floor", "inlay"]:
 			_draw_flat(c.x, c.y, id, iso)
 	var items := []
 	for it in _order:
@@ -1054,9 +1054,7 @@ func _floor_tex(c: Vector2i, id: String) -> Texture2D:
 	var tex: Texture2D = null
 	if shape == "inlay":
 		tex = sprite_for(id)[0]
-	elif shape == "glint":
-		tex = sprite_for("floor_glint")[0]
-	return tex if tex else floor_at(c.x, c.y)
+	return tex if tex else floor_at(c.x, c.y)  # glint: the room's floor; its motes lie on it (_draw_flat)
 
 
 func _draw_floor_cell(canvas: CanvasItem, c: Vector2i, id: String, tex: Texture2D, glow: bool) -> void:
@@ -1349,10 +1347,8 @@ func _draw_floor(x: int, y: int, id: String, iso: Dictionary) -> void:
 	var tex: Texture2D = null
 	if shape == "inlay":
 		tex = sprite_for(id)[0]
-	elif shape == "glint":
-		tex = sprite_for("floor_glint")[0]
 	if tex == null:
-		tex = floor_at(x, y)
+		tex = floor_at(x, y)  # glint: the room's floor; its motes lie on it (_draw_flat)
 	# a slight per-tile difference in brightness, so the floor never looks stamped (as iso.js)
 	var k := 0.93 + 0.14 * Palette.cell_hash(x * 3 + 1, y * 7 + 2)
 	var light: Vector3 = _light[y][x]
@@ -2023,20 +2019,20 @@ func draw_sample(id: String, light: Vector3, zoom: int, at: Vector2, with_file: 
 	var shape: String = str(iso.get("shape", ""))
 	var f := Lighting.sprite_factor(light)
 	if shape != "block":
-		var tex: Texture2D = sprite_for(id)[0] if shape == "inlay" else (sprite_for("floor_glint")[0] if shape == "glint" else null)
+		var tex: Texture2D = sprite_for(id)[0] if shape == "inlay" else null
 		if tex == null:
 			tex = floor_at(0, 0)
 		if tex:
 			_draw_lit(tex, -tex.get_size() / 2.0, 1.0, f)
 		else:
 			_diamond(Vector2.ZERO, 1.0, Lighting.lit(Palette.col(iso.get("floor", "glass")), light))
-	if shape in FLAT and shape not in ["floor", "inlay", "glint"]:
+	if shape in FLAT and shape not in ["floor", "inlay"]:
 		var s := sprite_for(id)
 		if s[0]:
 			_draw_sprite(s[0], at_anchor(id, s), Vector2.ZERO, _factor(id, s, light))
 		else:
 			_diamond(Vector2.ZERO, 0.8, Lighting.lit(Palette.col(iso.get("color", "iron")), light))
-	elif shape not in ["floor", "inlay", "glint"]:
+	elif shape not in ["floor", "inlay"]:
 		var s := sprite_for(id)
 		if s[0]:
 			_draw_sprite(s[0], at_anchor(id, s), Vector2.ZERO, _factor(id, s, light))

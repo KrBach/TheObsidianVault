@@ -1,1 +1,1 @@
-{"title": "Bright blue orb on a dark pedestal", "note": "Glowing cyan-blue glass on a dark carved pedestal, 64x62; fits the orb's blue light. PixelLab pixflux 08d9e128. Glow mask: the glass ball.", "tiles": ["scrying_orb"]}
+{"title": "Bright blue orb on a dark pedestal", "note": "Glowing cyan-blue glass on a dark carved pedestal, 64x62; fits the orb's blue light. PixelLab pixflux 08d9e128. Glow mask: the glass ball.", "tiles": ["scrying_orb"], "floor": "own"}
