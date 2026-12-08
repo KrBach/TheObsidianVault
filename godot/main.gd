@@ -860,6 +860,7 @@ func send(text: String) -> void:
 	_last_reply = ""
 	_line.editable = false
 	say("[color=#b08a3a]You:[/color] %s" % _escape(text))
+	_right.speak(text)  # OWNER's portrait says it, if it has mouth shapes
 	_log.append_text("[color=#3ff5df]Tally:[/color] ")
 	_reply_from = -1
 	_left.set_state("thinking")
@@ -1218,6 +1219,19 @@ func _setup_cards(w: Dictionary) -> void:
 		var img := _image(web, mine)
 		if img:
 			_right.set_image(img)
+	else:  # no portrait of OWNER's own: the character's, and it talks (docs/tile-spec.md, "Characters")
+		var iso: Dictionary = pl.get("iso", {}) if pl.get("iso") is Dictionary else {}
+		_owner_portrait(web, str(iso.get("character", "")))
+
+
+## OWNER's card from the character's portrait (characters/<name>/portrait.png) and its mouth shapes.
+func _owner_portrait(web: String, character: String) -> void:
+	var img := _image(web, "characters/%s/portrait.png" % character) if character != "" else null
+	if img == null:
+		return
+	_right.set_image(img)
+	_right.set_mouths(PortraitCard.load_mouths(web.path_join("characters/%s/portrait_mouths.png" % character),
+			web.path_join("characters/%s/portrait_mouths.json" % character)))
 
 
 static func _image(web: String, rel: String) -> Image:
