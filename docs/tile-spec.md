@@ -125,7 +125,8 @@ desk 3. A wall piece drawn to the guide is 64 × 104 (72 + 32); the doorway's ja
 Every person in the game is a **character**: a folder `art/characters/<name>/` with one standing picture
 per facing, `south.png`, `south-west.png`, `west.png`, `north-west.png`, `north.png`, `north-east.png`,
 `east.png`, `south-east.png` (what PixelLab's character tool exports as rotations). A creature in
-world/tiles.json uses one with `iso.character: "<name>"`; the owner is `mage`. Fixed characters, no
+world/tiles.json uses one with `iso.character: "<name>"`; the owner is `mage`, Tally is `tally` (Tally's
+own choice and approval, 8 Dec: a slate-blue coat to the knee, a parchment collar, the loupe at the hip). Fixed characters, no
 paperdolls: the character creator will offer more of them, all in this one format (8 Dec).
 
 - **Facing:** a figure turns towards each step it takes and keeps that way when it stops. +x on the map is
@@ -137,7 +138,8 @@ paperdolls: the character creator will offer more of them, all in this one forma
   accent bands, a light glint on small things (glasses, eyes, brass); or, for a dark-coated figure, the
   contrast at the edges: pale collar and cuffs, a lighter rim along the silhouette. Check new art in the
   game on a dark floor at the 2× screen size before adopting it.
-- **Tally and Vellum** change only with Tally's approval.
+- **Tally and Vellum** change only with Tally's approval. A dark coat works when its body is a lighter dark
+  (Tally: slate blue with darker folds), not an outline, which looks cut out and flickers when walking.
 - Poses (sitting, lying) still use the placeholder handling on the standing picture until a character
   has pose art.
 
