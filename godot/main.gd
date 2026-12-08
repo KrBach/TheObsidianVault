@@ -1565,10 +1565,13 @@ func _reload_world() -> void:
 	var res := await Backend.get_world()
 	if res["status"] == 200:
 		var keep := Vector2i(_world.player["x"], _world.player["y"])
+		var keep_pose: Dictionary = _world.player["pose"]  # kept if the seat is still there
 		var t_keep := {"x": _world.tally["x"], "y": _world.tally["y"], "rx": _world.tally["rx"], "ry": _world.tally["ry"], "level": _world.tally.get("level", 0)}
 		_world.set_world(res["body"], Backend.repo_root().path_join("art"))
 		_world.tally.merge(t_keep, true)  # Tally stays where they are, not where the game last saved them
 		_world.place_player(keep)
+		if TallyMind.still_posed(_world.world, {"x": keep.x, "y": keep.y, "pose": keep_pose}):
+			_world.player["pose"] = keep_pose  # a change elsewhere does not stand the owner up; a cleared seat does
 		if _mind:
 			_mind.set_world(res["body"])  # Tally walks the changed rooms
 		if _res:
