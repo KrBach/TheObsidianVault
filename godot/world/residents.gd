@@ -487,6 +487,7 @@ func cat_step(t: float, clock: float, busy: bool) -> void:
 
 
 func _cat_step(t: float, clock: float, busy: bool) -> void:
+	cat["quiet"] = quiet(t)
 	_watch_arrivals(t)
 	if cat["lap"] != "" and not still_on_lap():  # they stood up, moved or walked off
 		leave_lap(true, t)
@@ -551,6 +552,15 @@ func _cat_step(t: float, clock: float, busy: bool) -> void:
 	if cat["mood"] != "hungry":
 		cat["mood"] = "playful" if woke and rng.randf() < 0.5 else pick_mood()
 	choose(t, busy)
+
+
+## Whether it may fidget (a wash, a tail flick: art/characters/vellum/fidgets.json): only sitting awake,
+## not on a lap, not walking, not batting, not in a tend_cat reaction (a purr, a pounce, answering a call)
+## and not after being fed, while it follows whoever fed it (Tally's rules, 9 Dec).
+func quiet(t: float) -> bool:
+	return not (cat["sleeping"] or cat["lap"] != "" or cat["moving"] or not cat["path"].is_empty() or cat["batting"]
+		or t < float(cat.get("purr_until", 0.0)) or t < float(cat.get("pounce_until", 0.0)) or not cat["come"].is_empty()
+		or not cat["follow"].is_empty())
 
 
 ## What the server said happened when someone tended the cat (cat.py), played out here.

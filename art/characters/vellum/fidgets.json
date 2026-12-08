@@ -1,0 +1,164 @@
+{
+ "note": "Vellum's idle fidgets (Tally's design and approval, 9 Dec): sitting awake only; none asleep, on a lap, walking, batting, in a tend_cat reaction or following after being fed. The same cadence as Tally's, offset 15 s so the two never fidget together. The wash uses the white forepaw (its foot leaves the floor); the flick moves only the black tip. None facing north: neither reads from behind. Frame 0 is the sitting picture.",
+ "window": 30,
+ "start": [
+  2,
+  12
+ ],
+ "offset": 15,
+ "frame": 0.15,
+ "fidgets": {
+  "wash": {
+   "south": {
+    "order": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     0
+    ]
+   },
+   "south-west": {
+    "order": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     0
+    ]
+   },
+   "west": {
+    "order": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     0
+    ]
+   },
+   "north-west": {
+    "order": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     0
+    ]
+   },
+   "north-east": {
+    "order": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     0
+    ]
+   },
+   "east": {
+    "order": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     0
+    ]
+   },
+   "south-east": {
+    "order": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     0
+    ]
+   }
+  },
+  "tail_flick": {
+   "south": {
+    "order": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     0
+    ]
+   },
+   "south-west": {
+    "order": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     0
+    ]
+   },
+   "west": {
+    "order": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     0
+    ]
+   },
+   "east": {
+    "order": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     0
+    ]
+   },
+   "south-east": {
+    "order": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     0
+    ]
+   }
+  }
+ }
+}
