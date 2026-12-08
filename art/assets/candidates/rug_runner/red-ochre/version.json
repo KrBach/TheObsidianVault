@@ -1,0 +1,1 @@
+{"title": "Runner, red with ochre borders", "note": "Narrow runner strip lying upper-left to lower-right, 64x32. It stops short of the tile edges, so runs of it will show gaps until trimmed or redrawn. New kind: needs a rug_runner tile (and a mirrored file for the other axis). PixelLab pixflux be4e4f5c.", "tiles": ["rug_runner"]}
