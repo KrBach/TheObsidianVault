@@ -13,7 +13,7 @@
    "door": 56, "wall": 56
   },
   "proposed": {
-   "note": "Figures about 10% taller, furniture to a 50 px person (1 px about 3.4 cm upright). A seat per cell: couches take 2 or 3 cells, benches 2.",
+   "note": "Agreed 8 Dec. Figures about 10% taller, furniture to a 50 px person (1 px about 3.4 cm upright). A seat per cell: couches take 2 or 3 cells, benches 2.",
    "figure": 50, "figure_seated": 33, "head": 11,
    "cat": 20, "cat_lying": 8, "cat_length": 22,
    "seat": 13, "chair_back": 28,
