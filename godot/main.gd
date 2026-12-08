@@ -453,13 +453,13 @@ func _load_world() -> void:
 		await open_testroom(GameSettings.arg("tile") if GameSettings.arg("tile") != "" else "floor_glint")
 	if GameSettings.arg("scenario") == "testroom_art":  # the test room on the fireplace: its art versions in a row
 		await open_testroom("fireplace")
-	if GameSettings.arg("scenario") == "doorway":  # the Library's door from the Entrance Hall in dressed stone: a jamb each side
+	if GameSettings.arg("scenario") in ["doorway", "cutaway"]:  # the Library's door in dressed stone: from the Entrance Hall (a jamb each side), or just inside (the wall in front cut to a stump)
 		var w: Dictionary = _world.full.duplicate(true)
 		for n in ["wall", "wall_left", "wall_right", "wall_left_door", "wall_right_door"]:
 			w["asset_paths"][n + ".png"] = "assets/candidates/walls/dressed-stone/%s.png" % n
 		w["assets"] = w["asset_paths"].keys()
 		_world.set_world(w, Backend.repo_root().path_join("art"))
-		_world.place_player(Vector2i(34, 16))
+		_world.place_player(Vector2i(34, 16) if GameSettings.arg("scenario") == "doorway" else Vector2i(29, 10))
 	if GameSettings.arg("scenario") == "interact":  # right-click Vellum, Interact, a line for the word parser
 		_world.place_player(Vector2i(_res.cat["x"], _res.cat["y"]) + Vector2i(0, 1))
 		_on_menu_opts(Menu.options(_world, Vector2i(_res.cat["x"], _res.cat["y"]))["opts"], 1)
