@@ -47,6 +47,7 @@ var painting_tex := {}  # painting id -> Texture2D, fetched by main.gd from /api
 var _on := {}  # Vector2i -> the id of what stands on the furniture there (world.on)
 var _on_light := {}  # Vector2i -> that thing's light, for its halo
 var _wall_variants := {}  # "x,y" -> the wall piece by its neighbours (walls.gd)
+var _jambs_mirrored := {}  # "x,y" -> true: a jamb whose door is on its screen-left end (walls.gd jamb_mirrored)
 var extra_lights := []  # moving ones (the owner's lantern…): Lighting.make_light() dictionaries
 var time := 0.0  # seconds, for the flicker; stands still in test runs, so pictures repeat exactly
 var _light := []  # this frame's light per cell
@@ -67,7 +68,8 @@ const LIT_MARK := Color(0.5, 0.5, 0.5)  # a lit sprite's factor in a shaded slic
 var _sig_epoch := 0  # counts world and level changes: every slice draws again after one
 var _floor_levels := {}  # level -> {"chunks": [FloorChunk], "order": standing order}: built on the first visit, kept
 var _stand_atlas := {}  # the level shown: {"tex": ImageTexture, "at": {Texture2D: Rect2}}, its standing art in one texture
-var _floor_choices := []  # the floor pictures a cell picks from (floor_at), once for the art loaded
+var _floor_choices := {}  # room ("" for the vault-wide art) -> the floor pictures a cell there picks from (floor_at)
+var _art_rooms := {}  # "x,y" -> the room whose own walls/floor a cell shows ("" for the vault-wide art), per level shown
 var _art_key := ""  # the art the loaded textures came from: kept across a reload unless it changes
 var _floor_atlas := {}  # the level being built: {"tex": ImageTexture, "at": {Texture2D: Rect2}}: one texture, so a band batches
 var _script_lit := {}  # of those, the cells still lit by script: flat pieces, walls with a window or a painting
@@ -356,14 +358,14 @@ func thing_at(point: Vector2) -> Vector2i:
 func set_world(w: Dictionary, web: String) -> void:
 	full = w
 	floors = Floors.all(w)
-	var art_key := JSON.stringify([web, w.get("asset_paths", {}), w.get("assets", [])])
+	var art_key := JSON.stringify([web, w.get("asset_paths", {}), w.get("assets", []), w.get("room_art", {})])
 	if art_key != _art_key:  # the art changed (a version chosen, a file added): load it afresh
 		_art_key = art_key
 		_tex.clear()
 		_frames.clear()
 		_self_lit.clear()
 		_unlit.clear()
-		_floor_choices = []
+		_floor_choices = {}
 	web_dir = web
 	_moving_art = w.get("assets", []).any(func(n): return Frames.is_frame_name(str(n)))
 	_drop_floors()
@@ -383,6 +385,7 @@ func set_world(w: Dictionary, web: String) -> void:
 func show_level(n: int) -> void:
 	shown = n if floors.has(n) else int(full.get("level", 0))
 	world = floors.get(shown, full)
+	_art_rooms.clear()  # rooms are per level
 	var w: Dictionary = world
 	if _floor_levels.has(shown) and _floor_levels[shown].has("order"):
 		_order = _floor_levels[shown]["order"]  # worked out on the first visit (the stairs hitch)
@@ -412,6 +415,12 @@ func show_level(n: int) -> void:
 			_lights.append(l)
 			_on_light[cell] = l
 	_wall_variants = Walls.all(w)
+	_jambs_mirrored = {}
+	for key in _wall_variants:
+		if str(_wall_variants[key]).ends_with("_door"):
+			var xy: PackedStringArray = key.split(",")
+			if Walls.jamb_mirrored(w.get("map", []), w.get("legend", {}), int(xy[0]), int(xy[1])):
+				_jambs_mirrored[key] = true
 	_special.clear()
 	_script_lit.clear()
 	var map: Array = w["map"]
@@ -488,12 +497,65 @@ func asset(id: String) -> Texture2D:
 ## Where a drop-in file is, under art/: art/assets/, or the chosen art version's folder
 ## (world.asset_paths, obsidian_vault/art.py).
 func asset_path(name: String) -> String:
+	var room := _room_of_name(name)
+	if room != "":
+		return str(world.get("room_art", {}).get(room, {}).get(name.get_slice("|", 1), "assets/" + name.get_slice("|", 1)))
 	return str(world.get("asset_paths", {}).get(name, "assets/" + name))
+
+
+## Art names can be a room's own: "hearth|wall_left" is the Hearth's wall_left (world.room_art, art.py);
+## a plain name is the vault-wide one. Returns the room, or "".
+static func _room_of_name(name: String) -> String:
+	return name.get_slice("|", 0) if "|" in name else ""
+
+
+func _on_map(x: int, y: int) -> bool:
+	return y >= 0 and y < world["map"].size() and x >= 0 and x < String(world["map"][y]).length()
+
+
+func _is_wall(x: int, y: int) -> bool:
+	return _on_map(x, y) and id_at(x, y) in ["wall", "window"]
+
+
+## `name` as the room `room` shows it: its own art when the room has a set of its own, else the plain name.
+func in_room(name: String, room: String) -> String:
+	return room + "|" + name if room != "" else name
+
+
+## The room whose own walls and floor the cell at (x, y) shows, or "" for the vault-wide art. A floor
+## cell is in its room; a wall shows the room its visible face looks into (south, then east, of it), so
+## the far walls of a room take that room's walls.
+func art_room_at(x: int, y: int) -> String:
+	var room_art: Dictionary = world.get("room_art", {})
+	if room_art.is_empty():
+		return ""
+	var key := "%d,%d" % [x, y]
+	if _art_rooms.has(key):
+		return _art_rooms[key]
+	var out := ""
+	var looks: Array = [Vector2i(x, y)]
+	if _is_wall(x, y):  # the cell its face looks into: south, then east (not another wall or a door); else its own
+		looks = [Vector2i(x, y + 1), Vector2i(x + 1, y)].filter(func(c): return _on_map(c.x, c.y) and not _is_wall(c.x, c.y) and id_at(c.x, c.y) != "door") + looks
+	for c in looks:
+		var r := str(room_at(c.x, c.y).get("id", ""))
+		if r != "":
+			out = r if room_art.has(r) else ""
+			break
+	_art_rooms[key] = out
+	return out
 
 
 ## The id whose file a tile draws: its own, else its iso.assetFrom's (the fireplace's right cheek uses
 ## the left one's when it has none), else "".
 func asset_id(id: String) -> String:
+	var room := _room_of_name(id)
+	if room != "":
+		var own: Dictionary = world.get("room_art", {}).get(room, {})
+		var plain := id.get_slice("|", 1)
+		if own.has(plain + ".png"):
+			return id
+		var own_from := str(world.get("tiles", {}).get(plain, {}).get("iso", {}).get("assetFrom", ""))
+		return room + "|" + own_from if own_from != "" and own.has(own_from + ".png") else ""
 	var have: Array = world.get("assets", [])
 	if id + ".png" in have:
 		return id
@@ -515,10 +577,25 @@ func wall_asset_at(x: int, y: int) -> Texture2D:
 
 ## The name of the drop-in a wall cell uses (wall_left, wall…), or "" when there is none.
 func wall_name_at(x: int, y: int) -> String:
+	var room := art_room_at(x, y)
 	for name in Walls.chain(wall_variant_at(x, y)):
-		if asset(name):
-			return name
+		if asset(in_room(name, room)):
+			return in_room(name, room)
 	return ""
+
+
+## The wall file drawn at (x, y) and whether it is mirrored: [name, mirrored]. A jamb whose door is on
+## its screen-left end is mirrored (walls.gd); while the wall is faded (`cut`, the owner just behind
+## it) a jamb is drawn as its plain run, so the door frame never shows through the wall.
+func wall_drawn_at(x: int, y: int, cut: bool) -> Array:
+	var name := wall_name_at(x, y)
+	if not name.ends_with("_door"):
+		return [name, false]
+	if cut:
+		var plain := name.trim_suffix("_door")
+		if asset(plain):
+			return [plain, false]
+	return [name, _jambs_mirrored.has("%d,%d" % [x, y])]
 
 
 ## A tile's sprite: its drop-in asset, else its iso.sprite. [texture, is_asset]
@@ -598,26 +675,28 @@ func _numbered(get: Callable) -> Array:
 ## tile's iso.variants, else its sprite.
 func floor_at(x: int, y: int) -> Texture2D:
 	if no_assets:  # the test room's "without its file": the drawn floor
-		_floor_choices = []
+		_floor_choices = {}
 		var variants: Array = iso_of("floor").get("variants", [])
 		if not variants.is_empty():
 			var vt := texture(variants[int(floor(Palette.cell_hash(x, y) * variants.size())) % variants.size()])
 			if vt:
 				return vt
 		return sprite_for("floor")[0]
-	if _floor_choices.is_empty():  # worked out once for the art loaded (set_world clears it with the art)
-		var base := asset("floor")
-		_floor_choices = [null]
+	var room := art_room_at(x, y)
+	if not _floor_choices.has(room):  # worked out once per room for the art loaded (set_world clears it with the art)
+		var base := asset(in_room("floor", room))
+		var choices := [null]
 		if base:
-			_floor_choices = []
+			choices = []
 			for i in BASE_WEIGHT:
-				_floor_choices.append(base)
+				choices.append(base)
 			for n in range(1, MAX_VARIANTS + 1):
-				var v := asset("floor_v%d" % n)
+				var v := asset(in_room("floor_v%d" % n, room))
 				if v:
-					_floor_choices.append(v)
-	if _floor_choices[0] != null:
-		var list: Array = _floor_choices
+					choices.append(v)
+		_floor_choices[room] = choices
+	if _floor_choices[room][0] != null:
+		var list: Array = _floor_choices[room]
 		return list[int(floor(Palette.cell_hash(x, y) * list.size())) % list.size()]
 	var variants: Array = iso_of("floor").get("variants", [])
 	if not variants.is_empty():
@@ -1304,10 +1383,13 @@ func _draw_standing(x: int, y: int, id: String, piece: Vector2i = Vector2i(-1, -
 	var cut := _cut_at(x, y, h)
 	var place := piece if piece.x >= 0 else Vector2i(x, y)
 	var s := sprite_at(id, place)
+	var mirrored := false
 	if id == "wall" or id == "window":  # the wall piece by its neighbours (walls.gd), with its own frames (a mouse hole)
-		var name := wall_name_at(x, y)
+		var piece_drawn := wall_drawn_at(x, y, cut)
+		var name: String = piece_drawn[0]
 		if name != "":
 			s = [Frames.pick(frames_of(name), time, place), true]
+			mirrored = piece_drawn[1]
 	if s[0]:
 		var factor := _factor(id, s, light)
 		if cut:
@@ -1324,7 +1406,7 @@ func _draw_standing(x: int, y: int, id: String, piece: Vector2i = Vector2i(-1, -
 				if share <= 0.0:
 					return
 				factor.a *= share  # the flame fading in over it
-		_draw_sprite(s[0], at_anchor(id, s), at, factor, share)
+		_draw_sprite(s[0], at_anchor(id, s), at, factor, share, mirrored)
 		return
 	var f := 1.0 if iso.get("shape") == "block" else float(iso.get("f", 0.6))
 	var alpha := 1.0
@@ -1355,10 +1437,12 @@ func _factor(id: String, s: Array, light: Vector3) -> Color:
 	return Lighting.sprite_factor(light)
 
 
-func _draw_sprite(tex: Texture2D, anchor_scale: Array, at: Vector2, factor: Color, glow: float = 1.0) -> void:
+func _draw_sprite(tex: Texture2D, anchor_scale: Array, at: Vector2, factor: Color, glow: float = 1.0, mirrored: bool = false) -> void:
 	var k: float = anchor_scale[1]
 	var a: Vector2 = anchor_scale[0]
-	_draw_lit(tex, at - a * k, k, factor, INF, glow)
+	if mirrored:  # flipped about the anchor (a jamb: the anchor is the picture's middle)
+		a.x = tex.get_width() - a.x
+	_draw_lit(tex, at - a * k, k, factor, INF, glow, mirrored)
 
 
 ## A sprite multiplied by `factor` (above 1 brightens, as the browser's "lighter" pass), then its
@@ -1366,7 +1450,7 @@ func _draw_sprite(tex: Texture2D, anchor_scale: Array, at: Vector2, factor: Colo
 ## A sprite at `pos`, scaled by k and lit; with `cut`, only what lies above that screen y (a seat's
 ## front edge).
 ## `glow` (0 to 1) scales the self-lit pass: a dark_only flame by day shows none of it.
-func _draw_lit(tex: Texture2D, pos: Vector2, k: float, factor: Color, cut: float = INF, glow: float = 1.0) -> void:
+func _draw_lit(tex: Texture2D, pos: Vector2, k: float, factor: Color, cut: float = INF, glow: float = 1.0, mirrored: bool = false) -> void:
 	var size := tex.get_size() * k
 	var lit_sprite := factor != Color.WHITE  # an unlit piece needs no self-lit pass on top
 	var glow_mod := Color(1, 1, 1, minf(glow, 1.0))
@@ -1379,6 +1463,8 @@ func _draw_lit(tex: Texture2D, pos: Vector2, k: float, factor: Color, cut: float
 		var keep := maxf(cut - pos.y, 0.0)
 		dest = Rect2(pos, Vector2(size.x, keep))
 		src = Rect2(Vector2.ZERO, Vector2(tex.get_width(), keep / k))
+	if mirrored:  # a negative width draws the picture flipped left to right
+		dest = Rect2(dest.position.x + dest.size.x, dest.position.y, -dest.size.x, dest.size.y)
 	_draw_region(tex, dest, src, factor)
 	var g := _self_lit_of(tex)
 	if g and lit_sprite and glow > 0.0:
