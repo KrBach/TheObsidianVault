@@ -451,6 +451,9 @@ The mouth frames don't touch the clothes, so talking is unaffected.
   summoned. The cutoff comes from each ride's summon and dismiss time against walking (300 ms a tile)
   and running (170 ms): with a 0.5 s summon, a 0.3 s dismiss and 120 ms a tile riding, about 5 tiles
   beats walking and about 7 beats running. Below the cutoff, a double-click just runs.
+- **R:** R toggles running, as now. With a ride, R also summons it on the spot and dismisses it when
+  toggled off. While it is on, every move rides, with no cutoff: the player asked for it. The
+  double-click's cutoff applies only when R is off.
 - **Arriving:** the dismiss plays; any click cancels it. A new run within about 1.5 s keeps the ride
   without summoning again. A click during the summon turns it into a walk.
 - **Size:** indoor rides fit under the character's footprint (about a tile wide, no taller than half
@@ -484,8 +487,8 @@ prototype script is in the vault's Claude outputs, temp-ride-disc/glaive-disc-dr
    of a sample of colours on the sprite.
 4. **The portrait tint.** The palette file over the portrait, plus a mask where needed.
 5. **The ride, standing and flying.** The disc ported from the prototype, in 8 facings by rotating the
-   blade angles, with the bob and the floor glow. The cutoff and arrival rules, on a placeholder
-   summon.
+   blade angles, with the bob and the floor glow. The cutoff and arrival rules, and R summoning and
+   dismissing it, on a placeholder summon.
 6. **Summon and dismiss.** The rift opens, the disc rises and the blades unfold; dismiss reverses it.
    Then the cutoff from the real timings.
 7. **The preview.** Front/Back and the animation list, in the Character window now and in the
