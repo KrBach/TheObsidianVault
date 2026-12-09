@@ -138,3 +138,25 @@ func test_a_settle_in_place_starts_no_arrival_burst() -> void:
 		m.tick(now)
 	eq(m.cell(), Vector2i(44, 12))
 	eq(m.arrival_due.get("name"), "by the still pool", "an arrival")
+
+
+func test_a_trip_waits_for_the_conversation_to_close() -> void:
+	var m := mind(true)
+	var said := []
+	m.on_log = func(s): said.append(s)
+	m.talking = true
+	m.apply_intent({"kind": "go", "at": [23, 6], "name": "to the Library", "room": "library", "why": "to check a shelf"}, 1000)
+	var now := walk(m, 1000, 60)
+	eq(m.cell(), Vector2i(44, 4), "in a conversation Tally stays put, even with a trip chosen")
+	check(str(said).contains("once you finish talking"), "and says the trip waits: %s" % str(said))
+	m.talking = false  # the talk closed (OWNER stepped away, or Tally took their leave)
+	walk(m, now, 200)
+	eq(m.cell(), Vector2i(23, 6), "then sets off")
+
+
+func test_following_holds_too_while_talking() -> void:
+	var m := mind(true)
+	m.apply_intent({"kind": "follow", "why": "walking with you"}, 1000)
+	m.talking = true
+	walk(m, 1000, 60)
+	eq(m.cell(), Vector2i(44, 4), "no steps after the owner while the talk is open")

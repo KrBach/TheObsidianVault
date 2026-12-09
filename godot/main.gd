@@ -62,6 +62,7 @@ var _line: TextEdit  # Enter sends, Shift+Enter a new line; grows to TALK_LINES_
 var _hint: Label
 var _tall := false  # the larger talk box (E, or the menu)
 var _talking := false
+var _held_said := -100000  # when the "you are talking" note was last shown (ms)
 var _interact_with := ""  # "cat" while the talk box is the word parser's (Interact in the right-click menu)
 var _world_loading := false  # a "world" event is fetching the changed rooms: an intent waits for it
 var _held_intent = null  # the intent that came while it did (a settle in the chair just placed)
@@ -310,6 +311,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			ring_bell()  # walking into the bell rings it (main.js move)
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		if _talking:  # in a conversation you stay put until it closes (OWNER, 9 Dec)
+			_held_in_talk()
+			get_viewport().set_input_as_handled()
+			return
 		_talk_on_arrival = false
 		_board_on_arrival = false
 		_bell_on_arrival = false
@@ -849,6 +854,23 @@ func start_interact(what: String) -> void:
 	_show_hint()
 
 
+## Whether a menu choice would walk the owner away (or up from a seat): refused while talking.
+func moves_you(action: String, cell: Vector2i) -> bool:
+	if action in ["walk", "board", "bell", "get_up"] or action.begins_with("rest:"):
+		return true
+	return action == "talk" and maxi(absi(_world.player["x"] - cell.x), absi(_world.player["y"] - cell.y)) > TALK_RANGE
+
+
+## A try to walk off mid-conversation: say how to end it instead (at most every few seconds).
+func _held_in_talk() -> void:
+	var now := Time.get_ticks_msec()
+	if now - _held_said < 4000:
+		return
+	_held_said = now
+	var who: String = (_res.cat_name.capitalize() if _res else "Vellum") if _interact_with == "cat" else "Tally"
+	say("[color=#a89a78]You are talking with %s. Esc or Close ends the conversation; then you can walk.[/color]" % who)
+
+
 func stop_talking() -> void:
 	_talking = false
 	_interact_with = ""
@@ -907,6 +929,12 @@ func _on_talk_event(ev: Dictionary) -> void:
 				_mind.apply_intent(ev, Time.get_ticks_msec())
 		"action":
 			_log.append_text("\n[color=#a89a78]%s[/color]\n" % _escape(str(ev.get("text", ""))))
+		"close":  # Tally took their leave (end_conversation): the talk closes and both may move again
+			_log.append_text("\n[color=#a89a78]Tally takes their leave.[/color]")
+			if _talking and _interact_with == "":
+				stop_talking()
+			if _mind:
+				_mind.talking = false  # before the intent that follows, so Tally sets off at once
 		"error":
 			_log.append_text("\n[color=#ff6a6a]%s[/color]" % _escape(str(ev.get("text", ""))))
 		"parser":
@@ -1006,6 +1034,8 @@ func _tally_life(delta: float) -> void:
 	var now := Time.get_ticks_msec()
 	_mind.busy = _busy
 	_mind.talking = _talking and _interact_with == ""
+	if _res:
+		_res.cat_held = _talking and _interact_with == "cat"
 	_step_acc += delta * 1000.0
 	while _step_acc >= TallyMind.STEP_MS:
 		_step_acc -= TallyMind.STEP_MS
@@ -1140,6 +1170,9 @@ func _on_menu(i: int) -> void:
 		return
 	if str(o[1]).begins_with("interact:"):
 		start_interact(str(o[1]).substr(9))
+		return
+	if _talking and moves_you(str(o[1]), cell):
+		_held_in_talk()
 		return
 	match o[1]:
 		"talk":
@@ -1973,6 +2006,9 @@ func _parse_cat(text: String) -> void:
 	if PortraitCard.has_sound(str(got.get("text", ""))):
 		_left.sound()  # mrrp
 	if res["status"] == 200:
+		if str(got.get("effect", "")) == "walk_off" and _talking:  # it walked off: that ends the conversation
+			stop_talking()
+			_res.cat_held = false
 		_res.apply(got, "player", Time.get_ticks_msec(), Time.get_unix_time_from_system() * 1000.0)
 		_save_cat()
 		_left.set_eyes_closed(_res.cat.get("sleeping", false))  # it may have woken up

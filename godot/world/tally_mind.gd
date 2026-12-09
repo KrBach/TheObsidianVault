@@ -152,6 +152,8 @@ func should_stay() -> bool:
 ## One of Tally's moments (every STEP_MS).
 func tick(now: float) -> void:
 	tally["quiet"] = not (busy or talking)  # no fidgets while the owner talks or a reply is being written
+	if talking:  # in a conversation both stay put until it closes (OWNER, 9 Dec): a trip waits for the goodbye
+		return
 	var is_held := held(now)
 	if doing["kind"] == "follow":
 		_follow_step()
@@ -335,7 +337,7 @@ func apply_intent(ev: Dictionary, now: float) -> void:
 				want_pose = ""
 				set_pose("")  # a new order ends a settle, even when the place is here
 				if send(_vec(ev["at"]), str(ev.get("name", "")), str(ev.get("room", "")), str(ev.get("why", "")), firm, now, false, level_of(ev)) and not path.is_empty():
-					on_log.call("Tally sets off, %s." % ev.get("name", ""))
+					on_log.call(("Tally will set off for %s once you finish talking." if talking else "Tally sets off, %s.") % ev.get("name", ""))
 		"settle":
 			settle(ev, firm, now)
 		"stay":

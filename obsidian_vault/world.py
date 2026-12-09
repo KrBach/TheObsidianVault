@@ -132,6 +132,7 @@ class World:
         self.state = Path(state_dir)
         self.file = self.state / "world.json"
         self.intent_file = self.state / "intent.json"
+        self.end_talk_file = self.state / "end-talk.json"  # Tally closes the conversation when this reply ends
         self.tally_file = self.state / "tally.json"
 
     # ---------- loading ----------
@@ -585,6 +586,23 @@ class World:
             on = f"{where}" + (f", on a {world['tiles'][item]['name']}" if item else ", on whatever is there, or the floor")
         _write_json(self.intent_file, intent)
         return f"You will {what} {on} when this reply ends, until the game next asks you" + (f" (at least {minutes:g} minutes)." if minutes else ".")
+
+    def end_talk(self, why: str = "") -> str:
+        """Tally closes the talk box when this reply ends, so both are free to move again (OWNER, 9 Dec:
+        while two characters talk, both stay where they are until the conversation is closed)."""
+        why = " ".join(str(why or "").split())[:200]
+        _write_json(self.end_talk_file, {"why": why, "time": time.time()})
+        return ("The conversation closes when this reply ends, and you and OWNER are both free to move again. "
+                "Say your goodbye in the reply itself.")
+
+    def take_end_talk(self) -> dict | None:
+        data = _read_json(self.end_talk_file, None)
+        if data is not None:
+            try:
+                self.end_talk_file.unlink()
+            except OSError:
+                pass
+        return data
 
     def take_intent(self) -> dict | None:
         data = _read_json(self.intent_file, None)
