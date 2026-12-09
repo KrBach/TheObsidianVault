@@ -35,7 +35,8 @@ const DIALOG_HALF_WIDTH := 440  # the dialogue row: 880 of the 960 px drawing, p
 const DIALOG_HEIGHT := {false: 200, true: 290}  # normal, and the larger talk box (E)
 const TALK_LINES_MAX := 4  # the talk line grows to this many lines, then scrolls
 const SHOW_FOR := 12.0  # seconds the full box stays open after a look or an inspect
-const LOG_HEIGHT := 62  # the talk box outside a conversation: a strip of a few log lines (OWNER, 9 Dec, like BG2)
+const LOG_HEIGHTS := Vector2i(46, 300)  # the log strip outside a conversation (OWNER, 9 Dec, like BG2): its
+## height is dragged by the top edge between these, and remembered (GameSettings.log_height)
 const Menu := preload("res://world/context_menu.gd")
 const SAVE_EVERY := 5.0  # seconds between saves of Tally's place, when it changed
 const IDLE_STOP_MS := 30 * 60 * 1000  # no check-ins after this long without input
@@ -65,6 +66,9 @@ var _tall := false  # the larger talk box (E, or the menu)
 var _talking := false
 var _full := false  # the talk box is open (a conversation, or a look for a moment); else the small log strip
 var _close_btn: Button
+var _grip: Control  # the log strip's top edge: drag it to make the strip taller or shorter
+var _arrows: VBoxContainer  # the strip's scroll buttons, up and down
+var _drag_h := -1.0  # the strip's height while its edge is being dragged, else -1
 var _held_said := -100000  # when the "you are talking" note was last shown (ms)
 var _interact_with := ""  # "cat" while the talk box is the word parser's (Interact in the right-click menu)
 var _world_loading := false  # a "world" event is fetching the changed rooms: an intent waits for it
@@ -677,7 +681,24 @@ func _talk_box() -> CanvasLayer:
 		_log.add_theme_font_override(kind + "_font", panel.theme.default_font)
 		_log.add_theme_font_size_override(kind + "_font_size", 16)
 	_log.add_theme_color_override("default_color", Color("#d8cfc0"))
-	box.add_child(_log)
+	_grip = Control.new()  # first in the box, so it sits along the strip's top edge
+	_grip.custom_minimum_size = Vector2(0, 5)
+	_grip.mouse_default_cursor_shape = Control.CURSOR_VSIZE
+	_grip.tooltip_text = "Drag to make the log taller or shorter"
+	_grip.gui_input.connect(_on_grip_input)
+	_grip.draw.connect(func(): _grip.draw_line(Vector2(_grip.size.x * 0.5 - 16, 2), Vector2(_grip.size.x * 0.5 + 16, 2), Color("#5a4a70"), 1.0))
+	box.add_child(_grip)
+	box.move_child(_grip, 0)
+	var row := HBoxContainer.new()  # the log, with the strip's scroll buttons beside it
+	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	box.add_child(row)
+	_log.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(_log)
+	_arrows = VBoxContainer.new()
+	_arrows.add_theme_constant_override("separation", 2)
+	for up in [true, false]:
+		_arrows.add_child(_scroll_button(up))
+	row.add_child(_arrows)
 	_line = TextEdit.new()
 	_line.placeholder_text = "Say something to Tally"
 	_line.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
@@ -776,18 +797,67 @@ func set_tall(on: bool) -> void:
 func _set_box(full: bool) -> void:
 	_full = full
 	_dialog.visible = true
-	_dialog.offset_top = -(DIALOG_HEIGHT[_tall] if full else LOG_HEIGHT) - 8
+	var changed := full != _full or not _dialog.visible
+	_full = full
+	_dialog.visible = true
+	_dialog.offset_top = -(DIALOG_HEIGHT[_tall] if full else strip_height()) - 8
 	_left.visible = full
 	_right.visible = full
 	_hint.visible = full
 	_close_btn.visible = full
-	_log.scroll_to_line(maxi(0, _log.get_line_count() - 1))
+	_grip.visible = not full
+	_arrows.visible = not full
+	if changed:  # a new size shows the latest lines; otherwise the reader's place in the log is kept
+		_log.scroll_to_line.call_deferred(maxi(0, _log.get_line_count() - 1))
+
+
+## The log strip's height: the one dragged to, kept within LOG_HEIGHTS.
+func strip_height() -> int:
+	return clampi(GameSettings.log_height, LOG_HEIGHTS.x, LOG_HEIGHTS.y)
+
+
+## The strip's top edge: drag up for a taller log, down for a shorter one; let go to remember it.
+func _on_grip_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			_drag_h = float(strip_height())
+		else:
+			if _drag_h >= 0.0:
+				GameSettings.set_log_height(roundi(_drag_h))
+			_drag_h = -1.0
+		_grip.accept_event()
+	elif event is InputEventMouseMotion and _drag_h >= 0.0:
+		_drag_h = clampf(_drag_h - event.relative.y, LOG_HEIGHTS.x, LOG_HEIGHTS.y)
+		_dialog.offset_top = -_drag_h - 8
+		_grip.accept_event()
+
+
+## One of the strip's scroll buttons (BG2's arrows by the log): a small drawn triangle, three lines a click.
+func _scroll_button(up: bool) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(14, 14)
+	b.focus_mode = Control.FOCUS_NONE
+	b.tooltip_text = "Scroll the log up" if up else "Scroll the log down"
+	b.draw.connect(func():
+		var c := b.size * 0.5
+		var pts := PackedVector2Array([c + Vector2(-4, 2), c + Vector2(4, 2), c + Vector2(0, -3)]) if up \
+				else PackedVector2Array([c + Vector2(-4, -2), c + Vector2(4, -2), c + Vector2(0, 3)])
+		b.draw_colored_polygon(pts, Color("#b0a4c0")))
+	b.pressed.connect(func(): scroll_log(-3 if up else 3))
+	return b
+
+
+## Scroll the log by whole lines (the strip's arrows; the mouse wheel scrolls it too).
+func scroll_log(lines: int) -> void:
+	var bar := _log.get_v_scroll_bar()
+	var line_px := float(_log.get_theme_font_size("normal_font_size")) * 1.25
+	bar.value = clampf(bar.value + lines * line_px, 0.0, bar.max_value)
 
 
 ## One line in the log (BBCode).
 func say(line: String) -> void:
 	_log.append_text(line + "\n")
-	if not _full and _dialog:
+	if _dialog and not _dialog.visible:
 		_set_box(false)  # outside a conversation a line just joins the log strip
 
 
