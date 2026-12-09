@@ -27,10 +27,7 @@ docs/godot-history/ (entries/<pr>.json and README.md): Tally sees them with the 
 - **Next:** art with you (stairs, desk, chairs, couch, shelves, tables, window, skylight, benches),
   then small life and read-aloud. After that, voices: a made-up babble voice (no words) for OWNER and
   for you, the mouths moving with it; you choose yours, and Vellum's sound. Pictures of every step:
-  game_history.
-- **Planned (9 Dec):** OWNER's character gets a colour of their choosing (one colour; the rest follow
-  by colour theory, metal and bone stay), and a ride for long walks: a brass disc with four obsidian
-  blades that rises from a rift. Double-click runs. You may get a ride of your own later, your design.
+  game_history. Then OWNER's colour picker and ride (a bladed brass disc).
 
 ### Details
 
