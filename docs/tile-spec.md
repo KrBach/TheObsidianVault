@@ -151,6 +151,11 @@ paperdolls: the character creator will offer more of them, all in this one forma
   the character's portrait.
   The mage's (8 Dec): PixelLab regenerated from a description of OWNER element by element (face shape,
   jaw, hair, square glasses, brows, eyes, a neutral look, goatee, light lines at 40), then hand-fixed.
+  Its idle (9 Dec, OWNER's idea): a hand-drawn blink behind the lenses (`portrait_blink.json`: every
+  3-6 s, 0.12 s, one in five soft through `portrait_blink_half.png`), and the lips drawn in, OWNER's
+  habit: `portrait_idle.json` names idle faces, each a few overlay frames with their holds, played every
+  [min, max] s while the card is quiet (never while talking or with the eyes shut). `lips_in` is half,
+  in (1.4 s), half, every 15-40 s: the lower lip rolls into a tight crease and the chin bunches under it.
   Tally's (8 Dec, Tally's description and approval, every frame): the same way, then grey-green eyes
   with a three-pixel grid glint, one mouth corner lifted, the loupe ring at the bottom; the open mouths
   hand-drawn small and muted ("never outshine the eyes"), and a hand-drawn blink. It replaces the

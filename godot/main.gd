@@ -1248,6 +1248,7 @@ func _setup_cards(w: Dictionary) -> void:
 			_right.set_image(mage["image"])
 			_right.set_mouths(mage["mouths"])
 			_right.set_blink(mage["blink"], mage["blink_half"], mage["pace"])
+			_right.set_idles(mage["idles"])
 
 
 ## A character's portrait (characters/<name>/portrait.png), its mouth shapes and its closed eyes, as
@@ -1261,7 +1262,8 @@ func _character_portrait(web: String, character: String) -> Dictionary:
 			if FileAccess.file_exists(web.path_join(dir + "portrait_blink.json")) else {}
 	return {"image": img, "blink": _image(web, dir + "portrait_blink.png"), "blink_half": _image(web, dir + "portrait_blink_half.png"),
 			"pace": pace if pace is Dictionary else {}, "sound": _image(web, dir + "portrait_mrrp.png"),
-			"mouths": PortraitCard.load_mouths(web.path_join(dir + "portrait_mouths.png"), web.path_join(dir + "portrait_mouths.json"))}
+			"mouths": PortraitCard.load_mouths(web.path_join(dir + "portrait_mouths.png"), web.path_join(dir + "portrait_mouths.json")),
+			"idles": PortraitCard.load_idles(web.path_join(dir + "portrait_idle.json"))}
 
 
 static func _image(web: String, rel: String) -> Image:
