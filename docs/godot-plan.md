@@ -477,6 +477,11 @@ prototype script is in the vault's Claude outputs, temp-ride-disc/glaive-disc-dr
   accent's bright tone, paled; its edge is dithered in a checkerboard, so the floor shows through.
   Watch for the dither shimmering while the ride moves; lock the pattern to screen pixels if it does.
 - **Draw order:** back blades, glow, front arms, disc, rider.
+- **OWNER's colours (9 Dec, with the grey robe):** a near-colourless robe has no useful complement, so
+  the ride carries the third colour. Blades charcoal obsidian (HLS 220/0.20/0.10 face, 215/0.50/0.10
+  light) with a slate-blue lit rim (210/0.42/0.28); the glow a bright icy blue (198/0.76/1.0 for the
+  centre). Rule for the picker: below about 0.15 saturation, the accent is a cool icy blue instead of
+  the complement. Sheets: temp-ride-disc/grey-mage-ride-v2-*.
 
 **Steps** (a stack of PRs; OWNER merges):
 1. **Double-click run.** A double-click on a tile runs there (the running pace), and R still toggles.
