@@ -502,10 +502,12 @@ prototype script is in the vault's Claude outputs, temp-ride-disc/glaive-disc-dr
 ## Reputation test bench (agreed with OWNER 9 Dec)
 
 A tech demo for the full game OWNER has in mind, where the living things are scripted (no model per
-character) and a rich word parser carries the life. One scripted visitor in the vault tests the
-**reputation** idea. With a panel to change every number live, OWNER can try scenarios on the spot.
+character) and a rich word parser carries the life. **The ghost of the vault** (OWNER, 9 Dec), a
+scripted resident, tests the **reputation** idea. With a panel to change every number live, OWNER can try scenarios on the spot.
 Choices: **in the vault** (Tally is told first), a **placeholder** figure (an existing one
-recoloured by hand, no generations), talked to through the **parser**, like Vellum.
+recoloured by hand into something pale and see-through, no generations), talked to through the
+**parser**, like Vellum. The ghost's faction can be switched in the panel, so one ghost can speak for
+any group.
 
 **The model** (server, `obsidian_vault/reputation.py`, state in `reputation.json`; scripted, no
 model calls):
@@ -531,21 +533,21 @@ model calls):
   or "but") depends on whether the two halves fit together *for that speaker*.
 - **Tone:** familiarity and their view pick warm, wary, curt or contemptuous replies.
 
-**The parser:** a line in the talk box after "Interact with <visitor>": greet, ask about me, ask
+**The parser:** a line in the talk box after "Interact with the ghost": greet, ask about me, ask
 about <faction>, buy, sell, help (a small task), give, insult, threaten. Each deed is logged in the
 ledger, moves your coordinate and the faction's standing (and its rivals' a little), and gets a
 reply in the speaker's tone. Unknown words get a plain "I don't follow".
 
-**The panel** (owner only; right-click the visitor, then "Reputation…", or a debug key): sliders
-for both axes and the triangle; each faction's standing; the ledger counts and the visitor's
+**The panel** (owner only; right-click the ghost, then "Reputation…", or a debug key): sliders
+for both axes and the triangle; each faction's standing; the ledger counts and the ghost's
 faction; preset scenarios ("a stranger hero", "loyal customer of a hated guild", "a feared
-reaver"); and a live preview of what the visitor would say about you now, and why: the
+reaver"); and a live preview of what the ghost would say about you now, and why: the
 archetype, the blend weights, and hearsay or seen. Changes apply at once and can be reset.
 
 **Steps, one PR each:**
-1. This plan; Tally is told about the visitor and asked where they should stand.
+1. This plan; Tally is told about the ghost and asked where it haunts.
 2. Server: the model, the words file, `/api/reputation` routes, tests (no Godot).
-3. Godot: the placeholder visitor in the vault, and parser talk through the talk box.
+3. Godot: the placeholder ghost in the vault, and parser talk through the talk box.
 4. Godot: the live panel and the presets.
 
 ## After that (one errand each, roughly)
