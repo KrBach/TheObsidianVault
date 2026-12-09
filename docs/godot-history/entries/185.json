@@ -1,0 +1,7 @@
+{
+ "pr": 185,
+ "date": "2026-12-09",
+ "title": "Conversations hold both in place; the log strip",
+ "what": "OWNER asked for two things. First, while two characters talk, neither can move until the conversation closes: clicks don't walk OWNER away, Tally's trips wait, and Vellum takes no steps during an Interact (walking off is how the cat ends one). Tally can now close a conversation themselves with end_conversation, as a person takes their leave, and then sets off at once. Second, the talk box no longer vanishes: outside a conversation it is a thin strip along the bottom with the last lines of the log, as in Baldur's Gate II, and it opens to the full box with both portraits when a conversation starts.",
+ "pictures": ["pr185-log-strip.png", "pr185-talk-open.png"]
+}

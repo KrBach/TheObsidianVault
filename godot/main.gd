@@ -34,7 +34,8 @@ const LEDGER_POLL := 20.0  # seconds between looks at what waits in the ledger
 const DIALOG_HALF_WIDTH := 440  # the dialogue row: 880 of the 960 px drawing, portraits included
 const DIALOG_HEIGHT := {false: 200, true: 290}  # normal, and the larger talk box (E)
 const TALK_LINES_MAX := 4  # the talk line grows to this many lines, then scrolls
-const SHOW_FOR := 12.0  # seconds the dialogue stays up after a look or an inspect
+const SHOW_FOR := 12.0  # seconds the full box stays open after a look or an inspect
+const LOG_HEIGHT := 62  # the talk box outside a conversation: a strip of a few log lines (OWNER, 9 Dec, like BG2)
 const Menu := preload("res://world/context_menu.gd")
 const SAVE_EVERY := 5.0  # seconds between saves of Tally's place, when it changed
 const IDLE_STOP_MS := 30 * 60 * 1000  # no check-ins after this long without input
@@ -62,6 +63,8 @@ var _line: TextEdit  # Enter sends, Shift+Enter a new line; grows to TALK_LINES_
 var _hint: Label
 var _tall := false  # the larger talk box (E, or the menu)
 var _talking := false
+var _full := false  # the talk box is open (a conversation, or a look for a moment); else the small log strip
+var _close_btn: Button
 var _held_said := -100000  # when the "you are talking" note was last shown (ms)
 var _interact_with := ""  # "cat" while the talk box is the word parser's (Interact in the right-click menu)
 var _world_loading := false  # a "world" event is fetching the changed rooms: an intent waits for it
@@ -353,8 +356,8 @@ func _process(delta: float) -> void:
 		_check_ledger(false)
 		if _board:
 			_board.check_errands()
-	if _dialog.visible and not _talking and not _busy and not GameSettings.testing and Time.get_ticks_msec() / 1000.0 > _hide_at:
-		_dialog.visible = false
+	if _full and not _talking and not _busy and not GameSettings.testing and Time.get_ticks_msec() / 1000.0 > _hide_at:
+		_set_box(false)
 	if _board_on_arrival and _world.player["path"].is_empty() and not _world.player["moving"]:
 		_board_on_arrival = false
 		say("[color=#a89a78]You look over the notice board.[/color]")
@@ -412,6 +415,8 @@ func _load_world() -> void:
 		return
 	_world = WorldView.new()
 	_world.on_log = func(t: String): say("[color=#a89a78]%s[/color]" % _escape(t))
+	if _dialog and not _full:
+		_set_box(false)  # the small log strip is always there once the world is
 	_world.on_level = _on_level
 	_world.on_exit = _at_the_door
 	add_child(_world)
@@ -656,6 +661,7 @@ func _talk_box() -> CanvasLayer:
 	_hint.add_theme_color_override("font_color", Color("#8a8098"))
 	top.add_child(_hint)
 	var close := Button.new()
+	_close_btn = close
 	close.text = "Close"
 	close.tooltip_text = "Close the dialogue (Esc while talking)"
 	close.focus_mode = Control.FOCUS_NONE  # a click must not take the focus from the talk line
@@ -754,20 +760,35 @@ func close_dialog() -> void:
 	if _talking:
 		stop_talking()
 	else:
-		_dialog.visible = false
+		_set_box(false)
 
 
 ## The larger talk box (E, or the menu), as the browser's: taller, the same width.
 func set_tall(on: bool) -> void:
 	_tall = on
-	_dialog.offset_top = -DIALOG_HEIGHT[on] - 8
+	if _full:
+		_dialog.offset_top = -DIALOG_HEIGHT[on] - 8
+
+
+## The talk box's two sizes (OWNER, 9 Dec, like Baldur's Gate II): open, with the portraits, the hint
+## and Close, for a conversation (or a look, for a moment); otherwise a small strip along the bottom
+## showing the last few lines of the log, which stays up so nothing said is missed.
+func _set_box(full: bool) -> void:
+	_full = full
+	_dialog.visible = true
+	_dialog.offset_top = -(DIALOG_HEIGHT[_tall] if full else LOG_HEIGHT) - 8
+	_left.visible = full
+	_right.visible = full
+	_hint.visible = full
+	_close_btn.visible = full
+	_log.scroll_to_line(maxi(0, _log.get_line_count() - 1))
 
 
 ## One line in the log (BBCode).
 func say(line: String) -> void:
 	_log.append_text(line + "\n")
-	if not _talking:  # a look, an inspect, a note from the game: up for a while
-		_show_dialog(null)
+	if not _full and _dialog:
+		_set_box(false)  # outside a conversation a line just joins the log strip
 
 
 ## Bring the dialogue up with `who` on the left: "tally", {name, sprite} for a thing, or null to keep
@@ -788,9 +809,9 @@ func _show_dialog(who) -> void:
 	elif who is Dictionary:
 		_left.show_thing(who.get("name", ""), who.get("sprite"))
 		_left.modulate.a = 1.0
-	elif (who == null or (who is String and who == "cat")) and not _dialog.visible:
+	elif (who == null or (who is String and who == "cat")) and not _full:
 		_left.modulate.a = 0.0  # nobody there: keep the place, so the dialogue does not shift
-	_dialog.visible = true
+	_set_box(true)
 	_hide_at = Time.get_ticks_msec() / 1000.0 + SHOW_FOR
 
 
@@ -1931,7 +1952,7 @@ func _shot_crop(focus: String) -> Array:
 	if focus == "":
 		return [null, ""]
 	if focus == "talk":
-		if _dialog == null or not _dialog.visible:
+		if _dialog == null or not _full:
 			return [null, "The talk box isn't open, so this is the whole picture"]
 		var r := _dialog.get_global_rect().grow(4)
 		return [Rect2i(r).intersection(Rect2i(Vector2i.ZERO, Screenshot.BASE)), ""]
