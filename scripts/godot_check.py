@@ -7,7 +7,9 @@ Usage: python3 scripts/godot_check.py [--update] [--no-window] [--only unit|smok
 2. smoke      The client starts the real server (client mode) on a temporary vault and state folder,
               checks it and quits. Your own game state is never touched.
 3. scenarios  Each scenario is drawn in a real window, offline (answers from tests/api_examples/),
-              at 960x540, and saved to godot/.check/<name>.png; it must match the known-good image
+              at 960x540, all in one launch (Godot takes the screen's focus when it starts: once, not
+              once a picture), and saved to godot/.check/<name>.png; one that does not match is taken
+              again in a launch of its own, which is the one judged. It must match the known-good image
               godot/tests/scenarios/<name>.png pixel for pixel. --update makes the new pictures the
               known-good ones (after you have looked at them). --no-window skips this part (a machine
               without a screen).
@@ -58,12 +60,12 @@ def script_errors(out: str) -> list[str]:
             for i, l in enumerate(lines) if l.startswith("SCRIPT ERROR")]
 
 
-def run(cmd: list[str], env: dict | None = None) -> tuple[int, str]:
+def run(cmd: list[str], env: dict | None = None, timeout: int = TIMEOUT) -> tuple[int, str]:
     try:
-        done = subprocess.run(cmd, capture_output=True, text=True, timeout=TIMEOUT, env=env, cwd=ROOT,
+        done = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, env=env, cwd=ROOT,
                               stdin=subprocess.DEVNULL)
     except subprocess.TimeoutExpired:
-        return -1, f"timed out after {TIMEOUT}s"
+        return -1, f"timed out after {timeout}s"
     return done.returncode, (done.stdout or "") + (done.stderr or "")
 
 
@@ -104,9 +106,39 @@ def smoke(godot: str) -> tuple[bool, list[str]]:
 
 
 def scenarios(godot: str, update: bool) -> tuple[bool, list[str]]:
+    """All the pictures in one Godot launch (the window takes the screen's focus once, not once a picture:
+    OWNER, 9 Dec); a picture missing or not matching from it is taken again in a launch of its own, which
+    is the one judged (an autoload may remember something from an earlier scenario)."""
     OUT.mkdir(exist_ok=True)
-    ok, lines = True, []
     for name in SCENARIOS:
+        (OUT / f"{name}.png").unlink(missing_ok=True)
+    _, out = run([godot, "--path", str(PROJECT), "--resolution", SIZE, "--", "--offline", str(EXAMPLES),
+                  "--scenarios", ",".join(SCENARIOS), "--shots", str(OUT)], timeout=TIMEOUT * 4)
+    broken, part = set(), []  # a script error belongs to the scenario whose SHOT line comes after it
+    for line in out.splitlines() + ["SHOT -"]:
+        if line.startswith("SHOT "):
+            if script_errors("\n".join(part)):
+                broken.add(line.split()[1])
+            part = []
+        else:
+            part.append(line)
+    ok, lines, alone = True, [], []
+    for name in SCENARIOS:
+        shot = OUT / f"{name}.png"
+        good = KNOWN_GOOD / f"{name}.png"
+        if name in broken or not shot.exists():
+            alone.append(name)
+        elif update:
+            KNOWN_GOOD.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(shot, good)
+            lines.append(f"{name}: known-good picture updated: {good.relative_to(ROOT)}")
+        elif not good.exists() or differing_pixels(read_png(shot), read_png(good)):
+            alone.append(name)  # judged from a launch of its own
+        else:
+            lines.append(f"{name}: matches ({shot.relative_to(ROOT)})")
+    if alone:
+        lines.append(f"taken again on their own: {', '.join(alone)}")
+    for name in alone:
         shot = OUT / f"{name}.png"
         shot.unlink(missing_ok=True)
         code, out = run([godot, "--path", str(PROJECT), "--resolution", SIZE, "--", "--offline", str(EXAMPLES),
