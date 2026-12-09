@@ -90,6 +90,7 @@
    "small_orb_glow.png": "assets/small_orb_glow.png",
    "stub_candle.png": "assets/stub_candle.png",
    "stub_candle_glow.png": "assets/stub_candle_glow.png",
+   "table.png": "assets/table.png",
    "teapot.png": "assets/teapot.png"
   },
   "assets": [
@@ -158,6 +159,7 @@
    "small_orb_glow.png",
    "stub_candle.png",
    "stub_candle_glow.png",
+   "table.png",
    "teapot.png"
   ],
   "brass": {
@@ -184,7 +186,7 @@
     "tally": 0.15
    },
    "asleep": false,
-   "fed_at": 1796242494.96592,
+   "fed_at": 1796824725.736616,
    "fondness": {
     "owner": "keeps a polite distance from",
     "tally": "keeps a polite distance from"
@@ -2297,7 +2299,7 @@
     }
    ]
   },
-  "vault_stamp": "bfaf581bb003c4df"
+  "vault_stamp": "14ed3df0c3dc7d6d"
  },
  "method": "GET",
  "path": "/api/world",

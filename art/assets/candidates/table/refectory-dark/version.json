@@ -1,1 +1,7 @@
-{"title": "Refectory table, dark oak", "note": "Heavy dark plank top, 64x48. Has stray pale shapes between the legs; a clean-up pass would be needed.", "tiles": ["table"]}
+{
+ "title": "Refectory table, dark oak",
+ "note": "Heavy dark plank top on turned legs, 64x48. The grey floor patch painted between the legs was cut out by hand (Builder, 9 Dec, Tally's ask); Tally's second table.",
+ "tiles": [
+  "table"
+ ]
+}
