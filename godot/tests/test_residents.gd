@@ -108,3 +108,17 @@ func test_on_its_way_it_says_where() -> void:
 	check(word.begins_with("on its way to its cushion, in "), word)
 	r.cat["path"] = []
 	check(not r.doing_word().begins_with("on its way"), "arrived: no longer on its way")
+
+
+func test_the_cat_fidgets_only_sitting_awake_and_untended() -> void:
+	var r := make()
+	r.cat.merge({"sleeping": false, "lap": "", "moving": false, "path": [], "batting": false, "come": {}, "follow": {}, "purr_until": 0.0, "pounce_until": 0.0}, true)
+	check(r.quiet(1000.0), "sitting awake, left alone: it may wash or flick its tail")
+	for state in [{"sleeping": true}, {"lap": "tally"}, {"moving": true}, {"path": [Vector2i(1, 1)]}, {"batting": true},
+			{"purr_until": 5000.0}, {"pounce_until": 5000.0}, {"come": {"who": "player", "at": 2000.0}}, {"follow": {"who": "tally", "until": 9000.0}}]:
+		var was: Dictionary = r.cat.duplicate(true)
+		r.cat.merge(state, true)
+		check(not r.quiet(1000.0), "no fidget while %s" % state)
+		r.cat = was
+	r.cat["purr_until"] = 500.0
+	check(r.quiet(1000.0), "after the purr is over, it may again")

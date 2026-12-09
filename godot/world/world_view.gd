@@ -20,6 +20,7 @@ const Walking := preload("res://world/walking.gd")
 const Poses := preload("res://world/poses.gd")
 const Walls := preload("res://world/walls.gd")
 const Frames := preload("res://world/frames.gd")
+const Fidgets := preload("res://world/fidgets.gd")
 const Floors := preload("res://world/floors.gd")
 const STEP_RATE := 0.35  # how fast a figure eased onto its cell, per 60th of a second (main.js); now Walking.glide
 var walk_keys := false  # on from a walking key press the world took (main.gd) until the keys are let go
@@ -525,6 +526,30 @@ func character_walk(name: String, facing: String) -> Array:
 			out.append([tex, _feet_of(rel, tex)])
 			i += 1
 		_walks[key] = out
+	return _walks[key]
+
+
+## A character's idle fidgets for a facing (art/characters/<name>/fidgets.json, docs/tile-spec.md):
+## [spec, {fidget: {order, hold}}, {"<fidget>/<frame>": texture}]; the clips empty when it has none there.
+func character_fidgets(name: String, facing: String) -> Array:
+	var key := "%s/fidgets/%s" % [name, facing]
+	if not _walks.has(key):
+		var spec = null
+		var path := web_dir.path_join("characters/%s/fidgets.json" % name)
+		if FileAccess.file_exists(path):
+			spec = JSON.parse_string(FileAccess.get_file_as_string(path))
+		var clips := {}
+		var tex := {}
+		if spec is Dictionary:
+			for fidget in spec.get("fidgets", {}):
+				var c = spec["fidgets"][fidget].get(facing)
+				if not c is Dictionary:
+					continue
+				clips[fidget] = c
+				for f in c.get("order", []):
+					if int(f) > 0 and not tex.has("%s/%d" % [fidget, int(f)]):
+						tex["%s/%d" % [fidget, int(f)]] = texture("characters/%s/fidgets/%s/%s_f%d.png" % [name, fidget, facing, int(f)])
+		_walks[key] = [spec if spec is Dictionary else {}, clips, tex]
 	return _walks[key]
 
 
@@ -1743,6 +1768,11 @@ func _draw_figure(e: Dictionary) -> void:
 		if not frames.is_empty():
 			var walked := float(e.get("walked", 0.0)) if e["moving"] else time * 1000.0 / OWNER_STEP_MS
 			cf = walk_frame(frames, walked, float(iso.get("walk_cells", 2.0)))
+		elif how == "" and e.get("quiet", true):  # standing, not talking: now and then a fidget
+			var fd := character_fidgets(str(iso["character"]), str(e.get("facing", "south")))
+			var now := Fidgets.pick(time, absi(str(e["kind"]).hash()), fd[1], fd[0])
+			if not now.is_empty() and now[1] > 0 and fd[2].get("%s/%d" % now):
+				cf = [fd[2]["%s/%d" % now], cf[1]]  # the same feet as the standing picture
 		if cf[0]:
 			tex = cf[0]
 			char_anchor = cf[1]
@@ -1857,6 +1887,11 @@ func _draw_cat(e: Dictionary, at: Vector2, iso: Dictionary, light: Vector3) -> v
 		var frames := character_walk(str(iso["character"]), str(e.get("facing", "south"))) if e["moving"] else []
 		if not frames.is_empty():  # walking: a frame by the distance walked, one cycle per iso "walk_cells"
 			cf = walk_frame(frames, float(e.get("walked", 0.0)), float(iso.get("walk_cells", 2.0)))
+		elif not e["moving"] and e.get("quiet", true):  # sitting awake: now and then a wash or a tail flick
+			var fd := character_fidgets(str(iso["character"]), str(e.get("facing", "south")))
+			var now := Fidgets.pick(time, absi(str(e["kind"]).hash()), fd[1], fd[0])
+			if not now.is_empty() and now[1] > 0 and fd[2].get("%s/%d" % now):
+				cf = [fd[2]["%s/%d" % now], cf[1]]  # the same feet as the sitting picture
 		if cf[0]:
 			_draw_lit(cf[0], at - cf[1], 1.0, Lighting.sprite_factor(light))
 			_canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
