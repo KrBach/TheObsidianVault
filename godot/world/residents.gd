@@ -47,6 +47,7 @@ var on_brass_seen := func(_errand: String): pass
 var on_brass_fetched := func(_errand: String): pass
 var rng := RandomNumberGenerator.new()
 var cat_name := "the cat"
+var cat_held := false  # in a conversation with OWNER (main.gd): no steps until it closes
 
 var cat := {"kind": "cat", "x": 0, "y": 0, "level": 0, "via_stairs": false, "rx": 0.0, "ry": 0.0, "moving": false, "path": [], "pace": CAT_STEP_MS,
 	"next_step": 0.0, "rest_until": 0.0, "mood": "sleepy", "sleeping": false, "batting": false, "perch": "",
@@ -507,6 +508,8 @@ func _cat_step(t: float, clock: float, busy: bool) -> void:
 			_leave_perch()
 			cat.merge({"sleeping": false, "batting": false, "mood": "curious"}, true)
 			go({"at": person_cell(who), "level": int(people[who].get("level", 0)), "perch": true, "near_only": true}, t, CAT_STEP_MS * 1.7)
+		return
+	if cat_held:  # OWNER is talking with it (Interact): it stays put until the talk closes (OWNER, 9 Dec)
 		return
 	if not cat["path"].is_empty():
 		if t < cat["next_step"]:

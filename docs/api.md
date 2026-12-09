@@ -59,6 +59,7 @@ line, until the connection closes. Events, by `type`:
 | `delta` | `text` | More of Tally's reply; append it. |
 | `action` | `text` | Something Tally does (a tool, closing a conversation), shown as an action line. |
 | `intent` | `kind`, `name`, `why`, `room`, `how`, `item`, … | Tally decided where to go or what to do; move her. |
+| `close` | `why` | Tally took their leave (`end_conversation`): close the talk box when the turn ends, so both can move again. Sent before `intent`. |
 | `cat` | `events` | Tally tended the cat. |
 | `world` | | Tally changed the room; fetch `/api/world` again. |
 | `error` | `text` | The turn failed; show the text. |

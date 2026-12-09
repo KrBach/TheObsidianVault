@@ -114,6 +114,13 @@ class WorldTest(unittest.TestCase):
         with self.assertRaises(WorldError):
             self.w.set_intent("go", "the moon")
 
+    def test_tally_can_end_the_conversation(self):
+        self.assertIsNone(self.w.take_end_talk())
+        msg = self.w.end_talk("off to the pool")
+        self.assertIn("free to move again", msg)
+        self.assertEqual(self.w.take_end_talk()["why"], "off to the pool")
+        self.assertIsNone(self.w.take_end_talk())  # taken once
+
     def test_tally_position_is_kept_across_sessions(self):
         self.assertIsNone(self.w.tally())
         self.w.save_tally({"x": 20, "y": 4, "pose": "lie", "evil": "x",

@@ -606,6 +606,7 @@ def make_handler(game: Game, token: str):
                 self._start_stream()
             layout_before = (game.layout.version(), game.art.version(), game.atelier_version())
             game.layout.take_intent()  # an old intent from a reply that never finished does not count
+            game.layout.take_end_talk()  # nor an old goodbye
             reply = []
             ok, done = True, False
             try:
@@ -622,6 +623,9 @@ def make_handler(game: Game, token: str):
                         # room first, so a settle in the chair Tally just placed finds it (Tally's request, 8 Dec).
                         if (game.layout.version(), game.art.version(), game.atelier_version()) != layout_before:  # the room, its art or its paintings
                             self.wfile.write(f"data: {json.dumps({'type': 'world'})}\n\n".encode())
+                        end = game.layout.take_end_talk()  # Tally took their leave: before the intent, so the
+                        if end is not None:  # talk box is closed by the time Tally sets off
+                            self.wfile.write(f"data: {json.dumps({'type': 'close', 'why': end.get('why', '')})}\n\n".encode())
                         intent = game.layout.take_intent()
                         if intent:
                             game.moves.add("talk", intent.get("kind", ""), intent.get("name", ""),

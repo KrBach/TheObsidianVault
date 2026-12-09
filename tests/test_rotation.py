@@ -365,6 +365,25 @@ class ServerRotationTest(unittest.TestCase):
         self.assertIn("intent", kinds)
         self.assertLess(kinds.index("world"), kinds.index("intent"), kinds)
 
+    def test_a_goodbye_closes_the_talk_before_tally_sets_off(self):
+        """OWNER, 9 Dec: while talking both stay put; Tally leaves with end_conversation, and the game must
+        close the talk box before the trip, so Tally walks at once."""
+        layout = self.game.layout
+
+        def talk(text):
+            layout.end_talk("off to check a shelf")
+            layout.set_intent("go", layout.load()["spots"][0]["id"], "to check a shelf")
+            yield {"type": "delta", "text": "I'll be back."}
+            yield {"type": "done"}
+
+        self.brain.talk = talk
+        events = self.talk("see you")
+        kinds = [e.get("type") for e in events]
+        self.assertLess(kinds.index("close"), kinds.index("intent"), kinds)
+        self.assertEqual(next(e for e in events if e.get("type") == "close")["why"], "off to check a shelf")
+        self.brain.talk = lambda text: iter([{"type": "delta", "text": "Yes."}, {"type": "done"}])
+        self.assertNotIn("close", [e.get("type") for e in self.talk("still there?")])  # taken once
+
     def test_a_new_day_closes_the_old_conversation_before_the_message(self):
         rot = self.game.rotation
         rot.state["last_turn"] = day_start(local_now()).timestamp() - 3600  # before 04:00 today

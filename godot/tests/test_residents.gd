@@ -122,3 +122,16 @@ func test_the_cat_fidgets_only_sitting_awake_and_untended() -> void:
 		r.cat = was
 	r.cat["purr_until"] = 500.0
 	check(r.quiet(1000.0), "after the purr is over, it may again")
+
+
+func test_held_in_a_conversation_it_takes_no_steps() -> void:
+	var r := make()
+	r.go({"at": Vector2i(30, 20), "level": 0}, 0.0)
+	check(not r.cat["path"].is_empty(), "on its way")
+	var start: Vector2i = r.cat_cell()
+	r.cat_held = true  # OWNER is talking with it (Interact)
+	var t := run(r, 0.0, 30000.0)
+	eq(r.cat_cell(), start, "it stays put while the talk is open")
+	r.cat_held = false
+	run(r, t, 30000.0)
+	check(r.cat_cell() != start, "and goes on once it closes")

@@ -17,6 +17,7 @@ var testing := false
 var python := ""  # empty: Backend looks in the usual places
 var debug := false  # Debug mode (Esc menu): the performance readout in the top right, and user://perf.log
 var running := false  # the owner runs rather than walks (R toggles it)
+var log_height := 78  # the talk box's log strip, dragged taller or shorter by its top edge (OWNER, 9 Dec)
 
 var _cfg := ConfigFile.new()
 
@@ -51,6 +52,7 @@ func _ready() -> void:
 	python = str(_cfg.get_value("server", "python", ""))
 	debug = debug or bool(_cfg.get_value("debug", "on", false))
 	running = bool(_cfg.get_value("walk", "running", false)) if not testing else false
+	log_height = int(_cfg.get_value("talk", "log_height", 78)) if not testing else 78
 	var saved = _cfg.get_value("window", "size", BASE)
 	if saved is Vector2i:
 		window_size = saved.max(MIN_WINDOW)
@@ -95,6 +97,14 @@ func _remember_size() -> void:
 		return
 	window_size = DisplayServer.window_get_size().max(MIN_WINDOW)
 	_cfg.set_value("window", "size", window_size)
+	_cfg.save(PATH)
+
+
+func set_log_height(h: int) -> void:
+	log_height = h
+	if testing:
+		return
+	_cfg.set_value("talk", "log_height", h)
 	_cfg.save(PATH)
 
 

@@ -181,13 +181,27 @@ GAME_TOOLS = [
         "description": (
             "Walk to one of the named places in the vault when your reply ends. Use it whenever you say you will "
             "go somewhere, so what you say and where you go agree. You stay there until the game next asks you "
-            "(every few minutes), when you can keep it or move on; give minutes only for a firm promise."
+            "(every few minutes), when you can keep it or move on; give minutes only for a firm promise. "
+            "While OWNER is talking with you, you both stay in place: you set off once the conversation closes. "
+            "To leave now, also call end_conversation."
         ),
         "inputSchema": _schema({
             "place": {**S, "description": "A place id, e.g. 'pool', 'maproom', 'desk'. look_at_map lists them as id (x,y,level): check the level, a place on another floor means taking the stairs."},
             "why": {**S, "description": "Why you are going, in a few words; you will be reminded of it."},
             "minutes": {**N, "description": "Optional firm promise: stay at least this long (at most 120)."},
         }, ["place", "why"]),
+    },
+    {
+        "name": "end_conversation",
+        "description": (
+            "Close the conversation with OWNER when this reply ends, as a person would by taking their leave. "
+            "While you two talk, neither of you can move; this frees you both, so call it when you mean to walk "
+            "away (with go_to, settle or walk_with_owner) or the talk has simply come to its end. Say goodbye in "
+            "your reply. It only closes the talk box: the conversation's memory carries on as usual."
+        ),
+        "inputSchema": _schema({
+            "why": {**S, "description": "Why you are ending it, in a few words."},
+        }, []),
     },
     {
         "name": "stay_here",
@@ -591,6 +605,8 @@ def look_text(world: World, x: int, y: int, level=0) -> str:
 def call_game(world: World, name: str, args: dict):
     if name == "go_to":
         return world.set_intent("go", args.get("place", ""), args.get("why", ""), args.get("minutes") or 0)
+    if name == "end_conversation":
+        return world.end_talk(args.get("why", ""))
     if name == "stay_here":
         return world.set_intent("stay", why=args.get("why", ""), minutes=args.get("minutes") or 0)
     if name == "walk_with_owner":

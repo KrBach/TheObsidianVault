@@ -40,6 +40,7 @@ TOOL_FLAVOUR = {
     "WebSearch": "Tally sends a runner out for news",
     "WebFetch": "Tally sends for a page from outside the vault",
     "mcp__vault__go_to": "Tally marks a place on the map",
+    "mcp__vault__end_conversation": "Tally takes their leave",
     "mcp__vault__stay_here": "Tally settles in",
     "mcp__vault__walk_with_owner": "Tally tucks the ledger under one arm, ready to walk",
     "mcp__vault__wander": "Tally shrugs off the last promise",
@@ -83,6 +84,7 @@ WEB_TOOLS = ["WebSearch", "WebFetch"]
 
 GAME_TOOLS = [
     "mcp__vault__go_to",
+    "mcp__vault__end_conversation",
     "mcp__vault__stay_here",
     "mcp__vault__walk_with_owner",
     "mcp__vault__wander",

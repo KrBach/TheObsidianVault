@@ -34,7 +34,9 @@ const LEDGER_POLL := 20.0  # seconds between looks at what waits in the ledger
 const DIALOG_HALF_WIDTH := 440  # the dialogue row: 880 of the 960 px drawing, portraits included
 const DIALOG_HEIGHT := {false: 200, true: 290}  # normal, and the larger talk box (E)
 const TALK_LINES_MAX := 4  # the talk line grows to this many lines, then scrolls
-const SHOW_FOR := 12.0  # seconds the dialogue stays up after a look or an inspect
+const SHOW_FOR := 12.0  # seconds the full box stays open after a look or an inspect
+const LOG_HEIGHTS := Vector2i(46, 300)  # the log strip outside a conversation (OWNER, 9 Dec, like BG2): its
+## height is dragged by the top edge between these, and remembered (GameSettings.log_height)
 const Menu := preload("res://world/context_menu.gd")
 const SAVE_EVERY := 5.0  # seconds between saves of Tally's place, when it changed
 const IDLE_STOP_MS := 30 * 60 * 1000  # no check-ins after this long without input
@@ -62,6 +64,12 @@ var _line: TextEdit  # Enter sends, Shift+Enter a new line; grows to TALK_LINES_
 var _hint: Label
 var _tall := false  # the larger talk box (E, or the menu)
 var _talking := false
+var _full := false  # the talk box is open (a conversation, or a look for a moment); else the small log strip
+var _close_btn: Button
+var _grip: Control  # the log strip's top edge: drag it to make the strip taller or shorter
+var _arrows: VBoxContainer  # the strip's scroll buttons, up and down
+var _drag_h := -1.0  # the strip's height while its edge is being dragged, else -1
+var _held_said := -100000  # when the "you are talking" note was last shown (ms)
 var _interact_with := ""  # "cat" while the talk box is the word parser's (Interact in the right-click menu)
 var _world_loading := false  # a "world" event is fetching the changed rooms: an intent waits for it
 var _held_intent = null  # the intent that came while it did (a settle in the chair just placed)
@@ -310,6 +318,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			ring_bell()  # walking into the bell rings it (main.js move)
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		if _talking:  # in a conversation you stay put until it closes (OWNER, 9 Dec)
+			_held_in_talk()
+			get_viewport().set_input_as_handled()
+			return
 		_talk_on_arrival = false
 		_board_on_arrival = false
 		_bell_on_arrival = false
@@ -348,8 +360,8 @@ func _process(delta: float) -> void:
 		_check_ledger(false)
 		if _board:
 			_board.check_errands()
-	if _dialog.visible and not _talking and not _busy and not GameSettings.testing and Time.get_ticks_msec() / 1000.0 > _hide_at:
-		_dialog.visible = false
+	if _full and not _talking and not _busy and not GameSettings.testing and Time.get_ticks_msec() / 1000.0 > _hide_at:
+		_set_box(false)
 	if _board_on_arrival and _world.player["path"].is_empty() and not _world.player["moving"]:
 		_board_on_arrival = false
 		say("[color=#a89a78]You look over the notice board.[/color]")
@@ -407,6 +419,8 @@ func _load_world() -> void:
 		return
 	_world = WorldView.new()
 	_world.on_log = func(t: String): say("[color=#a89a78]%s[/color]" % _escape(t))
+	if _dialog and not _full:
+		_set_box(false)  # the small log strip is always there once the world is
 	_world.on_level = _on_level
 	_world.on_exit = _at_the_door
 	add_child(_world)
@@ -651,6 +665,7 @@ func _talk_box() -> CanvasLayer:
 	_hint.add_theme_color_override("font_color", Color("#8a8098"))
 	top.add_child(_hint)
 	var close := Button.new()
+	_close_btn = close
 	close.text = "Close"
 	close.tooltip_text = "Close the dialogue (Esc while talking)"
 	close.focus_mode = Control.FOCUS_NONE  # a click must not take the focus from the talk line
@@ -666,7 +681,24 @@ func _talk_box() -> CanvasLayer:
 		_log.add_theme_font_override(kind + "_font", panel.theme.default_font)
 		_log.add_theme_font_size_override(kind + "_font_size", 16)
 	_log.add_theme_color_override("default_color", Color("#d8cfc0"))
-	box.add_child(_log)
+	_grip = Control.new()  # first in the box, so it sits along the strip's top edge
+	_grip.custom_minimum_size = Vector2(0, 5)
+	_grip.mouse_default_cursor_shape = Control.CURSOR_VSIZE
+	_grip.tooltip_text = "Drag to make the log taller or shorter"
+	_grip.gui_input.connect(_on_grip_input)
+	_grip.draw.connect(func(): _grip.draw_line(Vector2(_grip.size.x * 0.5 - 16, 2), Vector2(_grip.size.x * 0.5 + 16, 2), Color("#5a4a70"), 1.0))
+	box.add_child(_grip)
+	box.move_child(_grip, 0)
+	var row := HBoxContainer.new()  # the log, with the strip's scroll buttons beside it
+	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	box.add_child(row)
+	_log.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(_log)
+	_arrows = VBoxContainer.new()
+	_arrows.add_theme_constant_override("separation", 2)
+	for up in [true, false]:
+		_arrows.add_child(_scroll_button(up))
+	row.add_child(_arrows)
 	_line = TextEdit.new()
 	_line.placeholder_text = "Say something to Tally"
 	_line.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
@@ -749,20 +781,84 @@ func close_dialog() -> void:
 	if _talking:
 		stop_talking()
 	else:
-		_dialog.visible = false
+		_set_box(false)
 
 
 ## The larger talk box (E, or the menu), as the browser's: taller, the same width.
 func set_tall(on: bool) -> void:
 	_tall = on
-	_dialog.offset_top = -DIALOG_HEIGHT[on] - 8
+	if _full:
+		_dialog.offset_top = -DIALOG_HEIGHT[on] - 8
+
+
+## The talk box's two sizes (OWNER, 9 Dec, like Baldur's Gate II): open, with the portraits, the hint
+## and Close, for a conversation (or a look, for a moment); otherwise a small strip along the bottom
+## showing the last few lines of the log, which stays up so nothing said is missed.
+func _set_box(full: bool) -> void:
+	_full = full
+	_dialog.visible = true
+	var changed := full != _full or not _dialog.visible
+	_full = full
+	_dialog.visible = true
+	_dialog.offset_top = -(DIALOG_HEIGHT[_tall] if full else strip_height()) - 8
+	_left.visible = full
+	_right.visible = full
+	_hint.visible = full
+	_close_btn.visible = full
+	_grip.visible = not full
+	_arrows.visible = not full
+	if changed:  # a new size shows the latest lines; otherwise the reader's place in the log is kept
+		_log.scroll_to_line.call_deferred(maxi(0, _log.get_line_count() - 1))
+
+
+## The log strip's height: the one dragged to, kept within LOG_HEIGHTS.
+func strip_height() -> int:
+	return clampi(GameSettings.log_height, LOG_HEIGHTS.x, LOG_HEIGHTS.y)
+
+
+## The strip's top edge: drag up for a taller log, down for a shorter one; let go to remember it.
+func _on_grip_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			_drag_h = float(strip_height())
+		else:
+			if _drag_h >= 0.0:
+				GameSettings.set_log_height(roundi(_drag_h))
+			_drag_h = -1.0
+		_grip.accept_event()
+	elif event is InputEventMouseMotion and _drag_h >= 0.0:
+		_drag_h = clampf(_drag_h - event.relative.y, LOG_HEIGHTS.x, LOG_HEIGHTS.y)
+		_dialog.offset_top = -_drag_h - 8
+		_grip.accept_event()
+
+
+## One of the strip's scroll buttons (BG2's arrows by the log): a small drawn triangle, three lines a click.
+func _scroll_button(up: bool) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(14, 14)
+	b.focus_mode = Control.FOCUS_NONE
+	b.tooltip_text = "Scroll the log up" if up else "Scroll the log down"
+	b.draw.connect(func():
+		var c := b.size * 0.5
+		var pts := PackedVector2Array([c + Vector2(-4, 2), c + Vector2(4, 2), c + Vector2(0, -3)]) if up \
+				else PackedVector2Array([c + Vector2(-4, -2), c + Vector2(4, -2), c + Vector2(0, 3)])
+		b.draw_colored_polygon(pts, Color("#b0a4c0")))
+	b.pressed.connect(func(): scroll_log(-3 if up else 3))
+	return b
+
+
+## Scroll the log by whole lines (the strip's arrows; the mouse wheel scrolls it too).
+func scroll_log(lines: int) -> void:
+	var bar := _log.get_v_scroll_bar()
+	var line_px := float(_log.get_theme_font_size("normal_font_size")) * 1.25
+	bar.value = clampf(bar.value + lines * line_px, 0.0, bar.max_value)
 
 
 ## One line in the log (BBCode).
 func say(line: String) -> void:
 	_log.append_text(line + "\n")
-	if not _talking:  # a look, an inspect, a note from the game: up for a while
-		_show_dialog(null)
+	if _dialog and not _dialog.visible:
+		_set_box(false)  # outside a conversation a line just joins the log strip
 
 
 ## Bring the dialogue up with `who` on the left: "tally", {name, sprite} for a thing, or null to keep
@@ -783,9 +879,9 @@ func _show_dialog(who) -> void:
 	elif who is Dictionary:
 		_left.show_thing(who.get("name", ""), who.get("sprite"))
 		_left.modulate.a = 1.0
-	elif (who == null or (who is String and who == "cat")) and not _dialog.visible:
+	elif (who == null or (who is String and who == "cat")) and not _full:
 		_left.modulate.a = 0.0  # nobody there: keep the place, so the dialogue does not shift
-	_dialog.visible = true
+	_set_box(true)
 	_hide_at = Time.get_ticks_msec() / 1000.0 + SHOW_FOR
 
 
@@ -849,6 +945,23 @@ func start_interact(what: String) -> void:
 	_show_hint()
 
 
+## Whether a menu choice would walk the owner away (or up from a seat): refused while talking.
+func moves_you(action: String, cell: Vector2i) -> bool:
+	if action in ["walk", "board", "bell", "get_up"] or action.begins_with("rest:"):
+		return true
+	return action == "talk" and maxi(absi(_world.player["x"] - cell.x), absi(_world.player["y"] - cell.y)) > TALK_RANGE
+
+
+## A try to walk off mid-conversation: say how to end it instead (at most every few seconds).
+func _held_in_talk() -> void:
+	var now := Time.get_ticks_msec()
+	if now - _held_said < 4000:
+		return
+	_held_said = now
+	var who: String = (_res.cat_name.capitalize() if _res else "Vellum") if _interact_with == "cat" else "Tally"
+	say("[color=#a89a78]You are talking with %s. Esc or Close ends the conversation; then you can walk.[/color]" % who)
+
+
 func stop_talking() -> void:
 	_talking = false
 	_interact_with = ""
@@ -907,6 +1020,12 @@ func _on_talk_event(ev: Dictionary) -> void:
 				_mind.apply_intent(ev, Time.get_ticks_msec())
 		"action":
 			_log.append_text("\n[color=#a89a78]%s[/color]\n" % _escape(str(ev.get("text", ""))))
+		"close":  # Tally took their leave (end_conversation): the talk closes and both may move again
+			_log.append_text("\n[color=#a89a78]Tally takes their leave.[/color]")
+			if _talking and _interact_with == "":
+				stop_talking()
+			if _mind:
+				_mind.talking = false  # before the intent that follows, so Tally sets off at once
 		"error":
 			_log.append_text("\n[color=#ff6a6a]%s[/color]" % _escape(str(ev.get("text", ""))))
 		"parser":
@@ -1006,6 +1125,8 @@ func _tally_life(delta: float) -> void:
 	var now := Time.get_ticks_msec()
 	_mind.busy = _busy
 	_mind.talking = _talking and _interact_with == ""
+	if _res:
+		_res.cat_held = _talking and _interact_with == "cat"
 	_step_acc += delta * 1000.0
 	while _step_acc >= TallyMind.STEP_MS:
 		_step_acc -= TallyMind.STEP_MS
@@ -1140,6 +1261,9 @@ func _on_menu(i: int) -> void:
 		return
 	if str(o[1]).begins_with("interact:"):
 		start_interact(str(o[1]).substr(9))
+		return
+	if _talking and moves_you(str(o[1]), cell):
+		_held_in_talk()
 		return
 	match o[1]:
 		"talk":
@@ -1898,7 +2022,7 @@ func _shot_crop(focus: String) -> Array:
 	if focus == "":
 		return [null, ""]
 	if focus == "talk":
-		if _dialog == null or not _dialog.visible:
+		if _dialog == null or not _full:
 			return [null, "The talk box isn't open, so this is the whole picture"]
 		var r := _dialog.get_global_rect().grow(4)
 		return [Rect2i(r).intersection(Rect2i(Vector2i.ZERO, Screenshot.BASE)), ""]
@@ -1973,6 +2097,9 @@ func _parse_cat(text: String) -> void:
 	if PortraitCard.has_sound(str(got.get("text", ""))):
 		_left.sound()  # mrrp
 	if res["status"] == 200:
+		if str(got.get("effect", "")) == "walk_off" and _talking:  # it walked off: that ends the conversation
+			stop_talking()
+			_res.cat_held = false
 		_res.apply(got, "player", Time.get_ticks_msec(), Time.get_unix_time_from_system() * 1000.0)
 		_save_cat()
 		_left.set_eyes_closed(_res.cat.get("sleeping", false))  # it may have woken up

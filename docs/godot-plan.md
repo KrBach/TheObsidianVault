@@ -549,6 +549,21 @@ archetype, the blend weights, and hearsay or seen. Changes apply at once and can
 2. Server: the model, the words file, `/api/reputation` routes, tests (no Godot).
 3. Godot: the placeholder ghost in the vault, and parser talk through the talk box.
 4. Godot: the live panel and the presets.
+## Everything answers the parser (OWNER, 9 Dec)
+
+Looking at a thing is one way of interacting with it, and in the end every thing in the vault can be
+interacted with through a simple text parser, the same engine as Vellum's: "lick bench" → "You
+instantly wish you hadn't done that." Scripted, no model calls.
+
+- **One engine, words as data:** verbs with their synonyms; things grouped by what they are (wood,
+  stone, cloth, food, light, books…), so a verb has a default answer for a whole group and a single
+  thing can override it. Unknown verbs and objects get a plain "you can't do that" in the game's voice.
+- **Look stays:** "look" and "examine" are verbs like the rest. The right-click "Look" is a shortcut
+  for typing it.
+- **Grows over time:** start with a dozen everyday verbs (look, touch, smell, lick, sit, push, take,
+  open, knock, kick) over the furniture groups. A model can draft answers ahead of time, and Tally
+  and OWNER trim them, as with the art. The full game's parser idea grows from this.
+- **Tally and Vellum** keep their own parsers and voices. This is for things.
 
 ## After that (one errand each, roughly)
 
