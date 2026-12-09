@@ -47,3 +47,23 @@ func test_the_mage_walks_with_eight_frames_a_facing_paced_by_distance() -> void:
 	eq(WorldView.walk_frame(frames, 2.0), frames[0], "round again after two cells")
 	eq(v.character_walk("nobody", "south"), [], "no walk frames: the standing picture")
 	v.free()
+
+
+func test_vellum_sleeps_curled_up_and_breathes_every_three_seconds() -> void:
+	var dir := repo().path_join("art/characters/vellum/sleep/")
+	var a := Image.load_from_file(dir + "sleep_f1.png")
+	var b := Image.load_from_file(dir + "sleep_f2.png")
+	eq(a.get_size(), b.get_size(), "both frames the same size")
+	var changed := 0
+	var lowest := 0
+	for y in a.get_height():
+		for x in a.get_width():
+			if a.get_pixel(x, y) != b.get_pixel(x, y):
+				changed += 1
+				lowest = maxi(lowest, y)
+	check(changed > 0 and lowest <= 9, "only the top edge moves (%d px, down to row %d)" % [changed, lowest])
+	eq(a.get_used_rect().end.y, b.get_used_rect().end.y, "the ball stays on the floor")
+	var frames := [["f1"], ["f2"]]
+	eq(WorldView.sleep_frame(frames, 0.2), ["f1"], "out")
+	eq(WorldView.sleep_frame(frames, 1.7), ["f2"], "in after 1.5 s")
+	eq(WorldView.sleep_frame(frames, 3.1), ["f1"], "a breath every 3 s")

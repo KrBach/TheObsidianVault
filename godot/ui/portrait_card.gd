@@ -34,6 +34,7 @@ var _blink_half_tex: Texture2D  # half-closed, for the slow blink; null: none
 var _blink_in := 0.0  # seconds to the next blink
 var _blink_steps: Array = []  # [texture, seconds] still to show in this blink
 var _pace := {}  # {every: Vector2, hold, slow_chance, slow_half, slow_closed}
+var _eyes_closed := false  # asleep: the closed eyes stay, no blinking
 var _sound_view: TextureRect  # the sound frame (Vellum's mrrp)
 var _sound_left := 0.0
 const BLINK_EVERY := Vector2(3.0, 7.0)  # seconds between blinks, at random (Tally's, 8 Dec)
@@ -140,6 +141,7 @@ func set_blink(image: Image, half: Image = null, pace: Dictionary = {}) -> void:
 	_blink_view.texture = null
 	_blink_view.visible = false
 	_blink_steps = []
+	_eyes_closed = false
 	_blink_in = randf_range(_pace["every"].x, _pace["every"].y)
 
 
@@ -215,6 +217,14 @@ func speaking_for() -> float:
 
 func blinking() -> bool:
 	return _blink_view.visible
+
+
+## Eyes shut and kept shut (Vellum asleep: the closed-eye frame, no blinking), or open again.
+func set_eyes_closed(on: bool) -> void:
+	_eyes_closed = on and _blink_tex != null
+	_blink_steps = []
+	_blink_view.texture = _blink_tex if _eyes_closed else null
+	_blink_view.visible = _eyes_closed
 
 
 func _show_blink_step() -> void:
@@ -346,7 +356,7 @@ func _process(delta: float) -> void:
 		_sound_left -= delta
 		if _sound_left <= 0.0:
 			_sound_view.visible = false
-	if _blink_tex and not still:
+	if _blink_tex and not still and not _eyes_closed:
 		if not _blink_steps.is_empty():
 			_blink_steps[0][1] -= delta
 			if _blink_steps[0][1] <= 0.0:

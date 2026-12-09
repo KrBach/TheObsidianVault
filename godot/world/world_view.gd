@@ -528,6 +528,29 @@ func character_walk(name: String, facing: String) -> Array:
 	return _walks[key]
 
 
+## A character's sleeping frames (characters/<name>/sleep/sleep_f1.png …), each [texture, feet]; empty
+## when it has none. Vellum's: curled up, breathing (Tally's design, 9 Dec).
+func character_sleep(name: String) -> Array:
+	var key := "%s/sleep" % name
+	if not _walks.has(key):
+		var out := []
+		var i := 1
+		while true:
+			var rel := "characters/%s/sleep/sleep_f%d.png" % [name, i]
+			var tex := texture(rel)
+			if tex == null:
+				break
+			out.append([tex, _feet_of(rel, tex)])
+			i += 1
+		_walks[key] = out
+	return _walks[key]
+
+
+## The sleeping frame at `t` seconds: each held `hold` seconds in turn (a breath about every 3 s).
+static func sleep_frame(frames: Array, t: float, hold := 1.5) -> Array:
+	return frames[int(floorf(t / hold)) % frames.size()]
+
+
 ## The walk frame for a figure that has walked `walked` cells: a cycle of the frames per `cells` cells
 ## (two for a person, one for Vellum's shorter stride: tiles.json iso "walk_cells"), so the feet keep to
 ## the floor at any pace.
@@ -1820,6 +1843,9 @@ func _draw_imp(e: Dictionary, at: Vector2, iso: Dictionary, light: Vector3) -> v
 		_canvas.draw_set_transform(Vector2.ZERO)
 
 
+const LAP_SINK := 6.0  # Vellum's curled-up art is taller than the old loaf: on a lap it sits this much lower
+
+
 func _draw_cat(e: Dictionary, at: Vector2, iso: Dictionary, light: Vector3) -> void:
 	var body := Lighting.lit(Palette.col(iso.get("color", "#4a525c")), light, 1.6)
 	var dark := Lighting.lit(Palette.col(iso.get("color", "#4a525c")), light, 1.1)
@@ -1835,7 +1861,14 @@ func _draw_cat(e: Dictionary, at: Vector2, iso: Dictionary, light: Vector3) -> v
 			_draw_lit(cf[0], at - cf[1], 1.0, Lighting.sprite_factor(light))
 			_canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
 			return
-	if e.get("sleeping", false):  # a loaf, nose to tail (drawn until Vellum has sleeping art)
+	var sleeps := character_sleep(str(iso["character"])) if iso.has("character") and e.get("sleeping", false) else []
+	if not sleeps.is_empty():  # curled up, breathing
+		var sf := sleep_frame(sleeps, time)
+		var on_knees := Vector2(0, LAP_SINK if str(e.get("lap", "")) != "" else 0)  # in a lap, below the face
+		_draw_lit(sf[0], at - sf[1] + on_knees, 1.0, Lighting.sprite_factor(light))
+		_canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
+		return
+	if e.get("sleeping", false):  # a loaf, nose to tail (for a cat without sleeping art)
 		_ellipse(at + Vector2(0, -4), Vector2(8, 5), body)
 		_ellipse(at + Vector2(4, -6), Vector2(4, 3.5), dark)
 		_canvas.draw_line(at + Vector2(-7, -2), at + Vector2(3, -1), tip, 2.0)
