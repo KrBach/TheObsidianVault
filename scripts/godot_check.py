@@ -9,7 +9,8 @@ Usage: python3 scripts/godot_check.py [--update] [--no-window] [--only unit|smok
 3. scenarios  Each scenario is drawn in a real window, offline (answers from tests/api_examples/),
               at 960x540, all in one launch (Godot takes the screen's focus when it starts: once, not
               once a picture), and saved to godot/.check/<name>.png; one that does not match is taken
-              again in a launch of its own, which is the one judged. It must match the known-good image
+              again in a launch of its own, which is the one judged (up to 3: more than that differing at once is
+              a change in the look, reported from the shared launch). It must match the known-good image
               godot/tests/scenarios/<name>.png pixel for pixel. --update makes the new pictures the
               known-good ones (after you have looked at them). --no-window skips this part (a machine
               without a screen).
@@ -43,6 +44,7 @@ EXAMPLES = ROOT / "tests" / "api_examples"
 SCENARIOS = ["world", "talk", "menu", "ledger", "ledger_entry", "settle", "board", "board_image", "game_menu", "owner_sit", "character", "settings", "testroom", "atelier", "testroom_art", "imp", "lap", "cellar", "atelier_room", "atelier_night", "painting_open", "interact", "doorway", "cutaway", "scale", "scale_now"]  # the main scene, offline ("world"); add a name here and a known-good picture (--update) for each new scenario
 SIZE = "960x540"
 TIMEOUT = 120
+RETAKE_AT_MOST = 3  # scenario pictures retaken in launches of their own after the shared one; more: reported as they are
 
 
 def find_godot() -> str | None:
@@ -122,7 +124,7 @@ def scenarios(godot: str, update: bool) -> tuple[bool, list[str]]:
             part = []
         else:
             part.append(line)
-    ok, lines, alone = True, [], []
+    ok, lines, alone, differs = True, [], [], []
     for name in SCENARIOS:
         shot = OUT / f"{name}.png"
         good = KNOWN_GOOD / f"{name}.png"
@@ -133,9 +135,20 @@ def scenarios(godot: str, update: bool) -> tuple[bool, list[str]]:
             shutil.copyfile(shot, good)
             lines.append(f"{name}: known-good picture updated: {good.relative_to(ROOT)}")
         elif not good.exists() or differing_pixels(read_png(shot), read_png(good)):
-            alone.append(name)  # judged from a launch of its own
+            differs.append(name)
         else:
             lines.append(f"{name}: matches ({shot.relative_to(ROOT)})")
+    if len(differs) > RETAKE_AT_MOST:  # many at once is a change in the look, not one scenario's leftovers:
+        ok = False                     # retaking each would pop a window up per picture
+        lines.append(f"{len(differs)} pictures differ, so not retaken one by one (the look changed?); "
+                     "look at them, then run with --update")
+        for name in differs:
+            shot = OUT / f"{name}.png"
+            good = KNOWN_GOOD / f"{name}.png"
+            what = differing_pixels(read_png(shot), read_png(good)) if good.exists() else "no known-good picture"
+            lines.append(f"{name}: differs ({what}); look at {shot.relative_to(ROOT)}")
+    else:
+        alone += differs  # judged from a launch of its own
     if alone:
         lines.append(f"taken again on their own: {', '.join(alone)}")
     for name in alone:
