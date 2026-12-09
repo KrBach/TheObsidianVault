@@ -1,0 +1,7 @@
+{
+ "pr": 174,
+ "date": "2026-12-09",
+ "title": "Standing figures breathe instead of hovering",
+ "what": "A standing figure used to bob up and down as a whole, as if floating over the floor. Now its feet stay planted and it breathes: the body above the waist rises one pixel and settles again, about every four seconds, each breath a little different in length, as OWNER asked (nothing alive keeps exact time). The breathing picture is made in code from the standing one, for every facing. OWNER's character breathes now; Tally stands still without the hover until Tally approves a breath of their own.",
+ "pictures": ["pr174-standing-breath.png"]
+}
