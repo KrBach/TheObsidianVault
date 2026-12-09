@@ -46,3 +46,7 @@ The per-tile links of a tile sheet are on the storage host, which `fetch_asset.p
 sheet's ZIP names tiles `<folder>_<n>.png`. Each chosen tile went through `reduce_colors`
 (256 colours, 0.1 generation; the tiles have far fewer) to get a single-PNG link on api.pixellab.ai,
 then was fetched under its tile name.
+
+**9 Dec, Tally's table pick:** `round-pedestal` is installed as `art/assets/table.png`; `refectory-dark`
+had its painted grey floor cut out by hand and stays as the second version; `oak-legs` and
+`refectory-trestle` were dropped (floor patches baked in). They remain in git history.
