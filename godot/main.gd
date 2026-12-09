@@ -72,6 +72,7 @@ var _left: VBoxContainer  # PortraitCard
 var _right: VBoxContainer  # PortraitCard: OWNER
 var _hide_at := 0.0
 var _tally_card := {}  # name, colour, image, clips: how Tally's card is shown
+var _cat_card := {}  # Vellum's portrait, closed eyes and mrrp (_character_portrait) and frame colour
 var _ledger: PanelContainer  # ui/ledger.gd, over the map while open
 var _ledger_layer: CanvasLayer
 var _ledger_flag: Button  # top right: how many entries wait
@@ -766,12 +767,17 @@ func _show_dialog(who) -> void:
 		_left.show_person(_tally_card.get("name", "Tally"), _tally_card.get("colour", Color("#5fe0d0")),
 				_tally_card.get("image"), _tally_card.get("clips", {}))
 		_left.set_mouths(_tally_card.get("mouths", {}))
-		_left.set_blink(_tally_card.get("blink"))
+		_left.set_blink(_tally_card.get("blink"), _tally_card.get("blink_half"), _tally_card.get("pace", {}))
+		_left.modulate.a = 1.0
+	elif who is String and who == "cat" and _cat_card.get("image"):
+		_left.show_person(_res.cat_name.capitalize() if _res else "Vellum", _cat_card["colour"], _cat_card["image"])
+		_left.set_blink(_cat_card.get("blink"), _cat_card.get("blink_half"), _cat_card.get("pace", {}))
+		_left.set_sound(_cat_card.get("sound"))
 		_left.modulate.a = 1.0
 	elif who is Dictionary:
 		_left.show_thing(who.get("name", ""), who.get("sprite"))
 		_left.modulate.a = 1.0
-	elif who == null and not _dialog.visible:
+	elif (who == null or (who is String and who == "cat")) and not _dialog.visible:
 		_left.modulate.a = 0.0  # nobody there: keep the place, so the dialogue does not shift
 	_dialog.visible = true
 	_hide_at = Time.get_ticks_msec() / 1000.0 + SHOW_FOR
@@ -828,7 +834,7 @@ func start_interact(what: String) -> void:
 	var n: String = _res.cat_name
 	_interact_with = what
 	_talking = true
-	_show_dialog(null)
+	_show_dialog("cat")
 	say("[color=#a89a78]%s[/color]" % _escape("What do you want to do with %s?" % n))
 	_right.set_state("idle")
 	_line.placeholder_text = "What do you want to do with %s? (feed, pet, play, call, look, talk…)" % n
@@ -1213,7 +1219,15 @@ func _setup_cards(w: Dictionary) -> void:
 	var own := _character_portrait(web, str(t_iso.get("character", "")))  # Tally's pixel portrait (8 Dec)
 	_tally_card = {"name": str(t.get("name", names.get("companion", "Tally"))), "colour": Color(str(tp.get("frame", "#5fe0d0"))),
 			"image": _image(web, str(tp.get("image", ""))) if str(tp.get("image", "")) != "" else own.get("image"),
-			"clips": clips, "mouths": own.get("mouths", {}), "blink": own.get("blink")}
+			"clips": clips, "mouths": own.get("mouths", {}), "blink": own.get("blink"), "blink_half": own.get("blink_half"),
+			"pace": own.get("pace", {})}
+	var c: Dictionary = creatures.get("cat", {})  # Vellum's card, for interacting with it (Tally's design, 9 Dec)
+	var cp: Dictionary = c.get("portrait", {}) if c.get("portrait") is Dictionary else {}
+	var c_iso: Dictionary = c.get("iso", {}) if c.get("iso") is Dictionary else {}
+	_cat_card = _character_portrait(web, str(c_iso.get("character", "")))
+	if str(cp.get("image", "")) != "":  # a portrait.image of its own wins, as for Tally
+		_cat_card = {"image": _image(web, str(cp["image"]))}
+	_cat_card["colour"] = Color(str(cp.get("frame", "#c08a40")))
 	var pl: Dictionary = creatures.get("player", {})
 	var pp: Dictionary = pl.get("portrait", {}) if pl.get("portrait") is Dictionary else {}
 	_right.show_person(str(pl.get("name", names.get("owner", "You"))), Color(str(pp.get("frame", "#d9b060"))))
@@ -1232,7 +1246,7 @@ func _setup_cards(w: Dictionary) -> void:
 		if mage.get("image"):
 			_right.set_image(mage["image"])
 			_right.set_mouths(mage["mouths"])
-			_right.set_blink(mage["blink"])
+			_right.set_blink(mage["blink"], mage["blink_half"], mage["pace"])
 
 
 ## A character's portrait (characters/<name>/portrait.png), its mouth shapes and its closed eyes, as
@@ -1242,7 +1256,10 @@ func _character_portrait(web: String, character: String) -> Dictionary:
 	if img == null:
 		return {}
 	var dir := "characters/%s/" % character
-	return {"image": img, "blink": _image(web, dir + "portrait_blink.png"),
+	var pace = JSON.parse_string(FileAccess.get_file_as_string(web.path_join(dir + "portrait_blink.json"))) \
+			if FileAccess.file_exists(web.path_join(dir + "portrait_blink.json")) else {}
+	return {"image": img, "blink": _image(web, dir + "portrait_blink.png"), "blink_half": _image(web, dir + "portrait_blink_half.png"),
+			"pace": pace if pace is Dictionary else {}, "sound": _image(web, dir + "portrait_mrrp.png"),
 			"mouths": PortraitCard.load_mouths(web.path_join(dir + "portrait_mouths.png"), web.path_join(dir + "portrait_mouths.json"))}
 
 
@@ -1863,6 +1880,8 @@ func _parse_cat(text: String) -> void:
 	var res := await Backend.request("POST", "/api/cat/parse", body)
 	var got: Dictionary = res["body"] if res["body"] is Dictionary else {}
 	say(_escape(str(got.get("text", got.get("error", "The cat is not listening just now.")))))
+	if PortraitCard.has_sound(str(got.get("text", ""))):
+		_left.sound()  # mrrp
 	if res["status"] == 200:
 		_res.apply(got, "player", Time.get_ticks_msec(), Time.get_unix_time_from_system() * 1000.0)
 		_save_cat()

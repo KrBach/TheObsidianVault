@@ -5,7 +5,9 @@ extends VBoxContainer
 ## for that state, as sprite sheets (Godot plays no MP4: scripts/convert_portraits.py makes them).
 ## A character's portrait may come with mouth shapes (characters/<name>/portrait_mouths.png and .json):
 ## then speak() plays a line once, a shape per sound, worked out here from the letters, and speak_more()
-## adds to it as a reply streams in. portrait_blink.png (the closed eyes only) blinks over it now and then.
+## adds to it as a reply streams in. portrait_blink.png (the closed eyes only) blinks over it now and then;
+## portrait_blink_half.png and portrait_blink.json add a slow blink and the character's own pace. A sound
+## frame (portrait_mrrp.png, Vellum's) shows for a moment when the character makes a sound (sound()).
 
 const W := 96  # the picture, in the 960x540 view (the browser's 120x150, scaled to fit)
 const H := 120
@@ -26,11 +28,17 @@ var _mouth_view: TextureRect  # the mouth shape being said, over the still pictu
 var _mouths: Dictionary = {}  # {texture, frame: Vector2, cols, ms} (load_mouths)
 var _mouth_seq: Array = []  # [shape, ms] pairs of the line being said
 var _mouth_time := 0.0
-var _blink_view: TextureRect  # the closed eyes, over everything, now and then
+var _blink_view: TextureRect  # the closed (or half-closed) eyes, over everything, now and then
+var _blink_tex: Texture2D  # closed
+var _blink_half_tex: Texture2D  # half-closed, for the slow blink; null: none
 var _blink_in := 0.0  # seconds to the next blink
-var _blink_left := 0.0  # seconds the eyes stay closed
-const BLINK_EVERY := Vector2(3.0, 7.0)  # seconds between blinks, at random (Tally, 8 Dec)
+var _blink_steps: Array = []  # [texture, seconds] still to show in this blink
+var _pace := {}  # {every: Vector2, hold, slow_chance, slow_half, slow_closed}
+var _sound_view: TextureRect  # the sound frame (Vellum's mrrp)
+var _sound_left := 0.0
+const BLINK_EVERY := Vector2(3.0, 7.0)  # seconds between blinks, at random (Tally's, 8 Dec)
 const BLINK_HOLD := 0.12
+const SOUND_HOLD := 0.4
 static var still := false  # screenshots for checking the look (scenario.gd): no mouths, no blinks, same every run
 
 ## Mouth shapes, the sheet's columns (PixelLab's visemes): see mouth_shapes().
@@ -63,7 +71,11 @@ func _init() -> void:
 	_blink_view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_blink_view.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_blink_view.visible = false
-	for c in [_bust, _art, _clip_view, _mouth_view, _blink_view]:
+	_sound_view = TextureRect.new()
+	_sound_view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_sound_view.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_sound_view.visible = false
+	for c in [_bust, _art, _clip_view, _mouth_view, _sound_view, _blink_view]:
 		c.position = Vector2(3, 3)
 		c.size = Vector2(W, H)
 		frame.add_child(c)
@@ -84,6 +96,7 @@ func show_person(name: String, colour: Color, image: Image = null, clips: Dictio
 	_art.texture = ImageTexture.create_from_image(image) if image else null
 	set_mouths({})
 	set_blink(null)
+	set_sound(null)
 	_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_bust.visible = image == null
 	_clips = clips
@@ -114,11 +127,45 @@ func set_mouths(mouths: Dictionary) -> void:
 
 
 ## The closed eyes (a picture the portrait's size, clear but for the eyes), or null: no blinking.
-func set_blink(image: Image) -> void:
-	_blink_view.texture = ImageTexture.create_from_image(image) if image else null
+## `half` (half-closed eyes) and `pace` (portrait_blink.json: every [min, max] s, hold s, slow {chance,
+## half s, closed s}) are the character's own; without them, Tally's quick blink.
+func set_blink(image: Image, half: Image = null, pace: Dictionary = {}) -> void:
+	_blink_tex = ImageTexture.create_from_image(image) if image else null
+	_blink_half_tex = ImageTexture.create_from_image(half) if half else null
+	var every: Array = pace.get("every", [BLINK_EVERY.x, BLINK_EVERY.y])
+	var slow: Dictionary = pace.get("slow", {}) if pace.get("slow") is Dictionary else {}
+	_pace = {"every": Vector2(float(every[0]), float(every[1])), "hold": float(pace.get("hold", BLINK_HOLD)),
+			"slow_chance": float(slow.get("chance", 0.0)) if half else 0.0,
+			"slow_half": float(slow.get("half", 0.15)), "slow_closed": float(slow.get("closed", 0.3))}
+	_blink_view.texture = null
 	_blink_view.visible = false
-	_blink_left = 0.0
-	_blink_in = randf_range(BLINK_EVERY.x, BLINK_EVERY.y)
+	_blink_steps = []
+	_blink_in = randf_range(_pace["every"].x, _pace["every"].y)
+
+
+## The frame shown when the character makes a sound (Vellum's mrrp), or null.
+func set_sound(image: Image) -> void:
+	_sound_view.texture = ImageTexture.create_from_image(image) if image else null
+	_sound_view.visible = false
+	_sound_left = 0.0
+
+
+## Make the sound face for a moment, if there is one.
+func sound(seconds := SOUND_HOLD) -> void:
+	if _sound_view.texture == null or still:
+		return
+	_sound_left = seconds
+	_sound_view.visible = true
+
+
+func sounding() -> bool:
+	return _sound_view.visible
+
+
+## A reply with a cat sound in it (mrrp, meow, purr…): Vellum's card makes the sound face.
+static func has_sound(text: String) -> bool:
+	var re := RegEx.create_from_string("(?i)\\b(mrr+p+|mrrow|meows?|mews?|purrs?|purring|chirps?|chirrups?|trills?|yowls?)\\b")
+	return re.search(text) != null
 
 
 ## Say a line: its mouth shapes play once over the picture, then the picture is still again.
@@ -168,6 +215,15 @@ func speaking_for() -> float:
 
 func blinking() -> bool:
 	return _blink_view.visible
+
+
+func _show_blink_step() -> void:
+	if _blink_steps.is_empty():
+		_blink_view.visible = false
+		_blink_in = randf_range(_pace["every"].x, _pace["every"].y)
+		return
+	_blink_view.texture = _blink_steps[0][0]
+	_blink_view.visible = true
 
 
 func speaking() -> bool:
@@ -286,17 +342,25 @@ static func load_clip(sheet: String, meta: String) -> Dictionary:
 
 func _process(delta: float) -> void:
 	_time += delta
-	if _blink_view.texture and not still:
-		if _blink_left > 0.0:
-			_blink_left -= delta
-			if _blink_left <= 0.0:
-				_blink_view.visible = false
-				_blink_in = randf_range(BLINK_EVERY.x, BLINK_EVERY.y)
+	if _sound_left > 0.0:
+		_sound_left -= delta
+		if _sound_left <= 0.0:
+			_sound_view.visible = false
+	if _blink_tex and not still:
+		if not _blink_steps.is_empty():
+			_blink_steps[0][1] -= delta
+			if _blink_steps[0][1] <= 0.0:
+				_blink_steps.pop_front()
+				_show_blink_step()
 		else:
 			_blink_in -= delta
 			if _blink_in <= 0.0:
-				_blink_left = BLINK_HOLD
-				_blink_view.visible = true
+				if randf() < _pace["slow_chance"]:  # a slow blink: half, closed, half
+					_blink_steps = [[_blink_half_tex, _pace["slow_half"]], [_blink_tex, _pace["slow_closed"]],
+							[_blink_half_tex, _pace["slow_half"]]]
+				else:
+					_blink_steps = [[_blink_tex, _pace["hold"]]]
+				_show_blink_step()
 	if not _mouth_seq.is_empty():  # saying a line: on to the next shape when this one has been held
 		_mouth_time += delta * 1000.0
 		while not _mouth_seq.is_empty() and _mouth_time >= float(_mouth_seq[0][1]):
