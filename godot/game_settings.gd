@@ -21,8 +21,15 @@ var running := false  # the owner runs rather than walks (R toggles it)
 var _cfg := ConfigFile.new()
 
 
+## Arguments set while running (scenario.gd's batch sets "scenario" for each picture in turn); they win
+## over the command line.
+static var overrides := {}
+
+
 ## The value after `--name` among the arguments after `--` on the command line ("" if absent).
 static func arg(name: String) -> String:
+	if overrides.has(name):
+		return overrides[name]
 	var args := OS.get_cmdline_user_args()
 	var i := args.find("--" + name)
 	return args[i + 1] if i >= 0 and i + 1 < args.size() else ""
