@@ -529,6 +529,51 @@ func character_walk(name: String, facing: String) -> Array:
 	return _walks[key]
 
 
+## A character's breath for a facing (art/characters/<name>/breath.json, docs/tile-spec.md): [spec, the
+## breathing-in picture], or [{}, null] without one. The picture is made from the standing one: the body
+## above the waist ("split", a share of the figure's height from the top) rises a pixel and the waist row
+## stretches to meet it, so the feet stay on the floor (no more hovering).
+func character_breath(name: String, facing: String) -> Array:
+	var key := "%s/breath/%s" % [name, facing]
+	if not _walks.has(key):
+		var out := [{}, null]
+		var path := web_dir.path_join("characters/%s/breath.json" % name)
+		var spec = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
+		var cf := character_frame(name, facing)
+		if spec is Dictionary and cf[0]:
+			var img := breathe_in((cf[0] as Texture2D).get_image(), float(spec.get("split", 0.55)))
+			if img:
+				out = [spec, ImageTexture.create_from_image(img)]
+		_walks[key] = out
+	return _walks[key]
+
+
+## The standing picture breathing in: rows above `split` (a share of the drawn height from its top) one
+## pixel higher, the row at the split doubled. null when there is no room above the figure.
+static func breathe_in(img: Image, split: float) -> Image:
+	var used := img.get_used_rect()
+	if used.size.y < 4 or used.position.y < 1:
+		return null
+	var cut := used.position.y + int(round(used.size.y * split))
+	var out := img.duplicate() as Image
+	for y in range(used.position.y - 1, cut):
+		for x in range(used.position.x, used.end.x):
+			out.set_pixel(x, y, img.get_pixel(x, y + 1))
+	return out
+
+
+## Whether a standing figure is breathing in at `t`: in for about 40% of each breath ("every" seconds,
+## 4 by default), the clock gently warped per figure (`seed`) so no two breaths are quite the same
+## length (OWNER: nothing alive keeps exact time). Never at t = 0, so test pictures stand still.
+static func breathing_in(t: float, seed: int, spec: Dictionary) -> bool:
+	if t <= 0.0:
+		return false
+	var p := float(seed % 1000) / 1000.0 * TAU
+	var bt := t + 0.7 * (sin(t * 0.31 + p) - sin(p)) + 0.35 * (sin(t * 0.83 + p * 2.0) - sin(p * 2.0))
+	var phase := fposmod(bt / float(spec.get("every", 4.0)), 1.0)
+	return phase >= 0.15 and phase < 0.55
+
+
 ## A character's idle fidgets for a facing (art/characters/<name>/fidgets.json, docs/tile-spec.md):
 ## [spec, {fidget: {order, hold}}, {"<fidget>/<frame>": texture}]; the clips empty when it has none there.
 func character_fidgets(name: String, facing: String) -> Array:
@@ -1771,11 +1816,18 @@ func _draw_figure(e: Dictionary) -> void:
 		if not frames.is_empty():
 			var walked := float(e.get("walked", 0.0)) if e["moving"] else time * 1000.0 / OWNER_STEP_MS
 			cf = walk_frame(frames, walked, float(iso.get("walk_cells", 2.0)))
-		elif how == "" and e.get("quiet", true):  # standing, not talking: now and then a fidget
-			var fd := character_fidgets(str(iso["character"]), str(e.get("facing", "south")))
-			var now := Fidgets.pick(time, absi(str(e["kind"]).hash()), fd[1], fd[0])
-			if not now.is_empty() and now[1] > 0 and fd[2].get("%s/%d" % now):
-				cf = [fd[2]["%s/%d" % now], cf[1]]  # the same feet as the standing picture
+		elif how == "":  # standing: now and then a fidget when not talking, and always breathing
+			var fidgeting := false
+			if e.get("quiet", true):
+				var fd := character_fidgets(str(iso["character"]), str(e.get("facing", "south")))
+				var now := Fidgets.pick(time, absi(str(e["kind"]).hash()), fd[1], fd[0])
+				if not now.is_empty() and now[1] > 0 and fd[2].get("%s/%d" % now):
+					cf = [fd[2]["%s/%d" % now], cf[1]]  # the same feet as the standing picture
+					fidgeting = true
+			if not fidgeting:  # the upper body rises a pixel, the feet stay on the floor
+				var br := character_breath(str(iso["character"]), str(e.get("facing", "south")))
+				if br[1] and breathing_in(time, absi(str(e["kind"]).hash()), br[0]):
+					cf = [br[1], cf[1]]
 		if cf[0]:
 			tex = cf[0]
 			char_anchor = cf[1]
@@ -1783,7 +1835,7 @@ func _draw_figure(e: Dictionary) -> void:
 		var t := Frames.pick(frames_of_path(str(iso["sprite"])), time, Vector2i(absi(str(e["kind"]).hash()) % 997, 1))
 		if t:
 			tex = t
-	var bob := absf(sin(time * 14)) * 2.0 if e["moving"] else (0.0 if how != "" else sin(time * 2 + e["rx"]) * 0.6)
+	var bob := absf(sin(time * 14)) * 2.0 if e["moving"] else 0.0  # standing, a figure breathes (character_breath), it does not hover
 	if tex:
 		var k := float(iso.get("scale", 1.0))
 		var a = iso.get("anchor")
