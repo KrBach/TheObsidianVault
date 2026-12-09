@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Setting it up
+    url: https://github.com/KrBach/TheObsidianVault/blob/main/docs/SETUP.md
+    about: The setup guide. If a step in it fails, open a bug report and say which step.

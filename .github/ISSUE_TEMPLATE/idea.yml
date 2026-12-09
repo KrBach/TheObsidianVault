@@ -1,0 +1,25 @@
+name: Idea
+description: Something you'd like in the game, such as a thing to do, a place, a piece of furniture or an interaction.
+labels: ["idea"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        No code needed. Describe it as a player would see it. Ideas about Tally's or Vellum's own
+        looks and manner are passed to Tally, who decides about them.
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: What would you see, do or say? What happens then?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it would be fun or useful
+  - type: textarea
+    id: example
+    attributes:
+      label: An example
+      description: "For an interaction: what you type or click, and what the game answers."
