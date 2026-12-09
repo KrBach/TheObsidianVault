@@ -1,1 +1,8 @@
-{"title": "Window bench, green cushion", "note": "Low wooden bench with a long muted green cushion, 64x44.", "tiles": ["bench"]}
+{
+ "title": "Window bench, green cushion",
+ "note": "Low wooden bench with a long muted green cushion, 64x44. bench_ew.png is bench.png mirrored by hand (Builder, 9 Dec): the same bench running east to west.",
+ "tiles": [
+  "bench",
+  "bench_ew"
+ ]
+}

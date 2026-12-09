@@ -505,7 +505,33 @@
           "lie"
         ],
         "h": 8
-      }
+      },
+      "placeHint": "runs north to south"
+    },
+    "bench_ew": {
+      "movable": true,
+      "fg": "#a07a4a",
+      "bg": "#0a0710",
+      "solid": false,
+      "glyph": "▬",
+      "name": "bench",
+      "desc": "A low bench of dark wood, for waiting.",
+      "iso": {
+        "shape": "chair",
+        "h": 8,
+        "back": 0,
+        "f": 0.75,
+        "floor": "glass",
+        "color": "#4a3020"
+      },
+      "use": {
+        "poses": [
+          "sit",
+          "lie"
+        ],
+        "h": 8
+      },
+      "placeHint": "runs east to west"
     },
     "couch": {
       "movable": true,
@@ -1119,14 +1145,19 @@
       "call": "Vellum",
       "desc": "Vellum, the vault cat: a small slate-grey shorthair with amber eyes, one white forepaw and a black tail tip, as if dipped in the inkwell. Named after the skin books were written on, which suits a cat that sleeps on pages.",
       "iso": {
-        "character": "vellum", "shape": "cat", "walk_cells": 1,
+        "character": "vellum",
+        "shape": "cat",
+        "walk_cells": 1,
         "color": "#4a525c",
         "eyes": "#e0a030",
         "paw": "#e8e2d6",
         "tip": "#141218"
       },
       "portrait": {
-        "stored_painted": {"note": "Vellum's painted portrait, kept as a stored version like Tally's; the pixel portrait in characters/vellum/ is used", "image": "portraits/vellum.jpg"},
+        "stored_painted": {
+          "note": "Vellum's painted portrait, kept as a stored version like Tally's; the pixel portrait in characters/vellum/ is used",
+          "image": "portraits/vellum.jpg"
+        },
         "frame": "#c08a40"
       }
     },
