@@ -151,3 +151,39 @@ func test_vellum_fidgets_out_of_step_with_tally_and_never_from_behind() -> void:
 			vellum_played += 1
 		t += 0.05
 	check(vellum_played > 0, "Vellum does fidget")
+
+
+func test_standing_figures_breathe_with_their_feet_on_the_floor() -> void:
+	var img := Image.load_from_file(repo().path_join("art/characters/mage/south.png"))
+	var inn: Image = WorldView.breathe_in(img, 0.55)
+	check(inn != null, "a breathing-in picture")
+	eq(inn.get_size(), img.get_size(), "the same size, so the same anchor")
+	var used := img.get_used_rect()
+	var cut := used.position.y + int(round(used.size.y * 0.55))
+	var same := true
+	for y in range(cut, used.end.y):
+		for x in range(used.position.x, used.end.x):
+			same = same and inn.get_pixel(x, y) == img.get_pixel(x, y)
+	check(same, "below the waist nothing moves: the feet stay on the floor")
+	eq(inn.get_used_rect().position.y, used.position.y - 1, "the head rises one pixel")
+	check(not WorldView.breathing_in(0.0, 7, {}), "never at t = 0 (test pictures)")
+	var spans := []
+	var was := false
+	var start := 0.0
+	var inside := 0
+	for i in 60 * 120:
+		var t := (i + 1) / 60.0
+		var now := WorldView.breathing_in(t, 7, {"every": 4.0})
+		inside += 1 if now else 0
+		if now and not was:
+			start = t
+		if was and not now:
+			spans.append(snappedf(t - start, 0.05))
+		was = now
+	check(spans.size() >= 20 and spans.size() <= 40, "a breath every few seconds: %d in two minutes" % spans.size())
+	var kinds := {}
+	for sp in spans:
+		kinds[sp] = true
+	check(kinds.size() >= 5, "breaths of different lengths: %s" % [kinds.keys()])
+	var share := float(inside) / (60 * 120)
+	check(share > 0.25 and share < 0.55, "breathing in about 40%% of the time: %.2f" % share)
