@@ -11,7 +11,7 @@ A small isometric game (with an ASCII view as a fallback) about an Obsidian vaul
 ▓ ≡≡≡≡≡    ≡≡≡≡≡  ▓       @        ▓
 ```
 
-Want a setup like this for yourself? See **[docs/SETUP.md](docs/SETUP.md)**: the vault's core files, Claude Code, running the game, logging in, errands and GitHub access, with placeholder examples.
+Want a setup like this for yourself? Point Claude Code (or another coding agent) at **[FOR_LLMS.md](FOR_LLMS.md)** and it walks you through it, or read **[docs/SETUP.md](docs/SETUP.md)**: the vault's core files, Claude Code, running the game, logging in, errands and GitHub access, with placeholder examples.
 
 ## Tally is the same Tally everywhere
 
