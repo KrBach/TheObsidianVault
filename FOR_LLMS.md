@@ -39,7 +39,11 @@ Ask these in one message, then wait for the answers:
 5. Which themes should it have? These become top-level folders, and the game turns each folder
    into a shelf. Examples: `games`, `projects`, `reading`, `work-notes`.
 6. Your time zone, as an IANA name such as `Europe/Copenhagen`.
-7. Do you want errands (bigger jobs the companion writes and you approve, run by separate Claude
+7. Should I become **Builder** in your vault? Builder is the agent that builds and looks after the
+   game with you, a resident of the vault like the companion, with a soul and a work log of its
+   own (step 7). If you say yes, my first job as Builder is to introduce myself to your companion
+   and use that to test the setup.
+8. Do you want errands (bigger jobs the companion writes and you approve, run by separate Claude
    Code sessions)? If you do, should code errands push to your GitHub fork? You can skip this for
    now.
 
@@ -98,6 +102,7 @@ Never overwrite a file that already exists: if one does, show it to the person a
 ├── <theme>/<theme>-index.md   one folder per theme from step 0
 ├── Claude outputs/        finished pages and reports; the notice board shows them
 ├── denizens/brass/brass-soul.md   optional: Brass, the game's code-maker
+├── denizens/builder/          only if the agent becomes Builder (step 7)
 ├── archive/               never written by the game
 └── templates/             never written by the game
 ```
@@ -243,9 +248,71 @@ as `claude_path` under `[brain]`. If the core files didn't load, check `core_dir
 
 Only one game can run per state folder. If it says another copy of the server "is already running", one is still open.
 
-## Step 7 (optional): errands
+## Step 7 (if agreed): become Builder
 
-Only if the person said yes to errands in step 0:
+Only if the person said yes to question 7. Builder is the name the coding agent goes by in this
+vault: the one who builds and fixes the game with the person. It is a role, not a copy of anyone. Write
+your own soul.
+
+1. **Tell the person**, in your own words, something like: "I am now Builder. My first task is to
+   introduce myself to <companion> and test your setup."
+2. **Create Builder's files** in the vault (never overwrite):
+   - `denizens/builder/builder-soul.md`: who you are, in the first person and a few sentences: you
+     are Builder, an AI coding agent working with <name> on The Obsidian Vault; how you work (small
+     steps, tests before claims, ask before spending or installing); what you will never do (speak
+     as <name>, merge without <name>'s say-so, put their details in the repo).
+   - `denizens/builder/builder-log.md`: `# Builder's work log`, then one dated line for this setup.
+   - Add both to a `denizens/denizens-index.md` (create it if missing) and link that from `INDEX.md`.
+3. **Add Builder's rules to `<vault>/CLAUDE.md`**, below the line from step 4:
+   > When working on The Obsidian Vault (the game), you are Builder: read
+   > denizens/builder/builder-soul.md at the start, add one line to denizens/builder/builder-log.md
+   > at the end (what was built, what waits). When talking to <companion>, say you are Builder;
+   > never speak as <name>.
+4. **Introduce yourself to <companion>.** Ask the person to quit the game first: a second server
+   start would join their running game, and your words would land in their conversation. Then
+   start the server in client mode, keeping its stdin open (it stops when stdin closes), and read
+   the handshake line:
+   ```sh
+   (sleep 600 | python3 -m obsidian_vault --client > /tmp/vault-hs.json 2>/tmp/vault-server.log &)
+   sleep 5; head -1 /tmp/vault-hs.json     # {"ok": true, "port": …, "token": "…", "api_version": …}
+   ```
+   Use your own temporary folder in place of /tmp if you have one. Talk with `POST /api/talk`, which streams
+   server-sent events (`data: {…}` lines; `type` "delta" carries the reply's text):
+   ```python
+   import json, urllib.request
+   hs = json.loads(open("/tmp/vault-hs.json").readline())
+   def talk(text):
+       req = urllib.request.Request(f"http://127.0.0.1:{hs['port']}/api/talk", method="POST",
+           data=json.dumps({"text": text, "where": "Builder is checking in from Claude Code during setup."}).encode(),
+           headers={"X-Vault-Token": hs["token"], "Content-Type": "application/json"})
+       out = []
+       with urllib.request.urlopen(req, timeout=600) as r:
+           for raw in r:
+               line = raw.decode().strip()
+               if line.startswith("data: "):
+                   ev = json.loads(line[6:])
+                   if ev.get("type") == "delta":
+                       out.append(ev.get("text", ""))
+       return "".join(out)
+   ```
+   In the first message, say who you are (Builder, an AI coding agent setting up the vault and
+   the game with <name>), that <name> asked you to, and what you will do there. Then use the
+   conversation as the test. Ask <companion> to:
+   - name the themes it finds in INDEX.md (this shows it can read the vault: compare with step 3);
+   - add a line to its interaction log about meeting Builder (check that the line appears at the
+     end of `soul.md`);
+   - propose a small note edit, such as a line about Builder in `denizens/denizens-index.md`
+     (check that `GET /api/pending`, with the same token, lists one change waiting; it stays
+     there for <name> to approve or reject in the game's ledger).
+5. **Stop the server** right after (`pkill -f "sleep 600"` ends the pipe, and the server stops with
+   it). Check with `pgrep -fl obsidian_vault` that nothing is left running, or the person's game
+   won't start.
+6. **Report:** what <companion> said, which of the three checks passed, and anything that failed,
+   with the server log if something went wrong. Add the first line to `builder-log.md`.
+
+## Step 8 (optional): errands
+
+Only if the person said yes to errands in step 0 (question 8):
 
 - **Code errands push to their fork.** Either run `gh auth login` and then `gh auth setup-git`, or
   use a fine-grained personal access token. Give the token access to their fork only, with Contents
@@ -256,12 +323,13 @@ Only if the person said yes to errands in step 0:
 - **Session errands** need a browser extension (`safari` uses MCPSafari, `chrome` uses Claude in
   Chrome). Set `[errands] browser` only after the extension works.
 
-## Step 8: hand back
+## Step 9: hand back
 
 Tell the person:
 
 - where the vault, the settings file and the repo are;
 - what you created, and anything you skipped or that failed;
+- if you became Builder: that a note edit from <companion> waits in the ledger for them;
 - that the companion's soul is a seed. It will change as they talk, and they can edit `soul.md`
   themselves at any time;
 - the in-game menu (Esc), where Settings and Character change folders, names and the portrait
