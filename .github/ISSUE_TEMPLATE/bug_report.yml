@@ -1,0 +1,63 @@
+name: Bug report
+description: Something in the game or the setup doesn't work as it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing. Before you paste anything, check it for personal details: your notes,
+        your vault's paths, names, tokens. Issues are public.
+  - type: textarea
+    id: did
+    attributes:
+      label: What I did
+      description: The steps, in order, so someone else can do the same.
+      placeholder: |
+        1. Started the game
+        2. Walked up to Tally and pressed T
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What I expected
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: Error messages word for word, if there were any.
+    validations:
+      required: true
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Screenshot or recording
+      description: Drag a picture in here. Crop out anything private.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: "The output of `git log --oneline -1` in the game's folder."
+      placeholder: "2cc1322 Merge pull request #181 ..."
+  - type: dropdown
+    id: system
+    attributes:
+      label: Computer
+      options:
+        - macOS
+        - Linux
+        - Windows (WSL)
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Server log (optional)
+      description: |
+        The last lines of `.vault-state/server.log` in the game's folder, if the problem is with
+        talking, the ledger or errands. Read it first: it can name notes from your vault.
+      render: text
