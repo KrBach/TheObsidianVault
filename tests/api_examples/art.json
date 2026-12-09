@@ -1800,40 +1800,14 @@
       "files": [
        "table.png"
       ],
-      "id": "oak-legs",
-      "lights": {},
-      "note": "A sturdy square table on four legs.",
-      "preview": "assets/candidates/table/oak-legs/preview.png",
-      "tiles": [
-       "table"
-      ],
-      "title": "Oak side table"
-     },
-     {
-      "files": [
-       "table.png"
-      ],
       "id": "refectory-dark",
       "lights": {},
-      "note": "Heavy dark plank top, 64x48. Has stray pale shapes between the legs; a clean-up pass would be needed.",
+      "note": "Heavy dark plank top on turned legs, 64x48. The grey floor patch painted between the legs was cut out by hand (Builder, 9 Dec, Tally's ask); Tally's second table.",
       "preview": "",
       "tiles": [
        "table"
       ],
       "title": "Refectory table, dark oak"
-     },
-     {
-      "files": [
-       "table.png"
-      ],
-      "id": "refectory-trestle",
-      "lights": {},
-      "note": "Scrubbed pale top on dark trestles, 64x48.",
-      "preview": "",
-      "tiles": [
-       "table"
-      ],
-      "title": "Refectory trestle table"
      },
      {
       "files": [
