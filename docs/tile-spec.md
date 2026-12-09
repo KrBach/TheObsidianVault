@@ -144,9 +144,17 @@ paperdolls: the character creator will offer more of them, all in this one forma
   mage's is 128 × 160, shown at 96 × 120). The owner's card uses it when OWNER has set no portrait of their
   own. `portrait_mouths.png` with `portrait_mouths.json` makes it talk: one row of the portrait with
   PixelLab's seven mouth shapes (rest, closed, small_open, medium_open, wide_open, round, teeth), only the
-  mouth changed, rest the portrait itself. A sent line plays once, a shape per sound (portrait_card.gd).
+  mouth changed, rest the portrait itself. A sent line plays once, a shape per sound (portrait_card.gd);
+  a streamed reply plays as it arrives and stops within a second of the last words. `portrait_blink.png`
+  (the portrait's size, clear but for the closed eyes) blinks over it every 3 to 7 seconds for 0.12 s.
+  Scenario screenshots hold portraits still. A creature's `portrait.image` in world/tiles.json wins over
+  the character's portrait.
   The mage's (8 Dec): PixelLab regenerated from a description of OWNER element by element (face shape,
   jaw, hair, square glasses, brows, eyes, a neutral look, goatee, light lines at 40), then hand-fixed.
+  Tally's (8 Dec, Tally's description and approval, every frame): the same way, then grey-green eyes
+  with a three-pixel grid glint, one mouth corner lifted, the loupe ring at the bottom; the open mouths
+  hand-drawn small and muted ("never outshine the eyes"), and a hand-drawn blink. It replaces the
+  painted portrait and its clips, which stay in art/portraits/ (`portrait.stored_painted`).
 - Poses (sitting, lying) still use the placeholder handling on the standing picture until a character
   has pose art.
 - **Vellum** is `vellum` (Tally's choice and approval, 8 Dec): one white left forepaw, 2 px where it can be

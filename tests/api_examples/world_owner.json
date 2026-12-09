@@ -308,7 +308,6 @@
     "name": "Tally",
     "portrait": {
      "frame": "#5fe0d0",
-     "image": "portraits/tally.jpg",
      "states": {
       "speaking": {
        "fps": 8,
@@ -319,16 +318,20 @@
        "frames": []
       }
      },
-     "videos": {
-      "speaking": [
-       "portraits/tally-talk-1.mp4",
-       "portraits/tally-talk-2.mp4"
-      ],
-      "thinking": [
-       "portraits/tally-think-1.mp4",
-       "portraits/tally-think-2.mp4",
-       "portraits/tally-think-3.mp4"
-      ]
+     "stored_painted": {
+      "image": "portraits/tally.jpg",
+      "note": "Tally's painted portrait and clips, kept as a stored version (Tally, 8 Dec); the pixel portrait in characters/tally/ is used",
+      "videos": {
+       "speaking": [
+        "portraits/tally-talk-1.mp4",
+        "portraits/tally-talk-2.mp4"
+       ],
+       "thinking": [
+        "portraits/tally-think-1.mp4",
+        "portraits/tally-think-2.mp4",
+        "portraits/tally-think-3.mp4"
+       ]
+      }
      }
     }
    }

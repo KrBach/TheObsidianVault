@@ -4,7 +4,8 @@ extends VBoxContainer
 ## frame glows while its character thinks or speaks, and a creature's `portrait.videos` play in turn
 ## for that state, as sprite sheets (Godot plays no MP4: scripts/convert_portraits.py makes them).
 ## A character's portrait may come with mouth shapes (characters/<name>/portrait_mouths.png and .json):
-## then speak() plays a line once, a shape per sound, worked out here from the letters.
+## then speak() plays a line once, a shape per sound, worked out here from the letters, and speak_more()
+## adds to it as a reply streams in. portrait_blink.png (the closed eyes only) blinks over it now and then.
 
 const W := 96  # the picture, in the 960x540 view (the browser's 120x150, scaled to fit)
 const H := 120
@@ -25,6 +26,12 @@ var _mouth_view: TextureRect  # the mouth shape being said, over the still pictu
 var _mouths: Dictionary = {}  # {texture, frame: Vector2, cols, ms} (load_mouths)
 var _mouth_seq: Array = []  # [shape, ms] pairs of the line being said
 var _mouth_time := 0.0
+var _blink_view: TextureRect  # the closed eyes, over everything, now and then
+var _blink_in := 0.0  # seconds to the next blink
+var _blink_left := 0.0  # seconds the eyes stay closed
+const BLINK_EVERY := Vector2(3.0, 7.0)  # seconds between blinks, at random (Tally, 8 Dec)
+const BLINK_HOLD := 0.12
+static var still := false  # screenshots for checking the look (scenario.gd): no mouths, no blinks, same every run
 
 ## Mouth shapes, the sheet's columns (PixelLab's visemes): see mouth_shapes().
 enum { REST, CLOSED, SMALL, MEDIUM, WIDE, ROUND, TEETH }
@@ -52,7 +59,11 @@ func _init() -> void:
 	_mouth_view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_mouth_view.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_mouth_view.visible = false
-	for c in [_bust, _art, _clip_view, _mouth_view]:
+	_blink_view = TextureRect.new()
+	_blink_view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_blink_view.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_blink_view.visible = false
+	for c in [_bust, _art, _clip_view, _mouth_view, _blink_view]:
 		c.position = Vector2(3, 3)
 		c.size = Vector2(W, H)
 		frame.add_child(c)
@@ -72,6 +83,7 @@ func show_person(name: String, colour: Color, image: Image = null, clips: Dictio
 	_label.add_theme_color_override("font_color", colour)
 	_art.texture = ImageTexture.create_from_image(image) if image else null
 	set_mouths({})
+	set_blink(null)
 	_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_bust.visible = image == null
 	_clips = clips
@@ -101,17 +113,61 @@ func set_mouths(mouths: Dictionary) -> void:
 	_mouth_view.visible = false
 
 
+## The closed eyes (a picture the portrait's size, clear but for the eyes), or null: no blinking.
+func set_blink(image: Image) -> void:
+	_blink_view.texture = ImageTexture.create_from_image(image) if image else null
+	_blink_view.visible = false
+	_blink_left = 0.0
+	_blink_in = randf_range(BLINK_EVERY.x, BLINK_EVERY.y)
+
+
 ## Say a line: its mouth shapes play once over the picture, then the picture is still again.
 func speak(text: String) -> void:
 	if _mouths.is_empty():
 		return
-	_mouth_seq = mouth_shapes(text, float(_mouths["ms"]))
-	_mouth_time = 0.0
-	var atlas := AtlasTexture.new()
-	atlas.atlas = _mouths["texture"]
-	_mouth_view.texture = atlas
-	_show_mouth(REST)
-	_mouth_view.visible = true
+	_mouth_seq = []
+	speak_more(text)
+
+
+## More of a line as it streams in: its shapes join the end of what is being said.
+func speak_more(text: String) -> void:
+	if _mouths.is_empty() or still:
+		return
+	if _mouth_seq.is_empty():
+		_mouth_time = 0.0
+		var atlas := AtlasTexture.new()
+		atlas.atlas = _mouths["texture"]
+		_mouth_view.texture = atlas
+		_show_mouth(REST)
+		_mouth_view.visible = true
+	elif _mouth_seq[-1][0] == REST and _mouth_seq.size() > 1:
+		_mouth_seq.pop_back()  # the rest at the end of the last piece: the line goes on
+	_mouth_seq.append_array(mouth_shapes(text, float(_mouths["ms"])))
+
+
+## Done talking: what is left to say is cut to at most `seconds`, so the mouth stops soon after the words.
+func hush(seconds := 1.0) -> void:
+	var left := seconds * 1000.0 + _mouth_time
+	var keep := []
+	for step in _mouth_seq:
+		if left <= 0.0:
+			break
+		keep.append(step)
+		left -= float(step[1])
+	if not keep.is_empty() and keep[-1][0] != REST:
+		keep.append([REST, float(_mouths.get("ms", 90.0))])
+	_mouth_seq = keep
+
+
+func speaking_for() -> float:
+	var ms := -_mouth_time
+	for step in _mouth_seq:
+		ms += float(step[1])
+	return maxf(ms, 0.0) / 1000.0
+
+
+func blinking() -> bool:
+	return _blink_view.visible
 
 
 func speaking() -> bool:
@@ -230,6 +286,17 @@ static func load_clip(sheet: String, meta: String) -> Dictionary:
 
 func _process(delta: float) -> void:
 	_time += delta
+	if _blink_view.texture and not still:
+		if _blink_left > 0.0:
+			_blink_left -= delta
+			if _blink_left <= 0.0:
+				_blink_view.visible = false
+				_blink_in = randf_range(BLINK_EVERY.x, BLINK_EVERY.y)
+		else:
+			_blink_in -= delta
+			if _blink_in <= 0.0:
+				_blink_left = BLINK_HOLD
+				_blink_view.visible = true
 	if not _mouth_seq.is_empty():  # saying a line: on to the next shape when this one has been held
 		_mouth_time += delta * 1000.0
 		while not _mouth_seq.is_empty() and _mouth_time >= float(_mouth_seq[0][1]):
