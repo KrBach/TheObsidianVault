@@ -499,6 +499,55 @@ prototype script is in the vault's Claude outputs, temp-ride-disc/glaive-disc-dr
 7. **The preview.** Front/Back and the animation list, in the Character window now and in the
    character creator when that comes.
 
+## Reputation test bench (agreed with OWNER 9 Dec)
+
+A tech demo for the full game OWNER has in mind, where the living things are scripted (no model per
+character) and a rich word parser carries the life. One scripted visitor in the vault tests the
+**reputation** idea. With a panel to change every number live, OWNER can try scenarios on the spot.
+Choices: **in the vault** (Tally is told first), a **placeholder** figure (an existing one
+recoloured by hand, no generations), talked to through the **parser**, like Vellum.
+
+**The model** (server, `obsidian_vault/reputation.py`, state in `reputation.json`; scripted, no
+model calls):
+- **Where you stand:** an exact coordinate. Lawful–chaotic and beneficent–maleficent are sliders
+  from -1 to 1. Nature / industry / magic is a triangle: three weights that sum to 1, so leaning
+  towards one leans away from the other two.
+- **Personal reputation:** a ledger per character, counting what happened between you: talks, tasks
+  done for them, purchases, gifts, insults, threats. Familiarity comes from the ledger.
+- **Global reputation is factional:** each character belongs to one group ("my town", "my
+  guild"), and each group keeps a standing with you. A small faction × faction table says how the
+  groups see each other, so helping one costs a little with its rivals. Three test factions.
+- **One character's view** blends the two, weighted by familiarity: a stranger goes by the
+  faction, an old customer by your history together.
+
+**Squashed for words** (data, in `world/reputation.json`, like the Vellum parser's words):
+- **A title: adjective + noun.** The adjective is your manner (lawful–chaotic and how you act:
+  peaceful, reckless, steadfast). The noun is your role (beneficent–maleficent and your camp:
+  protector, scourge, tinkerer, warden). Picked from the nearest **archetype**, with hysteresis,
+  so small changes don't flip it back and forth.
+- **Voiced per speaker:** each character has its own register and synonyms. A character who saw
+  you act says the title whole. One who only knows the faction's view splits it into hearsay:
+  "I've heard you're a calm type, but that you like to defend the helpless." The joining word ("and"
+  or "but") depends on whether the two halves fit together *for that speaker*.
+- **Tone:** familiarity and their view pick warm, wary, curt or contemptuous replies.
+
+**The parser:** a line in the talk box after "Interact with <visitor>": greet, ask about me, ask
+about <faction>, buy, sell, help (a small task), give, insult, threaten. Each deed is logged in the
+ledger, moves your coordinate and the faction's standing (and its rivals' a little), and gets a
+reply in the speaker's tone. Unknown words get a plain "I don't follow".
+
+**The panel** (owner only; right-click the visitor, then "Reputation…", or a debug key): sliders
+for both axes and the triangle; each faction's standing; the ledger counts and the visitor's
+faction; preset scenarios ("a stranger hero", "loyal customer of a hated guild", "a feared
+reaver"); and a live preview of what the visitor would say about you now, and why: the
+archetype, the blend weights, and hearsay or seen. Changes apply at once and can be reset.
+
+**Steps, one PR each:**
+1. This plan; Tally is told about the visitor and asked where they should stand.
+2. Server: the model, the words file, `/api/reputation` routes, tests (no Godot).
+3. Godot: the placeholder visitor in the vault, and parser talk through the talk box.
+4. Godot: the live panel and the presets.
+
 ## After that (one errand each, roughly)
 
 1. The world from `/api/world`: tiles from art/assets (tile-spec.md holds), depth order, levels.
