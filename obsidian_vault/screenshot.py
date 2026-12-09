@@ -93,8 +93,8 @@ def deliver(state: Path, body: dict) -> dict:
     if not re.fullmatch(r"[0-9a-f]{12}", rid):
         raise ScreenshotError("no such request")
     frames = body.get("frames") or []
-    if not isinstance(frames, list) or not 1 <= len(frames) <= MAX_FRAMES:
-        raise ScreenshotError("frames: 1 to %d pictures" % MAX_FRAMES)
+    if not isinstance(frames, list) or len(frames) > MAX_FRAMES or (not frames and not body.get("note")):
+        raise ScreenshotError("frames: 1 to %d pictures (none only with a note saying why)" % MAX_FRAMES)
     d = folder(state) / rid
     d.mkdir(parents=True, exist_ok=True)
     for i, f in enumerate(frames):
@@ -146,6 +146,8 @@ def take(state: Path, args: dict, timeout: float | None = None):
         (folder(state) / "request.json").unlink(missing_ok=True)
         return "The game didn't send a picture in time (it may be busy, minimised or closing). Try again in a moment."
     info, pngs = got
+    if not pngs:  # the focus is on a floor the screen isn't showing: no picture of the wrong level
+        return f"No picture: {info.get('note', 'nothing to show for that focus now')}."
     w, h = int(info.get("width", 0)), int(info.get("height", 0))
     tokens = max(1, round(w * h / 750)) * len(pngs)
     line = (f"{req['frames']} frame{'s' if req['frames'] > 1 else ''}"

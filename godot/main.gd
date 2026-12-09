@@ -1867,6 +1867,11 @@ func _take_screenshot(req: Dictionary) -> void:
 	var focus := str(req.get("focus", ""))
 	var shots := []
 	var note := ""
+	var first := _shot_crop(focus)
+	if first[0] is String:  # on a floor the screen isn't showing: a plain no, never a picture of the wrong level (Tally, 9 Dec)
+		await Backend.request("POST", "/api/screenshot", {"id": str(req["id"]), "frames": [], "focus": focus, "note": first[1]})
+		_shooting = false
+		return
 	for i in frames:
 		if i > 0:
 			await get_tree().create_timer(gap).timeout
@@ -1887,7 +1892,8 @@ func _take_screenshot(req: Dictionary) -> void:
 	_shooting = false
 
 
-## Where a focus is on the 960x540 picture: [Rect2i, note], or [null, note] for the whole picture.
+## Where a focus is on the 960x540 picture: [Rect2i, note], [null, note] for the whole picture, or
+## ["skip", note] when it is on a floor the screen isn't showing (no picture at all).
 func _shot_crop(focus: String) -> Array:
 	if focus == "":
 		return [null, ""]
@@ -1906,14 +1912,14 @@ func _shot_crop(focus: String) -> Array:
 		at = Vector2(float(e["rx"]), float(e["ry"]))
 		level = int(e.get("level", 0))
 		if level != _world.shown:
-			return [null, "%s is on another floor (level %d; the picture shows level %d), so this is the whole picture" % [who[focus], level, _world.shown]]
+			return ["skip", "%s is on another floor (level %d) and the screen shows level %d, so there is no picture of them now" % [who[focus], level, _world.shown]]
 	else:
 		var c := Screenshot.cell_of(focus)
 		if c.is_empty():
 			return [null, ""]
 		at = Vector2(c[0], c[1])
 		if c[2] >= 0 and c[2] != _world.shown:
-			return [null, "That cell is on level %d and the picture shows level %d, so this is the whole picture" % [c[2], _world.shown]]
+			return ["skip", "That cell is on level %d and the screen shows level %d, so there is no picture of it now" % [c[2], _world.shown]]
 	var centre: Vector2 = get_viewport().get_canvas_transform() * View.to_screen(at.x, at.y) - Vector2(0, 30)
 	if not Rect2(Vector2.ZERO, Screenshot.BASE).has_point(centre):
 		var what: String = who.get(focus, "That cell")

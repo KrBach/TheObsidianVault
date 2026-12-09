@@ -174,8 +174,8 @@ paperdolls: the character creator will offer more of them, all in this one forma
   breathing-in picture per facing from the standing one: the body above `split` (a share of the drawn
   height from the top) rises one pixel and the row at the split stretches to meet it, so the feet stay
   planted. It shows for about 40% of each breath of about `every` seconds, the clock warped per figure,
-  whenever the figure stands (also while talking), except during a fidget. The mage has one; Tally's
-  waits for Tally's yes (Tally stands still meanwhile).
+  whenever the figure stands (also while talking), except during a fidget. The mage has one, and Tally's
+  (Tally's yes, 9 Dec: "as it stands").
 - **Nothing alive keeps exact time** (OWNER, 9 Dec): body timings vary. A portrait's blink and idle holds
   last 0.8x-1.2x their number (or anywhere in a [min, max] given in its place), each fidget play runs
   0.85x-1.15x its frames' pace (picked per play from the clock, so pictures stay repeatable), and a
