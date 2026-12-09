@@ -61,7 +61,7 @@ outside it is transparent padding, so the anchor stays at (32, height − 16).
   - `scribe_desk` h 18, f 0.6 → 64 × 50; `table` h 13, f 0.6 → 64 × 45; `map_table` h 12, f 1 → 64 × 44
   - `brazier` h 14, f 0.35 → 64 × 46; `candle` h 26, f 0.18 → 64 × 58; `bell` h 12, f 0.35 → 64 × 44
   - `notice_board` h 44 → 64 × 76; `fireplace` and `fireplace_side` h 34 → 64 × 66
-  - `chair`, `chair_ne` h 9, f 0.5; `bench` h 8, f 0.75; `couch` h 7, f 0.85; `hammock` h 12, f 0.9;
+  - `chair`, `chair_ne` h 9, f 0.5; `bench` (runs north to south) and `bench_ew` (east to west, its mirror) h 8, f 0.75; `couch` h 7, f 0.85; `hammock` h 12, f 0.9;
     `bed` h 8, f 0.85; `treadmill` h 4, f 0.8; `cushion` h 3, f 0.45 → 64 × (h + 32)
   - `column` h 56, f 0.45 → 64 × 88, the same canvas and anchor as a wall piece: a free-standing
     stone column (base, shaft, capital) that can stand beside a wall end. One file, `column.png`;

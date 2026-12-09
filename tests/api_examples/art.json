@@ -90,68 +90,48 @@
     "versions": [
      {
       "files": [
-       "bench.png"
+       "bench.png",
+       "bench_ew.png"
       ],
       "id": "carved-oak",
       "lights": {},
-      "note": "A narrow bench with a low back and arms.",
+      "note": "A narrow bench with a low back and arms. bench_ew.png is bench.png mirrored by hand (Builder, 9 Dec): the same bench running east to west.",
       "preview": "assets/candidates/bench/carved-oak/preview.png",
       "tiles": [
-       "bench"
+       "bench",
+       "bench_ew"
       ],
       "title": "Carved oak bench"
      },
      {
       "files": [
-       "bench.png"
+       "bench.png",
+       "bench_ew.png"
       ],
       "id": "planks",
       "lights": {},
-      "note": "A long backless bench of thick dark planks.",
+      "note": "A long backless bench of thick dark planks. bench_ew.png is bench.png mirrored by hand (Builder, 9 Dec): the same bench running east to west.",
       "preview": "assets/candidates/bench/planks/preview.png",
       "tiles": [
-       "bench"
+       "bench",
+       "bench_ew"
       ],
       "title": "Plank bench"
      },
      {
       "files": [
-       "bench.png"
-      ],
-      "id": "stone-slab",
-      "lights": {},
-      "note": "A grey slab on two blocks, a cloth folded on it.",
-      "preview": "assets/candidates/bench/stone-slab/preview.png",
-      "tiles": [
-       "bench"
-      ],
-      "title": "Stone slab bench"
-     },
-     {
-      "files": [
-       "bench.png"
+       "bench.png",
+       "bench_ew.png"
       ],
       "id": "window-green",
       "lights": {},
-      "note": "Low wooden bench with a long muted green cushion, 64x44.",
+      "note": "Low wooden bench with a long muted green cushion, 64x44. bench_ew.png is bench.png mirrored by hand (Builder, 9 Dec): the same bench running east to west.",
       "preview": "",
       "tiles": [
-       "bench"
+       "bench",
+       "bench_ew"
       ],
       "title": "Window bench, green cushion"
-     },
-     {
-      "files": [
-       "bench.png"
-      ],
-      "id": "window-wine",
-      "lights": {},
-      "note": "Deep wine-red padded seat on dark oak, 64x44. Reads more like an ottoman than a bench.",
-      "preview": "",
-      "tiles": [
-       "bench"
-      ],
-      "title": "Window bench, wine cushion"
      }
     ]
    },

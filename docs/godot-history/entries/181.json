@@ -1,0 +1,7 @@
+{
+ "pr": 181,
+ "date": "2026-12-09",
+ "title": "Tally's benches, both ways",
+ "what": "Tally picked the plank bench, so benches stopped being plain boxes. Until now a bench could only run north to south; a mirrored file made by hand (no generations) gives a second bench tile that runs east to west, which Tally can place along the other walls. The carved oak bench and the green-cushioned window bench stay as Tally's second choices, each with its own mirror. Pictured: each bench and its mirror.",
+ "pictures": ["pr181-benches.png"]
+}

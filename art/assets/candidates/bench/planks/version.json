@@ -1,8 +1,9 @@
 {
  "title": "Plank bench",
- "note": "A long backless bench of thick dark planks.",
+ "note": "A long backless bench of thick dark planks. bench_ew.png is bench.png mirrored by hand (Builder, 9 Dec): the same bench running east to west.",
  "tiles": [
-  "bench"
+  "bench",
+  "bench_ew"
  ],
  "preview": "preview.png"
 }

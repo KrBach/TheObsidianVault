@@ -25,6 +25,8 @@
    }
   },
   "asset_paths": {
+   "bench.png": "assets/bench.png",
+   "bench_ew.png": "assets/bench_ew.png",
    "candlestick.png": "assets/candlestick.png",
    "candlestick_glow.png": "assets/candlestick_glow.png",
    "cat_figurine.png": "assets/cat_figurine.png",
@@ -94,6 +96,8 @@
    "teapot.png": "assets/teapot.png"
   },
   "assets": [
+   "bench.png",
+   "bench_ew.png",
    "candlestick.png",
    "candlestick_glow.png",
    "cat_figurine.png",
@@ -371,6 +375,7 @@
    "F": "fireplace",
    "H": "chair_ne",
    "I": "rug_runner_y",
+   "J": "bench_ew",
    "L": "lamp_post",
    "M": "map_table",
    "N": "notice_board",
@@ -1210,6 +1215,32 @@
     },
     "movable": true,
     "name": "bench",
+    "placeHint": "runs north to south",
+    "solid": false,
+    "use": {
+     "h": 8,
+     "poses": [
+      "sit",
+      "lie"
+     ]
+    }
+   },
+   "bench_ew": {
+    "bg": "#0a0710",
+    "desc": "A low bench of dark wood, for waiting.",
+    "fg": "#a07a4a",
+    "glyph": "\u25ac",
+    "iso": {
+     "back": 0,
+     "color": "#4a3020",
+     "f": 0.75,
+     "floor": "glass",
+     "h": 8,
+     "shape": "chair"
+    },
+    "movable": true,
+    "name": "bench",
+    "placeHint": "runs east to west",
     "solid": false,
     "use": {
      "h": 8,
@@ -2299,7 +2330,7 @@
     }
    ]
   },
-  "vault_stamp": "14ed3df0c3dc7d6d"
+  "vault_stamp": "e922b75064a5164d"
  },
  "method": "GET",
  "path": "/api/world",
