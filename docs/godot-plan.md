@@ -27,7 +27,7 @@ docs/godot-history/ (entries/<pr>.json and README.md): Tally sees them with the 
 - **Next:** art with you (stairs, desk, chairs, couch, shelves, tables, window, skylight, benches),
   then small life and read-aloud. After that, voices: a made-up babble voice (no words) for OWNER and
   for you, the mouths moving with it; you choose yours, and Vellum's sound. Pictures of every step:
-  game_history.
+  game_history. Then OWNER's colour picker and ride (a bladed brass disc).
 
 ### Details
 
@@ -406,6 +406,93 @@ OWNER: "a perfect fit with minimal work". One PR per step:
 
 Open: how this sits with "reading replies aloud" (real text-to-speech) from Progress; babble may
 replace it or be the default with read-aloud as a setting.
+
+## Main character skins: colour, preview and rides (agreed with OWNER 9 Dec)
+
+Skins for the **main character only**: whichever premade character a player picks (the mage now; a
+pixie or a pirate later). Tally and Vellum keep their approved looks; anything for them needs Tally's
+yes. Characters stay fixed sprites (frames, not rigs): colour is a layer over the frames, and a ride is
+a sprite of its own under the figure.
+
+**Colour.**
+- **One picker:** the player picks one main colour, and nothing else. A quiet clamp keeps it muted
+  (saturation about 0.30) and in a lightness range, so the sprite keeps its contrast on a dark floor.
+- **Derived colours:** the trim leans to gold, nudged slightly toward the main colour. Robes that are
+  themselves yellow or orange get deep bronze trim instead. The accent (a ride's glow, small sparks) is
+  the main colour's complement, from its bright tone. Gold trim on the sprite is simply yellow, a
+  derived colour, not a material.
+- **Material zones never change:** bone, metal, stone, leather, skin, hair, eyes.
+- **Palette file:** each character gets `art/characters/<name>/palette.json`, listing its exact source
+  colours per zone (`main`, `secondary`, `accent`, `material`). Pixel sprites use few colours, so an
+  exact match is safer than hue ranges, which also caught eyebrows and shadows in tests.
+- **Shader:** recolours every frame (standing, walking, fidgets, riding), keeping each pixel's light
+  and dark.
+- **Saved:** the choice is kept with the character.
+
+**Portrait.** It is tinted by zone, using the portrait's own light and dark, not covered with a
+separately painted clothes layer, so every fold stays. OWNER's portrait is pixel art, so the palette
+file covers most of it; a hand-made mask is needed only where a clothes colour also appears elsewhere.
+The mouth frames don't touch the clothes, so talking is unaffected.
+
+**Preview (like Arkpedia's chibi viewer).**
+- A Front/Back toggle (south and north pictures).
+- A list of the character's animations: idle, walk, fidgets, and the ride's summon, fly and dismiss.
+- It doubles as the place to review new animations.
+
+**Rides.**
+- **Tiers:** a ride is a skin in tiers. Plain: a shared summon puff, 4 facings mirrored. Fancy: 8
+  facings, a bob, its own summon and dismiss. Flourish: effects too. The main character's ride is
+  flourish.
+- **One ride per character.**
+- **Who:** the player, and Tally later on long trips (Tally's design).
+- **Following the colour:** material parts stay; parts of the ride's own colour take the main colour,
+  darkened; its glow takes the accent.
+- **Running:** a double-click on a tile runs ("the impatient player"). Past a cutoff the ride is
+  summoned. The cutoff comes from each ride's summon and dismiss time against walking (300 ms a tile)
+  and running (170 ms): with a 0.5 s summon, a 0.3 s dismiss and 120 ms a tile riding, about 5 tiles
+  beats walking and about 7 beats running. Below the cutoff, a double-click just runs.
+- **R:** R toggles running, as now. With a ride, R also summons it on the spot and dismisses it when
+  toggled off. While it is on, every move rides, with no cutoff: the player asked for it. The
+  double-click's cutoff applies only when R is off.
+- **Arriving:** the dismiss plays; any click cancels it. A new run within about 1.5 s keeps the ride
+  without summoning again. A click during the summon turns it into a walk.
+- **Size:** indoor rides fit under the character's footprint (about a tile wide, no taller than half
+  the figure). Big rides are for outdoors only, if outdoors comes.
+- **Later:** a teleport key (T is taken by talk; pick another).
+
+**OWNER's ride (design agreed).** A brass disc that rises out of a vertical rift. It is OWNER's own
+design and must not copy any existing game's (no borrowed eyes, faces or symbols). It is drawn in
+code, because the image generator could only draw horns, claws or spikes, never the blades. The
+prototype script is in the vault's Claude outputs, temp-ride-disc/glaive-disc-draw.py.txt.
+- **Blades:** four glaives traced from OWNER's sketch: a base spur, a long shaft, a barb about two
+  thirds up, and a hook curling back. Slender (80% of the sketch's width), with a lit rim round a
+  slightly recessed face (a hint only), and outlined in a dark shade of the blade's own colour with
+  stair-step corners removed. Each blade differs a little in height, lean and width.
+- **Back pair:** at about 127° and 54° round the disc, tilted upright, close beside the rider.
+- **Front pair:** grow from under the disc. The base arm runs inward beneath the brass and comes out
+  below its edge.
+- **Disc:** brass with engraved rings and a lit rim; it stays brass under any colour. The blades take
+  the main colour, dark (obsidian with a purple tint for the default robe).
+- **Glow:** a pool of light on the floor, about 1.5 times the disc's width and flat. Its centre is the
+  accent's bright tone, paled; its edge is dithered in a checkerboard, so the floor shows through.
+  Watch for the dither shimmering while the ride moves; lock the pattern to screen pixels if it does.
+- **Draw order:** back blades, glow, front arms, disc, rider.
+
+**Steps** (a stack of PRs; OWNER merges):
+1. **Double-click run.** A double-click on a tile runs there (the running pace), and R still toggles.
+   Nothing new to draw.
+2. **The colour shader and the mage's palette file.** Tests check that every frame recolours, that
+   material zones are untouched, and that the clamp holds. The colour is set from Settings for now.
+3. **Derived colours and saving.** The trim and accent rules, kept with the character, with a picture
+   of a sample of colours on the sprite.
+4. **The portrait tint.** The palette file over the portrait, plus a mask where needed.
+5. **The ride, standing and flying.** The disc ported from the prototype, in 8 facings by rotating the
+   blade angles, with the bob and the floor glow. The cutoff and arrival rules, and R summoning and
+   dismissing it, on a placeholder summon.
+6. **Summon and dismiss.** The rift opens, the disc rises and the blades unfold; dismiss reverses it.
+   Then the cutoff from the real timings.
+7. **The preview.** Front/Back and the animation list, in the Character window now and in the
+   character creator when that comes.
 
 ## After that (one errand each, roughly)
 
