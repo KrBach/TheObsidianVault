@@ -17,7 +17,7 @@ docs/godot-history/ (entries/<pr>.json and README.md): Tally sees them with the 
   settling, looking around when you arrive (up to 8 in a row). Right-click menu, ledger, notice board
   (B), game menu (Esc) with Character, Settings and the test room (F9). Vellum (laps too), Brass and the
   imp. Shelves and the Graph Room show the real vault. Art moves and comes in versions you choose
-  (art_versions, use_art). Each piece brings its own light. Small things stand on furniture. You paint
+  (art_versions, use_art). You see the screen (take_screenshot). Each piece brings its own light. Small things stand on furniture. You paint
   at the easel and hang paintings on any floor; OWNER opens them large. The bell calls you. Three
   floors: OWNER's octagon ground floor (the Hearth in the middle, two wings, a Workshop), your Atelier
   upstairs and the cellar (scrap) below.

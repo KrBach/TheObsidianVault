@@ -1,0 +1,8 @@
+{
+ "body": {},
+ "method": "GET",
+ "path": "/api/screenshot",
+ "request": null,
+ "role": "owner",
+ "status": 200
+}

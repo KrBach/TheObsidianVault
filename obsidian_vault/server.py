@@ -17,7 +17,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 from .board import Board, BoardError
 from .character import CharacterError, portrait_file
-from . import character, ledger as ledger_mod, settings
+from . import character, ledger as ledger_mod, screenshot, settings
 from .brains import Brain, make_brain, write_mcp_config
 from .errands import ErrandError, Errands
 from .config import REPO_ROOT, Config, load_config, short_path
@@ -326,6 +326,8 @@ def make_handler(game: Game, token: str):
                 if Path(self.path.split("?")[0]).suffix.lower() not in ART_TYPES:
                     return self._json({"error": "not found"}, HTTPStatus.NOT_FOUND)
                 return super().do_GET()
+            if self.path == "/api/screenshot":  # the client asks once a second: does Tally want a picture? (screenshot.py)
+                return self._json(screenshot.pending(game.cfg.state_dir))
             if self.path == "/api/board":
                 items = game.board.listing(game.errands.all())
                 if game.cfg.errands:  # the queue's own paper: what runs, what waits, and the meter
@@ -393,6 +395,11 @@ def make_handler(game: Game, token: str):
                 return self._json({"error": "bad request"}, HTTPStatus.BAD_REQUEST)
 
 
+            if self.path == "/api/screenshot":  # the client's frames for Tally's take_screenshot (screenshot.py)
+                try:
+                    return self._json(screenshot.deliver(game.cfg.state_dir, payload))
+                except (screenshot.ScreenshotError, ValueError) as e:
+                    return self._json({"error": str(e)}, HTTPStatus.BAD_REQUEST)
             if self.path == "/api/art":  # OWNER swaps a piece's art (the test room); the game fetches the world again
                 try:
                     if payload.get("room"):
