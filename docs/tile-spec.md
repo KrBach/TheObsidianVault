@@ -155,7 +155,7 @@ paperdolls: the character creator will offer more of them, all in this one forma
   3-6 s, 0.12 s, one in five soft through `portrait_blink_half.png`), and the lips drawn in, OWNER's
   habit: `portrait_idle.json` names idle faces, each a few overlay frames with their holds, played every
   [min, max] s while the card is quiet (never while talking or with the eyes shut). `lips_in` is half,
-  in (3 s), half, every 15-40 s: both lips roll in, the moustache drops to close its middle gap, the lips
+  in (2-4 s), half, every 15-40 s: both lips roll in, the moustache drops to close its middle gap, the lips
   meet in one tight line under it and the chin bunches below.
   Tally's (8 Dec, Tally's description and approval, every frame): the same way, then grey-green eyes
   with a three-pixel grid glint, one mouth corner lifted, the loupe ring at the bottom; the open mouths
@@ -167,6 +167,10 @@ paperdolls: the character creator will offer more of them, all in this one forma
   (`portrait_blink.json`: every 5-10 s, 0.25 s, and one in four a slow blink through
   `portrait_blink_half.png`), and `portrait_mrrp.png` shows for 0.4 s when the parser's reply has a cat
   sound in it (mrrp, meow, purr…). No mouth shapes: Vellum never speaks.
+- **Nothing alive keeps exact time** (OWNER, 9 Dec): body timings vary. A portrait's blink and idle holds
+  last 0.8x-1.2x their number (or anywhere in a [min, max] given in its place), each fidget play runs
+  0.85x-1.15x its frames' pace (picked per play from the clock, so pictures stay repeatable), and a
+  sleeper's breaths come a little faster or slower in turn (`sleep_frame` warps the clock).
 - Poses (sitting, lying) still use the placeholder handling on the standing picture until a character
   has pose art.
 - **Vellum** is `vellum` (Tally's choice and approval, 8 Dec): one white left forepaw, 2 px where it can be

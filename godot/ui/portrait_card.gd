@@ -165,6 +165,14 @@ func set_idles(idles: Array) -> void:
 	_idle_in = _next_idle_in()
 
 
+## A body's timing is never exact (OWNER, 9 Dec): a hold of `x` seconds lasts 0.8x to 1.2x, or, given
+## as [min, max], anywhere in that range.
+static func vary(x) -> float:
+	if x is Array:
+		return randf_range(float(x[0]), float(x[1]))
+	return float(x) * randf_range(0.8, 1.2)
+
+
 func _next_idle_in() -> float:
 	var soonest := INF
 	for idle in _idles:
@@ -196,7 +204,7 @@ static func load_idles(meta: String) -> Array:
 				if not FileAccess.file_exists(file):
 					return []
 				cache[file] = ImageTexture.create_from_image(Image.load_from_file(file))
-			steps.append([cache[file], float(holds[i]) if i < holds.size() else 0.1])
+			steps.append([cache[file], holds[i] if i < holds.size() else 0.1])  # a number or [min, max]: vary()
 		var every: Array = idle.get("every", [15, 40])
 		out.append({"name": name, "steps": steps, "every": Vector2(float(every[0]), float(every[1]))})
 	return out
@@ -423,10 +431,10 @@ func _process(delta: float) -> void:
 			_blink_in -= delta
 			if _blink_in <= 0.0:
 				if randf() < _pace["slow_chance"]:  # a slow blink: half, closed, half
-					_blink_steps = [[_blink_half_tex, _pace["slow_half"]], [_blink_tex, _pace["slow_closed"]],
-							[_blink_half_tex, _pace["slow_half"]]]
+					_blink_steps = [[_blink_half_tex, vary(_pace["slow_half"])], [_blink_tex, vary(_pace["slow_closed"])],
+							[_blink_half_tex, vary(_pace["slow_half"])]]
 				else:
-					_blink_steps = [[_blink_tex, _pace["hold"]]]
+					_blink_steps = [[_blink_tex, vary(_pace["hold"])]]
 				_show_blink_step()
 	if not _idles.is_empty() and not still:  # an idle face now and then, only while quiet
 		if not _idle_steps.is_empty():
@@ -445,7 +453,7 @@ func _process(delta: float) -> void:
 			if _idle_in <= 0.0:
 				var idle: Dictionary = _idles.pick_random()
 				for step in idle["steps"]:
-					_idle_steps.append([step[0], step[1]])
+					_idle_steps.append([step[0], vary(step[1])])
 				_idle_view.texture = _idle_steps[0][0]
 				_idle_view.visible = true
 	if not _mouth_seq.is_empty():  # saying a line: on to the next shape when this one has been held

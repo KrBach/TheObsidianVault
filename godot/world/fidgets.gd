@@ -29,7 +29,7 @@ static func pick(t: float, seed: int, clips: Dictionary, spec: Dictionary) -> Ar
 	var name: String = names[(h / 1000) % names.size()]
 	var clip: Dictionary = clips[name]
 	var hold: Dictionary = clip.get("hold", {})
-	var at := t - begins
+	var at := (t - begins) / (0.85 + float((h / 7919) % 1000) / 1000.0 * 0.3)  # each play 0.85x-1.15x as long
 	for f in clip.get("order", []):
 		at -= float(hold.get(str(int(f)), spec.get("frame", 0.15)))
 		if at < 0.0:
@@ -37,7 +37,8 @@ static func pick(t: float, seed: int, clips: Dictionary, spec: Dictionary) -> Ar
 	return []
 
 
-## How long a fidget lasts, in seconds.
+## How long a fidget lasts at its usual pace, in seconds (each play takes 0.85x to 1.15x this: a body's
+## timing is never exact).
 static func length(clip: Dictionary, spec: Dictionary) -> float:
 	var hold: Dictionary = clip.get("hold", {})
 	var total := 0.0

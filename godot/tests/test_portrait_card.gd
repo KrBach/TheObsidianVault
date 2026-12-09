@@ -189,7 +189,15 @@ func test_owners_portrait_blinks_and_draws_the_lips_in() -> void:
 	eq(idles.size(), 1, "one idle face")
 	eq(idles[0]["name"], "lips_in", "the lips drawn in")
 	eq(idles[0]["steps"].size(), 3, "half, in, half")
-	check(idles[0]["steps"][1][1] > 1.0, "held a moment")
+	eq(idles[0]["steps"][1][1], [2.0, 4.0], "held 2 to 4 seconds")
+	var holds := {}
+	for i in 50:
+		var v := PortraitCard.vary(idles[0]["steps"][1][1])
+		check(v >= 2.0 and v <= 4.0, "in range: %s" % v)
+		holds[snappedf(v, 0.1)] = true
+		var b := PortraitCard.vary(0.12)
+		check(b >= 0.096 and b <= 0.144, "a plain hold varies by a fifth either way: %s" % b)
+	check(holds.size() > 5, "never the same twice in a row for long: %d different" % holds.size())
 
 
 func test_an_idle_face_plays_now_and_then_but_not_while_talking() -> void:
