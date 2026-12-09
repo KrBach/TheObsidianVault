@@ -1887,6 +1887,11 @@ func _draw_cat(e: Dictionary, at: Vector2, iso: Dictionary, light: Vector3) -> v
 		var frames := character_walk(str(iso["character"]), str(e.get("facing", "south"))) if e["moving"] else []
 		if not frames.is_empty():  # walking: a frame by the distance walked, one cycle per iso "walk_cells"
 			cf = walk_frame(frames, float(e.get("walked", 0.0)), float(iso.get("walk_cells", 2.0)))
+		elif not e["moving"] and e.get("quiet", true):  # sitting awake: now and then a wash or a tail flick
+			var fd := character_fidgets(str(iso["character"]), str(e.get("facing", "south")))
+			var now := Fidgets.pick(time, absi(str(e["kind"]).hash()), fd[1], fd[0])
+			if not now.is_empty() and now[1] > 0 and fd[2].get("%s/%d" % now):
+				cf = [fd[2]["%s/%d" % now], cf[1]]  # the same feet as the sitting picture
 		if cf[0]:
 			_draw_lit(cf[0], at - cf[1], 1.0, Lighting.sprite_factor(light))
 			_canvas.draw_set_transform_matrix(Transform2D.IDENTITY)

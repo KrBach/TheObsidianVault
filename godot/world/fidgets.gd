@@ -5,6 +5,8 @@ extends RefCounted
 ## a fidget starts at a point between "start" seconds in, picked by the window's hash from the fidgets
 ## the facing has. Tally's (9 Dec): a window of 30 s and a start 2-12 s in, so one every 20-40 s, and
 ## none at time 0, so test pictures show the standing picture. Frame 0 of an order is the standing picture.
+## "offset" shifts the windows later by that many seconds, so two characters with the same window can be
+## kept out of step (Vellum's 15 s against Tally's 0: Vellum starts 17-27 s into Tally's window).
 
 
 ## The fidget and frame showing at time t: [fidget name, frame number], or [] for none (the standing
@@ -14,9 +16,12 @@ static func pick(t: float, seed: int, clips: Dictionary, spec: Dictionary) -> Ar
 		return []
 	var window := float(spec.get("window", 30.0))
 	var start: Array = spec.get("start", [2, 12])
-	var k := floori(t / window)
+	var offset := float(spec.get("offset", 0.0))
+	if t < offset:
+		return []
+	var k := floori((t - offset) / window)
 	var h := absi(hash([seed, k]))
-	var begins := k * window + float(start[0]) + float(h % 1000) / 1000.0 * (float(start[1]) - float(start[0]))
+	var begins := offset + k * window + float(start[0]) + float(h % 1000) / 1000.0 * (float(start[1]) - float(start[0]))
 	if t < begins:
 		return []
 	var names := clips.keys()

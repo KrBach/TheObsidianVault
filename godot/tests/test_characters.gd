@@ -102,7 +102,11 @@ func test_tallys_fidgets_play_now_and_then_and_never_at_time_zero() -> void:
 
 
 func test_every_fidget_frame_is_drawn_and_on_the_standing_feet() -> void:
-	var dir := repo().path_join("art/characters/tally/")
+	for who in ["tally", "vellum"]:
+		_fidget_frames(repo().path_join("art/characters/%s/" % who))
+
+
+func _fidget_frames(dir: String) -> void:
 	var spec = JSON.parse_string(FileAccess.get_file_as_string(dir + "fidgets.json"))
 	for fidget in spec["fidgets"]:
 		for facing in spec["fidgets"][fidget]:
@@ -117,4 +121,33 @@ func test_every_fidget_frame_is_drawn_and_on_the_standing_feet() -> void:
 				check(FileAccess.file_exists(path), path.get_file())
 				var img := Image.load_from_file(path)
 				eq(img.get_size(), stand.get_size(), path.get_file() + " is the standing picture's size")
-				eq(img.get_used_rect().end.y, stand.get_used_rect().end.y, path.get_file() + " stands on the same feet")
+				var lift := stand.get_used_rect().end.y - img.get_used_rect().end.y  # Vellum's wash lifts the white paw
+				check(lift == 0 or (lift == 1 and fidget == "wash"), "%s stands on the same feet (%d px higher)" % [path.get_file(), lift])
+
+
+func test_vellum_fidgets_out_of_step_with_tally_and_never_from_behind() -> void:
+	var F := preload("res://world/fidgets.gd")
+	var specs := {}
+	for who in ["tally", "vellum"]:
+		specs[who] = JSON.parse_string(FileAccess.get_file_as_string(repo().path_join("art/characters/%s/fidgets.json" % who)))
+	var vs: Dictionary = specs["vellum"]
+	eq(vs["fidgets"].keys().size(), 2, "a wash and a tail flick")
+	for f in vs["fidgets"]:
+		check(not vs["fidgets"][f].has("north"), "%s does not play from behind (Tally: neither reads)" % f)
+	eq(F.pick(0.0, 7, vs["fidgets"]["wash"].duplicate(), vs), [], "test pictures (time 0) show the sitting picture")
+	var clips := {}
+	for who in specs:
+		clips[who] = {}
+		for f in specs[who]["fidgets"]:
+			if specs[who]["fidgets"][f].has("south"):
+				clips[who][f] = specs[who]["fidgets"][f]["south"]
+	var vellum_played := 0
+	var t := 0.0
+	while t < 3600.0:  # an hour, with each one's own seed (its kind's hash, as world_view)
+		var a: Array = F.pick(t, absi("tally".hash()), clips["tally"], specs["tally"])
+		var b: Array = F.pick(t, absi("cat".hash()), clips["vellum"], vs)
+		check(a.is_empty() or b.is_empty(), "never together, at %.2f s" % t)
+		if not b.is_empty():
+			vellum_played += 1
+		t += 0.05
+	check(vellum_played > 0, "Vellum does fidget")

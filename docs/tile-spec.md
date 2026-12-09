@@ -317,6 +317,16 @@ code per piece. (The browser shows the plain file.)
     `order` lists frames, `hold` gives a frame's seconds (else `frame`, 0.15 s). Made from PixelLab clips
     with the body kept still where the clip redrew it, the standing picture's hand fixes carried in, the
     loupe's belt ring gone while it is in the hand, and lost faces pasted back.
+  - **Vellum's fidgets (Tally's design and approval, 9 Dec):** `characters/vellum/fidgets.json` and
+    `fidgets/<fidget>/<facing>_fN.png` (32x32, frame 0 is the sitting picture). A wash with the white
+    forepaw (its foot leaves the floor while it is up; no white on the floor then, and in NW, where only
+    one front foot shows, the floor foot is the grey other forepaw), in every facing but N; a tail flick
+    that moves only the black tip, in S, SW, W, E and SE (from behind neither reads; in NW and NE the
+    flick was a sweep). Sitting awake only (`cat.quiet`, residents.gd): not asleep, on a lap, walking,
+    batting, in a purr or pounce, answering a call or following after being fed. Tally's cadence with
+    `"offset": 15`, so Vellum starts 17-27 s into Tally's window and the two never fidget together.
+    Made from PixelLab clips on the approved sitting picture: only the pixels the clip moves, the old
+    reference's pale feet flattened to #6e7784, the tip black as deep as the sitting picture's.
   - **Vellum asleep (Tally approved, 9 Dec):** `characters/vellum/sleep/sleep_f1.png` and `_f2.png`, a
     curled ball, nose in the tail, the black tip lying over the muzzle with a lighter rim, the white
     forepaw clear at the front. One pose, never mirrored. It breathes: frame 2 raises only the top edge
