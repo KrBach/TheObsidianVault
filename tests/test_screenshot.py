@@ -102,6 +102,25 @@ class ScreenshotTest(unittest.TestCase):
         self.assertIn("didn't send a picture", out)
         self.assertFalse((shot.folder(self.state) / "request.json").exists(), "no old request left for later")
 
+    def test_a_focus_on_another_floor_gets_words_not_a_picture(self):
+        def answer():
+            for _ in range(100):
+                req = shot.pending(self.state)
+                if req:
+                    shot.deliver(self.state, {"id": req["id"], "frames": [], "focus": req["focus"],
+                                              "note": "Tally is on another floor (level 1) and the screen shows level 0"})
+                    return
+                time.sleep(0.02)
+        shot.client_seen(self.state)
+        t = threading.Thread(target=answer, daemon=True)
+        t.start()
+        out = shot.take(self.state, {"focus": "tally"})
+        self.assertIsInstance(out, str)
+        self.assertIn("No picture: Tally is on another floor", out)
+        rid = shot.ask(self.state, shot.check_args())
+        with self.assertRaises(shot.ScreenshotError):
+            shot.deliver(self.state, {"id": rid, "frames": []})  # none without a reason
+
     def test_arguments_are_checked(self):
         for bad in ({"frames": 9}, {"frames": 0}, {"interval_ms": 10}, {"interval_ms": 5000}, {"focus": "desktop"},
                     {"frames": "many"}):
