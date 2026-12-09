@@ -151,6 +151,8 @@ paperdolls: the character creator will offer more of them, all in this one forma
   the character's portrait.
   The mage's (8 Dec): PixelLab regenerated from a description of OWNER element by element (face shape,
   jaw, hair, square glasses, brows, eyes, a neutral look, goatee, light lines at 40), then hand-fixed.
+  Its colours (9 Dec, OWNER's choice): the grey wizards' of the old Warhammer winds of magic, a charcoal robe
+  with slate trim (was grey with purple), recoloured over every picture with the shading kept.
   Its idle (9 Dec, OWNER's idea): a hand-drawn blink behind the lenses (`portrait_blink.json`: every
   3-6 s, 0.12 s, one in five soft through `portrait_blink_half.png`), and the lips drawn in, OWNER's
   habit: `portrait_idle.json` names idle faces, each a few overlay frames with their holds, played every
