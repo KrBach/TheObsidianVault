@@ -1,0 +1,7 @@
+{
+ "pr": 173,
+ "date": "2026-12-09",
+ "title": "OWNER's portrait blinks and draws the lips in",
+ "what": "OWNER's talk-box portrait comes alive between lines: it blinks behind the glasses every few seconds, now and then a softer blink through half-closed eyes, and every 15 to 40 seconds it draws the lips in for a moment, the opposite of a pout, which is a habit of OWNER's own. Builder hand-drew the frames over the portrait (only the eyes and the lips change) and added idle faces to the portrait card: any character can name a few in portrait_idle.json, and they never play while the character talks or sleeps.",
+ "pictures": ["pr173-owner-portrait-idle.png"]
+}

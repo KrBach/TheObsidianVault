@@ -172,3 +172,53 @@ func test_asleep_vellums_card_keeps_its_eyes_shut() -> void:
 	check(not card.blinking(), "awake: eyes open again")
 	card.free()
 
+
+
+func test_owners_portrait_blinks_and_draws_the_lips_in() -> void:
+	var art := repo().path_join("art/characters/mage/")
+	var still := Image.load_from_file(art + "portrait.png")
+	for f in ["portrait_blink.png", "portrait_blink_half.png", "portrait_lips_in.png", "portrait_lips_in_half.png"]:
+		var img := Image.load_from_file(art + f)
+		eq(img.get_size(), still.get_size(), "%s is the portrait's size" % f)
+		var drawn := img.get_used_rect()
+		if f.begins_with("portrait_blink"):
+			check(drawn.position.y >= 64 and drawn.end.y <= 72, "%s: only the eyes, behind the lenses: %s" % [f, drawn])
+		else:
+			check(drawn.position.y >= 90 and drawn.end.y <= 98, "%s: only the lips and the moustache's lower edge: %s" % [f, drawn])
+	var idles := PortraitCard.load_idles(art + "portrait_idle.json")
+	eq(idles.size(), 1, "one idle face")
+	eq(idles[0]["name"], "lips_in", "the lips drawn in")
+	eq(idles[0]["steps"].size(), 3, "half, in, half")
+	eq(idles[0]["steps"][1][1], [2.0, 4.0], "held 2 to 4 seconds")
+	var holds := {}
+	for i in 50:
+		var v := PortraitCard.vary(idles[0]["steps"][1][1])
+		check(v >= 2.0 and v <= 4.0, "in range: %s" % v)
+		holds[snappedf(v, 0.1)] = true
+		var b := PortraitCard.vary(0.12)
+		check(b >= 0.096 and b <= 0.144, "a plain hold varies by a fifth either way: %s" % b)
+	check(holds.size() > 5, "never the same twice in a row for long: %d different" % holds.size())
+
+
+func test_an_idle_face_plays_now_and_then_but_not_while_talking() -> void:
+	var art := repo().path_join("art/characters/mage/")
+	var card = PortraitCard.new()
+	card.set_mouths(PortraitCard.load_mouths(art + "portrait_mouths.png", art + "portrait_mouths.json"))
+	card.set_idles(PortraitCard.load_idles(art + "portrait_idle.json"))
+	var times := 0
+	var was := false
+	for i in 60 * 240:  # four minutes at 60 frames a second
+		card._process(1.0 / 60.0)
+		var now: bool = card.idling()
+		if now and not was:
+			times += 1
+		was = now
+	check(times >= 240 / 41 and times <= 240 / 15 + 1, "every 15 to 40 seconds: %d in four minutes" % times)
+	card._idle_in = 0.0
+	card.speak("a long line, said slowly, with many words in it to keep the mouth busy for a while")
+	var seen := false
+	for i in 60 * 3:
+		card._process(1.0 / 60.0)
+		seen = seen or card.idling()
+	check(not seen, "never while talking")
+	card.free()

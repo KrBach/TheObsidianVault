@@ -571,9 +571,12 @@ func character_sleep(name: String) -> Array:
 	return _walks[key]
 
 
-## The sleeping frame at `t` seconds: each held `hold` seconds in turn (a breath about every 3 s).
+## The sleeping frame at `t` seconds: each held about `hold` seconds in turn (a breath about every 3 s).
+## The clock is gently warped so breaths come a little faster or slower, never exactly in time, and
+## still the same picture at the same `t` (the warp's slope stays above 0.5: it never runs backwards).
 static func sleep_frame(frames: Array, t: float, hold := 1.5) -> Array:
-	return frames[int(floorf(t / hold)) % frames.size()]
+	var bt := t + 0.6 * sin(t * 0.37) + 0.3 * sin(t * 0.91)
+	return frames[int(floorf(bt / hold)) % frames.size()]
 
 
 ## The walk frame for a figure that has walked `walked` cells: a cycle of the frames per `cells` cells

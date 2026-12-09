@@ -8,6 +8,8 @@ extends VBoxContainer
 ## adds to it as a reply streams in. portrait_blink.png (the closed eyes only) blinks over it now and then;
 ## portrait_blink_half.png and portrait_blink.json add a slow blink and the character's own pace. A sound
 ## frame (portrait_mrrp.png, Vellum's) shows for a moment when the character makes a sound (sound()).
+## portrait_idle.json names small idle faces (OWNER's lips drawn in), each a few frames played now and
+## then while the character is quiet (set_idles()).
 
 const W := 96  # the picture, in the 960x540 view (the browser's 120x150, scaled to fit)
 const H := 120
@@ -36,6 +38,10 @@ var _blink_steps: Array = []  # [texture, seconds] still to show in this blink
 var _pace := {}  # {every: Vector2, hold, slow_chance, slow_half, slow_closed}
 var _eyes_closed := false  # asleep: the closed eyes stay, no blinking
 var _sound_view: TextureRect  # the sound frame (Vellum's mrrp)
+var _idle_view: TextureRect  # an idle face (lips drawn in), under the mouth and the eyes
+var _idles: Array = []  # [{steps: [[texture, seconds]], every: Vector2}]
+var _idle_in := 0.0  # seconds to the next idle face
+var _idle_steps: Array = []  # [texture, seconds] still to show in this one
 var _sound_left := 0.0
 const BLINK_EVERY := Vector2(3.0, 7.0)  # seconds between blinks, at random (Tally's, 8 Dec)
 const BLINK_HOLD := 0.12
@@ -76,7 +82,11 @@ func _init() -> void:
 	_sound_view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_sound_view.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_sound_view.visible = false
-	for c in [_bust, _art, _clip_view, _mouth_view, _sound_view, _blink_view]:
+	_idle_view = TextureRect.new()
+	_idle_view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_idle_view.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_idle_view.visible = false
+	for c in [_bust, _art, _clip_view, _idle_view, _mouth_view, _sound_view, _blink_view]:
 		c.position = Vector2(3, 3)
 		c.size = Vector2(W, H)
 		frame.add_child(c)
@@ -98,6 +108,7 @@ func show_person(name: String, colour: Color, image: Image = null, clips: Dictio
 	set_mouths({})
 	set_blink(null)
 	set_sound(null)
+	set_idles([])
 	_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_bust.visible = image == null
 	_clips = clips
@@ -143,6 +154,60 @@ func set_blink(image: Image, half: Image = null, pace: Dictionary = {}) -> void:
 	_blink_steps = []
 	_eyes_closed = false
 	_blink_in = randf_range(_pace["every"].x, _pace["every"].y)
+
+
+## Idle faces (load_idles): each plays its frames now and then, every [min, max] seconds, while the
+## character is quiet. [] for none.
+func set_idles(idles: Array) -> void:
+	_idles = idles
+	_idle_steps = []
+	_idle_view.visible = false
+	_idle_in = _next_idle_in()
+
+
+## A body's timing is never exact (OWNER, 9 Dec): a hold of `x` seconds lasts 0.8x to 1.2x, or, given
+## as [min, max], anywhere in that range.
+static func vary(x) -> float:
+	if x is Array:
+		return randf_range(float(x[0]), float(x[1]))
+	return float(x) * randf_range(0.8, 1.2)
+
+
+func _next_idle_in() -> float:
+	var soonest := INF
+	for idle in _idles:
+		soonest = minf(soonest, randf_range(idle["every"].x, idle["every"].y))
+	return soonest
+
+
+func idling() -> bool:
+	return _idle_view.visible
+
+
+## portrait_idle.json: {name: {frames: [png beside it], hold: [seconds each], every: [min, max]}}, as
+## set_idles() wants them; [] when there is none or a frame is missing.
+static func load_idles(meta: String) -> Array:
+	if not FileAccess.file_exists(meta):
+		return []
+	var spec = JSON.parse_string(FileAccess.get_file_as_string(meta))
+	if not spec is Dictionary:
+		return []
+	var out := []
+	var cache := {}
+	for name in spec:
+		var idle: Dictionary = spec[name]
+		var steps := []
+		var holds: Array = idle.get("hold", [])
+		for i in idle.get("frames", []).size():
+			var file: String = meta.get_base_dir().path_join(str(idle["frames"][i]))
+			if not cache.has(file):
+				if not FileAccess.file_exists(file):
+					return []
+				cache[file] = ImageTexture.create_from_image(Image.load_from_file(file))
+			steps.append([cache[file], holds[i] if i < holds.size() else 0.1])  # a number or [min, max]: vary()
+		var every: Array = idle.get("every", [15, 40])
+		out.append({"name": name, "steps": steps, "every": Vector2(float(every[0]), float(every[1]))})
+	return out
 
 
 ## The frame shown when the character makes a sound (Vellum's mrrp), or null.
@@ -366,11 +431,31 @@ func _process(delta: float) -> void:
 			_blink_in -= delta
 			if _blink_in <= 0.0:
 				if randf() < _pace["slow_chance"]:  # a slow blink: half, closed, half
-					_blink_steps = [[_blink_half_tex, _pace["slow_half"]], [_blink_tex, _pace["slow_closed"]],
-							[_blink_half_tex, _pace["slow_half"]]]
+					_blink_steps = [[_blink_half_tex, vary(_pace["slow_half"])], [_blink_tex, vary(_pace["slow_closed"])],
+							[_blink_half_tex, vary(_pace["slow_half"])]]
 				else:
-					_blink_steps = [[_blink_tex, _pace["hold"]]]
+					_blink_steps = [[_blink_tex, vary(_pace["hold"])]]
 				_show_blink_step()
+	if not _idles.is_empty() and not still:  # an idle face now and then, only while quiet
+		if not _idle_steps.is_empty():
+			_idle_steps[0][1] -= delta
+			if _idle_steps[0][1] <= 0.0 or speaking() or _eyes_closed:
+				_idle_steps.pop_front()
+				if speaking() or _eyes_closed:
+					_idle_steps = []
+				if _idle_steps.is_empty():
+					_idle_view.visible = false
+					_idle_in = _next_idle_in()
+				else:
+					_idle_view.texture = _idle_steps[0][0]
+		elif not speaking() and not _eyes_closed:
+			_idle_in -= delta
+			if _idle_in <= 0.0:
+				var idle: Dictionary = _idles.pick_random()
+				for step in idle["steps"]:
+					_idle_steps.append([step[0], vary(step[1])])
+				_idle_view.texture = _idle_steps[0][0]
+				_idle_view.visible = true
 	if not _mouth_seq.is_empty():  # saying a line: on to the next shape when this one has been held
 		_mouth_time += delta * 1000.0
 		while not _mouth_seq.is_empty() and _mouth_time >= float(_mouth_seq[0][1]):
