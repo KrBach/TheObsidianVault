@@ -37,6 +37,7 @@ CALLS = [
     ("errands", "owner", "GET", "/api/errands", None),
     ("brass", "owner", "GET", "/api/brass", None),
     ("vault_stamp", "owner", "GET", "/api/vault/stamp", None),
+    ("screenshot", "owner", "GET", "/api/screenshot", None),
     ("activity", "owner", "POST", "/api/activity", {}),
     ("cat_parse", "owner", "POST", "/api/cat/parse", {"text": "look at the cat", "at": [20, 5], "cat": {"x": 20, "y": 6, "mood": "curious"}}),
     ("bad_token", None, "GET", "/api/world", None),

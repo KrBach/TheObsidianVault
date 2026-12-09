@@ -29,7 +29,7 @@ required field). Adding an optional key is not a new version.
   is 401 `{"error": "bad token"}`. The token holder is the owner: there are no other roles (guests and
   the login were dropped on 2 Dec 2026).
 - **No push channel:** the client polls (`/api/world`, `/api/brass`, `/api/pending`, `/api/board`,
-  `/api/vault/stamp`). Only `/api/talk` streams.
+  `/api/vault/stamp`, `/api/screenshot`). Only `/api/talk` streams.
 
 ## Basics
 
@@ -90,6 +90,8 @@ where the two sides can disagree.
 | `POST /api/brass/seen` | `{"errand"}`: Brass's walk to the notice board has been shown. Answers Brass's state. |
 | `POST /api/brass/fetched` | `{"errand"}`: the imp reached Brass. Answers Brass's state. |
 | `POST /api/activity` | `{}`: the owner did something; the idle timer starts again. |
+| `GET /api/screenshot` | Asked about once a second: the picture Tally wants now (`{"id", "frames", "interval_ms", "focus", "strip", "at"}`), or `{}`. Asking marks the client as running, so Tally's take_screenshot can say when the game isn't (screenshot.py). |
+| `POST /api/screenshot` | `{"id", "frames": [base64 PNG], "width", "height", "focus"?, "note"?}`: the frames for that request, drawn from the game's own viewport at the 960x540 base picture or a crop of it, never the desktop. 1 to 8 frames; 400 for an unknown id or a non-PNG. Answers `{"ok": true}`. |
 | `POST /api/tick` | Owner only in effect. The game state (`tally`, `player`, `here_minutes`, `doing`, `why`, `recent`, `recent_reply`, `cat`); a small model answers `{"go", "at", "say", …}` with where Tally goes next. `{"skipped": "off"}` when check-ins are off. |
 | `POST /api/quit` | Owner only. `{"cue": "quit" \| "door"}`: close the conversation, answer, then the server stops. |
 | `POST /api/quit_when_done` | Owner only, client mode (404 otherwise). `{"cue"?: "quit" \| "door"}`: "Quit when done". The server starts no new errand, closes the conversation in the background when a cue is given, and once the client's end of stdin closes it stops as soon as the running errands have finished (at most the errand timeout plus 5 minutes). Answers `{"ok", "running": [{"id", "title"}]}`. |

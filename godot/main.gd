@@ -20,6 +20,7 @@ const Settings := preload("res://ui/settings.gd")
 const TestRoom := preload("res://ui/testroom.gd")
 const ScaleRoom := preload("res://ui/scale_room.gd")
 const GameMenu := preload("res://ui/game_menu.gd")
+const Screenshot := preload("res://ui/screenshot.gd")
 const QuitDialog := preload("res://ui/quit_dialog.gd")
 const PaintingView := preload("res://ui/painting_view.gd")
 const PerfReadout := preload("res://ui/perf_readout.gd")
@@ -82,6 +83,9 @@ var _res: RefCounted  # world/residents.gd: Vellum and Brass
 var _res_acc := 0.0
 var _brass_acc := 0.0
 var _cat_acc := 0.0
+var _shot_acc := 0.0  # Tally's take_screenshot: the client asks the server every SHOT_POLL seconds
+var _shooting := false
+const SHOT_POLL := 1.0
 var _last_cat := ""
 var _ctx: PanelContainer  # the right-click menu (a panel in the UI, not a popup window)
 var _ctx_opts := []
@@ -334,6 +338,7 @@ func _process(delta: float) -> void:
 	_tally_life(delta)
 	var t1 := Time.get_ticks_usec()
 	_residents_life(delta)
+	_screenshot_poll(delta)
 	var t2 := Time.get_ticks_usec()
 	frame_times["tally"] = t1 - t0
 	frame_times["residents"] = t2 - t1
@@ -1838,6 +1843,82 @@ func _residents_life(delta: float) -> void:
 	if _cat_acc >= CAT_SAVE:
 		_cat_acc = 0.0
 		_save_cat()
+
+
+## Does Tally want a picture (take_screenshot, obsidian_vault/screenshot.py)? Asked once a second while
+## the game is live; asking also tells the server the game is running.
+func _screenshot_poll(delta: float) -> void:
+	if not _live() or Backend.state != "ready" or _shooting:
+		return
+	_shot_acc += delta
+	if _shot_acc < SHOT_POLL:
+		return
+	_shot_acc = 0.0
+	var res := await Backend.request("GET", "/api/screenshot")
+	if res["status"] == 200 and res["body"] is Dictionary and str(res["body"].get("id", "")) != "":
+		_take_screenshot(res["body"])
+
+
+## The frames Tally asked for, from the game's own viewport only, cropped to the focus, then posted back.
+func _take_screenshot(req: Dictionary) -> void:
+	_shooting = true
+	var frames := clampi(int(req.get("frames", 1)), 1, 8)
+	var gap := clampf(float(req.get("interval_ms", 100)) / 1000.0, 0.05, 1.0)
+	var focus := str(req.get("focus", ""))
+	var shots := []
+	var note := ""
+	for i in frames:
+		if i > 0:
+			await get_tree().create_timer(gap).timeout
+		await RenderingServer.frame_post_draw
+		var img := Screenshot.base_picture(get_viewport().get_texture().get_image(), get_tree().root.get_final_transform())
+		var crop := _shot_crop(focus)
+		if crop[0] is Rect2i:
+			img = img.get_region(crop[0])
+		note = crop[1]
+		shots.append(img)
+	var pictures := [Screenshot.strip(shots)] if req.get("strip", true) else shots
+	var b64 := []
+	for p in pictures:
+		b64.append(Marshalls.raw_to_base64((p as Image).save_png_to_buffer()))
+	await Backend.request("POST", "/api/screenshot", {"id": str(req["id"]), "frames": b64,
+			"width": (pictures[0] as Image).get_width(), "height": (pictures[0] as Image).get_height(),
+			"focus": focus, "note": note})
+	_shooting = false
+
+
+## Where a focus is on the 960x540 picture: [Rect2i, note], or [null, note] for the whole picture.
+func _shot_crop(focus: String) -> Array:
+	if focus == "":
+		return [null, ""]
+	if focus == "talk":
+		if _dialog == null or not _dialog.visible:
+			return [null, "The talk box isn't open, so this is the whole picture"]
+		var r := _dialog.get_global_rect().grow(4)
+		return [Rect2i(r).intersection(Rect2i(Vector2i.ZERO, Screenshot.BASE)), ""]
+	var at = null
+	var level := -1
+	var who := {"tally": "Tally", "owner": "OWNER", "vellum": "Vellum"}
+	if focus in who:
+		var e: Dictionary = _world.tally if focus == "tally" else (_world.player if focus == "owner" else (_res.cat if _res else {}))
+		if e.is_empty():
+			return [null, "Vellum isn't in this game, so this is the whole picture"]
+		at = Vector2(float(e["rx"]), float(e["ry"]))
+		level = int(e.get("level", 0))
+		if level != _world.shown:
+			return [null, "%s is on another floor (level %d; the picture shows level %d), so this is the whole picture" % [who[focus], level, _world.shown]]
+	else:
+		var c := Screenshot.cell_of(focus)
+		if c.is_empty():
+			return [null, ""]
+		at = Vector2(c[0], c[1])
+		if c[2] >= 0 and c[2] != _world.shown:
+			return [null, "That cell is on level %d and the picture shows level %d, so this is the whole picture" % [c[2], _world.shown]]
+	var centre: Vector2 = get_viewport().get_canvas_transform() * View.to_screen(at.x, at.y) - Vector2(0, 30)
+	if not Rect2(Vector2.ZERO, Screenshot.BASE).has_point(centre):
+		var what: String = who.get(focus, "That cell")
+		return [null, "%s is off screen, %s, so this is the whole picture" % [what, Screenshot.direction(centre)]]
+	return [Screenshot.box_round(centre), ""]
 
 
 func _poll_brass() -> void:

@@ -244,6 +244,23 @@ GAME_TOOLS = [
         "inputSchema": _schema({"pr": {"type": "integer", "description": "Optional: a pull request number from the list."}}, []),
     },
     {
+        "name": "take_screenshot",
+        "description": (
+            "See what OWNER sees in the game right now: the game's own picture (never the desktop or other windows), "
+            "at most 960x540. Only when you need to look; each picture costs tokens (the answer says about how many). "
+            "frames (1-8) with interval_ms (50-1000) take a short series, to check a mouth moving, a fidget or a blink; "
+            "strip (default true) puts the series side by side in one picture. focus crops around tally, owner, vellum, "
+            "talk (the open talk box with its portraits) or a cell as 'x,y' or 'x,y,level'. If the game isn't running "
+            "you are told so, never shown an old picture."
+        ),
+        "inputSchema": _schema({
+            "frames": {"type": "integer", "description": "Optional: 1 (default) to 8 pictures."},
+            "interval_ms": {"type": "integer", "description": "Optional: milliseconds between frames, 50-1000 (default 100)."},
+            "focus": {**S, "description": "Optional: tally, owner, vellum, talk, or a cell 'x,y' / 'x,y,level'."},
+            "strip": {"type": "boolean", "description": "Optional: frames side by side in one picture (default true)."},
+        }, []),
+    },
+    {
         "name": "art_versions",
         "description": (
             "Read-only: the art versions kept for the game's pieces (the fireplace, the bell, the door…), and which one "
@@ -590,6 +607,12 @@ def call_game(world: World, name: str, args: dict):
         return godot_plan_text()
     if name == "game_history":
         return game_history(args.get("pr"))
+    if name == "take_screenshot":
+        from .screenshot import ScreenshotError, take
+        try:
+            return take(world.state, args)
+        except ScreenshotError as e:
+            return f"Not taken: {e}"
     if name == "art_versions":
         return art_versions(world.state, str(args.get("piece") or ""))
     if name == "use_art":
