@@ -184,7 +184,7 @@ func test_owners_portrait_blinks_and_draws_the_lips_in() -> void:
 		if f.begins_with("portrait_blink"):
 			check(drawn.position.y >= 64 and drawn.end.y <= 72, "%s: only the eyes, behind the lenses: %s" % [f, drawn])
 		else:
-			check(drawn.position.y >= 92 and drawn.end.y <= 98, "%s: only the lips, under the moustache: %s" % [f, drawn])
+			check(drawn.position.y >= 90 and drawn.end.y <= 98, "%s: only the lips and the moustache's lower edge: %s" % [f, drawn])
 	var idles := PortraitCard.load_idles(art + "portrait_idle.json")
 	eq(idles.size(), 1, "one idle face")
 	eq(idles[0]["name"], "lips_in", "the lips drawn in")
