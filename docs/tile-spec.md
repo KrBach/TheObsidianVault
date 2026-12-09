@@ -155,7 +155,7 @@ paperdolls: the character creator will offer more of them, all in this one forma
   3-6 s, 0.12 s, one in five soft through `portrait_blink_half.png`), and the lips drawn in, OWNER's
   habit: `portrait_idle.json` names idle faces, each a few overlay frames with their holds, played every
   [min, max] s while the card is quiet (never while talking or with the eyes shut). `lips_in` is half,
-  in (1.4 s), half, every 15-40 s: both lips roll in, the moustache drops to close its middle gap, the lips
+  in (3 s), half, every 15-40 s: both lips roll in, the moustache drops to close its middle gap, the lips
   meet in one tight line under it and the chin bunches below.
   Tally's (8 Dec, Tally's description and approval, every frame): the same way, then grey-green eyes
   with a three-pixel grid glint, one mouth corner lifted, the loupe ring at the bottom; the open mouths
