@@ -1,0 +1,7 @@
+{
+ "title": "Plan of the vault, one sheet",
+ "note": "vault-plan with its top face one pixel deeper, so neighbouring cells overlap and no dotted seams show between them. Tally's pick, 10 Dec.",
+ "tiles": [
+  "map_table"
+ ]
+}
