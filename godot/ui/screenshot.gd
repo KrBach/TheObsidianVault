@@ -31,6 +31,16 @@ static func box_round(centre: Vector2, size: Vector2i = BOX, bounds: Vector2i = 
 	return Rect2i(x, y, w, h)
 
 
+## The middle 1/zoom of a crop (Tally's zoom, 9 Dec): shown at the crop's size, so a closer look costs
+## the same. Zoom 1 or less is the crop itself.
+static func zoom_box(crop: Rect2i, zoom: int) -> Rect2i:
+	if zoom <= 1:
+		return crop
+	var w := maxi(1, crop.size.x / zoom)
+	var h := maxi(1, crop.size.y / zoom)
+	return Rect2i(crop.position.x + (crop.size.x - w) / 2, crop.position.y + (crop.size.y - h) / 2, w, h)
+
+
 ## Pictures side by side, left to right, with a 2 px dark gap so the frames read as separate.
 static func strip(images: Array) -> Image:
 	if images.size() == 1:
