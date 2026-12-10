@@ -132,6 +132,38 @@ result:
   fallback on Windows, and NobodyWho's EUPL (changes to the plugin must be published). Gemma 1-3 and
   Llama 3.2 are out for licence reasons.
 
+## Path from the demo to a shipped game
+
+Going from the demo's option 1 (Haiku) to the shipped option 1 (an embedded model) should only mean
+swapping the model tier. Two rules keep it that way:
+
+- **The cascade lives in Godot from day one** ([ADR 0002](0002-portable-game-systems.md)). The rules,
+  tables, validator and gate are written in GDScript, in the game. Only the model tier calls out, through
+  the Python server, to Haiku. If the cascade were written in the server, a shipped game without the server
+  would have to port all of it, which would cost as much as the swap itself.
+- **Measure the gap from the start.** Turn on the demo's second option, a llama-server sidecar with the
+  small model, as soon as the test set exists. Both models then run on the same phrases, and the gap
+  between Haiku and the small model is a number that is watched, not a surprise at the end.
+
+What the swap then involves (estimates, 10 Dec, not measured):
+
+| Part | Work | Certainty |
+| --- | --- | --- |
+| Adapter: the same request schema as a llama.cpp grammar instead of Haiku's structured output | A day or two | Known |
+| A prompt for a small model: tighter, with a few worked examples, tuned on the test set | A few days | Fairly known |
+| The accuracy gap: more ask-backs, wider tables, or fine-tuning the small model | Days to weeks | **The real unknown** |
+| Speed: ~0.5-1.3 s on the player's machine instead of a network call; parse without freezing the game, load the model in the background | A few days | Known pattern |
+| Packaging: the native library for macOS (signed, notarised) and Windows (Vulkan plus CPU fallback), the 1-1.3 GB model, a startup self-benchmark that falls back to tables only | About a week | Known, fiddly |
+| CI: the test set against the local model on GitHub's GPU-less machines | A day or two | Known |
+
+So roughly two to three weeks besides the accuracy gap, which could be small or the bulk of the work.
+Two things shrink it:
+
+- **Haiku's logs are training data.** Every command Haiku parses in the demo is a sentence with its right
+  answer. After a few thousand, the small model can be fine-tuned on them (distillation), which usually
+  closes much of the gap for a narrow task like this.
+- **The test set from the demo carries over unchanged.** It is the measure of "good enough to ship".
+
 ## Before committing: what to measure
 
 1. **Test set v0.** At least 300 phrases over today's vault objects and inhabitants. It needs groups for
