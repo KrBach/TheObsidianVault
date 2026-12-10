@@ -20,6 +20,7 @@ from pathlib import Path
 from .atomic import write_text
 
 MAX_FRAMES = 8
+MAX_ZOOM = 4  # a focus crop magnified: the middle 1/zoom of it, nearest-neighbour, the same size out (Tally, 9 Dec)
 INTERVAL_MS = (50, 1000)
 FOCUS = ("tally", "owner", "vellum", "talk")
 ALIVE_S = 5.0  # a client that asked within this many seconds is running
@@ -34,13 +35,16 @@ def folder(state: Path) -> Path:
     return Path(state) / "screenshot"
 
 
-def check_args(frames=1, interval_ms=100, focus="", strip=True) -> dict:
+def check_args(frames=1, interval_ms=100, focus="", strip=True, zoom=1) -> dict:
     """The request as the client wants it, or ScreenshotError saying what is wrong."""
     try:
         frames = 1 if frames in (None, "") else int(frames)
         interval_ms = 100 if interval_ms in (None, "") else int(interval_ms)
+        zoom = 1 if zoom in (None, "") else int(zoom)
     except (TypeError, ValueError):
-        raise ScreenshotError("frames and interval_ms are whole numbers")
+        raise ScreenshotError("frames, interval_ms and zoom are whole numbers")
+    if not 1 <= zoom <= MAX_ZOOM:
+        raise ScreenshotError(f"zoom is 1 to {MAX_ZOOM}")
     if not 1 <= frames <= MAX_FRAMES:
         raise ScreenshotError(f"frames is 1 to {MAX_FRAMES}")
     if not INTERVAL_MS[0] <= interval_ms <= INTERVAL_MS[1]:
@@ -48,7 +52,10 @@ def check_args(frames=1, interval_ms=100, focus="", strip=True) -> dict:
     focus = str(focus or "").strip().lower()
     if focus and focus not in FOCUS and not re.fullmatch(r"-?\d+,-?\d+(,-?\d+)?", focus.replace(" ", "")):
         raise ScreenshotError("focus is tally, owner, vellum, talk, or a cell as x,y or x,y,level")
-    return {"frames": frames, "interval_ms": interval_ms, "focus": focus.replace(" ", ""), "strip": bool(strip)}
+    if zoom > 1 and not focus:
+        raise ScreenshotError("zoom needs a focus: it magnifies the middle of the crop")
+    return {"frames": frames, "interval_ms": interval_ms, "focus": focus.replace(" ", ""), "strip": bool(strip),
+            "zoom": zoom}
 
 
 def client_seen(state: Path) -> None:
@@ -102,7 +109,7 @@ def deliver(state: Path, body: dict) -> dict:
         if not data.startswith(b"\x89PNG"):
             raise ScreenshotError("frames are PNG pictures")
         (d / f"frame_{i + 1}.png").write_bytes(data)
-    info = {k: body.get(k) for k in ("width", "height", "note", "focus") if body.get(k) not in (None, "")}
+    info = {k: body.get(k) for k in ("width", "height", "note", "focus", "zoomed") if body.get(k) not in (None, "", False)}
     info["count"] = len(frames)
     write_text(d / "done.json", json.dumps(info))
     req = folder(state) / "request.json"
@@ -137,7 +144,8 @@ def wait(state: Path, rid: str, timeout: float, step: float = 0.1):
 
 def take(state: Path, args: dict, timeout: float | None = None):
     """Tally's tool: text when there is no picture to give, else image blocks with a line on their size."""
-    req = check_args(args.get("frames", 1), args.get("interval_ms", 100), args.get("focus", ""), args.get("strip", True))
+    req = check_args(args.get("frames", 1), args.get("interval_ms", 100), args.get("focus", ""), args.get("strip", True),
+                     args.get("zoom", 1))
     if not client_alive(state):
         return "The game isn't running (no client has checked in for a few seconds), so there is nothing to see now."
     rid = ask(state, req)
@@ -155,6 +163,8 @@ def take(state: Path, args: dict, timeout: float | None = None):
             + (" in one strip, left to right" if req["frames"] > 1 and req["strip"] else "")
             + f": {len(pngs)} picture{'s' if len(pngs) > 1 else ''} of {w}x{h}, about {tokens} tokens"
             + (f". Focus: {info['focus']}" if info.get("focus") else "")
+            + (f", zoomed {req['zoom']}x (the middle 1/{req['zoom']} of the crop, each pixel {req['zoom']}x{req['zoom']})"
+               if req["zoom"] > 1 and info.get("zoomed") else "")
             + (f". {info['note']}" if info.get("note") else "") + ".")
     blocks = [{"type": "text", "text": line}]
     for data in pngs:

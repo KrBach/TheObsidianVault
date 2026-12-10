@@ -264,7 +264,8 @@ GAME_TOOLS = [
             "at most 960x540. Only when you need to look; each picture costs tokens (the answer says about how many). "
             "frames (1-8) with interval_ms (50-1000) take a short series, to check a mouth moving, a fidget or a blink; "
             "strip (default true) puts the series side by side in one picture. focus crops around tally, owner, vellum, "
-            "talk (the open talk box with its portraits) or a cell as 'x,y' or 'x,y,level'. If the game isn't running "
+            "talk (the open talk box with its portraits) or a cell as 'x,y' or 'x,y,level'; zoom (2-4, with a focus) "
+            "magnifies the middle of the crop at the same picture size and cost, for small art. If the game isn't running "
             "you are told so, never shown an old picture."
         ),
         "inputSchema": _schema({
@@ -272,6 +273,7 @@ GAME_TOOLS = [
             "interval_ms": {"type": "integer", "description": "Optional: milliseconds between frames, 50-1000 (default 100)."},
             "focus": {**S, "description": "Optional: tally, owner, vellum, talk, or a cell 'x,y' / 'x,y,level'."},
             "strip": {"type": "boolean", "description": "Optional: frames side by side in one picture (default true)."},
+            "zoom": {"type": "integer", "description": "Optional, with a focus: 1 (default) to 4. 2 shows the middle half of the crop at twice the size, pixel for pixel."},
         }, []),
     },
     {

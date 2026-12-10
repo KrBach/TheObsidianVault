@@ -123,12 +123,14 @@ class ScreenshotTest(unittest.TestCase):
 
     def test_arguments_are_checked(self):
         for bad in ({"frames": 9}, {"frames": 0}, {"interval_ms": 10}, {"interval_ms": 5000}, {"focus": "desktop"},
-                    {"frames": "many"}):
+                    {"frames": "many"}, {"zoom": 5}, {"zoom": 0}, {"zoom": 2}, {"zoom": 2, "focus": ""}):
             with self.subTest(bad):
                 with self.assertRaises(shot.ScreenshotError):
                     shot.check_args(**bad)
         self.assertEqual(shot.check_args(focus="12, 7,1")["focus"], "12,7,1")
         self.assertEqual(shot.check_args(focus="12,7")["focus"], "12,7")
+        self.assertEqual(shot.check_args(focus="tally", zoom=3)["zoom"], 3)  # zoom needs a focus (zoom=2 alone fails above)
+        self.assertEqual(shot.check_args()["zoom"], 1)
 
     def test_only_png_frames_for_a_known_request_are_taken(self):
         rid = shot.ask(self.state, shot.check_args())

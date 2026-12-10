@@ -64,6 +64,7 @@ var _line: TextEdit  # Enter sends, Shift+Enter a new line; grows to TALK_LINES_
 var _hint: Label
 var _tall := false  # the larger talk box (E, or the menu)
 var _talking := false
+var _mid_line := false  # Tally's reply is part way through a line in the log
 var _full := false  # the talk box is open (a conversation, or a look for a moment); else the small log strip
 var _close_btn: Button
 var _grip: Control  # the log strip's top edge: drag it to make the strip taller or shorter
@@ -272,7 +273,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("ui_cancel") and _talking:
-		stop_talking()
+		close_dialog()
 		get_viewport().set_input_as_handled()
 		return
 	if _world and not _talking and event is InputEventKey and event.pressed and event.keycode == KEY_E \
@@ -780,8 +781,7 @@ func _show_hint() -> void:
 func close_dialog() -> void:
 	if _talking:
 		stop_talking()
-	else:
-		_set_box(false)
+	_set_box(false)  # one press closes the box straight to the log strip (Tally and OWNER, 9 Dec)
 
 
 ## The larger talk box (E, or the menu), as the browser's: taller, the same width.
@@ -856,6 +856,9 @@ func scroll_log(lines: int) -> void:
 
 ## One line in the log (BBCode).
 func say(line: String) -> void:
+	if _mid_line:  # a game line during Tally's reply starts on its own line ("…behind you.Tally falls in", 9 Dec)
+		_log.append_text("\n")
+		_mid_line = false
 	_log.append_text(line + "\n")
 	if _dialog and not _dialog.visible:
 		_set_box(false)  # outside a conversation a line just joins the log strip
@@ -989,6 +992,7 @@ func send(text: String) -> void:
 	say("[color=#b08a3a]You:[/color] %s" % _escape(text))
 	_right.speak(text)  # OWNER's portrait says it, if it has mouth shapes
 	_log.append_text("[color=#3ff5df]Tally:[/color] ")
+	_mid_line = true
 	_reply_from = -1
 	_left.set_state("thinking")
 	_save_cat()  # so Tally's tools (tend_cat) see where everyone is now
@@ -996,7 +1000,9 @@ func send(text: String) -> void:
 	if _res:
 		extra["cat"] = _res.snapshot()
 	await Backend.talk(text, _where(), extra, _on_talk_event)
-	_log.append_text("\n")
+	if _mid_line:
+		_log.append_text("\n")
+	_mid_line = false
 	_left.hush(1.0)  # the words are all there: the mouth catches up within a second
 	_left.set_state("idle")
 	_check_ledger(true)  # Tally may have set something on the desk
@@ -1013,6 +1019,7 @@ func _on_talk_event(ev: Dictionary) -> void:
 			_left.speak_more(str(ev.get("text", "")))  # Tally's mouth follows the words as they come
 			_last_reply += str(ev.get("text", ""))
 			_log.append_text(_escape(str(ev.get("text", ""))))
+			_mid_line = not str(ev.get("text", "")).ends_with("\n")
 		"intent":  # Tally said where they will be: go, stay, follow…
 			if _world_loading:  # Tally changed the room in the same reply: act on the new one
 				_held_intent = ev
@@ -1020,8 +1027,10 @@ func _on_talk_event(ev: Dictionary) -> void:
 				_mind.apply_intent(ev, Time.get_ticks_msec())
 		"action":
 			_log.append_text("\n[color=#a89a78]%s[/color]\n" % _escape(str(ev.get("text", ""))))
+			_mid_line = false
 		"close":  # Tally took their leave (end_conversation): the talk closes and both may move again
 			_log.append_text("\n[color=#a89a78]Tally takes their leave.[/color]")
+			_mid_line = true
 			if _talking and _interact_with == "":
 				stop_talking()
 			if _mind:
@@ -1991,6 +2000,7 @@ func _take_screenshot(req: Dictionary) -> void:
 	var focus := str(req.get("focus", ""))
 	var shots := []
 	var note := ""
+	var zoomed := false
 	var first := _shot_crop(focus)
 	if first[0] is String:  # on a floor the screen isn't showing: a plain no, never a picture of the wrong level (Tally, 9 Dec)
 		await Backend.request("POST", "/api/screenshot", {"id": str(req["id"]), "frames": [], "focus": focus, "note": first[1]})
@@ -1999,11 +2009,19 @@ func _take_screenshot(req: Dictionary) -> void:
 	for i in frames:
 		if i > 0:
 			await get_tree().create_timer(gap).timeout
-		await RenderingServer.frame_post_draw
+		if not await _drawn_frame():  # hidden or minimised: nothing new is drawn, so say so instead of hanging
+			await Backend.request("POST", "/api/screenshot", {"id": str(req["id"]), "frames": [], "focus": focus,
+					"note": "The game window isn't being drawn just now (minimised, or hidden behind other windows), so there is no fresh picture"})
+			_shooting = false
+			return
 		var img := Screenshot.base_picture(get_viewport().get_texture().get_image(), get_tree().root.get_final_transform())
 		var crop := _shot_crop(focus)
 		if crop[0] is Rect2i:
-			img = img.get_region(crop[0])
+			var zoom := clampi(int(req.get("zoom", 1)), 1, 4)
+			img = img.get_region(Screenshot.zoom_box(crop[0], zoom))
+			if zoom > 1:  # back to the crop's size, every pixel a block: small art judged pixel for pixel
+				img.resize((crop[0] as Rect2i).size.x, (crop[0] as Rect2i).size.y, Image.INTERPOLATE_NEAREST)
+				zoomed = true
 		note = crop[1]
 		shots.append(img)
 	var pictures := [Screenshot.strip(shots)] if req.get("strip", true) else shots
@@ -2012,8 +2030,25 @@ func _take_screenshot(req: Dictionary) -> void:
 		b64.append(Marshalls.raw_to_base64((p as Image).save_png_to_buffer()))
 	await Backend.request("POST", "/api/screenshot", {"id": str(req["id"]), "frames": b64,
 			"width": (pictures[0] as Image).get_width(), "height": (pictures[0] as Image).get_height(),
-			"focus": focus, "note": note})
+			"focus": focus, "note": note, "zoomed": zoomed})
 	_shooting = false
+
+
+## Wait for the next drawn frame, at most a second. False when the window isn't being drawn: macOS draws
+## nothing for a minimised or hidden window, and a screenshot that waited for a frame would wait for ever
+## (found 10 Dec: the request hung, and every later one with it).
+func _drawn_frame() -> bool:
+	if not DisplayServer.window_can_draw():
+		return false
+	var drawn := [false]
+	var mark := func(): drawn[0] = true
+	RenderingServer.frame_post_draw.connect(mark, CONNECT_ONE_SHOT)
+	var until := Time.get_ticks_msec() + 1000
+	while not drawn[0] and Time.get_ticks_msec() < until:
+		await get_tree().process_frame
+	if RenderingServer.frame_post_draw.is_connected(mark):
+		RenderingServer.frame_post_draw.disconnect(mark)
+	return drawn[0]
 
 
 ## Where a focus is on the 960x540 picture: [Rect2i, note], [null, note] for the whole picture, or
