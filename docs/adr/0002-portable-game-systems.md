@@ -1,6 +1,6 @@
 # ADR 0002: Game systems are portable Godot modules
 
-- **Status:** Proposed (10 Dec 2026), from OWNER's suggestion the same day.
+- **Status:** Accepted (10 Dec 2026, OWNER), from OWNER's suggestion the same day.
 - **Related:** [ADR 0001](0001-parser-interpretation-layer.md) (the parser's cascade lives in Godot),
   [godot-plan.md](../godot-plan.md), [api.md](../api.md).
 

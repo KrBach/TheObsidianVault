@@ -1,6 +1,6 @@
 # ADR 0001: The parser's interpretation layer
 
-- **Status:** Proposed (10 Dec 2026). OWNER decides; nothing is built yet.
+- **Status:** Accepted (10 Dec 2026, OWNER). Nothing is built yet; the measurements below come first.
 - **Research:** [0001-research-parser-interpretation-layer.md](0001-research-parser-interpretation-layer.md)
   (deep research, 10 Dec 2026: four research tracks covering classic parsers and embeddings, small local
   LLMs, hosted APIs, and prior art with failure modes; sources cited there).
