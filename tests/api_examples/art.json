@@ -81,6 +81,19 @@
        "bell"
       ],
       "title": "Brass bell on a gallows stand"
+     },
+     {
+      "files": [
+       "bell.png"
+      ],
+      "id": "brass-gallows-cut",
+      "lights": {},
+      "note": "brass-gallows with its painted stone slab (and the bell's shadow on it) cut away, so the room's floor shows under it. Tally's pick, 10 Dec.",
+      "preview": "assets/candidates/bell/brass-gallows-cut/preview.png",
+      "tiles": [
+       "bell"
+      ],
+      "title": "Brass bell on a gallows post"
      }
     ]
    },
@@ -1134,6 +1147,19 @@
        "map_table"
       ],
       "title": "Plan of the vault"
+     },
+     {
+      "files": [
+       "map_table.png"
+      ],
+      "id": "vault-plan-seamless",
+      "lights": {},
+      "note": "vault-plan with its top face one pixel deeper, so neighbouring cells overlap and no dotted seams show between them. Tally's pick, 10 Dec.",
+      "preview": "",
+      "tiles": [
+       "map_table"
+      ],
+      "title": "Plan of the vault, one sheet"
      }
     ]
    },
@@ -1527,6 +1553,25 @@
        "scrap_heap"
       ],
       "title": "Pots and chain"
+     }
+    ]
+   },
+   "scribe_desk": {
+    "chosen": "",
+    "rooms": {},
+    "versions": [
+     {
+      "files": [
+       "scribe_desk.png"
+      ],
+      "id": "scriptorium-slant",
+      "lights": {},
+      "note": "A dark wooden desk with a slanted writing board, a pinned page, quill and candle; the writer sits on its lower-left side. PixelLab pixflux try 3 (seed 5), the baked floor shadow removed. Tally's pick, 10 Dec.",
+      "preview": "assets/candidates/scribe_desk/scriptorium-slant/preview.png",
+      "tiles": [
+       "scribe_desk"
+      ],
+      "title": "Slanted scriptorium desk"
      }
     ]
    },
@@ -1967,19 +2012,23 @@
        "wall.png",
        "wall_left.png",
        "wall_left_door.png",
+       "wall_left_door_back.png",
        "wall_right.png",
-       "wall_right_door.png"
+       "wall_right_door.png",
+       "wall_right_door_back.png"
       ],
       "id": "dressed-stone",
       "lights": {},
-      "note": "Neat grey ashlar courses, for the Hearth and halls. PixelLab tiles 24512eb6 (0, 1) and jamb f1207635 (1).",
+      "note": "Neat grey ashlar courses, for the Hearth and halls. PixelLab tiles 24512eb6 (0, 1) and jamb f1207635 (1). Hidden-side jambs (_back) hand-made 10 Dec: the plain run with the column's capital peeking over the back edge, drawn by hand in Aseprite.",
       "preview": "",
       "tiles": [
        "wall",
        "wall_left",
        "wall_right",
        "wall_left_door",
-       "wall_right_door"
+       "wall_right_door",
+       "wall_right_door_back",
+       "wall_left_door_back"
       ],
       "title": "Dark dressed stone"
      },
