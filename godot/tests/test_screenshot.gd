@@ -46,3 +46,24 @@ func test_which_way_an_off_screen_figure_is() -> void:
 	eq(Screenshot.direction(Vector2(1200, -40)), "above and to the right", "up and right")
 	eq(Screenshot.direction(Vector2(-5, 300)), "to the left", "left")
 	eq(Screenshot.direction(Vector2(400, 700)), "below", "below")
+
+
+func test_zoom_takes_the_middle_of_the_crop() -> void:
+	var crop := Rect2i(100, 50, 200, 200)
+	eq(Screenshot.zoom_box(crop, 1), crop, "zoom 1 is the crop")
+	eq(Screenshot.zoom_box(crop, 2), Rect2i(150, 100, 100, 100), "zoom 2: the middle half")
+	eq(Screenshot.zoom_box(crop, 4), Rect2i(175, 125, 50, 50), "zoom 4: the middle quarter")
+
+
+func test_a_zoomed_crop_is_the_middle_pixel_for_pixel() -> void:
+	var img := Image.create(4, 4, false, Image.FORMAT_RGBA8)
+	for y in 4:
+		for x in 4:
+			img.set_pixel(x, y, Color(x / 4.0, y / 4.0, 0.5))
+	var crop := Rect2i(0, 0, 4, 4)
+	var z := img.get_region(Screenshot.zoom_box(crop, 2))  # the middle 2x2, as main.gd takes it
+	z.resize(crop.size.x, crop.size.y, Image.INTERPOLATE_NEAREST)
+	eq(z.get_size(), Vector2i(4, 4), "the crop's size again")
+	for y in 4:
+		for x in 4:
+			eq(z.get_pixel(x, y), img.get_pixel(1 + x / 2, 1 + y / 2), "pixel %d,%d is a 2x2 block of the middle" % [x, y])
