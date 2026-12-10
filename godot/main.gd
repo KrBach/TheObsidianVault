@@ -496,7 +496,7 @@ func _load_world() -> void:
 		await open_testroom("fireplace")
 	if GameSettings.arg("scenario") in ["doorway", "cutaway"]:  # the Library's door in dressed stone: from the Entrance Hall (a jamb each side), or just inside (the wall in front cut to a stump)
 		var w: Dictionary = _world.full.duplicate(true)
-		for n in ["wall", "wall_left", "wall_right", "wall_left_door", "wall_right_door"]:
+		for n in ["wall", "wall_left", "wall_right", "wall_left_door", "wall_right_door", "wall_left_door_back", "wall_right_door_back"]:
 			w["asset_paths"][n + ".png"] = "assets/candidates/walls/dressed-stone/%s.png" % n
 		w["assets"] = w["asset_paths"].keys()
 		_world.set_world(w, Backend.repo_root().path_join("art"))

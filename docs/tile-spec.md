@@ -197,6 +197,7 @@ E (x + 1) down-right, S (y + 1) down-left, W (x − 1) up-left.
 | `wall_right.png` | E and W | a run along x, like a room's back-right wall (`\` on screen) |
 | `wall_left.png` | N and S | a run along y, like a room's back-left wall (`/` on screen) |
 | `wall_right_door.png`, `wall_left_door.png` | as above, one of the two is a door | the jamb beside a door, with its frame on the right; the game mirrors it when the door is on the left end (W of an east-west run, S of a north-south one), and draws the plain run while the wall is faded |
+| `wall_right_door_back.png`, `wall_left_door_back.png` | as above, the door on the far side | the jamb that turns its door side away from the camera (the east post of an east-west door, the south post of a north-south one): the plain run with the frame's top peeking over the back edge, never mirrored. Optional; see "Hidden-side jambs" |
 | `wall_corner_inner.png` | S and E | top of the screen: a room's back corner, seen from inside |
 | `wall_corner_outer.png` | N and W | bottom of the screen: the corner pointing at the camera |
 | `wall_corner_left.png` | N and E | the left corner of a room on screen |
@@ -220,6 +221,53 @@ cell, where the renderer puts it):
         R   L               o = wall_corner_outer   (4,4)
           o
 ```
+
+### Hidden-side jambs
+
+Found on Tally's bug list (9 Dec, item 1) and fixed 10 Dec. Every doorway has two posts. One turns its
+door side towards the camera, so its frame (a column, a beam) is in view. The other turns it away. The
+old rule drew that second post by mirroring the first, but mirroring an isometric block swaps its two
+visible faces: the frame lands on the front face and looks out the wrong way (it faced south-west at
+(24,16), (30,12), (58,16) and (64,12)). No mirror can fix that; the post needs its own picture.
+
+What it looks like: the plain run (`wall_right.png` / `wall_left.png`) with only the top of the frame
+showing, peeking over the back edge of the wall top near the doorway, about 7 px wide and 5 tall at
+x 20-30, y 1-5 on the 64 × 88 east post. `wall_left_door_back.png` is the same patch flipped
+(x → 63 − x) onto `wall_left.png`; the two blocks' top edges are exact mirrors, so it lines up.
+
+| Post | Door on its | File | Before |
+| --- | --- | --- | --- |
+| west post, east-west run | E (down-right) | `wall_right_door` | as drawn |
+| east post, east-west run | W (up-left) | `wall_right_door_back` | `wall_right_door` mirrored |
+| north post, north-south run | S (down-left) | `wall_left_door` mirrored | the same |
+| south post, north-south run | N (up-right) | `wall_left_door_back` | `wall_left_door` as drawn |
+
+`walls.gd jamb_hidden()` names the posts; a set without `_back` files keeps the old mirroring, so the
+other sets look as before. So far only dressed-stone has them (drawn by hand in Aseprite, 10 Dec).
+
+What we learned making it:
+
+- **Generators can't place it.** PixelLab edits and inpaints put the column on the wrong face or the
+  wrong corner each time (60 generations); a mask over the empty pixels above the back edge found the
+  place, and a hand pass in Aseprite made it look right.
+- **Half-transparent pixels.** The first Aseprite pass had 22 pixels at 50-99 % opacity (a soft brush
+  or a layer below 100 %). In the game those blend with whatever is behind, so the capital went dim and
+  brown over the floor. Wall art is fully solid: check for alpha between 0 and 255 before a file goes in,
+  and make soft edges with in-between greys, not transparency.
+- **Light the rim, not the outline.** Its edge in the wall's dark outline colour made a hole; the lit
+  rim (`#747e80`, the west capital's band) made a capital.
+- **Check every doorway.** A 7 × 7 room with a door in each wall shows all four posts at once.
+- **Jamb tint.** The dressed-stone and frieze-stone jamb files were a different stone from their walls
+  (warm brown beside cool grey, Tally's item 4). They were recoloured by brightness rank to the wall's own
+  palette: each jamb pixel takes the wall colour at the same brightness percentile.
+
+**For later: other wall sets.** All seven sets share one block shape (the back edge sits on the same
+pixels in every set), so the place is fixed and the colours can be taken from each set's own door
+frame by brightness rank: a script could make `_back` files for any set in seconds. What does not carry
+over is the shape. The round capital suits column frames (dressed-stone, frieze-stone); ochre-plaster,
+plaster-timber, dark-panelling, cellar-stone and brick-skirting frame their doors with square beams,
+planks or blocks, and need a square top. Plan: a few small hand-drawn shapes (round, square, perhaps flat),
+each wall set naming one, and a check that a new set's back edge still lines up. Not built yet.
 
 As before, any wall between the owner and the camera is drawn at 30% opacity, whatever its variant.
 

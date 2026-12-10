@@ -50,3 +50,16 @@ func test_a_jamb_is_mirrored_when_its_door_is_on_the_left() -> void:
 	check(not m.call([".+.", ".#.", ".#."]), "door N (up-right): as drawn")
 	check(not m.call(["...", "+#+", "..."]), "between two doors: as drawn")
 	check(not m.call(["...", "###", "..."]), "no door: not a jamb")
+
+
+## Tally's bug list (9 Dec, item 1): the east post of an east-west door and the south post of a
+## north-south one turn their door side away from the camera, so a mirrored file put their frame on
+## the wrong face. They draw their own `_back` file instead.
+func test_a_jamb_turned_away_from_the_camera_is_hidden() -> void:
+	var h := func(rows: Array): return Walls.jamb_hidden(rows, LEGEND, 1, 1)
+	check(h.call(["...", "+##", "..."]), "door W (up-left): the east post, frame hidden")
+	check(not h.call(["...", "##+", "..."]), "door E (down-right): the west post, frame in view")
+	check(h.call([".+.", ".#.", ".#."]), "door N (up-right): the south post, frame hidden")
+	check(not h.call([".#.", ".#.", ".+."]), "door S (down-left): the north post, frame in view")
+	check(not h.call(["...", "+#+", "..."]), "between two doors: as drawn")
+	check(not h.call(["...", "###", "..."]), "no door: not a jamb")
