@@ -1,0 +1,10 @@
+{
+ "pr": 188,
+ "date": "2026-12-10",
+ "title": "Door posts: one frame per doorway, the same stone as the walls",
+ "what": "Two rats from Tally's bug hunt. The door posts were a warm brown stone beside grey walls; they now share the walls' own grey. And every doorway drew its second post by mirroring the first, which in this view put the column on the wrong face, looking out south-west. The post that turns its door side away from us now has its own picture: the plain wall with only the column's rounded top peeking over the back edge, drawn by hand in Aseprite after the generators kept putting it in the wrong place. A room with a door in each wall shows the rule holding for all four. Other wall sets keep the old mirror until they get their own square-topped posts.",
+ "pictures": [
+  "pr188-doorway-before-after.png",
+  "pr188-room-four-doors.png"
+ ]
+}
