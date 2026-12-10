@@ -57,6 +57,7 @@ var _on := {}  # Vector2i -> the id of what stands on the furniture there (world
 var _on_light := {}  # Vector2i -> that thing's light, for its halo
 var _wall_variants := {}  # "x,y" -> the wall piece by its neighbours (walls.gd)
 var _jambs_mirrored := {}  # "x,y" -> true: a jamb whose door is on its screen-left end (walls.gd jamb_mirrored)
+var _jambs_hidden := {}  # "x,y" -> true: a jamb whose door side faces away from the camera (walls.gd jamb_hidden)
 var extra_lights := []  # moving ones (the owner's lantern…): Lighting.make_light() dictionaries
 var time := 0.0  # seconds, for the flicker; stands still in test runs, so pictures repeat exactly
 var _light := []  # this frame's light per cell
@@ -435,11 +436,14 @@ func show_level(n: int) -> void:
 			_on_light[cell] = l
 	_wall_variants = Walls.all(w)
 	_jambs_mirrored = {}
+	_jambs_hidden = {}
 	for key in _wall_variants:
 		if str(_wall_variants[key]).ends_with("_door"):
 			var xy: PackedStringArray = key.split(",")
 			if Walls.jamb_mirrored(w.get("map", []), w.get("legend", {}), int(xy[0]), int(xy[1])):
 				_jambs_mirrored[key] = true
+			if Walls.jamb_hidden(w.get("map", []), w.get("legend", {}), int(xy[0]), int(xy[1])):
+				_jambs_hidden[key] = true
 	_special.clear()
 	_script_lit.clear()
 	var map: Array = w["map"]
@@ -746,9 +750,10 @@ func wall_name_at(x: int, y: int) -> String:
 	return ""
 
 
-## The wall file drawn at (x, y) and whether it is mirrored: [name, mirrored]. A jamb whose door is on
-## its screen-left end is mirrored (walls.gd); while the wall is faded (`cut`, the owner just behind
-## it) a jamb is drawn as its plain run, so the door frame never shows through the wall.
+## The wall file drawn at (x, y) and whether it is mirrored: [name, mirrored]. A jamb whose door side
+## faces away from the camera draws its `_back` file when the set has one; otherwise a jamb whose door
+## is on its screen-left end is mirrored (walls.gd). While the wall is faded (`cut`, the owner just
+## behind it) a jamb is drawn as its plain run, so the door frame never shows through the wall.
 func wall_drawn_at(x: int, y: int, cut: bool) -> Array:
 	var name := wall_name_at(x, y)
 	if not name.ends_with("_door"):
@@ -757,7 +762,10 @@ func wall_drawn_at(x: int, y: int, cut: bool) -> Array:
 		var plain := name.trim_suffix("_door")
 		if asset(plain):
 			return [plain, false]
-	return [name, _jambs_mirrored.has("%d,%d" % [x, y])]
+	var key := "%d,%d" % [x, y]
+	if _jambs_hidden.has(key) and asset(name + "_back"):
+		return [name + "_back", false]
+	return [name, _jambs_mirrored.has(key)]
 
 
 ## A tile's sprite: its drop-in asset, else its iso.sprite. [texture, is_asset]

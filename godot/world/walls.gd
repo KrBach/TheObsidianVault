@@ -56,6 +56,22 @@ static func jamb_mirrored(map: Array, legend: Dictionary, x: int, y: int) -> boo
 	return false
 
 
+## Whether the jamb at (x, y) turns its door side away from the camera: the east post of an east-west
+## run (door W) or the south post of a north-south one (door N). Its frame stands on the hidden face,
+## so a mirrored file shows it on the wrong face; its own `<jamb>_back` file (the plain run with the
+## frame's top peeking over the back edge) is drawn instead when the wall set has one. 10 Dec, Tally's
+## bug list item 1; docs/tile-spec.md "Hidden-side jambs".
+static func jamb_hidden(map: Array, legend: Dictionary, x: int, y: int) -> bool:
+	var at := func(cx: int, cy: int):
+		return legend.get(String(map[cy])[cx]) if cy >= 0 and cy < map.size() and cx >= 0 and cx < String(map[cy]).length() else null
+	match variant(map, legend, x, y):
+		"wall_right_door":
+			return at.call(x - 1, y) == "door" and at.call(x + 1, y) != "door"
+		"wall_left_door":
+			return at.call(x, y - 1) == "door" and at.call(x, y + 1) != "door"
+	return false
+
+
 ## The names to try for a variant, best first: a jamb falls back to its plain run, then every variant
 ## to the one wall file. After the list comes the drawn wall.
 static func chain(v: String) -> Array:

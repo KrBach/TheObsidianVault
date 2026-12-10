@@ -224,6 +224,30 @@ func test_a_faded_wall_draws_no_jamb() -> void:
 	v.free()
 
 
+## Tally's bug list (9 Dec, item 1): with a wall set's `_back` files, a jamb whose door side faces
+## away draws its `_back` file, never mirrored; the other jambs are as before; faded, the plain run.
+func test_a_hidden_side_jamb_draws_its_back_file() -> void:
+	var ex = JSON.parse_string(FileAccess.get_file_as_string(repo().path_join("tests/api_examples/world_owner.json")))
+	var w: Dictionary = ex["body"]
+	for n in ["wall", "wall_left", "wall_right", "wall_left_door", "wall_right_door", "wall_left_door_back", "wall_right_door_back"]:
+		w["asset_paths"][n + ".png"] = "assets/candidates/walls/dressed-stone/%s.png" % n
+	w["assets"] = w["asset_paths"].keys()
+	var v = WorldView.new()
+	v.set_world(w, repo().path_join("art"))
+	check(not v._jambs_hidden.is_empty(), "the vault has posts turned away")
+	for key in v._jambs_hidden:
+		var xy: PackedStringArray = key.split(",")
+		var drawn: Array = v.wall_drawn_at(int(xy[0]), int(xy[1]), false)
+		check(str(drawn[0]).ends_with("_door_back"), "turned away at %s: %s" % [key, drawn[0]])
+		eq(drawn[1], false, "a _back file is never mirrored, %s" % key)
+		check(not str(v.wall_drawn_at(int(xy[0]), int(xy[1]), true)[0]).contains("_door"), "faded: the plain run, %s" % key)
+	for key in v._wall_variants:
+		if str(v._wall_variants[key]).ends_with("_door") and not v._jambs_hidden.has(key):
+			var xy: PackedStringArray = key.split(",")
+			check(str(v.wall_drawn_at(int(xy[0]), int(xy[1]), false)[0]).ends_with("_door"), "in view at %s: the jamb file" % key)
+	v.free()
+
+
 ## Tally's request (8 Dec, item 4): rugs lie flat on the floor, are walked over, draw from their own
 ## files, and Tally can sit or lie on one. A row of runners east-west, a column north-south.
 func test_rugs_lie_flat_and_are_walked_over() -> void:
