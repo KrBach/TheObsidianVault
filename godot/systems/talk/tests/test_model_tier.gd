@@ -103,3 +103,23 @@ func test_the_console_shows_each_tier() -> void:
 	check(b.run("parse frobnicate the whatsit").any(func(l): return "not running" in l))
 	check("nothing answers" in b.run("model")[0])
 	check("off" in b.run("model off")[0])
+
+
+func test_the_bank_is_not_in_the_golden_sets_and_picks_the_nearest() -> void:
+	var bank: Array = JSON.parse_string(FileAccess.get_file_as_string("res://content/ghost/examples.json"))["rows"]
+	for set_name in ["golden", "golden-holdout"]:
+		var rows: Array = JSON.parse_string(FileAccess.get_file_as_string("res://content/ghost/%s.json" % set_name))["rows"]
+		var texts := rows.map(func(r): return str(r["text"]).to_lower())
+		for ex in bank:
+			check(not str(ex["text"]).to_lower() in texts, "bank line in %s: %s" % [set_name, ex["text"]])
+	var m := ModelTier.new()
+	m.bank = bank
+	m.dynamic_k = 6
+	var picked: Array = m.pick_examples("give the crate a hefty boot", 3)
+	eq(picked.size(), 3)
+	eq(picked[-1][0], "give that keg a hefty boot", "the nearest sits last, next to the line")
+	eq(m.pick_examples("give the crate a hefty boot", 0), [])
+	var r: Dictionary = m.request("give the crate a hefty boot", ctx())
+	var n: int = m.pick_examples("give the crate a hefty boot", m.dynamic_k).size()
+	check(n > 0 and n <= m.dynamic_k)
+	eq(r["messages"].size(), 1 + 2 * (ModelTier.EXAMPLES.size() + n) + 1, "fixed and picked examples, then the line")
