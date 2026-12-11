@@ -113,6 +113,24 @@ func _say_one(text: String) -> Dictionary:
 	return r
 
 
+## What one line means, without doing anything: the frame of ADR 0001 that every tier answers in.
+##   {route: "command" | "talk" | "none", act: a verb or an intent, object, object2, prep, item,
+##    quantity, negated, manner, topic, tone, status, confidence, question, tier: "rules"}
+## route "none" when neither parser understood it.
+func understand(line: String) -> Dictionary:
+	var c: Dictionary = command.parse(line)
+	if _is_command(c, line):
+		return {"route": "command", "act": c["verb"], "object": c["object"], "object2": c["object2"],
+			"prep": c["prep"], "item": c["item"], "quantity": c["quantity"], "negated": c["negated"],
+			"manner": c["manner"], "topic": "", "tone": parser.tone_of(parser.normalise(parser.tokens(line))),
+			"status": c["status"], "confidence": c["confidence"], "question": c["question"], "tier": "rules"}
+	var t: Dictionary = parser.parse(line)
+	return {"route": "talk" if t["status"] != "not_understood" else "none", "act": t["intent"], "object": "",
+		"object2": "", "prep": "", "item": t["item"], "quantity": t["quantity"], "negated": t["negated"],
+		"manner": "", "topic": t["topic"], "tone": t["tone"], "status": t["status"],
+		"confidence": t["confidence"], "question": "", "candidates": t["candidates"], "tier": "rules"}
+
+
 ## A command when it names a verb and a thing (not "talk"), or a verb alone that talk can't place. But
 ## "here, take these bricks" while you carry bricks is a hand-over: when talk hears giving something
 ## you have, talk wins.
