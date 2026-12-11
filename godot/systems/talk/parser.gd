@@ -19,21 +19,170 @@ extends RefCounted
 ##   tone:      {"phrase": weight}          warm +, rude -; summed and bucketed
 ##   contractions: {"don't": "do not", ...}
 ##   ignore:    ["the", "a", ...]          dropped before matching phrases
+##   forms:     {"gave": "give", ...}      irregular word forms; regular ones (gives, giving, bricks,
+##                                         tried) are found by rule
+##   known:     ["mind", ...]              ordinary words never "corrected" into table words
+##
+## Each word is first brought to a form the tables know (lemma), then, if still unknown and long
+## enough, corrected to the one table word a typo away ("helo" -> "hello", "kobld" -> "kobold"). The
+## result lists the corrections, says whether it was a question, and whether it was polite.
 
 const TONES := ["hostile", "curt", "neutral", "warm", "effusive"]
 const NEGATION_REACH := 3  # a negator negates a phrase starting at most this many words later
 const ASK_BACK_MARGIN := 0.15  # top two intents closer than this (as a share of the best) -> ask back
+const QUESTION_WORDS := ["what", "who", "where", "when", "why", "how", "which", "do", "does", "can", "could",
+	"will", "would", "is", "are", "have", "has", "may", "shall", "should"]
+const QUANTITY_WORDS := {"both": 2, "few": 3, "several": 3, "couple": 2, "pair": 2, "dozen": 12}
+const ALL_WORDS := ["all", "every", "everything", "each"]
+const POLITE := ["please", "thank", "thanks", "kindly", "sir", "madam", "friend"]
+## Words that carry no meaning of their own: a partial phrase match made only of these counts for nothing
+## ("i am" from "i am off" says nothing about leaving).
+const FILLER := ["i", "you", "me", "am", "is", "are", "will", "do", "can", "have", "it", "to", "for", "of",
+	"my", "your", "we", "us", "be", "that", "this", "what"]
 
 var words: Dictionary = {}
+var vocab: Dictionary = {}  # every word the tables use -> true (lemmas and typos are matched to these)
+var content: Dictionary = {}  # the words worth correcting a typo into (not "a", "to", ...)
 
 
 func _init(word_tables: Dictionary) -> void:
 	words = word_tables
+	_build_vocab()
+
+
+func _build_vocab() -> void:
+	var add := func(text: String, is_content: bool):
+		for w in text.split(" ", false):
+			vocab[w] = true
+			if is_content and w.length() >= 4:
+				content[w] = true
+	for intent in words.get("intents", {}):
+		for phrase in words["intents"][intent]:
+			add.call(phrase, true)
+	for table in ["items", "topics"]:
+		for k in words.get(table, {}):
+			for w in words[table][k]:
+				add.call(str(w), true)
+	for w in words.get("tone", {}):
+		add.call(w, true)
+	for w in words.get("numbers", {}):
+		add.call(w, true)
+	for list_name in ["negators", "ignore", "known"]:
+		for w in words.get(list_name, []):
+			add.call(str(w), false)
+	for w in words.get("forms", {}).values():
+		add.call(str(w), false)
+	for w in QUESTION_WORDS + QUANTITY_WORDS.keys():
+		add.call(w, false)
 
 
 static func load_words(path: String) -> Dictionary:
 	var data = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
 	return data if data is Dictionary else {}
+
+
+## The words as the tables know them: each brought to its lemma, then a typo mended. `fixes` collects
+## [typed, read as] for every typo mended.
+func normalise(raw: PackedStringArray, fixes: Array = []) -> PackedStringArray:
+	var out := PackedStringArray()
+	for w in raw:
+		var l := lemma(w)
+		if not vocab.has(l) and not l.is_valid_int():
+			var fixed := typo(l)
+			if fixed != "":
+				fixes.append([w, fixed])
+				l = fixed
+		out.append(l)
+	return out
+
+
+## A word's form in the tables: itself if known, an irregular form's base, or the first regular base
+## the tables know (bricks -> brick only if "brick" is known and "bricks" isn't; giving -> give).
+func lemma(w: String) -> String:
+	if vocab.has(w) or w.length() < 3:
+		return w
+	var forms: Dictionary = words.get("forms", {})
+	if forms.has(w):
+		return str(forms[w])
+	var tries := []
+	if w.ends_with("ies"):
+		tries.append(w.left(-3) + "y")
+	if w.ends_with("es"):
+		tries.append(w.left(-2))
+	if w.ends_with("s") and not w.ends_with("ss"):
+		tries.append(w.left(-1))
+	if w.ends_with("ing") and w.length() > 4:
+		var base := w.left(-3)
+		tries.append_array([base, base + "e"])
+		if base.length() > 2 and base[-1] == base[-2]:
+			tries.append(base.left(-1))  # putting -> put
+	if w.ends_with("ed") and w.length() > 3:
+		var base := w.left(-2)
+		tries.append_array([base, base + "e", w.left(-1)])
+		if base.length() > 2 and base[-1] == base[-2]:
+			tries.append(base.left(-1))
+		if w.ends_with("ied"):
+			tries.append(w.left(-3) + "y")
+	if w.ends_with("ly") and w.length() > 4:
+		tries.append(w.left(-2))
+	for t in tries:
+		if vocab.has(t):
+			return t
+	return w
+
+
+## The one table word a typo away: one edit for words of 4 to 7 letters, two from 8. "" when none, when
+## two are equally near, or when the word is an ordinary one listed as known.
+func typo(w: String) -> String:
+	if w.length() < 4 or w in words.get("known", []):
+		return ""
+	var limit := 1 if w.length() < 8 else 2
+	var near := {}  # distance -> [words]
+	for c in content:
+		if absi(c.length() - w.length()) > limit:
+			continue
+		var d := edit_distance(w, c, limit)
+		if d <= limit:
+			near[d] = near.get(d, []) + [c]
+	for d in range(1, limit + 1):
+		var at: Array = near.get(d, [])
+		if at.size() == 1:
+			return at[0]
+		if at.size() > 1:  # a tie: a dropped letter is the likeliest typo (helo: hello, not help)
+			var dropped := at.filter(func(c): return _subsequence(w, c))
+			return dropped[0] if dropped.size() == 1 else ""
+	return ""
+
+
+## Whether every letter of a appears in b, in order (b is a with letters added).
+static func _subsequence(a: String, b: String) -> bool:
+	var i := 0
+	for ch in b:
+		if i < a.length() and a[i] == ch:
+			i += 1
+	return i == a.length()
+
+
+## Levenshtein distance with transpositions counted as one edit (kobld/kobold, brikc/brick); stops
+## early past `limit`.
+static func edit_distance(a: String, b: String, limit: int = 99) -> int:
+	var prev2 := []
+	var prev := range(b.length() + 1)
+	for i in a.length():
+		var cur := [i + 1]
+		var row_min := i + 1
+		for j in b.length():
+			var cost := 0 if a[i] == b[j] else 1
+			var v := mini(mini(prev[j + 1] + 1, cur[j] + 1), prev[j] + cost)
+			if i > 0 and j > 0 and a[i] == b[j - 1] and a[i - 1] == b[j]:
+				v = mini(v, prev2[j - 1] + 1)
+			cur.append(v)
+			row_min = mini(row_min, v)
+		if row_min > limit:
+			return limit + 1
+		prev2 = prev
+		prev = cur
+	return prev[b.length()]
 
 
 ## Lower case, contractions expanded, punctuation dropped; the words in order.
@@ -51,11 +200,15 @@ func tokens(text: String) -> PackedStringArray:
 
 
 func parse(text: String) -> Dictionary:
-	var all := tokens(text)
+	var fixes := []
+	var raw := tokens(text)
+	var all := normalise(raw, fixes)
 	var res := {"status": "not_understood", "intent": "", "item": "", "quantity": null, "negated": false,
-		"topic": "", "tone": tone_of(all), "confidence": 0.0, "candidates": [], "words": Array(all)}
+		"topic": "", "tone": tone_of(all), "confidence": 0.0, "candidates": [], "words": Array(all),
+		"corrected": fixes, "question": _is_question(text, all), "polite": Array(all).any(func(w): return w in POLITE)}
 	if all.is_empty():
 		return res
+	_quantity(res, all)
 	var ignore: Array = words.get("ignore", [])
 	var kept := PackedStringArray()
 	for w in all:
@@ -94,6 +247,7 @@ func parse(text: String) -> Dictionary:
 		res["negated"] = false
 	var second: float = scored[1][0] if scored.size() > 1 else 0.0
 	res["confidence"] = clampf((top[0] - second) / top[0], 0.0, 1.0) if scored.size() > 1 else 1.0
+	res["confidence"] *= pow(0.9, fixes.size())  # each mended typo is a small doubt
 	res["status"] = "ok"
 	if scored.size() > 1 and (top[0] - second) < ASK_BACK_MARGIN * top[0]:
 		res["status"] = "ask_back"
@@ -114,15 +268,39 @@ func _details(res: Dictionary, kept: PackedStringArray) -> void:
 			for topic in words.get("topics", {}):
 				if w in words["topics"][topic]:
 					res["topic"] = topic
-		if res["quantity"] == null:
-			if w.is_valid_int():
-				res["quantity"] = int(w)
-			elif words.get("numbers", {}).has(w):
-				res["quantity"] = int(words["numbers"][w])
-			elif w == "all":
-				res["quantity"] = "all"
 	if res["topic"] == "" and res["item"] != "" and words.get("topics", {}).has(res["item"]):
 		res["topic"] = res["item"]
+
+
+## How many: a number (4, four), a word for an amount (both, a couple, a few, a dozen), all, or "a" /
+## "an" / "one" straight before an item (one brick). The first found counts.
+func _quantity(res: Dictionary, all: PackedStringArray) -> void:
+	var items := {}
+	for item in words.get("items", {}):
+		for w in words["items"][item]:
+			items[str(w)] = true
+	for i in all.size():
+		var w := all[i]
+		if w.is_valid_int():
+			res["quantity"] = int(w)
+			return
+		if words.get("numbers", {}).has(w):
+			res["quantity"] = int(words["numbers"][w])
+			return
+		if QUANTITY_WORDS.has(w):
+			res["quantity"] = QUANTITY_WORDS[w]
+			return
+		if w in ALL_WORDS:
+			res["quantity"] = "all"
+			return
+		if w in ["a", "an"] and i + 1 < all.size() and items.has(all[i + 1]):
+			res["quantity"] = 1
+			return
+
+
+## A question: it ends with "?" or starts with a question word ("do you have", "what about").
+func _is_question(text: String, all: PackedStringArray) -> bool:
+	return text.strip_edges().ends_with("?") or (not all.is_empty() and all[0] in QUESTION_WORDS)
 
 
 ## A phrase's words, without the words the input drops too.
@@ -169,9 +347,17 @@ func _match(input: PackedStringArray, phrase: PackedStringArray) -> Dictionary:
 			i = j + 1
 	if found == phrase.size():
 		return {"score": float(phrase.size()), "start": start, "end": end, "phrase": phrase}
-	if phrase.size() >= 3 and found * 3 >= phrase.size() * 2:
+	if phrase.size() >= 3 and found * 3 >= phrase.size() * 2 and _content_found(input, phrase):
 		return {"score": float(found) * 0.5, "start": start, "end": end, "phrase": phrase}
 	return {"score": 0.0, "start": -1}
+
+
+## Whether a partial match found any of the phrase's meaningful words.
+static func _content_found(input: PackedStringArray, phrase: PackedStringArray) -> bool:
+	for w in phrase:
+		if not w in FILLER and w in input:
+			return true
+	return false
 
 
 ## A negator just before the matched phrase, inside its span ("I will not do it"), or right after it
