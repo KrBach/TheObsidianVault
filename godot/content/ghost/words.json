@@ -11,7 +11,9 @@
    "evening",
    "morning",
    "howdy",
-   "hail"
+   "hail",
+   "well met",
+   "cheers"
   ],
   "farewell": [
    "goodbye",
@@ -20,7 +22,11 @@
    "see you",
    "good night",
    "i am off",
-   "i will go"
+   "i will go",
+   "take care",
+   "so long",
+   "be off",
+   "be going"
   ],
   "ask_for_work": [
    "any work",
@@ -39,7 +45,12 @@
    "what can i do",
    "give me work",
    "looking for work",
-   "work"
+   "work",
+   "loose end",
+   "idle hands",
+   "needs doing",
+   "use some help",
+   "like me to help"
   ],
   "accept": [
    "yes",
@@ -64,7 +75,11 @@
    "no problem",
    "no worries",
    "not a problem",
-   "why not"
+   "why not",
+   "happy to",
+   "suppose so",
+   "sounds good",
+   "you have got it"
   ],
   "refuse": [
    "no",
@@ -77,7 +92,14 @@
    "maybe later",
    "not now",
    "find someone else",
-   "i cannot"
+   "i cannot",
+   "rather not",
+   "not on your life",
+   "nah",
+   "not today",
+   "forget it",
+   "do not want",
+   "i will pass"
   ],
   "give": [
    "give",
@@ -89,7 +111,9 @@
    "brought",
    "i have your",
    "got your",
-   "for you"
+   "for you",
+   "here you go",
+   "here you are"
   ],
   "ask_about": [
    "what about",
@@ -100,7 +124,9 @@
    "about",
    "heard of",
    "know anything about",
-   "how is"
+   "how is",
+   "what do you think of",
+   "who are"
   ],
   "ask_reputation": [
    "what do you think of me",
@@ -110,7 +136,11 @@
    "what do people say about me",
    "do you like me",
    "my reputation",
-   "what am i"
+   "what am i",
+   "word about me",
+   "people know me",
+   "see me",
+   "know me"
   ],
   "status": [
    "how am i doing",
@@ -119,7 +149,10 @@
    "remind me",
    "what was i doing",
    "where was i",
-   "what did you want"
+   "what did you want",
+   "job going",
+   "left to do",
+   "where are we"
   ],
   "praise": [
    "good work",
@@ -134,7 +167,13 @@
    "good job",
    "thank you",
    "thanks",
-   "i admire"
+   "i admire",
+   "build well",
+   "good wall",
+   "well built",
+   "masterpiece",
+   "lovely",
+   "stonework"
   ],
   "insult": [
    "idiot",
@@ -146,7 +185,11 @@
    "pathetic",
    "you stink",
    "worthless",
-   "ugly"
+   "ugly",
+   "rubbish",
+   "joke",
+   "waste of",
+   "could not build"
   ],
   "threaten": [
    "or else",
@@ -155,7 +198,11 @@
    "watch your back",
    "you will regret",
    "i will break your",
-   "threaten"
+   "threaten",
+   "you are dead",
+   "smash your",
+   "watch yourself",
+   "regret"
   ]
  },
  "negators": [
@@ -356,7 +403,12 @@
   "sat": "sit",
   "put": "put",
   "struck": "strike",
-  "bit": "bite"
+  "bit": "bite",
+  "swung": "swing",
+  "nicked": "nick",
+  "doused": "douse",
+  "poked": "poke",
+  "whacked": "whack"
  },
  "known": [
   "mind",
@@ -540,7 +592,10 @@
    "fetch",
    "lift",
    "pocket",
-   "scoop up"
+   "scoop up",
+   "nick",
+   "help myself to",
+   "pinch"
   ],
   "look": [
    "look at",
@@ -551,7 +606,8 @@
    "study",
    "observe",
    "peer at",
-   "describe"
+   "describe",
+   "see"
   ],
   "search": [
    "search",
@@ -561,7 +617,12 @@
    "dig through",
    "go through",
    "poke through",
-   "rummage"
+   "rummage",
+   "peek inside",
+   "peek in",
+   "see what is in",
+   "rifle through",
+   "rifle"
   ],
   "kick": [
    "kick",
@@ -593,7 +654,9 @@
    "blow out",
    "put out",
    "extinguish",
-   "pinch out"
+   "pinch out",
+   "get rid of",
+   "douse"
   ],
   "touch": [
    "touch",
@@ -602,17 +665,24 @@
    "pat",
    "rub",
    "tap",
-   "knock on"
+   "knock on",
+   "lay a hand on",
+   "poke",
+   "prod"
   ],
   "climb": [
    "climb",
    "climb up",
-   "scale"
+   "scale",
+   "scramble up",
+   "scramble"
   ],
   "sit": [
    "sit on",
    "sit",
-   "rest on"
+   "rest on",
+   "take a seat on",
+   "take a seat"
   ],
   "put": [
    "put",
@@ -638,7 +708,10 @@
    "break",
    "stab",
    "slap",
-   "fight"
+   "fight",
+   "whack",
+   "swing at",
+   "swing"
   ],
   "eat": [
    "eat",
@@ -654,7 +727,9 @@
   ],
   "listen": [
    "listen to",
-   "listen"
+   "listen",
+   "put my ear to",
+   "ear to"
   ],
   "talk": [
    "talk to",

@@ -39,6 +39,10 @@ Run it:
 | 11 Dec, #204 | cascade, **Qwen3-4B**, prompt v2 | **holdout** | **98/104 (94.2%)** | **3** | 1 | 1813 / 3361 ms |
 | 11 Dec, #204 | cascade, Qwen3-4B, prompt v2 | golden | 303/321 (94.4%) | 13 | 2 | 3 / 2995 ms |
 | 11 Dec, #204 | the same, consequential guesses checked first | holdout | 98/104 read right; 18 checked | **2** | 2 | 2191 / 3094 ms |
+| 11 Dec, #205 | rules, tables widened from golden misses | golden | 304/321 (94.7%) | 6 | 7 | 1.2 / 4.1 ms |
+| 11 Dec, #205 | rules, tables widened from golden misses | holdout | 60/104 (57.7%) | 7 | 33 | 1.4 / 5.7 ms |
+| 11 Dec, #205 | cascade, Qwen3-4B, wider tables | golden | 311/321 (96.9%) | 6 | 0 | 2 / 3090 ms |
+| 11 Dec, #205 | cascade, Qwen3-4B, wider tables | holdout | 96/104 (92.3%) | 5 | 1 | 1921 / 2607 ms |
 | 11 Dec, #203 | model alone, Qwen3-0.6B | holdout | 46/104 (44.2%) | 17 | 35 | 519 / 552 ms |
 | 11 Dec, #203 | model alone, Qwen3-1.7B | holdout | 69/104 (66.3%) | 10 | 19 | 1465 / 1914 ms |
 | 11 Dec, #203 | model alone, Qwen3-4B | holdout | 92/104 (88.5%) | 4 | 6 | 2225 / 3049 ms |
@@ -80,6 +84,29 @@ millisecond. Model sizes on disk: 0.6B 384 MB, 1.7B about 1.1 GB, 4B 2.3 GB.
 - **The result:** 4B on the holdout went from 90.4% to 94.2%, with 3 false accepts.
 - **Checking consequential guesses first** ("Do you mean to threaten him?") brings false accepts to 2,
   at the cost of a question on 18 of 104 lines.
+
+### Wider tables (#205): faster on known wording, no smarter
+
+About 60 phrases were added to the tables, all taken from the golden set's misses (douse, rifle
+through, well met, I'll pass, sounds good…). On the golden set the rules alone went from 77.3% to
+94.7%, and the cascade asked the model about 90 lines instead of 120. On the holdout the rules moved
+from 56.7% to 57.7%, and the 4B cascade from 94.2% to 92.3%. That drop is two lines whose model
+answers shifted because the prompt lists the verb phrases; it's within the noise.
+
+So hand-widened tables don't generalise. Their value is speed on wording that has been seen. The
+loop that pays: the model log (`user://ghost-model-log.jsonl`) shows what players actually type, the
+common lines go into the tables, and the model handles the long tail.
+
+### Speed on this M2 (llama-bench, Metal, Q4_K_M)
+
+| Model | Reads a prompt | Writes | Cold 1,500-token prompt | A 45-token answer |
+| --- | --- | --- | --- | --- |
+| Qwen3-0.6B | 1,911 tokens/s | 148 tokens/s | 0.8 s | 0.3 s |
+| Qwen3-1.7B | 769 tokens/s | 67 tokens/s | 2.0 s | 0.7 s |
+| Qwen3-4B | 304 tokens/s | 33 tokens/s | 4.9 s | 1.4 s |
+
+With the prefix cached, an answer costs about the writing time plus a fraction of a second. Writing
+dominates, so fewer output tokens would be the next speed lever (a shorter frame for talk lines).
 
 ### What the tuning changed (all from golden-set misses)
 

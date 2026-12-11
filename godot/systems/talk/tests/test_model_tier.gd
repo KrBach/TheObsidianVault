@@ -100,6 +100,6 @@ func test_the_console_shows_each_tier() -> void:
 	check(out.any(func(l): return "rules: command kick object=barrel manner=rough" in l), str(out))
 	check(out.any(func(l): return "model: off" in l), str(out))
 	b.use_model("http://127.0.0.1:1")
-	check(b.run("parse well met").any(func(l): return "not running" in l))
+	check(b.run("parse frobnicate the whatsit").any(func(l): return "not running" in l))
 	check("nothing answers" in b.run("model")[0])
 	check("off" in b.run("model off")[0])

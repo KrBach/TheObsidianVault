@@ -8,8 +8,8 @@
 # small = Qwen3-0.6B, medium = Qwen3-1.7B, large = Qwen3-4B (the default); all Apache-2.0, Q4_K_M.
 # Measured on an M2 (docs/parser-eval.md): 4B is the only size that cuts false accepts below the rules
 # alone, at 2-3 s an answer; 1.7B takes about 1 s; 0.6B misreads too often to use.
-# Needs llama.cpp (macOS: brew install llama.cpp). Models are cached by llama.cpp in
-# ~/Library/Caches/llama.cpp (macOS) or ~/.cache/llama.cpp, never in the repo.
+# Needs llama.cpp (macOS: brew install llama.cpp). Models are downloaded on first start into the
+# Hugging Face cache (~/.cache/huggingface/hub), never into the repo.
 set -e
 PORT=${GHOST_MODEL_PORT:-8091}
 case "${2:-large}" in

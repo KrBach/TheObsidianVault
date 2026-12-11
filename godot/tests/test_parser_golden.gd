@@ -5,7 +5,7 @@ extends "res://tests/test_case.gd"
 const Bench := preload("res://ghost/ghost_bench.gd")
 const Eval := preload("res://tools/eval_parser.gd")
 
-const FLOOR := {"golden": [0.77, 21], "golden-holdout": [0.56, 8]}  # accuracy at least, false accepts at most
+const FLOOR := {"golden": [0.94, 6], "golden-holdout": [0.57, 7]}  # accuracy at least, false accepts at most
 
 
 func test_rules_hold_their_floor() -> void:
