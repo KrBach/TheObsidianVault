@@ -1,0 +1,4 @@
+{
+ "mason": {"name": "the mason", "faction": "masons"},
+ "brass": {"name": "Brass", "faction": "", "values": {"law": 0.3, "good": 0.3, "industry": 0.8, "property": 1.0}}
+}

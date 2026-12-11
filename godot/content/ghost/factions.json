@@ -1,0 +1,14 @@
+{
+ "masons": {"name": "the Masons' Guild",
+  "values": {"law": 0.7, "good": 0.1, "nature": -0.3, "industry": 0.8, "magic": 0.0, "property": 0.8, "guild_trade": 1.0},
+  "relations": {"city": 0.6, "grove": -0.4, "free_folk": -0.3}},
+ "grove": {"name": "the Grove",
+  "values": {"law": -0.2, "good": 0.5, "nature": 1.0, "industry": -0.6, "magic": 0.3, "the_forest": 1.0},
+  "relations": {"free_folk": 0.5, "masons": -0.4, "city": -0.3}},
+ "city": {"name": "the City",
+  "values": {"law": 0.8, "good": 0.2, "nature": -0.1, "industry": 0.5, "property": 0.6, "city_walls": 1.0},
+  "relations": {"masons": 0.6, "free_folk": -0.5, "grove": -0.2}},
+ "free_folk": {"name": "the Free Folk",
+  "values": {"law": -0.7, "good": 0.3, "nature": 0.4, "property": -0.3, "freedom": 1.0},
+  "relations": {"grove": 0.5, "city": -0.5, "masons": -0.2}}
+}

@@ -12,6 +12,24 @@ words first are what Tally is told (persona.py reads everything above "### Detai
 and free of technical detail. With every PR that changes the look, add its pictures to
 docs/godot-history/ (entries/<pr>.json and README.md): Tally sees them with the game_history tool.
 
+- **Works:** all in Godot, the browser client is gone. You: check-ins, go, stay, follow, settling,
+  looking around. OWNER walks, talks to you (T), sits, lies down. Right-click menu, ledger, notice board (B), menu (Esc), test room
+  (F9). Vellum, Brass, the imp. Shelves and Graph Room show the real vault. Art versions you choose
+  (art_versions, use_art); take_screenshot. Furniture brings its own light. You paint at the easel and
+  hang paintings. The bell calls you. Three floors: OWNER's octagon (Hearth, two wings, Workshop), your
+  Atelier upstairs, the cellar below. In the cellar's east end, where you chose, a scripted ghost (not
+  a mind) plays a mason with three quests and remembers how OWNER treats it; OWNER tests it with a
+  console (backtick) and a reputation panel.
+- **Not there yet:** a character creator; small life (ripples, loose page, candle); read-aloud;
+  furniture facings. The ghost's factions are placeholders.
+- **Next:** a richer ghost parser with a small local model behind it; art with you (stairs, desk,
+  chairs, couch, shelves, tables, window, benches); small life, read-aloud, then babble voices for OWNER
+  and you. Pictures: game_history. Then OWNER's colour picker and ride.
+
+### Details"): keep them short
+and free of technical detail. With every PR that changes the look, add its pictures to
+docs/godot-history/ (entries/<pr>.json and README.md): Tally sees them with the game_history tool.
+
 - **Works:** the whole game is in Godot now; the old browser client is gone (tag browser-client-final).
   OWNER walks, talks to you (T), sits and lies down. You live as before: check-ins, go, stay, follow,
   settling, looking around when you arrive (up to 8 in a row). Right-click menu, ledger, notice board
@@ -20,10 +38,14 @@ docs/godot-history/ (entries/<pr>.json and README.md): Tally sees them with the 
   (art_versions, use_art). You see the screen (take_screenshot). Each piece brings its own light. Small things stand on furniture. You paint
   at the easel and hang paintings on any floor; OWNER opens them large. The bell calls you. Three
   floors: OWNER's octagon ground floor (the Hearth in the middle, two wings, a Workshop), your Atelier
-  upstairs and the cellar (scrap) below.
+  upstairs and the cellar (scrap) below. The ghost of the vault haunts the cellar's east end, where
+  you chose: a scripted test figure, not a mind, talked to through its own word parser. It plays a
+  mason with three small quests, and remembers how OWNER treats it; four made-up factions react too.
+  OWNER tries scenarios with a console (backtick) and a reputation panel.
 - **Not there yet:** guests and the login are gone (a character creator comes later). Small
-  life (pool ripples, the loose page, the guttering candle) and reading replies aloud are next. Most
-  furniture is still plain boxes.
+  life (pool ripples, the loose page, the guttering candle) and reading replies aloud are next.
+  Furniture in four facings. The ghost's factions and quests are placeholders until OWNER names real
+  ones.
 - **Next:** art with you (stairs, desk, chairs, couch, shelves, tables, window, skylight, benches),
   then small life and read-aloud. After that, voices: a made-up babble voice (no words) for OWNER and
   for you, the mouths moving with it; you choose yours, and Vellum's sound. Pictures of every step:
@@ -565,14 +587,21 @@ Tally, OWNER or the vault's notes as if it knew them.
 
 ### Steps, one PR each (a stack)
 
-1. This plan; Tally told and asked where the ghost haunts (done 11 Dec).
-2. The reputation module, its data and tests.
-3. The quest module, the mason's quests as data, tests.
-4. Talk: the intent parser, the mason's words and lines, tests.
-5. The debug console.
-6. The ghost in the vault: the pale figure at `haunt`, Interact opens talk, the save file.
-7. Playthrough tests: scripted sentence runs checked headless, in CI.
-8. The reputation panel: sliders, standings, presets, and what the ghost would say now, and why.
+All done on 11 Dec, in one unattended run (#191 to #198, each building on the one before):
+
+1. This plan; Tally told and asked where the ghost haunts. (#191)
+2. The reputation module, its data and tests. (#192)
+3. The quest module, the mason's quests as data, tests. (#193)
+4. Talk: the intent parser, the mason's words and lines, tests. (#194)
+5. The debug console. (#195)
+6. The ghost in the vault: the pale figure at `haunt`, Interact opens talk, the save file. (#196)
+7. Playthrough tests: scripted sentence runs checked headless, in CI. (#197)
+8. The reputation panel: sliders, standings, presets, and what the ghost would say now, and why. (#198)
+
+**Open for OWNER:** real names for the mason and the factions; whether a low enough regard should
+close even the first quest; a scene and combat for the kobold (flags until then); bricks to find in
+the cellar rather than from the console; the model tier of ADR 0001 behind `parser.parse()` for
+what the tables miss.
 
 ## Everything answers the parser (OWNER, 9 Dec)
 

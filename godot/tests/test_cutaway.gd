@@ -37,3 +37,15 @@ func test_walls_cut_away_around_everyone_on_the_floor() -> void:
 	v.tally["level"] = 1
 	check(not v._cut_at(11, 11, 56), "Tally upstairs: nothing cut for them here")
 	v.free()
+
+
+## The ghost of the vault is not hidden behind walls either (its floor only).
+func test_walls_cut_away_around_the_ghost() -> void:
+	var v = WorldView.new()
+	v.player.merge({"x": 40, "y": 40, "rx": 40.0, "ry": 40.0}, true)
+	v.tally.merge({"x": 40, "y": 30, "rx": 40.0, "ry": 30.0, "level": 0}, true)
+	v.ghost = {"kind": "ghost", "x": 10, "y": 10, "rx": 10.0, "ry": 10.0, "level": 0}
+	check(v._cut_at(11, 11, 56), "a wall in front of the ghost")
+	v.ghost["level"] = -1
+	check(not v._cut_at(11, 11, 56), "a ghost on another floor cuts nothing here")
+	v.free()

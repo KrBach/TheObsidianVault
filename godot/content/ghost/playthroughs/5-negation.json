@@ -1,0 +1,12 @@
+{"name": "Negation: a negated yes is a no, a negated give gives nothing",
+ "steps": [
+  {"say": "any work?"},
+  {"say": "I won't do it", "expect": {"intent": "refuse", "state": {"mason.bricks": "available"}}},
+  {"say": "any work?", "expect": {"state": {"mason.bricks": "offered"}}},
+  {"say": "I will not do that", "expect": {"intent": "refuse", "state": {"mason.bricks": "available"}}},
+  {"say": "any work?"},
+  {"say": "I'll do it", "expect": {"intent": "accept", "state": {"mason.bricks": "active"}}},
+  {"run": "give bricks 4"},
+  {"say": "don't give him the bricks", "expect": {"reply_has": "Then don't.", "carrying": {"bricks": 4}, "state": {"mason.bricks": "active"}}},
+  {"say": "here, take these bricks", "expect": {"carrying": {"bricks": 0}, "state": {"mason.bricks": "done"}}}
+ ]}

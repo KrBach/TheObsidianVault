@@ -1,0 +1,9 @@
+{
+ "pr": 198,
+ "date": "2026-12-11",
+ "title": "The ghost's reputation panel",
+ "what": "Right-click the ghost and choose Reputation… to see where you stand and change it on the spot: sliders for the axes, each faction's standing, and how well the mason knows you, plus presets like 'a feared reaver' or 'a loyal customer of a hated guild'. Beside them, what the ghost would say to you right now and why: your title, how much of the mason's opinion is his own and how much his guild's, what he has heard of you, and his replies, all tried without changing anything.",
+ "pictures": [
+  "pr198-reputation-panel.png"
+ ]
+}

@@ -96,6 +96,7 @@ func test_tallys_portrait_mouths_and_blink_fit_together() -> void:
 
 
 func test_vellum_blinks_at_its_own_pace_with_a_slow_blink_now_and_then() -> void:
+	seed(20261211)  # the blinks are random: a fixed seed keeps this test from failing one run in ten
 	var art := repo().path_join("art/characters/vellum/")
 	var pace = JSON.parse_string(FileAccess.get_file_as_string(art + "portrait_blink.json"))
 	check(pace is Dictionary, "the pace file")

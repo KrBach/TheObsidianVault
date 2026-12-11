@@ -24,6 +24,9 @@ const Screenshot := preload("res://ui/screenshot.gd")
 const QuitDialog := preload("res://ui/quit_dialog.gd")
 const PaintingView := preload("res://ui/painting_view.gd")
 const PerfReadout := preload("res://ui/perf_readout.gd")
+const GhostBench := preload("res://ghost/ghost_bench.gd")
+const ConsoleView := preload("res://systems/console/console_view.gd")
+const ReputationPanel := preload("res://ghost/reputation_panel.gd")
 const Bench := preload("res://bench.gd")
 const Residents := preload("res://world/residents.gd")
 const Floors := preload("res://world/floors.gd")
@@ -104,6 +107,11 @@ var _settings: PanelContainer  # ui/settings.gd, over the map while open
 var _settings_layer: CanvasLayer
 var _testroom: PanelContainer  # ui/testroom.gd, over the map while open
 var _testroom_layer: CanvasLayer
+var _console_layer: CanvasLayer  # the debug console (backtick): the ghost test bench's commands
+var _console: Control
+var _rep_layer: CanvasLayer  # the reputation panel (ghost/reputation_panel.gd)
+var _rep_panel: Control
+var ghost_bench  # ghost/ghost_bench.gd: the ghost's reputation, quests and talk, saved in user://ghost.json
 var _scale_layer: CanvasLayer  # ui/scale_room.gd, the grey-box room for the scale guide
 var _board: PanelContainer  # ui/board.gd, over the map while open
 var _board_layer: CanvasLayer
@@ -245,6 +253,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			_testroom_layer.visible = false
 			get_viewport().set_input_as_handled()
 		return  # the test room is open: the map waits
+	if _rep_layer and _rep_layer.visible:
+		if event.is_action_pressed("ui_cancel"):
+			_rep_layer.visible = false
+			get_viewport().set_input_as_handled()
+		return  # the reputation panel is open: the map waits
+	if _world and not _talking and event is InputEventKey and event.pressed and event.keycode == KEY_QUOTELEFT:
+		open_console()
+		get_viewport().set_input_as_handled()
+		return
 	if _world and not _talking and event is InputEventKey and event.pressed and event.keycode == KEY_F9:
 		open_testroom()
 		get_viewport().set_input_as_handled()
@@ -561,6 +578,21 @@ func _load_world() -> void:
 		_world.place_player(Vector2i(54, 25))
 		_world.step(1, 0)
 		_world.place_player(Vector2i(9, 2), -1)  # a few steps in, among the crates
+	if GameSettings.arg("scenario") in ["ghost", "console", "ghost_panel"]:  # the ghost test bench in the cellar's east end
+		_world.place_player(Vector2i(54, 25))
+		_world.step(1, 0)
+		_world.place_player(Vector2i(14, 7), -1)
+		if GameSettings.arg("scenario") == "ghost":  # Interact with the ghost, ask for work
+			_on_menu_opts(Menu.options(_world, Vector2i(_world.ghost["x"], _world.ghost["y"]))["opts"], 1)
+			await send("Do you have any work for me?")
+		elif GameSettings.arg("scenario") == "ghost_panel":  # the reputation panel, a feared reaver
+			bench().apply_preset("a feared reaver")
+			open_reputation_panel()
+		else:  # the console over it: a line to the ghost, the factions, why the hammer waits
+			open_console()
+			for line in ["say hello", "factions", "why mason.hammer"]:
+				_console.print_lines(["> " + line], "#8fa8c8")
+				_console.print_lines(bench().run(line))
 	if GameSettings.arg("scenario") == "bench":  # the frame budget (bench.gd): the Hearth, crowded
 		var full: Dictionary = _world.full
 		var rows: Array = full["map"].duplicate()
@@ -934,6 +966,9 @@ func talk_spots() -> Array:
 ## Interact (the right-click menu): the talk box becomes the word parser for that thing; what you
 ## type there goes to the scripted parser (vellum.py), never to Tally or a model. Vellum only, for now.
 func start_interact(what: String) -> void:
+	if what == "ghost":
+		_start_ghost_talk()
+		return
 	if _world == null or _res == null or what != "cat":
 		return
 	var n: String = _res.cat_name
@@ -946,6 +981,37 @@ func start_interact(what: String) -> void:
 	_line.visible = true
 	_line.grab_focus()
 	_show_hint()
+
+
+## Interact with the ghost: the talk box goes to the ghost's own parser (ghost/ghost_bench.gd, all in
+## the game: no server, no model). It is scripted and says so (Tally's request, 11 Dec).
+func _start_ghost_talk() -> void:
+	if _world == null or _world.ghost.is_empty():
+		return
+	_interact_with = "ghost"
+	_talking = true
+	_show_dialog({"name": "The ghost", "sprite": null})
+	say("[color=#a89a78]%s[/color]" % _escape("The ghost turns its pale face to you. (A scripted figure: it answers from its script, not a mind.)"))
+	_right.set_state("idle")
+	_line.placeholder_text = "Say something to the ghost (hello, any work?, what have you heard about me?…)"
+	_line.visible = true
+	_line.grab_focus()
+	_show_hint()
+
+
+## A line to the ghost: within talking range it answers as its current persona.
+func _talk_ghost(text: String) -> void:
+	say("[color=#b08a3a]>[/color] %s" % _escape(text))
+	var g: Dictionary = _world.ghost
+	var far: bool = int(g.get("level", 0)) != _world.shown or maxi(absi(_world.player["x"] - int(g["x"])), absi(_world.player["y"] - int(g["y"]))) > TALK_RANGE
+	if far:
+		say(_escape("The ghost is too far away to hear you. Walk closer."))
+		return
+	var r: Dictionary = bench().say(text)
+	say(_escape(str(r.get("reply", "..."))))
+	_world.ghost["persona"] = bench().persona
+	if _talking:
+		_line.grab_focus()
 
 
 ## Whether a menu choice would walk the owner away (or up from a seat): refused while talking.
@@ -961,7 +1027,7 @@ func _held_in_talk() -> void:
 	if now - _held_said < 4000:
 		return
 	_held_said = now
-	var who: String = (_res.cat_name.capitalize() if _res else "Vellum") if _interact_with == "cat" else "Tally"
+	var who: String = (_res.cat_name.capitalize() if _res else "Vellum") if _interact_with == "cat" else ("the ghost" if _interact_with == "ghost" else "Tally")
 	say("[color=#a89a78]You are talking with %s. Esc or Close ends the conversation; then you can walk.[/color]" % who)
 
 
@@ -983,6 +1049,10 @@ func send(text: String) -> void:
 	if _interact_with == "cat":
 		_line.clear()
 		await _parse_cat(text)
+		return
+	if _interact_with == "ghost":
+		_line.clear()
+		_talk_ghost(text)
 		return
 	_line.clear()
 	_busy = true
@@ -1324,6 +1394,10 @@ func _on_menu(i: int) -> void:
 			say(_escape("%s is %s%s." % [_res.cat_name.capitalize(), _res.doing_word(), (", " + _res.where_word()) if _res.where_word() != "" else ""]))
 		"look_imp":
 			say(_escape(_res.look_at_imp()))
+		"ghost_panel":
+			open_reputation_panel()
+		"look_ghost":
+			say(_escape("A pale, see-through figure hangs over the rubble, its hem trailing off into wisps. Today it thinks it is %s. (The ghost test bench: a scripted figure, not a mind. Backtick opens its console.)" % bench().persona_name()))
 		"look_brass":
 			say(_escape("Brass, the Artificer: a stocky clockmaker in a leather apron, goggles pushed up. " + _res.brass_text()))
 		"look_tally":
@@ -1818,6 +1892,58 @@ func open_scale_room() -> void:
 
 
 ## Open the test room (F9, or the game menu's "Test room"): judge a drop-in sprite.
+## The ghost test bench, made the first time something needs it.
+func bench():
+	if ghost_bench == null:  # test runs: a fresh ghost every time, never saved
+		ghost_bench = GhostBench.new(GhostBench.CONTENT, "" if GameSettings.testing else GhostBench.SAVE)
+		ghost_bench.on_panel = open_reputation_panel
+	return ghost_bench
+
+
+## The reputation panel: sliders, presets, and what the ghost would say now (the console's `panel`, or
+## the ghost's right-click menu). Esc closes it.
+func open_reputation_panel() -> void:
+	if _world == null:
+		return
+	if _rep_layer == null:
+		_rep_layer = CanvasLayer.new()
+		_rep_layer.layer = 6
+		add_child(_rep_layer)
+		var center := CenterContainer.new()
+		center.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_rep_layer.add_child(center)
+		_rep_panel = ReputationPanel.new(bench())
+		_rep_panel.theme = game_theme()
+		_rep_panel.closed.connect(func(): _rep_layer.visible = false)
+		center.add_child(_rep_panel)
+	else:
+		_rep_panel.refresh()
+	_rep_layer.visible = true
+
+
+## The debug console (backtick): set flags, quests, regard and standings, talk to the ghost from afar
+## (godot-plan.md "Reputation test bench"). Esc or backtick closes it.
+func open_console() -> void:
+	if _world == null:
+		return
+	if _console_layer == null:
+		_console_layer = CanvasLayer.new()
+		_console_layer.layer = 6
+		add_child(_console_layer)
+		var holder := MarginContainer.new()
+		holder.set_anchors_preset(Control.PRESET_TOP_WIDE)
+		holder.add_theme_constant_override("margin_left", 12)
+		holder.add_theme_constant_override("margin_top", 12)
+		_console_layer.add_child(holder)
+		_console = ConsoleView.new()
+		holder.add_child(_console)
+		_console.print_lines(["The ghost test bench. Type help for the commands."], "#a89a78")
+		_console.submitted.connect(func(line): _console.print_lines(bench().run(line)))
+		_console.closed.connect(func(): _console_layer.visible = false)
+	_console_layer.visible = true
+	_console.open()
+
+
 func open_testroom(id: String = "") -> void:
 	if _world == null:
 		return
@@ -1956,6 +2082,21 @@ func _start_residents(w: Dictionary) -> void:
 	_res.brass_set(w.get("brass_saved"))
 	_res.brass_step(now)
 	_world.residents = _res
+	_place_ghost(w)
+
+
+## The ghost of the vault (the reputation test bench): at Tally's named spot `haunt` (Tally, 11 Dec:
+## the cellar's east end), or there by default if the spot was never named.
+const GHOST_HAUNT := [15, 5, -1]
+
+
+func _place_ghost(w: Dictionary) -> void:
+	var at: Array = GHOST_HAUNT
+	for s in w.get("spots", []):
+		if s is Dictionary and s.get("id", "") == "haunt" and s.get("at") is Array:
+			at = [int(s["at"][0]), int(s["at"][1]), int(s.get("level", -1))]
+	_world.ghost = {"kind": "ghost", "x": at[0], "y": at[1], "rx": float(at[0]), "ry": float(at[1]), "level": at[2],
+		"moving": false, "persona": bench().persona}
 
 
 func _residents_life(delta: float) -> void:
