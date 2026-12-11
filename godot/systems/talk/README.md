@@ -44,3 +44,14 @@ ghost's content): names, affordances, and anything else the game wants to keep t
 
 It only understands. The ghost bench decides between command and talk (a hand-over to a person wins
 over taking, when you carry the thing), and acts the command out from things.json.
+
+## Between sentences (discourse.gd)
+
+`Discourse.new(parser)` sits between the player's line and the parsers:
+- `split(text)`: the actions in a line. ";", ". ", ", then", " then " always split; " and " splits only
+  when a verb follows ("pick up a brick and give it to him", but not "the bricks and the candle").
+- `resolve(text)`: it / this / that (alone) stand for the last thing; them / those / these (alone)
+  for the last things or items. "again" repeats the last action.
+- `answer_ask_back(text, has_verb, names_something)`: "the barrel" after "What do you want to kick?"
+  becomes "kick the barrel".
+- `note(command, talk, line, thing_name)`: the caller reports what each turn named.

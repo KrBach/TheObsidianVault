@@ -10,6 +10,7 @@ const Facts := preload("res://systems/quests/facts.gd")
 const Parser := preload("res://systems/talk/parser.gd")
 const Talk := preload("res://systems/talk/talk.gd")
 const Command := preload("res://systems/talk/command.gd")
+const Discourse := preload("res://systems/talk/discourse.gd")
 const Console := preload("res://systems/console/console.gd")
 
 const CONTENT := "res://content/ghost"
@@ -22,6 +23,7 @@ var facts
 var quests
 var parser
 var command  # commands at the things in view (things.json)
+var discourse  # pronouns, several actions in a line, answers to ask-backs
 var things: Dictionary = {}
 var talks: Dictionary = {}  # persona id -> Talk
 var personas: Dictionary = {}  # persona id -> its file's data
@@ -47,6 +49,7 @@ func _build() -> void:
 	var t = JSON.parse_string(FileAccess.get_file_as_string(tpath)) if FileAccess.file_exists(tpath) else null
 	things = t if t is Dictionary else {}
 	command = Command.new(parser, things)
+	discourse = Discourse.new(parser)
 	personas = {}
 	talks = {}
 	var dir := content_dir.path_join("personas")
@@ -64,16 +67,49 @@ func _build() -> void:
 ## The answer to a line typed at the ghost: a command at something in view ("kick the barrel", "pick
 ## up four bricks") is done and narrated; anything else is said to the ghost, as the current persona.
 ## The result's "command" holds the command parse when it was one.
+##
+## A line may hold several actions ("pick up four bricks and give them to the mason"): each is done in
+## turn and the answers joined. Pronouns stand for what was last named; "again" repeats.
 func say(text: String) -> Dictionary:
-	var c: Dictionary = command.parse(text)
-	if _is_command(c, text):
-		var r := act(c)
+	var parts: Array = discourse.split(text)
+	if parts.size() <= 1:
+		var one := _say_one(text)
 		save_state()
-		return r
-	if not talks.has(persona):
-		return {"reply": "...", "parse": {}, "deeds": [], "events": []}
-	var r: Dictionary = talks[persona].say(text)
+		return one
+	var all := {"reply": "", "parse": {}, "deeds": [], "events": [], "parts": []}
+	var replies := PackedStringArray()
+	for part in parts:
+		var r := _say_one(part)
+		replies.append(r["reply"])
+		all["deeds"].append_array(r["deeds"])
+		all["events"].append_array(r["events"])
+		all["parse"] = r["parse"]
+		if r.has("command"):
+			all["command"] = r["command"]
+		all["parts"].append(r.get("line", part))
+	all["reply"] = " ".join(replies)
 	save_state()
+	return all
+
+
+func _say_one(text: String) -> Dictionary:
+	var line: String = discourse.resolve(text)
+	var c: Dictionary = command.parse(line)
+	var answered: String = discourse.answer_ask_back(line, c["verb"] != "", c["object"] != "" or c["item"] != "")
+	if answered != line:
+		line = answered
+		c = command.parse(line)
+	var r: Dictionary
+	if _is_command(c, line):
+		r = act(c)
+		var id: String = c["object"] if c["object"] != "" else c["object2"]
+		discourse.note(c, {}, line, command.name_of(id) if id != "" else "")
+	elif talks.has(persona):
+		r = talks[persona].say(line)
+		discourse.note({}, r.get("parse", {}), line, "")
+	else:
+		r = {"reply": "...", "parse": {}, "deeds": [], "events": []}
+	r["line"] = line
 	return r
 
 
