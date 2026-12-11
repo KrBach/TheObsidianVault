@@ -46,6 +46,7 @@ Run it:
 | 11 Dec, #206 | cascade, Qwen3-1.7B, wider tables | holdout | 79/104 (76.0%) | 13 | 9 | 834 / 909 ms |
 | 11 Dec, #206 | the same, 6 similar examples picked per line | holdout | 81/104 (77.9%) | 14 | 8 | 1184 / 2159 ms |
 | 11 Dec, #206 | cascade, Qwen3-4B, 6 similar examples | holdout | 98/104 (94.2%) | 3 | 0 | 2470 / 4694 ms |
+| 11 Dec, #209 | cascade, Qwen3-1.7B distilled from 4B (MLX LoRA, no examples) | holdout | 77/104 (74.0%) | 20 | 2 | 649 / 856 ms |
 | 11 Dec, #207 | cascade, Qwen3-4B, one frame per route | holdout | 95/104 (91.3%) | 6 | 1 | **1216 / 1671 ms** |
 | 11 Dec, #207 | cascade, Qwen3-4B, one frame per route | golden | 310/321 (96.6%) | 7 | 0 | 2 / 2163 ms |
 | 11 Dec, #207 | cascade, Qwen3-1.7B, one frame per route | holdout | 79/104 (76.0%) | 15 | 5 | 854 / 1147 ms |
@@ -119,6 +120,27 @@ The model writes only what its route needs: a talk line has no objects or manner
 fields. Route comes first, then act. (Godot's JSON.stringify sorts keys by default, so before this the
 model wrote `act` before `route`, alphabetically.) With 4B the wait fell from 1.9 to 1.2 s at the
 median and from 2.6 to 1.7 s at p95, with accuracy within the noise (one line). It's the default now.
+
+### Distillation, first try (#209): not yet
+
+The 4B wrote 476 player lines for the cellar (none from the golden sets) and read each one; a LoRA on
+Qwen3-1.7B (MLX, 4-bit, 200 steps at batch 2, about 50 minutes on the M2) learned those readings
+without worked examples in its prompt. Validation loss fell from 3.9 to 0.06, so it learned the
+teacher's lines, but on the holdout it scored 74.0% with 20 false accepts, against 76.0% and 15 for the
+prompted 1.7B. It's faster (0.65 s at the median), because its prompt is shorter.
+
+Why it didn't carry over:
+- **The lines were wrong.** The generated lines are long and wordy; the holdout's misses are short
+  talk ("I'm in", "no chance", "absolutely", "have you heard of me"), which the student folds into
+  greet or ask_about. Training lines should look like what players type: the game's model log
+  (`user://ghost-model-log.jsonl`) is the right source once people play.
+- **No grammar.** `mlx_lm server` ignores the JSON schema, so the student could name topics that don't
+  exist ("fruits", "poem"). `check()` now drops topics, items and manners not in play (it had relied
+  on the grammar). To keep the grammar, fuse the adapter and serve it through llama.cpp.
+
+Tools: `scripts/ghost/distill.sh lines | label | train | serve` and `godot/tools/distill_data.gd`;
+`eval_parser.gd --no-examples` measures a trained model. Data and weights stay in
+`~/Library/Caches/ghost-models/distill`.
 
 ### Speed on this M2 (llama-bench, Metal, Q4_K_M)
 

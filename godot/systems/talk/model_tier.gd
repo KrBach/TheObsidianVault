@@ -67,6 +67,7 @@ var bank: Array = []  # [{text, frame}]: examples to pick from by similarity (co
 ## holdout it gained 2 lines for 1.7B and 4B alike, within the noise, for 0.4-0.5 s more per answer.
 var dynamic_k := 0
 var short_frames := true  # one frame per route (#207); false: the single all-fields frame
+var fixed_examples := true  # the worked examples in every prompt; false for a model trained on the task
 
 const STOP := ["the", "a", "an", "of", "to", "i", "you", "it", "that", "this", "my", "your", "is", "and",
 	"on", "in", "at", "for", "with", "me", "be", "do", "will", "can", "some", "his", "him"]
@@ -86,6 +87,8 @@ func available() -> bool:
 		return _healthy
 	_health_at = now
 	var r := _http(HTTPClient.METHOD_GET, "/health", "", 1500)
+	if r["code"] == 404:  # servers without /health (mlx_lm) still list their models
+		r = _http(HTTPClient.METHOD_GET, "/v1/models", "", 1500)
 	_healthy = r["code"] == 200
 	if _healthy and model_name == "":
 		var m := _http(HTTPClient.METHOD_GET, "/v1/models", "", 1500)
@@ -110,17 +113,25 @@ func understand(text: String, context: Dictionary) -> Dictionary:
 	if not data is Dictionary or data.get("choices", []).is_empty():
 		return {}
 	last_raw = str(data["choices"][0].get("message", {}).get("content", ""))
-	var raw = JSON.parse_string(last_raw)
+	var raw = JSON.parse_string(json_part(last_raw))
 	if not raw is Dictionary:
 		return {}
 	return check(raw, context)
+
+
+## The JSON object in an answer: as is, or the first {...} inside a fence or a sentence (servers without
+## grammar-constrained decoding, such as mlx_lm, may wrap it). check() still holds it to the game.
+static func json_part(text: String) -> String:
+	var a := text.find("{")
+	var b := text.rfind("}")
+	return text.substr(a, b - a + 1) if a >= 0 and b > a else text
 
 
 ## The request: a system prompt naming what is in view and what each act means, worked examples, the
 ## line, and a JSON schema whose enums are exactly the ids in play.
 func request(text: String, context: Dictionary) -> Dictionary:
 	var messages := [{"role": "system", "content": prompt(context)}]
-	for ex in EXAMPLES + pick_examples(text, dynamic_k):  # the fixed ones first: they stay cached
+	for ex in (EXAMPLES if fixed_examples else []) + pick_examples(text, dynamic_k):  # the fixed ones first: they stay cached
 		messages.append({"role": "user", "content": turn(ex[0], {})})
 		messages.append({"role": "assistant", "content": JSON.stringify(_full(ex[1]), "", false)})
 	messages.append({"role": "user", "content": turn(text, context.get("carrying", {}))})
@@ -269,6 +280,11 @@ func check(raw: Dictionary, context: Dictionary) -> Dictionary:
 		f["object"] = ""
 	if not things.has(f["object2"]):
 		f["object2"] = ""
+	# Names not in play are dropped too: the grammar keeps them out on llama.cpp, but not every server
+	# has one (mlx_lm ignores the schema and invented topics like "fruits").
+	for key in [["topic", "topics"], ["item", "items"], ["manner", "manners"]]:
+		if not context.get(key[1], {}).has(f[key[0]]):
+			f[key[0]] = ""
 	if f["route"] == "command":
 		if not verbs.has(f["act"]):
 			return _unplaced(f)
