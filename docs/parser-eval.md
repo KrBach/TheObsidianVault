@@ -36,6 +36,9 @@ Run it:
 | 11 Dec, #203 | cascade, Qwen3-1.7B | holdout | 76/104 (73.1%) | 11 | 12 | 855 / 1040 ms |
 | 11 Dec, #203 | cascade, Qwen3-4B | golden | 292/321 (91.0%) | 12 | 14 | 2 / 3043 ms |
 | 11 Dec, #203 | cascade, **Qwen3-4B** | **holdout** | **94/104 (90.4%)** | **4** | 3 | 2174 / 3039 ms |
+| 11 Dec, #204 | cascade, **Qwen3-4B**, prompt v2 | **holdout** | **98/104 (94.2%)** | **3** | 1 | 1813 / 3361 ms |
+| 11 Dec, #204 | cascade, Qwen3-4B, prompt v2 | golden | 303/321 (94.4%) | 13 | 2 | 3 / 2995 ms |
+| 11 Dec, #204 | the same, consequential guesses checked first | holdout | 98/104 read right; 18 checked | **2** | 2 | 2191 / 3094 ms |
 | 11 Dec, #203 | model alone, Qwen3-0.6B | holdout | 46/104 (44.2%) | 17 | 35 | 519 / 552 ms |
 | 11 Dec, #203 | model alone, Qwen3-1.7B | holdout | 69/104 (66.3%) | 10 | 19 | 1465 / 1914 ms |
 | 11 Dec, #203 | model alone, Qwen3-4B | holdout | 92/104 (88.5%) | 4 | 6 | 2225 / 3049 ms |
@@ -62,6 +65,21 @@ millisecond. Model sizes on disk: 0.6B 384 MB, 1.7B about 1.1 GB, 4B 2.3 GB.
 - **Latency.** Only lines the rules aren't sure of wait for the model: 35% of the golden set and 55%
   of the holdout. A 1.7B answer takes about 1 s here, a 4B answer about 2-3 s. In the game the ghost
   thinks on a thread, so nothing freezes; the talk box says the ghost is thinking.
+
+### Prompt v2 and determinism (#204)
+
+- **Two identical runs once disagreed** (90.4% and 78.8%). No request failed outright, but what the
+  player carries sat in the system prompt, so the cached prefix broke whenever the pockets changed.
+  Everything after that point (all the worked examples) had to be recomputed, and a cold 4B prompt
+  takes long enough to hit the timeout. The tier then stepped aside for 15 s, and those lines got the
+  rules' answer.
+- **Prompt v2** keeps the long prefix fixed and sends what changes last, as JSON: `{"carrying": "4
+  bricks", "line": "…"}`. The line is now plainly a string of data. The timeout is 15 s, and every
+  report counts failed requests: none in any v2 run. Runs with the cache are identical from one to the
+  next.
+- **The result:** 4B on the holdout went from 90.4% to 94.2%, with 3 false accepts.
+- **Checking consequential guesses first** ("Do you mean to threaten him?") brings false accepts to 2,
+  at the cost of a question on 18 of 104 lines.
 
 ### What the tuning changed (all from golden-set misses)
 

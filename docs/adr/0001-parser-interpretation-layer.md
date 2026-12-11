@@ -180,6 +180,8 @@ On the held-out phrases, on an M2 (full table in [parser-eval.md](../parser-eval
 | Cascade with Qwen3-0.6B | 70.2% | 12 | about 0.5 s |
 | Cascade with Qwen3-1.7B | 73.1% | 11 | about 1 s |
 | Cascade with Qwen3-4B | 90.4% | 4 | 2-3 s |
+| Cascade with Qwen3-4B, prompt v2 (what changes goes last) | 94.2% | 3 | 2-3 s |
+| The same, consequential guesses checked first | 94.2% read right | 2 | 2-3 s |
 
 What this changes:
 
@@ -192,6 +194,10 @@ What this changes:
 - **The gate is "unexplained words",** not a margin: each meaningful word the rules' reading leaves
   unexplained costs 0.7 of its confidence, and the model is asked under 0.75. Model answers must name
   only objects the line names (grounding), and when both tiers agree, the rules' frame stands.
+- **Keep the prompt's prefix fixed.** What changes from line to line goes in the last message, so the
+  server's cached prefix holds. Otherwise cold prompts time out, and the answers stop being repeatable.
+- **Consequential guesses are confirmed.** When only the model reads a line as a threat, an insult,
+  an attack, a yes, a no or a hand-over, the game asks first.
 - **The shipped game's open question moves.** It is no longer whether a small model helps (4B does,
   a lot) but whether a 2.3 GB model at 2-3 s an answer is acceptable on the players' machines, or
   whether distilling 4B's answers into 1.7B closes the gap. The model log

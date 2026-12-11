@@ -17,7 +17,7 @@ extends RefCounted
 ##           manners: {manner: [words]}, carrying: {item: n}}
 ## It blocks while the model answers (0.3 to 2 s on an M2); the game calls it from a thread.
 
-const TIMEOUT_MS := 8000
+const TIMEOUT_MS := 15000  # a cold prompt (nothing cached yet) takes a 4B model several seconds
 const HEALTH_EVERY_MS := 15000
 
 ## What each talk act means, for the prompt. Acts the game adds without a line here get their phrases.
@@ -60,6 +60,8 @@ var _healthy := false
 var _health_at := -HEALTH_EVERY_MS
 var last_ms := 0.0  # how long the last answer took
 var last_raw := ""  # the model's last raw answer, for the console and the distillation log
+var cache_prompt := true  # reuse the server's cached prompt prefix (the long, unchanging part)
+var failures := 0  # requests that failed or timed out: each makes the tier step aside for a while
 
 
 func _init(server_url: String = "http://127.0.0.1:8091") -> void:
@@ -93,6 +95,8 @@ func understand(text: String, context: Dictionary) -> Dictionary:
 	last_ms = (Time.get_ticks_usec() - t0) / 1000.0
 	if r["code"] != 200:
 		_healthy = false
+		_health_at = Time.get_ticks_msec()
+		failures += 1
 		return {}
 	var data = JSON.parse_string(r["body"])
 	if not data is Dictionary or data.get("choices", []).is_empty():
@@ -109,12 +113,19 @@ func understand(text: String, context: Dictionary) -> Dictionary:
 func request(text: String, context: Dictionary) -> Dictionary:
 	var messages := [{"role": "system", "content": prompt(context)}]
 	for ex in EXAMPLES:
-		messages.append({"role": "user", "content": ex[0]})
+		messages.append({"role": "user", "content": turn(ex[0], {})})
 		messages.append({"role": "assistant", "content": JSON.stringify(_full(ex[1]))})
-	messages.append({"role": "user", "content": text})
-	return {"messages": messages, "temperature": 0, "max_tokens": 120, "cache_prompt": true,
+	messages.append({"role": "user", "content": turn(text, context.get("carrying", {}))})
+	return {"messages": messages, "temperature": 0, "max_tokens": 120, "cache_prompt": cache_prompt,
 		"chat_template_kwargs": {"enable_thinking": false},
 		"response_format": {"type": "json_schema", "json_schema": {"name": "frame", "schema": schema(context)}}}
+
+
+## The user turn: what changes from line to line, last, so the long prefix before it stays cached on
+## the server. The line is a JSON string: plainly data.
+static func turn(text: String, carrying: Dictionary) -> String:
+	var have := ", ".join(carrying.keys().map(func(k): return "%d %s" % [carrying[k], k])) if not carrying.is_empty() else "nothing"
+	return JSON.stringify({"carrying": have, "line": text})
 
 
 func prompt(context: Dictionary) -> String:
@@ -134,8 +145,7 @@ func prompt(context: Dictionary) -> String:
 		lines.append("- %s: %s" % [a, ACT_MEANS.get(a, ", ".join(context["intents"][a].slice(0, 4)))])
 	var topics: Array = context.get("topics", {}).keys()
 	lines.append("\nTopics for ask_about: %s." % ", ".join(topics))
-	var carrying: Dictionary = context.get("carrying", {})
-	lines.append("The player carries: %s." % (", ".join(carrying.keys().map(func(k): return "%d %s" % [carrying[k], k])) if not carrying.is_empty() else "nothing"))
+	lines.append("Each message gives what the player carries and the line they typed, as JSON.")
 	lines.append("\nFields: object is the thing acted on (none if none); object2 a second thing after on, in, at, from; item something carried that moves (put, throw, give); quantity how many (0 if not said, -1 for all); negated true only if the player says they will NOT do it; manner how (gentle, rough, quick, slow, quiet or none); topic for ask_about.")
 	return "\n".join(lines)
 

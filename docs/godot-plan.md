@@ -18,11 +18,11 @@ docs/godot-history/ (entries/<pr>.json and README.md): Tally sees them with the 
   (art_versions, use_art); take_screenshot. Furniture brings its own light. You paint at the easel and
   hang paintings. The bell calls you. Three floors: OWNER's octagon (Hearth, two wings, Workshop), your
   Atelier upstairs, the cellar below. In the cellar's east end, where you chose, a scripted ghost (not
-  a mind) plays a mason with three quests and remembers how OWNER treats it; OWNER tests it with a
-  console (backtick) and a reputation panel.
+  a mind) plays a mason with three quests and remembers how OWNER treats it. Its parser reads commands
+  and talk, and asks a small local model only when unsure; console (backtick), reputation panel.
 - **Not there yet:** a character creator; small life (ripples, loose page, candle); read-aloud;
   furniture facings. The ghost's factions are placeholders.
-- **Next:** a richer ghost parser with a small local model behind it; art with you (stairs, desk,
+- **Next:** art with you (stairs, desk,
   chairs, couch, shelves, tables, window, benches); small life, read-aloud, then babble voices for OWNER
   and you. Pictures: game_history. Then OWNER's colour picker and ride.
 
