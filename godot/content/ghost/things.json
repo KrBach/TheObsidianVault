@@ -1,0 +1,335 @@
+{
+ "_note": "What is in view at the ghost's corner of the cellar (placeholders). names: what the player may call it (longest match wins); affordances: the verbs it takes; on: what each verb does (say: narration; a manner key such as 'rough' or 'gentle' replaces say when that manner is used; give: items into your pockets, 'qty' for the amount asked; max: most you can carry; set: flags; deed: a reputation deed; witness: who sees it). Verbs without an 'on' entry get the default line. _around: what a verb does with no thing named (look around, listen).",
+ "brick_heap": {
+  "names": [
+   "brick heap",
+   "heap of bricks",
+   "pile of bricks",
+   "brick pile",
+   "heap",
+   "pile",
+   "bricks",
+   "brick",
+   "rubble"
+  ],
+  "affordances": [
+   "look",
+   "take",
+   "search",
+   "kick",
+   "touch",
+   "climb"
+  ],
+  "on": {
+   "look": {
+    "say": [
+     "A heap of old bricks, fired red and chipped. Plenty of good ones in it."
+    ]
+   },
+   "take": {
+    "give": {
+     "bricks": "qty"
+    },
+    "max": 8,
+    "say": [
+     "You pick {n} {item_word} out of the heap."
+    ],
+    "full": [
+     "Your arms are full: you can't carry more than 8."
+    ]
+   },
+   "search": {
+    "say": [
+     "You dig through the heap. Bricks, mortar dust, a bent nail. Nothing else."
+    ]
+   },
+   "kick": {
+    "say": [
+     "You kick the heap. A brick slides off and bruises your toe."
+    ],
+    "rough": [
+     "You kick the heap hard. Half of it slides onto your feet."
+    ]
+   },
+   "climb": {
+    "say": [
+     "You scramble up the heap and slide back down in a shower of dust."
+    ]
+   }
+  }
+ },
+ "barrel": {
+  "names": [
+   "barrel",
+   "barrels",
+   "cask",
+   "keg"
+  ],
+  "affordances": [
+   "look",
+   "open",
+   "kick",
+   "push",
+   "search",
+   "touch",
+   "smell",
+   "sit"
+  ],
+  "on": {
+   "look": {
+    "say": [
+     "Iron-hooped barrels, dark with damp."
+    ]
+   },
+   "open": {
+    "say": [
+     "You pry the lid up. It's full of old nails, rusted together."
+    ]
+   },
+   "smell": {
+    "say": [
+     "Vinegar, and something older under it."
+    ]
+   },
+   "kick": {
+    "say": [
+     "The barrel booms hollowly. Somewhere a rat stops moving."
+    ]
+   },
+   "push": {
+    "say": [
+     "It rocks, heavy, and settles back."
+    ]
+   }
+  }
+ },
+ "crate": {
+  "names": [
+   "crate",
+   "crates",
+   "box",
+   "boxes"
+  ],
+  "affordances": [
+   "look",
+   "open",
+   "kick",
+   "push",
+   "search",
+   "sit",
+   "touch",
+   "climb"
+  ],
+  "on": {
+   "look": {
+    "say": [
+     "Plank crates nobody has opened in years."
+    ]
+   },
+   "open": {
+    "say": [
+     "The lid comes up with a shriek of nails. Straw, and broken crockery."
+    ]
+   },
+   "search": {
+    "say": [
+     "Straw and crockery shards. Nothing worth keeping."
+    ]
+   },
+   "sit": {
+    "say": [
+     "You sit on a crate. It creaks but holds."
+    ]
+   }
+  }
+ },
+ "column": {
+  "names": [
+   "stone column",
+   "column",
+   "columns",
+   "pillar",
+   "pillars"
+  ],
+  "affordances": [
+   "look",
+   "touch",
+   "kick",
+   "climb",
+   "listen"
+  ],
+  "on": {
+   "look": {
+    "say": [
+     "A squat stone column holding the vault up. Every course is level. The mason approves."
+    ]
+   },
+   "touch": {
+    "say": [
+     "Cold stone, perfectly dressed."
+    ]
+   },
+   "listen": {
+    "say": [
+     "You put your ear to it. The whole vault hums faintly above you."
+    ]
+   },
+   "climb": {
+    "say": [
+     "There's nothing to hold on to."
+    ]
+   }
+  }
+ },
+ "candle": {
+  "names": [
+   "candle",
+   "candles",
+   "flame"
+  ],
+  "affordances": [
+   "look",
+   "light",
+   "snuff",
+   "take",
+   "touch",
+   "smell",
+   "eat"
+  ],
+  "on": {
+   "look": {
+    "say": [
+     "A stub of tallow candle, guttering."
+    ]
+   },
+   "light": {
+    "say": [
+     "It's already lit."
+    ]
+   },
+   "snuff": {
+    "say": [
+     "You pinch the flame out. The corner goes dark, and the ghost glows a little brighter for it."
+    ],
+    "set": {
+     "candle_out": true
+    }
+   },
+   "take": {
+    "say": [
+     "You'd rather leave the light where it is."
+    ]
+   },
+   "touch": {
+    "say": [
+     "Ow. It's lit."
+    ]
+   },
+   "eat": {
+    "say": [
+     "Tallow. You reconsider."
+    ]
+   }
+  }
+ },
+ "wall": {
+  "names": [
+   "new wall",
+   "his wall",
+   "wall",
+   "walls",
+   "masonry"
+  ],
+  "affordances": [
+   "look",
+   "touch",
+   "kick",
+   "attack",
+   "climb",
+   "listen"
+  ],
+  "on": {
+   "look": {
+    "say": [
+     "The mason's wall: square stones, tight joints. It wants a few more courses."
+    ]
+   },
+   "touch": {
+    "say": [
+     "The mortar is still a little damp."
+    ]
+   },
+   "kick": {
+    "say": [
+     "You kick the wall. It doesn't care. The mason does."
+    ],
+    "deed": "harm_guild",
+    "witness": "mason"
+   },
+   "attack": {
+    "say": [
+     "You strike the new wall. A joint cracks."
+    ],
+    "deed": "harm_guild",
+    "witness": "mason"
+   }
+  }
+ },
+ "ghost": {
+  "names": [
+   "the mason",
+   "old man",
+   "ghost",
+   "mason",
+   "spirit",
+   "him"
+  ],
+  "person": "mason",
+  "affordances": [
+   "look",
+   "talk",
+   "touch",
+   "attack",
+   "listen",
+   "smell"
+  ],
+  "on": {
+   "look": {
+    "say": [
+     "A pale, see-through figure in a mason's apron, hovering over the rubble."
+    ]
+   },
+   "touch": {
+    "say": [
+     "Your hand passes through him, cold as well water."
+    ],
+    "gentle": [
+     "You reach out gently. Your fingers pass through him like mist; he almost smiles."
+    ]
+   },
+   "attack": {
+    "say": [
+     "Your fist passes straight through him. He looks at you, unimpressed."
+    ],
+    "deed": "threaten",
+    "witness": "mason"
+   },
+   "smell": {
+    "say": [
+     "Stone dust and old candle smoke."
+    ]
+   },
+   "listen": {
+    "say": [
+     "Under his breath he's counting courses: forty-one, forty-two..."
+    ]
+   }
+  }
+ },
+ "_around": {
+  "look": "The cellar's east end: a heap of old bricks, barrels and crates, a guttering candle, a half-built wall, and the pale shape of the ghost.",
+  "listen": "Dripping water somewhere, and the ghost counting courses under his breath.",
+  "smell": "Damp stone, old tallow, and mortar dust.",
+  "sit": "You sit on the cold flagstones for a while."
+ }
+}

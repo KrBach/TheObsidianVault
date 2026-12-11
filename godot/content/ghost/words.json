@@ -340,7 +340,23 @@
   "people": "person",
   "mice": "mouse",
   "ok": "ok",
-  "okay": "okay"
+  "okay": "okay",
+  "picked": "pick",
+  "picking": "pick",
+  "grabbed": "grab",
+  "kicked": "kick",
+  "pushed": "push",
+  "opened": "open",
+  "lit": "light",
+  "threw": "throw",
+  "thrown": "throw",
+  "ate": "eat",
+  "eaten": "eat",
+  "hit": "hit",
+  "sat": "sit",
+  "put": "put",
+  "struck": "strike",
+  "bit": "bite"
  },
  "known": [
   "mind",
@@ -474,6 +490,226 @@
   "nope",
   "yeah",
   "sure",
-  "okay"
+  "okay",
+  "hear",
+  "near",
+  "dear",
+  "bear",
+  "wear",
+  "tear",
+  "pear",
+  "read",
+  "seed",
+  "feed",
+  "heat",
+  "such",
+  "stay",
+  "play",
+  "pray",
+  "ways",
+  "wait",
+  "cold",
+  "gold",
+  "bold",
+  "sold",
+  "fold",
+  "lick",
+  "sick",
+  "pick",
+  "tick",
+  "line",
+  "nine",
+  "pine",
+  "wine",
+  "care",
+  "fair",
+  "hair",
+  "pair",
+  "rare",
+  "bare",
+  "dare"
+ ],
+ "verbs": {
+  "take": [
+   "take",
+   "pick up",
+   "grab",
+   "get",
+   "collect",
+   "gather",
+   "fetch",
+   "lift",
+   "pocket",
+   "scoop up"
+  ],
+  "look": [
+   "look at",
+   "examine",
+   "inspect",
+   "look",
+   "check",
+   "study",
+   "observe",
+   "peer at",
+   "describe"
+  ],
+  "search": [
+   "search",
+   "rummage through",
+   "look inside",
+   "look in",
+   "dig through",
+   "go through",
+   "poke through",
+   "rummage"
+  ],
+  "kick": [
+   "kick",
+   "boot"
+  ],
+  "push": [
+   "push",
+   "shove",
+   "move",
+   "roll",
+   "nudge",
+   "tip over"
+  ],
+  "open": [
+   "open",
+   "pry open",
+   "crack open",
+   "lift lid"
+  ],
+  "light": [
+   "light",
+   "ignite",
+   "kindle",
+   "set fire to",
+   "burn"
+  ],
+  "snuff": [
+   "snuff",
+   "blow out",
+   "put out",
+   "extinguish",
+   "pinch out"
+  ],
+  "touch": [
+   "touch",
+   "feel",
+   "stroke",
+   "pat",
+   "rub",
+   "tap",
+   "knock on"
+  ],
+  "climb": [
+   "climb",
+   "climb up",
+   "scale"
+  ],
+  "sit": [
+   "sit on",
+   "sit",
+   "rest on"
+  ],
+  "put": [
+   "put",
+   "place",
+   "set down",
+   "drop",
+   "lay",
+   "stack"
+  ],
+  "throw": [
+   "throw",
+   "toss",
+   "hurl",
+   "fling",
+   "chuck"
+  ],
+  "attack": [
+   "attack",
+   "hit",
+   "punch",
+   "strike",
+   "smash",
+   "break",
+   "stab",
+   "slap",
+   "fight"
+  ],
+  "eat": [
+   "eat",
+   "lick",
+   "bite",
+   "taste",
+   "chew",
+   "nibble"
+  ],
+  "smell": [
+   "smell",
+   "sniff"
+  ],
+  "listen": [
+   "listen to",
+   "listen"
+  ],
+  "talk": [
+   "talk to",
+   "speak to",
+   "speak with",
+   "chat with"
+  ]
+ },
+ "manners": {
+  "gentle": [
+   "gently",
+   "carefully",
+   "softly",
+   "tenderly",
+   "lightly"
+  ],
+  "rough": [
+   "roughly",
+   "hard",
+   "violently",
+   "angrily",
+   "brutally",
+   "fiercely"
+  ],
+  "quick": [
+   "quickly",
+   "fast",
+   "hastily",
+   "hurriedly"
+  ],
+  "slow": [
+   "slowly",
+   "patiently"
+  ],
+  "quiet": [
+   "quietly",
+   "silently",
+   "stealthily",
+   "sneakily"
+  ]
+ },
+ "preps": [
+  "on",
+  "onto",
+  "in",
+  "into",
+  "to",
+  "at",
+  "with",
+  "under",
+  "from",
+  "off",
+  "inside",
+  "behind",
+  "beside",
+  "against"
  ]
 }

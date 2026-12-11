@@ -74,6 +74,24 @@ func _build_vocab() -> void:
 		add.call(str(w), false)
 	for w in QUESTION_WORDS + QUANTITY_WORDS.keys():
 		add.call(w, false)
+	for verb in words.get("verbs", {}):
+		add.call(verb, true)
+		for phrase in words["verbs"][verb]:
+			add.call(str(phrase), true)
+	for m in words.get("manners", {}):
+		for w in words["manners"][m]:
+			add.call(str(w), true)
+	for w in words.get("preps", []):
+		add.call(str(w), false)
+
+
+## Teaches the parser words from outside its tables (the names of things in view). Content words may
+## become the target of a mended typo.
+func learn(text: String, is_content: bool = true) -> void:
+	for w in text.split(" ", false):
+		vocab[w] = true
+		if is_content and w.length() >= 4:
+			content[w] = true
 
 
 static func load_words(path: String) -> Dictionary:
@@ -208,7 +226,7 @@ func parse(text: String) -> Dictionary:
 		"corrected": fixes, "question": _is_question(text, all), "polite": Array(all).any(func(w): return w in POLITE)}
 	if all.is_empty():
 		return res
-	_quantity(res, all)
+	res["quantity"] = quantity_of(all)
 	var ignore: Array = words.get("ignore", [])
 	var kept := PackedStringArray()
 	for w in all:
@@ -274,7 +292,7 @@ func _details(res: Dictionary, kept: PackedStringArray) -> void:
 
 ## How many: a number (4, four), a word for an amount (both, a couple, a few, a dozen), all, or "a" /
 ## "an" / "one" straight before an item (one brick). The first found counts.
-func _quantity(res: Dictionary, all: PackedStringArray) -> void:
+func quantity_of(all: PackedStringArray):
 	var items := {}
 	for item in words.get("items", {}):
 		for w in words["items"][item]:
@@ -282,20 +300,16 @@ func _quantity(res: Dictionary, all: PackedStringArray) -> void:
 	for i in all.size():
 		var w := all[i]
 		if w.is_valid_int():
-			res["quantity"] = int(w)
-			return
+			return int(w)
 		if words.get("numbers", {}).has(w):
-			res["quantity"] = int(words["numbers"][w])
-			return
+			return int(words["numbers"][w])
 		if QUANTITY_WORDS.has(w):
-			res["quantity"] = QUANTITY_WORDS[w]
-			return
+			return QUANTITY_WORDS[w]
 		if w in ALL_WORDS:
-			res["quantity"] = "all"
-			return
+			return "all"
 		if w in ["a", "an"] and i + 1 < all.size() and items.has(all[i + 1]):
-			res["quantity"] = 1
-			return
+			return 1
+	return null
 
 
 ## A question: it ends with "?" or starts with a question word ("do you have", "what about").
