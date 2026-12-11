@@ -1,0 +1,19 @@
+{
+ "mercy": {"good": 1.0},
+ "cruelty": {"good": -1.0},
+ "order": {"law": 1.0},
+ "disorder": {"law": -1.0},
+ "nature": {"nature": 1.0},
+ "industry": {"industry": 1.0},
+ "magic": {"magic": 1.0},
+ "kindness": {"good": 0.5},
+ "rudeness": {"good": -0.3},
+ "menace": {"good": -0.6, "law": -0.3},
+ "generosity": {"good": 0.6},
+ "work": {"industry": 0.5, "guild_trade": 0.5},
+ "protect_property": {"property": 1.0},
+ "theft": {"law": -1.0, "property": -1.0},
+ "trade": {"property": 0.5, "industry": 0.3},
+ "craft": {"industry": 1.0},
+ "guild_trade": {"guild_trade": 1.0}
+}

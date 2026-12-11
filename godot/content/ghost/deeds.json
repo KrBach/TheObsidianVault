@@ -1,0 +1,16 @@
+{
+ "greet": {"size": 1, "tags": {"kindness": 0.2}, "regard": 1},
+ "praise": {"size": 2, "tags": {"kindness": 1}, "regard": 4},
+ "talk_down": {"size": 2, "tags": {"rudeness": 1}, "regard": -6},
+ "insult": {"size": 3, "tags": {"rudeness": 1.5}, "regard": -10},
+ "threaten": {"size": 4, "tags": {"menace": 1}, "regard": -15},
+ "give_gift": {"size": 3, "tags": {"generosity": 1}, "regard": 5},
+ "bricks_delivered": {"size": 5, "tags": {"work": 1}, "regard": 8},
+ "kobold_killed": {"size": 10, "tags": {"order": 1, "protect_property": 1, "cruelty": 0.3}},
+ "kobold_spared": {"size": 10, "tags": {"mercy": 1, "disorder": 0.6, "nature": 0.3}},
+ "hammer_stolen": {"size": 8, "tags": {"theft": 1}, "factions": {"masons": 4}},
+ "hammer_traded": {"size": 5, "tags": {"trade": 1}},
+ "hammer_replica": {"size": 5, "tags": {"craft": 1}},
+ "help_guild": {"size": 5, "tags": {"guild_trade": 1}, "factions": {"masons": 10}},
+ "harm_guild": {"size": 5, "tags": {"guild_trade": -1}, "factions": {"masons": -10}}
+}

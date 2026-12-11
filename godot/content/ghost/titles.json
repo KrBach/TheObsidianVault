@@ -1,0 +1,21 @@
+{
+ "adjectives": [
+  {"word": "unremarkable", "law": 0.0, "good": 0.0, "hearsay": "quiet"},
+  {"word": "steadfast", "law": 0.7, "good": 0.3, "hearsay": "dependable"},
+  {"word": "peaceful", "law": 0.3, "good": 0.7, "hearsay": "calm"},
+  {"word": "ruthless", "law": 0.3, "good": -0.7, "hearsay": "cold"},
+  {"word": "reckless", "law": -0.7, "good": 0.0, "hearsay": "wild"},
+  {"word": "free-spirited", "law": -0.6, "good": 0.5, "hearsay": "carefree"},
+  {"word": "cunning", "law": -0.4, "good": -0.5, "hearsay": "sly"}
+ ],
+ "nouns": [
+  {"word": "wanderer", "good": 0.0, "camp": "", "hearsay": "keep to yourself"},
+  {"word": "protector", "good": 0.7, "camp": "industry", "hearsay": "like to defend the helpless"},
+  {"word": "warden", "good": 0.5, "camp": "nature", "hearsay": "look after wild things"},
+  {"word": "sage", "good": 0.4, "camp": "magic", "hearsay": "know things you shouldn't"},
+  {"word": "tinkerer", "good": 0.1, "camp": "industry", "hearsay": "can't leave a mechanism alone"},
+  {"word": "poacher", "good": -0.4, "camp": "nature", "hearsay": "take what the woods won't give"},
+  {"word": "reaver", "good": -0.6, "camp": "industry", "hearsay": "break what others build"},
+  {"word": "hexer", "good": -0.5, "camp": "magic", "hearsay": "curse those who cross you"}
+ ]
+}
