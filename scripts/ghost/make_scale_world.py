@@ -133,10 +133,47 @@ ITEMS = [("coins", ["coin", "coins", "gold"]), ("rope_coil", ["rope"]), ("key", 
          ("herbs", ["herbs"]), ("salt", ["salt"]), ("bandage", ["bandage"]), ("flute", ["flute"]), ("dice", ["dice"]), ("whetstone", ["whetstone"]), ("quill", ["quill"]),
          ("candle_stub", ["candle stub"]), ("amulet", ["amulet", "charm"])]
 AXES = ["honesty", "kindness", "respect", "lawfulness", "piety", "courage", "generosity", "loyalty", "humility", "patience"]
+# Levels 5-6 (#211): generated things (material + noun), more factions with alliances and rivalries,
+# more talk acts and axes. No word of a generated name may be a cellar word, or holdout lines would turn
+# ambiguous ("kick the barrel" against a "brass barrel").
+MATERIALS = ["gilt", "oaken", "iron", "copper", "bone", "ivory", "silver", "glass", "clay", "jade", "tin", "ebony",
+             "marble", "bronze", "slate", "amber", "pewter", "cedar", "granite", "coral"]
+NOUNS = ["lantern", "bench", "anvil", "chest", "bell", "cage", "urn", "statue", "mirror", "table", "door", "lever",
+         "coffin", "globe", "throne", "totem", "chain", "bucket", "lockbox", "hourglass", "shrine", "harp", "kiln",
+         "gong", "easel", "banner", "trapdoor", "ladder", "cauldron", "fountain"]
+NOUN_VERBS = {"lantern": ["look", "take", "light"], "bench": ["look", "sit", "push"], "anvil": ["look", "touch", "ring"],
+              "chest": ["look", "open", "search"], "bell": ["look", "ring", "listen"], "cage": ["look", "open", "kick"],
+              "urn": ["look", "open", "smell"], "statue": ["look", "touch", "pray_at"], "mirror": ["look", "touch", "wipe"],
+              "table": ["look", "search", "sit"], "door": ["look", "open", "knock"], "lever": ["look", "pull", "push"],
+              "coffin": ["look", "open", "knock"], "globe": ["look", "turn", "touch"], "throne": ["look", "sit", "touch"],
+              "totem": ["look", "touch", "pray_at"], "chain": ["look", "pull", "listen"], "bucket": ["look", "take", "pour"],
+              "lockbox": ["look", "open", "search"], "hourglass": ["look", "turn", "take"], "shrine": ["look", "pray_at"],
+              "harp": ["look", "use", "listen"], "kiln": ["look", "light", "open"], "gong": ["look", "ring"],
+              "easel": ["look", "push"], "banner": ["look", "pull", "take"], "trapdoor": ["look", "open", "listen"],
+              "ladder": ["look", "climb"], "cauldron": ["look", "smell", "pour"], "fountain": ["look", "pour", "listen"]}
+EXTRA_INTENTS = [("flatter", ["you look well", "what a fine figure"]), ("mock", ["ha, look at you", "how sad"]),
+    ("intimidate", ["you'd better listen", "don't make me angry"]), ("persuade", ["think about it", "hear me out"]),
+    ("deceive", ["nothing to see here", "I was never here"]), ("console", ["I'm sorry for your loss", "that must be hard"]),
+    ("ask_history", ["what happened here", "how old is this place"]), ("ask_quest", ["any quests", "anything that needs doing out there"]),
+    ("report", ["I found it", "it's done out there"]), ("ask_rumour", ["heard anything strange", "any rumours"]),
+    ("propose_alliance", ["let's work together", "we should team up"]), ("declare_war", ["this means war", "you're my enemy now"]),
+    ("surrender", ["I give up", "you win"]), ("bless", ["bless you", "be at peace"]), ("curse", ["curse you", "may you rot"]),
+    ("invite", ["come along", "join us at the fire"]), ("ask_help", ["help me", "I need a hand"]),
+    ("offer_gift", ["this is for you", "a gift"]), ("demand", ["give it to me now", "hand it over"]),
+    ("negotiate", ["meet me halfway", "let's talk terms"]), ("taunt", ["come and get me", "is that all"]),
+    ("reassure", ["don't worry", "you're safe"]), ("question_motive", ["why do you care", "what's in it for you"]),
+    ("ask_feelings", ["how do you feel", "are you lonely"]), ("share_secret", ["can you keep a secret", "between us"])]
+FACTION_A = ["Ashen", "Gilded", "Silent", "Iron", "Crimson", "Hollow", "Verdant", "Pale", "Thorned", "Sunken", "Golden",
+             "Grey", "Howling", "Bright", "Shrouded", "Wandering", "Starlit", "Broken", "Hidden", "Burning"]
+FACTION_B = ["Order", "Covenant", "Circle", "Company", "Brotherhood", "Sisterhood", "Lodge", "Pact", "Court", "Guard",
+             "Hand", "Wardens", "Kin", "Syndicate", "Choir", "Host"]
+MORE_AXES = ["mercy", "pride", "greed", "faith", "cunning", "honour", "zeal", "candour", "temperance", "fairness"]
 LEVELS = {1: dict(things=0, verbs=0, intents=0, topics=0, items=0, axes=0),
           2: dict(things=10, verbs=8, intents=8, topics=15, items=4, axes=3),
           3: dict(things=30, verbs=16, intents=16, topics=40, items=10, axes=6),
-          4: dict(things=70, verbs=24, intents=24, topics=86, items=20, axes=10)}
+          4: dict(things=70, verbs=24, intents=24, topics=86, items=20, axes=10),
+          5: dict(things=70, verbs=24, intents=24, topics=86, items=20, axes=15, gen_things=120, gen_intents=12, factions=60),
+          6: dict(things=70, verbs=24, intents=24, topics=86, items=20, axes=20, gen_things=330, gen_intents=25, factions=200)}
 
 
 def clash(*names):
@@ -161,7 +198,27 @@ for lvl, n in LEVELS.items():
     items = dict(ITEMS[:n["items"]])
     for i, syn in items.items():
         clash(i, *syn)
-    out["levels"][str(lvl)] = {"things": add_things, "verbs": verbs, "intents": intents, "topics": topics,
-                               "items": items, "axes": AXES[:n["axes"]]}
+    if n.get("gen_things"):
+        gen = [(m, w) for w in NOUNS for m in MATERIALS][: n["gen_things"]]
+        for m, w in gen:
+            clash(m, w, f"{m} {w}")
+            add_things[f"{m}_{w}"] = {"names": [f"{m} {w}"], "affordances": [a for a in NOUN_VERBS[w] if a in words["verbs"] or a in verbs]}
+        for v in {a for w in NOUNS for a in NOUN_VERBS[w]} - set(words["verbs"]) - set(verbs):
+            verbs[v] = [v.replace("_", " ")]
+        for a, syn in EXTRA_INTENTS[: n["gen_intents"]]:
+            clash(a)
+            intents[a] = syn
+    links = {}
+    if n.get("factions"):
+        names = [f"{a} {b}" for b in FACTION_B for a in FACTION_A][: n["factions"]]
+        ids = [x.lower().replace(" ", "_") for x in names]
+        for i, (fid, fname) in enumerate(zip(ids, names)):
+            clash(fid, *fname.lower().split())
+            topics[fid] = [fname.lower()]
+            links[fid] = {"allied with": ids[(i * 7 + 3) % len(ids)], "rival of": ids[(i * 11 + 5) % len(ids)],
+                          "seen at": TOPICS[i % len(TOPICS)]}
+    out["levels"][str(lvl)] = {"topic_links": links, "things": add_things, "verbs": verbs, "intents": intents, "topics": topics,
+                               "items": items, "axes": (AXES + MORE_AXES)[:n["axes"]]}
 (ROOT / "scale-world.json").write_text(json.dumps(out, indent=1) + "\n")
 print({k: {kk: len(vv) for kk, vv in v.items()} for k, v in out["levels"].items()})
+print("bytes", len(json.dumps(out)))
