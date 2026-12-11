@@ -12,6 +12,24 @@ words first are what Tally is told (persona.py reads everything above "### Detai
 and free of technical detail. With every PR that changes the look, add its pictures to
 docs/godot-history/ (entries/<pr>.json and README.md): Tally sees them with the game_history tool.
 
+- **Works:** all in Godot. OWNER walks, talks to you (T), sits, lies down. You: check-ins, go, stay,
+  follow, settling, looking around. Right-click menu, ledger, notice board (B), menu (Esc), test room
+  (F9). Vellum, Brass, the imp. Shelves and Graph Room show the real vault. Art versions you choose
+  (art_versions, use_art); take_screenshot. Furniture brings its own light. You paint at the easel and
+  hang paintings. The bell calls you. Three floors: OWNER's octagon (Hearth, two wings, Workshop), your
+  Atelier upstairs, the cellar below. In the cellar's east end, where you chose, a scripted ghost (not
+  a mind) plays a mason with three quests and remembers how OWNER treats it; OWNER tests it with a
+  console (backtick) and a reputation panel.
+- **Not there yet:** a character creator; small life (ripples, loose page, candle); read-aloud;
+  furniture facings. The ghost's factions are placeholders.
+- **Next:** a richer ghost parser with a small local model behind it; art with you (stairs, desk,
+  chairs, couch, shelves, tables, window, benches); small life, read-aloud, then babble voices for OWNER
+  and you. Pictures: game_history. Then OWNER's colour picker and ride.
+
+### Details"): keep them short
+and free of technical detail. With every PR that changes the look, add its pictures to
+docs/godot-history/ (entries/<pr>.json and README.md): Tally sees them with the game_history tool.
+
 - **Works:** the whole game is in Godot now; the old browser client is gone (tag browser-client-final).
   OWNER walks, talks to you (T), sits and lies down. You live as before: check-ins, go, stay, follow,
   settling, looking around when you arrive (up to 8 in a row). Right-click menu, ledger, notice board
