@@ -1,0 +1,150 @@
+extends SceneTree
+## Measures the ghost's understanding against the golden set (ADR 0001, measurement 1).
+##
+##   Godot --headless --path godot -s res://tools/eval_parser.gd -- [--tier rules|model|cascade]
+##       [--model http://127.0.0.1:8091] [--golden res://content/ghost/golden.json] [--out file.json]
+##       [--only kind] [--limit n]
+##
+## For every row: a fresh pocket (the row's `carrying`), then the frame for its text from the chosen
+## tier, compared with the row's `expect` (a list means any of these; act_not: acts that must not come
+## out). Prints accuracy overall, by kind and by field; false accepts (status ok, but wrong: the
+## dangerous kind); abstentions (asked back or not understood where an answer was expected); latency.
+## --out writes the full report with every miss.
+
+const Bench := preload("res://ghost/ghost_bench.gd")
+const FIELDS := ["route", "act", "object", "object2", "item", "quantity", "negated", "manner", "topic", "status"]
+
+
+func _init() -> void:
+	var args := _args()
+	var golden: String = args.get("golden", "res://content/ghost/golden.json")
+	var tier: String = args.get("tier", "rules")
+	var data = JSON.parse_string(FileAccess.get_file_as_string(golden))
+	var rows: Array = data["rows"] if data is Dictionary else []
+	if args.has("only"):
+		rows = rows.filter(func(r): return r["kind"] == args["only"])
+	if args.has("limit"):
+		rows = rows.slice(0, int(args["limit"]))
+	var bench = Bench.new("res://content/ghost", "")  # untyped: the model tier methods come later
+	if tier != "rules":
+		bench.use_model(args.get("model", "http://127.0.0.1:8091"), tier == "model")
+	var report := evaluate(bench, rows, tier)
+	print_summary(report)
+	if args.has("out"):
+		var f := FileAccess.open(args["out"], FileAccess.WRITE)
+		f.store_string(JSON.stringify(report, " "))
+	quit(0)
+
+
+static func evaluate(bench, rows: Array, tier: String) -> Dictionary:
+	var right := 0
+	var false_accepts := 0
+	var abstained := 0
+	var by_kind := {}
+	var by_field := {}
+	var misses := []
+	var times := []
+	var tiers_used := {}
+	for row in rows:
+		bench.facts.items = {}
+		for item in row.get("carrying", {}):
+			bench.facts.add_item(item, int(row["carrying"][item]))
+		var t0 := Time.get_ticks_usec()
+		var frame: Dictionary = bench.understand(row["text"]) if tier == "rules" else bench.understand_cascade(row["text"])
+		times.append((Time.get_ticks_usec() - t0) / 1000.0)
+		tiers_used[frame.get("tier", "rules")] = tiers_used.get(frame.get("tier", "rules"), 0) + 1
+		var e: Dictionary = row["expect"]
+		var wrong := []
+		for f in e:
+			if f == "act_not":
+				if frame.get("act", "") in e[f]:
+					wrong.append("act")
+				continue
+			var ok := matches(frame.get(f), e[f])
+			if not by_field.has(f):
+				by_field[f] = [0, 0]
+			by_field[f][1] += 1
+			if ok:
+				by_field[f][0] += 1
+			else:
+				wrong.append(f)
+		var k: String = row.get("kind", "?")
+		if not by_kind.has(k):
+			by_kind[k] = [0, 0]
+		by_kind[k][1] += 1
+		if wrong.is_empty():
+			right += 1
+			by_kind[k][0] += 1
+			continue
+		var expected_answer: bool = str(e.get("status", "ok")) == "ok" and not e.get("status") is Array
+		if frame.get("status", "") == "ok" and ("route" in wrong or "act" in wrong or "object" in wrong):
+			false_accepts += 1
+		elif expected_answer and frame.get("status", "") in ["ask_back", "not_understood"]:
+			abstained += 1
+		misses.append({"text": row["text"], "kind": k, "wrong": wrong, "expect": e,
+			"got": _brief(frame)})
+	times.sort()
+	var n := maxi(1, rows.size())
+	return {"tier": tier, "rows": rows.size(), "right": right, "accuracy": float(right) / n,
+		"false_accepts": false_accepts, "abstained": abstained, "by_kind": by_kind, "by_field": by_field,
+		"tiers_used": tiers_used,
+		"latency_ms": {"p50": _pct(times, 0.5), "p95": _pct(times, 0.95), "max": times[-1] if not times.is_empty() else 0.0},
+		"misses": misses}
+
+
+## A frame's value against the expected one: a list means any of these; numbers compare as numbers
+## (JSON makes 4 into 4.0); "" and null both mean "nothing".
+static func matches(got, want) -> bool:
+	if want is Array:
+		return want.any(func(w): return matches(got, w))
+	if got == null or (got is String and got == ""):
+		return want == null or (want is String and want == "")
+	if (got is int or got is float) and (want is int or want is float):
+		return is_equal_approx(float(got), float(want))
+	return str(got) == str(want)
+
+
+static func _brief(frame: Dictionary) -> Dictionary:
+	var out := {}
+	for f in FIELDS + ["tier", "confidence"]:
+		var v = frame.get(f)
+		if v != null and not (v is String and v == "") and not (f == "negated" and v == false):
+			out[f] = v
+	return out
+
+
+static func _pct(sorted: Array, p: float) -> float:
+	return sorted[mini(sorted.size() - 1, int(p * sorted.size()))] if not sorted.is_empty() else 0.0
+
+
+static func print_summary(r: Dictionary) -> void:
+	print("tier %s: %d of %d right (%.1f%%); false accepts %d; abstained %d; latency p50 %.1f ms, p95 %.1f ms" % [
+		r["tier"], r["right"], r["rows"], 100.0 * r["accuracy"], r["false_accepts"], r["abstained"],
+		r["latency_ms"]["p50"], r["latency_ms"]["p95"]])
+	if r["tiers_used"].size() > 1 or not r["tiers_used"].has("rules"):
+		print("  answered by: %s" % JSON.stringify(r["tiers_used"]))
+	var kinds: Array = r["by_kind"].keys()
+	kinds.sort()
+	var line := PackedStringArray()
+	for k in kinds:
+		line.append("%s %d/%d" % [k, r["by_kind"][k][0], r["by_kind"][k][1]])
+	print("  by kind: " + ", ".join(line))
+	line = PackedStringArray()
+	for f in FIELDS:
+		if r["by_field"].has(f):
+			line.append("%s %.0f%%" % [f, 100.0 * r["by_field"][f][0] / maxi(1, r["by_field"][f][1])])
+	print("  by field: " + ", ".join(line))
+
+
+func _args() -> Dictionary:
+	var out := {}
+	var a := OS.get_cmdline_user_args()
+	var i := 0
+	while i < a.size():
+		if a[i].begins_with("--") and i + 1 < a.size() and not a[i + 1].begins_with("--"):
+			out[a[i].substr(2)] = a[i + 1]
+			i += 2
+		else:
+			out[a[i].substr(2)] = true
+			i += 1
+	return out
