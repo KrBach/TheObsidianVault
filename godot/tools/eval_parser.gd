@@ -3,7 +3,7 @@ extends SceneTree
 ##
 ##   Godot --headless --path godot -s res://tools/eval_parser.gd -- [--tier rules|model|cascade]
 ##       [--model http://127.0.0.1:8091] [--golden res://content/ghost/golden.json] [--out file.json]
-##       [--only kind] [--limit n] [--confirm] [--no-cache] [--examples k] [--full-frames]
+##       [--only kind] [--limit n] [--confirm] [--no-cache] [--examples k] [--full-frames] [--no-examples]
 ##
 ## --confirm: model readings the game would check first ("Do you mean to threaten him?") count as
 ## asked back, not as answers (status "confirm").
@@ -34,6 +34,7 @@ func _init() -> void:
 		bench.model.cache_prompt = not args.has("no-cache")
 		bench.model.dynamic_k = int(args.get("examples", bench.model.dynamic_k))
 		bench.model.short_frames = not args.has("full-frames")
+		bench.model.fixed_examples = not args.has("no-examples")
 	var report := evaluate(bench, rows, tier, args.has("confirm"))
 	if bench.model != null:
 		report["model"] = bench.model.model_name

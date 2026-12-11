@@ -146,3 +146,18 @@ func test_the_check_is_in_character() -> void:
 	check(b.confirm_line(threat) != first, "the lines rotate")
 	var hit := {"route": "command", "act": "attack", "object": "wall", "object2": "", "item": "", "status": "ok", "tier": "model"}
 	check("new wall" in b.confirm_line(hit), b.confirm_line(hit))
+
+
+func test_json_inside_a_fence_is_found() -> void:
+	eq(ModelTier.json_part("```json\n{\"route\": \"talk\"}\n```"), "{\"route\": \"talk\"}")
+	eq(ModelTier.json_part("{\"a\":1}"), "{\"a\":1}")
+	eq(ModelTier.json_part("no json here"), "no json here")
+
+
+func test_names_not_in_play_are_dropped() -> void:
+	var f: Dictionary = ModelTier.new().check({"route": "talk", "act": "ask_about", "topic": "fruits", "item": "banana"}, ctx())
+	eq(f["topic"], "", "no invented topic")
+	eq(f["item"], "", "no invented item")
+	eq(f["act"], "ask_about")
+	var g: Dictionary = ModelTier.new().check({"route": "command", "act": "kick", "object": "barrel", "manner": "lovingly"}, ctx())
+	eq(g["manner"], "", str(g))
