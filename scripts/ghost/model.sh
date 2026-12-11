@@ -1,0 +1,33 @@
+#!/bin/bash
+# The ghost's model tier sidecar (ADR 0001): a small local model behind the rules, served by llama.cpp
+# on localhost only. The game works without it; with it, lines the rules can't place go to the model.
+#
+#   scripts/ghost/model.sh start [small|medium|large]   download on first use, then serve on :8091 (default large)
+#   scripts/ghost/model.sh stop | status
+#
+# small = Qwen3-0.6B, medium = Qwen3-1.7B, large = Qwen3-4B (the default); all Apache-2.0, Q4_K_M.
+# Measured on an M2 (docs/parser-eval.md): 4B is the only size that cuts false accepts below the rules
+# alone, at 2-3 s an answer; 1.7B takes about 1 s; 0.6B misreads too often to use.
+# Needs llama.cpp (macOS: brew install llama.cpp). Models are cached by llama.cpp in
+# ~/Library/Caches/llama.cpp (macOS) or ~/.cache/llama.cpp, never in the repo.
+set -e
+PORT=${GHOST_MODEL_PORT:-8091}
+case "${2:-large}" in
+  small) MODEL=unsloth/Qwen3-0.6B-GGUF:Q4_K_M ;;
+  medium) MODEL=unsloth/Qwen3-1.7B-GGUF:Q4_K_M ;;
+  large) MODEL=unsloth/Qwen3-4B-GGUF:Q4_K_M ;;
+  *) echo "size: small, medium or large"; exit 2 ;;
+esac
+LOG="${TMPDIR:-/tmp}/ghost-model.log"
+case "$1" in
+  start)
+    command -v llama-server >/dev/null || { echo "llama-server not found: install llama.cpp first"; exit 1; }
+    if curl -sf "http://127.0.0.1:$PORT/health" >/dev/null; then echo "already running on :$PORT"; exit 0; fi
+    nohup llama-server -hf "$MODEL" --host 127.0.0.1 --port "$PORT" -c 4096 --jinja > "$LOG" 2>&1 &
+    echo "starting $MODEL on :$PORT (first start downloads it; log: $LOG)"
+    for _ in $(seq 1 600); do curl -sf "http://127.0.0.1:$PORT/health" >/dev/null && { echo ready; exit 0; }; sleep 1; done
+    echo "not ready after 10 minutes; see $LOG"; exit 1 ;;
+  stop) pkill -f "llama-server .*--port $PORT" && echo stopped || echo "not running" ;;
+  status) curl -sf "http://127.0.0.1:$PORT/v1/models" | head -c 300; echo ;;
+  *) sed -n '2,10p' "$0"; exit 2 ;;
+esac

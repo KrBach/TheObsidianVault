@@ -53,8 +53,9 @@ static func load_persona(path: String) -> Dictionary:
 	return data if data is Dictionary else {}
 
 
-func say(text: String) -> Dictionary:
-	var p: Dictionary = parser.parse(text)
+## `parsed`: a reading from elsewhere (the model tier) in the parser's shape; empty: parse it here.
+func say(text: String, parsed: Dictionary = {}) -> Dictionary:
+	var p: Dictionary = parsed if not parsed.is_empty() else parser.parse(text)
 	var ctx := {"parse": p, "lines": [], "deeds": [], "quest": "", "need": 0, "have": 0}
 	quests.refresh()
 	_announce(ctx)  # quests that ended since we last spoke (a flag set elsewhere)

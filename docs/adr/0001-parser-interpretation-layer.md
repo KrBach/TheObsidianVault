@@ -164,9 +164,42 @@ Two things shrink it:
   closes much of the gap for a narrow task like this.
 - **The test set from the demo carries over unchanged.** It is the measure of "good enough to ship".
 
+## Measured (11 Dec 2026)
+
+The ghost of the vault is now the first home ([#199-#203](../parser-eval.md)): rules and tables in
+GDScript (`godot/systems/talk/`), a golden set of 321 phrases plus 104 held out from all tuning, and a
+llama-server sidecar on localhost as the model tier, called straight from Godot. Kristian asked to
+put the weight on the parser's richness and on a lightweight model layer, so the local sidecar was
+built first; Haiku through the Python server is still unbuilt and unmeasured.
+
+On the held-out phrases, on an M2 (full table in [parser-eval.md](../parser-eval.md)):
+
+| Tier | Right | False accepts | Model latency |
+| --- | --- | --- | --- |
+| Rules and tables alone | 56.7% | 8 | none (about 1 ms) |
+| Cascade with Qwen3-0.6B | 70.2% | 12 | about 0.5 s |
+| Cascade with Qwen3-1.7B | 73.1% | 11 | about 1 s |
+| Cascade with Qwen3-4B | 90.4% | 4 | 2-3 s |
+
+What this changes:
+
+- **The demo's model tier is the local sidecar, Qwen3-4B by default** (`scripts/ghost/model.sh`). It
+  is the only size that lowers false accepts below the rules alone. 1.7B is the fallback for lighter
+  machines; 0.6B is out.
+- **The interface gained what talk needs:** besides the command fields, the frame carries `route`
+  (command, talk or none), `act` (a verb or a talk intent) and `topic`. It is `bench.understand()`, and
+  every tier answers in it.
+- **The gate is "unexplained words",** not a margin: each meaningful word the rules' reading leaves
+  unexplained costs 0.7 of its confidence, and the model is asked under 0.75. Model answers must name
+  only objects the line names (grounding), and when both tiers agree, the rules' frame stands.
+- **The shipped game's open question moves.** It is no longer whether a small model helps (4B does,
+  a lot) but whether a 2.3 GB model at 2-3 s an answer is acceptable on the players' machines, or
+  whether distilling 4B's answers into 1.7B closes the gap. The model log
+  (`user://ghost-model-log.jsonl`) collects that training data.
+
 ## Before committing: what to measure
 
-1. **Test set v0.** At least 300 phrases over today's vault objects and inhabitants. It needs groups for
+1. **Test set v0.** *(Done 11 Dec: 321 + 104 held out.)* At least 300 phrases over today's vault objects and inhabitants. It needs groups for
    negation, quantity, "all", pronouns, several objects, manner, tone that must not change the command,
    and injection. Run it on every tier and candidate. Report per-field accuracy, false accepts, the
    ask-back rate and out-of-scope rejection.

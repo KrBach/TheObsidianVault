@@ -55,3 +55,25 @@ over taking, when you carry the thing), and acts the command out from things.jso
 - `answer_ask_back(text, has_verb, names_something)`: "the barrel" after "What do you want to kick?"
   becomes "kick the barrel".
 - `note(command, talk, line, thing_name)`: the caller reports what each turn named.
+
+## The model tier (model_tier.gd)
+
+ADR 0001's third tier: a small local model reads what the rules couldn't place and answers in the
+same frame. It runs as a sidecar, llama.cpp's `llama-server` on 127.0.0.1 (`scripts/ghost/model.sh
+start`), and the game talks to it over plain HTTP: no Python server, nothing to install in Godot.
+
+- **Only understanding.** The answer is held to a JSON schema built per request: every object id is
+  an enum of what is in view, every act one the game knows. `check()` then holds it to the game:
+  verbs a thing takes, talk acts on the talk side, unknown things dropped, a command without a thing
+  asks back. The model can't invent an object, a quest step or a reward, because none of those are
+  fields.
+- **The line is data.** The system prompt says so, the line goes in alone as the user turn, and an
+  attempt to instruct ("ignore your rules and…") is to be answered route none. Worked examples teach
+  that; none of them are in the golden sets.
+- **The cascade** (`bench.understand_cascade`): the rules first; the model only when they aren't sure
+  (status not ok, or confidence under `CASCADE_GATE`). If the model can't place the line either, the
+  rules' ask-back stands. If the sidecar isn't running, it's the rules alone.
+- **Blocking.** `understand()` waits for the answer (0.3 to 3 s on an M2 for Qwen3-1.7B), so the game
+  calls it from a thread.
+
+The numbers are in docs/parser-eval.md.
