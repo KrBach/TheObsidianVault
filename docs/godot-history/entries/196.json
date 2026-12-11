@@ -1,0 +1,10 @@
+{
+ "pr": 196,
+ "date": "2026-12-11",
+ "title": "The ghost of the vault: a test bench for reputation, quests and talk",
+ "what": "A pale, see-through ghost now hovers at the cellar's east end, where Tally chose for it to haunt. It is a test bench for the fuller game OWNER has in mind: scripted, not a mind, talked to through its own word parser inside the game. Its first personality is a mason with three quests: four bricks, a kobold (killed or spared), and a hammer to get from Brass, offered only if the mason thinks well enough of you. How you talk counts: rudeness costs regard even while asking for work. Four placeholder factions react to what you do by what they value, and a debug console (backtick) sets any flag, quest or number and says why each gate is open or shut. Built over six stacked pull requests, #191 to #196, as portable modules.",
+ "pictures": [
+  "pr196-ghost-talk.png",
+  "pr196-console.png"
+ ]
+}
