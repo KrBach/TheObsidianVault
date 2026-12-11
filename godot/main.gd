@@ -581,13 +581,19 @@ func _load_world() -> void:
 		_world.place_player(Vector2i(54, 25))
 		_world.step(1, 0)
 		_world.place_player(Vector2i(9, 2), -1)  # a few steps in, among the crates
-	if GameSettings.arg("scenario") in ["ghost", "console", "ghost_panel"]:  # the ghost test bench in the cellar's east end
+	if GameSettings.arg("scenario") in ["ghost", "console", "ghost_panel", "ghost_parse"]:  # the ghost test bench in the cellar's east end
 		_world.place_player(Vector2i(54, 25))
 		_world.step(1, 0)
 		_world.place_player(Vector2i(14, 7), -1)
 		if GameSettings.arg("scenario") == "ghost":  # Interact with the ghost, ask for work
 			_on_menu_opts(Menu.options(_world, Vector2i(_world.ghost["x"], _world.ghost["y"]))["opts"], 1)
 			await send("Do you have any work for me?")
+		elif GameSettings.arg("scenario") == "ghost_parse":  # how the parser reads lines (the model is off in tests)
+			open_console()
+			for line in ["parse well met", "parse open the column", "parse don't kick the barel gently",
+					"parse pick the four old bricks up and give them to the mason"]:
+				_console.print_lines(["> " + line], "#8fa8c8")
+				_console.print_lines(bench().run(line))
 		elif GameSettings.arg("scenario") == "ghost_panel":  # the reputation panel, a feared reaver
 			bench().apply_preset("a feared reaver")
 			open_reputation_panel()

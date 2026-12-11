@@ -77,3 +77,18 @@ start`), and the game talks to it over plain HTTP: no Python server, nothing to 
   calls it from a thread.
 
 The numbers are in docs/parser-eval.md.
+
+## In the game
+
+- Lines go through the cascade when a model is set (`bench.use_model(url)`; the game points at
+  `GHOST_MODEL_URL` or http://127.0.0.1:8091, test runs stay rules-only). When the model will be asked,
+  the ghost thinks on a thread and the talk box says so.
+- **Consequential guesses are checked.** When only the model reads a line as threaten, insult,
+  attack, accept, refuse, give or throw, the ghost asks first ("Do you mean to threaten him?"); yes
+  does it, no asks for other words, anything else is a new line. A misreading then costs a question,
+  not a grudge in the ledger.
+- The console's `parse <words>` shows how each tier reads a line without doing it (the rules' frame,
+  their unexplained words, the model's raw answer and time, and what stands); `model [url|off]` shows
+  or changes the model tier.
+- Every line the model placed is appended to `user://ghost-model-log.jsonl`: candidates for the golden
+  set, and training data for distilling a bigger model into a smaller one.

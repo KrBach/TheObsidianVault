@@ -182,6 +182,9 @@ func check(raw: Dictionary, context: Dictionary) -> Dictionary:
 		if not verbs.has(f["act"]):
 			return _unplaced(f)
 		f["topic"] = ""
+		if f["act"] in ["put", "throw"] and f["item"] != "" and f["object"] != "" and f["object2"] == "":
+			f["object2"] = f["object"]  # a carried item moves; the thing named is where it goes
+			f["object"] = ""
 		if f["object"] == "" and f["object2"] == "" and f["item"] == "":
 			f["status"] = "ask_back"
 			f["question"] = "What do you want to %s?" % f["act"]
