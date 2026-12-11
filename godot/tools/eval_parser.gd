@@ -3,7 +3,7 @@ extends SceneTree
 ##
 ##   Godot --headless --path godot -s res://tools/eval_parser.gd -- [--tier rules|model|cascade]
 ##       [--model http://127.0.0.1:8091] [--golden res://content/ghost/golden.json] [--out file.json]
-##       [--only kind] [--limit n] [--confirm] [--no-cache] [--examples k] [--full-frames] [--no-examples]
+##       [--only kind] [--limit n] [--confirm] [--no-cache] [--examples k] [--full-frames] [--no-examples] [--scale 1-4 [--stance-pass 1]] [--timeout ms] [--narrow 1]
 ##
 ## --confirm: model readings the game would check first ("Do you mean to threaten him?") count as
 ## asked back, not as answers (status "confirm").
@@ -16,6 +16,10 @@ extends SceneTree
 
 const Bench := preload("res://ghost/ghost_bench.gd")
 const FIELDS := ["route", "act", "object", "object2", "item", "quantity", "negated", "manner", "topic", "status"]
+
+
+static var stance_axes: Array = []  # --stance-pass: axes scored by a second call
+static var stance_calls := 0
 
 
 func _init() -> void:
@@ -35,6 +39,14 @@ func _init() -> void:
 		bench.model.dynamic_k = int(args.get("examples", bench.model.dynamic_k))
 		bench.model.short_frames = not args.has("full-frames")
 		bench.model.fixed_examples = not args.has("no-examples")
+		bench.model.timeout_ms = int(args.get("timeout", bench.model.timeout_ms))
+		bench.narrow = args.has("narrow")
+	if args.has("scale"):  # the scale test: a bigger world for the model (content/ghost/scale-world.json)
+		var world = JSON.parse_string(FileAccess.get_file_as_string("res://content/ghost/scale-world.json"))
+		bench.scale_extra = world["levels"][str(args["scale"])].duplicate()
+		if args.has("stance-pass"):  # axes scored by a second call, only for social or moral acts
+			stance_axes = bench.scale_extra["axes"]
+			bench.scale_extra["axes"] = []
 	var report := evaluate(bench, rows, tier, args.has("confirm"))
 	if bench.model != null:
 		report["model"] = bench.model.model_name
@@ -63,6 +75,9 @@ static func evaluate(bench, rows: Array, tier: String, confirm: bool = false) ->
 			bench.facts.add_item(item, int(row["carrying"][item]))
 		var t0 := Time.get_ticks_usec()
 		var frame: Dictionary = bench.understand(row["text"]) if tier == "rules" else bench.understand_cascade(row["text"])
+		if stance_axes.size() > 0 and frame["status"] == "ok" and (frame["route"] == "talk" or frame["act"] in ["attack", "throw", "take", "give"]):
+			frame["stance"] = bench.model.stance(row["text"], frame, stance_axes)  # the second, short call
+			stance_calls += 1
 		times.append((Time.get_ticks_usec() - t0) / 1000.0)
 		if confirm and bench.confirm_question(frame) != "":
 			frame["status"] = "confirm"
@@ -136,6 +151,8 @@ static func print_summary(r: Dictionary) -> void:
 	print("tier %s: %d of %d right (%.1f%%); false accepts %d; abstained %d; latency p50 %.1f ms, p95 %.1f ms" % [
 		r["tier"], r["right"], r["rows"], 100.0 * r["accuracy"], r["false_accepts"], r["abstained"],
 		r["latency_ms"]["p50"], r["latency_ms"]["p95"]])
+	if stance_axes.size() > 0:
+		print("  stance pass: %d second calls for %d axes" % [stance_calls, stance_axes.size()])
 	if r["tiers_used"].size() > 1 or not r["tiers_used"].has("rules"):
 		print("  answered by: %s%s" % [JSON.stringify(r["tiers_used"]), ("; checked first: %d" % r["confirmed"]) if r["confirmed"] > 0 else ""])
 	var kinds: Array = r["by_kind"].keys()
