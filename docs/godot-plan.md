@@ -589,7 +589,9 @@ what the tables miss.
 
 Looking at a thing is one way of interacting with it, and in the end every thing in the vault can be
 interacted with through a simple text parser, the same engine as Vellum's: "lick bench" → "You
-instantly wish you hadn't done that." Scripted, no model calls.
+instantly wish you hadn't done that." The outcomes are scripted. How the sentence is understood is
+[ADR 0001](adr/0001-parser-interpretation-layer.md) (accepted 10 Dec): rules and tables first, a model
+only for what they miss, behind one interface.
 
 - **One engine, words as data:** verbs with their synonyms; things grouped by what they are (wood,
   stone, cloth, food, light, books…), so a verb has a default answer for a whole group and a single
