@@ -400,10 +400,12 @@ func unexplained(kept: PackedStringArray, m: Dictionary) -> Array:
 	return out
 
 
-## Whether a partial match found any of the phrase's meaningful words.
-static func _content_found(input: PackedStringArray, phrase: PackedStringArray) -> bool:
+## Whether a partial match found any of the phrase's meaningful words (a negator alone doesn't count:
+## "don't give" is not most of "do not want").
+func _content_found(input: PackedStringArray, phrase: PackedStringArray) -> bool:
+	var neg: Array = words.get("negators", [])
 	for w in phrase:
-		if not w in FILLER and w in input:
+		if not w in FILLER and not w in neg and w in input:
 			return true
 	return false
 
