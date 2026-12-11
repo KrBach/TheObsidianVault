@@ -24,7 +24,8 @@ ART = ROOT / "art" / "assets"
 TILES = json.loads((ROOT / "world" / "tiles.json").read_text(encoding="utf-8"))["tiles"]
 FLAT = {"block", "mat", "rug", "papers", "pool", "edge", "door", "inlay", "glint", "floor"}
 FILLS_CELL = ("wall", "fireplace", "desk", "rug")  # pieces drawn edge to edge in their cell
-DEFAULTS_OWN = {"lamp_post": "a stone foot", "scrying_orb": "its pedestal", "small_orb": "its stand"}
+DEFAULTS_OWN = {"lamp_post": "a stone foot", "scrying_orb": "its pedestal", "small_orb": "its stand",
+                "crate": "its own bottom boards", "barrel": "its own base"}  # crate, barrel: 10 Dec, as their versions
 
 
 def floor_plate(path: Path):

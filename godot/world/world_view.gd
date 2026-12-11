@@ -1371,17 +1371,33 @@ func _animated(id: String) -> bool:
 	return f["loop"].size() > 1 or not f["rare"].is_empty()
 
 
-## Whether a tall thing at (x, y) is faded and cut down because the owner is just behind it.
+## Whether a tall thing at (x, y) is faded and cut down because someone is just behind it: the owner,
+## Tally, Vellum or Brass (Tally's bug list, 9 Dec item 7: the walls cut away only around the owner,
+## so a talk with Tally beside a wall needed finagling).
 func _cut_at(x: int, y: int, h: float) -> bool:
-	# Only what really hides the owner (OWNER, 8 Dec: the old cone, 7 cells deep and widening, cut
-	# walls that hid nothing): a tall thing drawn after the owner whose picture overlaps the owner's on
-	# screen. Across: the piece is a cell wide (64 px) and the figure about CUT_FIGURE_W, so they overlap
-	# when their centres are under (64 + CUT_FIGURE_W) / 2 apart. Up: its top (h above its diamond's
-	# bottom corner) comes above the owner's feet.
-	var ahead: float = x + y - (player["rx"] + player["ry"])
-	if h <= 20 or ahead <= 0:
+	if h <= 20:
 		return false
-	var across := absf(x - y - (player["rx"] - player["ry"])) * View.TW / 2.0
+	if _hides(x, y, h, player):
+		return true
+	if int(tally.get("level", 0)) == shown and _hides(x, y, h, tally):
+		return true
+	if residents:  # as figures(), without building its list once a tall cell
+		for f in [residents.cat, residents.brass, residents.imp]:
+			if not f.get("hidden", false) and int(f.get("level", 0)) == shown and _hides(x, y, h, f):
+				return true
+	return false
+
+
+## Whether a tall thing at (x, y) hides figure f. Only what really hides them (OWNER, 8 Dec: the old
+## cone, 7 cells deep and widening, cut walls that hid nothing): a tall thing drawn after the figure
+## whose picture overlaps theirs on screen. Across: the piece is a cell wide (64 px) and the figure
+## about CUT_FIGURE_W, so they overlap when their centres are under (64 + CUT_FIGURE_W) / 2 apart. Up:
+## its top (h above its diamond's bottom corner) comes above the figure's feet.
+static func _hides(x: int, y: int, h: float, f: Dictionary) -> bool:
+	var ahead: float = x + y - (float(f["rx"]) + float(f["ry"]))
+	if ahead <= 0:
+		return false
+	var across := absf(x - y - (float(f["rx"]) - float(f["ry"]))) * View.TW / 2.0
 	return across < (View.TW + CUT_FIGURE_W) / 2.0 and ahead * View.TH / 2.0 < h + View.TH / 2.0
 
 
