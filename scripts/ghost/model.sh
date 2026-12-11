@@ -11,6 +11,7 @@
 # Needs llama.cpp (macOS: brew install llama.cpp). Models are downloaded on first start into the
 # Hugging Face cache (~/.cache/huggingface/hub), never into the repo.
 set -e
+export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"  # started from the game, PATH may be bare
 PORT=${GHOST_MODEL_PORT:-8091}
 case "${2:-large}" in
   small) MODEL=unsloth/Qwen3-0.6B-GGUF:Q4_K_M ;;

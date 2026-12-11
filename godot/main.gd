@@ -150,6 +150,8 @@ static func game_theme() -> Theme:
 
 
 func _ready() -> void:
+	if not GameSettings.testing:
+		call_deferred("bench")  # the ghost's model starts loading now, not at the first word to it
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	theme = game_theme()
@@ -1646,6 +1648,8 @@ func quit_game(cue: String = "quit") -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		request_quit(func(): get_tree().quit())
+	if what == NOTIFICATION_EXIT_TREE:
+		_stop_ghost_model()
 
 
 ## Every way out comes here. With errands running on the server, "Errands are currently running!"
@@ -1925,13 +1929,38 @@ func open_scale_room() -> void:
 
 
 ## Open the test room (F9, or the game menu's "Test room"): judge a drop-in sprite.
+## The ghost's model tier, started by the game when nothing answers on its port (OWNER, 11 Dec: "bake
+## that in"): scripts/ghost/model.sh start, which launches Qwen3-4B with llama.cpp in the background
+## (the first time it downloads the model, 2.3 GB). The ghost uses the rules alone until it answers.
+## Stopped on quit, only if the game started it. Without llama.cpp nothing happens: rules alone.
+var _model_started_here := false
+
+func _start_ghost_model() -> void:
+	if OS.get_name() not in ["macOS", "Linux"]:
+		return
+	var script := Backend.repo_root().path_join("scripts/ghost/model.sh")
+	if not FileAccess.file_exists(script):
+		return
+	if OS.create_process("/bin/bash", [script, "start"]) > 0:
+		_model_started_here = true
+
+
+func _stop_ghost_model() -> void:
+	if _model_started_here:
+		OS.execute("/bin/bash", [Backend.repo_root().path_join("scripts/ghost/model.sh"), "stop"])
+		_model_started_here = false
+
+
 ## The ghost test bench, made the first time something needs it.
 func bench():
 	if ghost_bench == null:  # test runs: a fresh ghost every time, never saved
 		ghost_bench = GhostBench.new(GhostBench.CONTENT, "" if GameSettings.testing else GhostBench.SAVE)
 		ghost_bench.on_panel = open_reputation_panel
 		if not GameSettings.testing:  # test runs stay rules-only, so pictures and playthroughs are steady
-			ghost_bench.use_model(OS.get_environment("GHOST_MODEL_URL") if OS.has_environment("GHOST_MODEL_URL") else GHOST_MODEL_URL)
+			var url := OS.get_environment("GHOST_MODEL_URL") if OS.has_environment("GHOST_MODEL_URL") else GHOST_MODEL_URL
+			ghost_bench.use_model(url)
+			if url == GHOST_MODEL_URL and not ghost_bench.model.available():
+				_start_ghost_model()
 	return ghost_bench
 
 
