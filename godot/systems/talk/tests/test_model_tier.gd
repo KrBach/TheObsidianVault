@@ -161,3 +161,29 @@ func test_names_not_in_play_are_dropped() -> void:
 	eq(f["act"], "ask_about")
 	var g: Dictionary = ModelTier.new().check({"route": "command", "act": "kick", "object": "barrel", "manner": "lovingly"}, ctx())
 	eq(g["manner"], "", str(g))
+
+
+func test_a_scaled_world_adds_axes_to_both_frames() -> void:
+	var b := Bench.new("res://content/ghost", "")
+	var world = JSON.parse_string(FileAccess.get_file_as_string("res://content/ghost/scale-world.json"))
+	b.scale_extra = world["levels"]["4"]
+	var c: Dictionary = b.model_context()
+	check(c["things"].has("lantern") and c["things"].has("barrel"), "added things join the cellar's")
+	eq(c["axes"].size(), 10)
+	var s: Dictionary = ModelTier.new().schema(c)
+	eq(s["anyOf"][0]["properties"]["stance"]["required"].size(), 10)
+	check(s["anyOf"][1]["properties"].has("stance"), "talk scores the axes too")
+	check(not s["anyOf"][2]["properties"].has("stance"), "none has no stance")
+	check("Stance:" in ModelTier.new().prompt(c))
+	eq(Bench.new("res://content/ghost", "").model_context().has("axes"), false, "the game's own world has none")
+
+
+func test_narrowing_keeps_what_the_line_names() -> void:
+	var b := Bench.new("res://content/ghost", "")
+	var world = JSON.parse_string(FileAccess.get_file_as_string("res://content/ghost/scale-world.json"))
+	b.scale_extra = world["levels"]["4"]
+	var n: Dictionary = b.narrowed(b.model_context(), "kick the barrel and ask about the river folk")
+	eq(n["things"].keys(), ["barrel"])
+	check(n["topics"].has("river_folk"), str(n["topics"].keys()))
+	check(n["intents"].size() > 30, "talk acts stay whole")
+	eq(b.narrowed(b.model_context(), "kick it")["things"].size(), b.model_context()["things"].size(), "a pronoun keeps all")

@@ -142,6 +142,55 @@ Tools: `scripts/ghost/distill.sh lines | label | train | serve` and `godot/tools
 `eval_parser.gd --no-examples` measures a trained model. Data and weights stay in
 `~/Library/Caches/ghost-models/distill`.
 
+### Bake-off and scale test (#210): Qwen3.5-4B
+
+Kristian's question: does a small model still read lines right when the world is much bigger, with more
+factions, more morality axes and more things, and what does that cost? `scripts/ghost/make_scale_world.py`
+builds four levels (`content/ghost/scale-world.json`). Level 1 is the cellar. Level 4 has 79 things,
+39 verbs, 35 talk acts, 96 topics and 22 items, and 10 morality axes the model scores on every line.
+The 104 holdout lines stay the same, and no added name collides with the cellar's words, so the right
+answers stay right. What's measured is how well each model still picks the right one among more choices.
+Measured on this MacBook Air (M2, 24 GB), cascade, one model server at a time, `-c 8192`.
+
+Right / confident misreadings / median wait, from level 1 to level 4:
+
+| Model (Q4_K_M) | File | L1 | L2 | L3 | L4 |
+|---|---|---|---|---|---|
+| **Qwen3.5-4B** | 2.74 GB | **95.2% / 2 / 1.6 s** | 95.2% / 2 / 2.7 s | 95.2% / 2 / 3.5 s | **93.3% / 4 / 4.7 s** |
+| Qwen3-4B (default before) | 2.50 GB | 91.3% / 6 / 1.6 s* | 90.4% / 6 / –* | 90.4% / 5 / 3.6 s | 87.5% / 8 / 5.0 s |
+| Gemma-4-E4B | 4.98 GB | 93.3% / 3 / 2.0 s | 81.7% / 4 / 3.0 s | 88.5% / 3 / 3.8 s | 63.5% / 6 / 6.5 s |
+| Gemma-4-E2B | 3.11 GB | 88.5% / 5 / 1.0 s | 85.6% / 9 / 1.6 s | 84.6% / 8 / 2.2 s | 65.4% / 5 / 3.2 s |
+| Qwen3.5-2B | 1.28 GB | 83.7% / 8 / 1.0 s | 80.8% / 13 / 1.2 s | 79.8% / 16 / 1.6 s | 78.8% / 14 / 2.1 s |
+| Qwen3-1.7B | 1.11 GB | 76.0% / 15 / 0.7 s | 76.0% / 18 / 1.4 s | 76.0% / 17 / 1.7 s | 75.0% / 18 / 2.4 s |
+| Qwen3-1.7B distilled (LoRA 1e-4) | 0.9 GB + 20 MB | 70.2% / 24 / 0.7 s | 74.0% / 20 | 79.8% / 16 | 76.9% / 16 / 0.9 s** |
+
+\* Qwen3-4B's L1 and L2 waits were measured while a training run shared the GPU; a clean L1 rerun gave
+1.6 s. \** The distilled model runs on mlx_lm, which ignores the schema, so it never wrote the axes: its
+waits aren't comparable. All four candidates are Apache-2.0. Memory: the server's own footprint went
+from about 1 GB (L1) to 2 GB (L4) for the 4B models, on top of the model file, which is memory-mapped.
+
+What it says:
+- **Accuracy holds as the world grows; the wait grows instead.** The 4B models lose 2-4 points from L1
+  to L4. The waits roughly triple, from the longer world description in the prompt.
+- **Qwen3.5-4B is best at every level**, with the fewest confident misreadings (2-4). It costs the same
+  wait as Qwen3-4B and 0.24 GB more on disk. It's the default now (`model.sh start`).
+- **Gemma-4 collapses at L4.** Both sizes leave 28 lines unplaced. The cause isn't diagnosed: no prompt
+  was truncated, and the answers were dropped.
+- **The small models don't catch up.** Qwen3.5-2B is the best of them and keeps 14-16 confident
+  misreadings at scale. Distillation (v2 on 1,163 lines, at 1e-5 and at 1e-4) didn't beat prompting.
+- **Ready-made pruned models:** there's no pruned Qwen3-4B. NVIDIA's Minitron 4B is a pruned Llama base
+  model, not instruction-tuned. Gemma-4-E2B, a nested sub-model of E4B, is the closest "already pruned"
+  option, and it collapses at scale. Pruning the 4B ourselves wasn't tried: a smaller-but-same-family
+  model (Qwen3.5-2B) already shows what losing that capacity costs.
+
+What didn't cut the wait at L4 (Qwen3.5-4B):
+- Scoring the axes in a second, short call, only for social or moral acts (`--stance-pass 1`): 4.8 s.
+- Narrowing the grammar to the things and topics the line names (`--narrow 1`): 4.6 s.
+- Narrowing the prompt as well kept the accuracy, but loses the cached prefix: p95 10 s at L1.
+
+The wait is the answer being written over a long prompt. The next lever is a prompt that stays
+short as the world grows: a fixed core that is cached, plus only the parts of the world near the line.
+
 ### Speed on this M2 (llama-bench, Metal, Q4_K_M)
 
 | Model | Reads a prompt | Writes | Cold 1,500-token prompt | A 45-token answer |

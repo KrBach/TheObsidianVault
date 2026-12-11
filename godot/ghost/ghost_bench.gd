@@ -174,14 +174,60 @@ func use_model(server_url: String, always: bool = false) -> void:
 
 ## What the model is told is in play: the things, verbs, talk acts and words the rules use too, and
 ## what the player carries.
+## Narrowing (#210): the model may write only the things and topics the line could mean. It may only name
+## what the line mentions anyway (grounded), and a long list of allowed values slows constrained writing.
+## The prompt keeps the whole world, so its cached prefix holds; only the grammar narrows.
+var narrow := false
+
+
+## The context cut down to the things whose names the line uses (all of them if it says it, that, them)
+## and the topics whose words it uses. Verbs, talk acts and axes stay whole: they are what to read.
+func narrowed(ctx: Dictionary, line: String) -> Dictionary:
+	var w: PackedStringArray = parser.normalise(parser.tokens(line))
+	var joined := " " + " ".join(w) + " "
+	var out := ctx.duplicate()
+	if not Array(w).any(func(x): return x in ["it", "that", "this", "them", "those", "him", "one"]):
+		var keep := {}
+		for id in ctx["things"]:
+			for name in ctx["things"][id].get("names", []):
+				var hit := false
+				for part in str(name).split(" ", false):
+					if part.length() > 2 and not part in ["the", "his", "old", "new", "of"] and part in w:
+						hit = true
+				if hit:
+					keep[id] = ctx["things"][id]
+					break
+		out["things"] = keep
+	var topics := {}
+	for t in ctx["topics"]:
+		for word in [str(t).replace("_", " ")] + Array(ctx["topics"][t]):
+			for part in str(word).split(" ", false):
+				if part.length() > 2 and not part in ["the", "of"] and (" " + part + " ") in joined:
+					topics[t] = ctx["topics"][t]
+		out["topics"] = topics
+	return out
+
+
+## The scale test's additions (content/ghost/scale-world.json, one level): more things, verbs, talk acts,
+## items, topics and morality axes the model must choose among. Empty in the game.
+var scale_extra := {}
+
+
 func model_context() -> Dictionary:
 	var shown := {}
 	for id in things:
 		if not str(id).begins_with("_"):
 			shown[id] = {"names": things[id].get("names", []), "affordances": things[id].get("affordances", [])}
-	return {"things": shown, "verbs": parser.words.get("verbs", {}), "intents": parser.words.get("intents", {}),
+	var ctx := {"things": shown, "verbs": parser.words.get("verbs", {}), "intents": parser.words.get("intents", {}),
 		"items": parser.words.get("items", {}), "topics": parser.words.get("topics", {}),
 		"manners": parser.words.get("manners", {}), "carrying": facts.items.duplicate()}
+	if not scale_extra.is_empty():  # the scale test (#210): a bigger world for the model only
+		for key in ["things", "verbs", "intents", "items", "topics"]:
+			var merged: Dictionary = ctx[key].duplicate()
+			merged.merge(scale_extra.get(key, {}))
+			ctx[key] = merged
+		ctx["axes"] = scale_extra.get("axes", [])
+	return ctx
 
 
 ## The cascade: the rules first; the model when they aren't sure (or always, if so set). The model's
@@ -196,7 +242,10 @@ func understand_cascade(line: String) -> Dictionary:
 		return f
 	if not model.available():
 		return f
-	var m: Dictionary = model.understand(line, model_context())
+	var ctx := model_context()
+	if narrow:  # the prompt stays whole (and cached); only the grammar is narrowed
+		ctx["_schema"] = narrowed(ctx, line)
+	var m: Dictionary = model.understand(line, ctx)
 	if m.is_empty() or (m["route"] == "none" and not model_always):
 		return f
 	for key in ["object", "object2"]:

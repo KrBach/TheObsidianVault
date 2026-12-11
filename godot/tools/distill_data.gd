@@ -4,7 +4,7 @@ extends SceneTree
 ## examples: the student learns the task instead).
 ##
 ##   Godot --headless --path godot -s res://tools/distill_data.gd -- --lines lines.txt --out dir
-##       [--teacher http://127.0.0.1:8091] [--valid 0.1]
+##       [--teacher http://127.0.0.1:8091] [--valid 0.1] [--none 1]   (--none: label every line route none)
 ##
 ## Writes dir/train.jsonl and dir/valid.jsonl ({"messages": [system, user, assistant]}) and
 ## dir/labels.jsonl (line, frame) to look over. Lines the teacher can't place are kept as route none.
@@ -34,9 +34,12 @@ func _init() -> void:
 		var line := lines[i].strip_edges()
 		bench.facts.items = {} if i % 2 == 0 else {"bricks": 4}
 		var ctx: Dictionary = bench.model_context()
-		var frame := teacher.understand(line, ctx)
-		if teacher.last_raw == "" or frame.is_empty():
-			continue
+		if args.has("none"):  # out-of-scope lines: the right reading is no reading
+			teacher.last_raw = JSON.stringify({"route": "none", "act": "none"}, "", false)
+		else:
+			var frame := teacher.understand(line, ctx)
+			if teacher.last_raw == "" or frame.is_empty():
+				continue
 		var msgs: Array = student.request(line, ctx)["messages"]
 		msgs.append({"role": "assistant", "content": teacher.last_raw.strip_edges()})
 		(valid if i % valid_every == 0 else train).store_line(JSON.stringify({"messages": msgs}, "", false))

@@ -5,7 +5,8 @@
 #   scripts/ghost/model.sh start [small|medium|large]   download on first use, then serve on :8091 (default large)
 #   scripts/ghost/model.sh stop | status
 #
-# small = Qwen3-0.6B, medium = Qwen3-1.7B, large = Qwen3-4B (the default); all Apache-2.0, Q4_K_M.
+# small = Qwen3-0.6B, medium = Qwen3-1.7B, large = Qwen3.5-4B (the default since #210), qwen3-4b = the
+# old default; all Apache-2.0, Q4_K_M. The bake-off behind the choice is in docs/parser-eval.md.
 # Measured on an M2 (docs/parser-eval.md): 4B is the only size that cuts false accepts below the rules
 # alone, at 2-3 s an answer; 1.7B takes about 1 s; 0.6B misreads too often to use.
 # Needs llama.cpp (macOS: brew install llama.cpp). Models are downloaded on first start into the
@@ -16,8 +17,9 @@ PORT=${GHOST_MODEL_PORT:-8091}
 case "${2:-large}" in
   small) MODEL=unsloth/Qwen3-0.6B-GGUF:Q4_K_M ;;
   medium) MODEL=unsloth/Qwen3-1.7B-GGUF:Q4_K_M ;;
-  large) MODEL=unsloth/Qwen3-4B-GGUF:Q4_K_M ;;
-  *) echo "size: small, medium or large"; exit 2 ;;
+  large) MODEL=unsloth/Qwen3.5-4B-GGUF:Q4_K_M ;;   # the bake-off winner (#210)
+  qwen3-4b) MODEL=unsloth/Qwen3-4B-GGUF:Q4_K_M ;;  # the default before #210
+  *) echo "size: small, medium, large or qwen3-4b"; exit 2 ;;
 esac
 LOG="${TMPDIR:-/tmp}/ghost-model.log"
 case "$1" in
