@@ -9,6 +9,7 @@ const Quests := preload("res://systems/quests/quests.gd")
 const Facts := preload("res://systems/quests/facts.gd")
 const Parser := preload("res://systems/talk/parser.gd")
 const Talk := preload("res://systems/talk/talk.gd")
+const Command := preload("res://systems/talk/command.gd")
 const Console := preload("res://systems/console/console.gd")
 
 const CONTENT := "res://content/ghost"
@@ -20,6 +21,8 @@ var rep
 var facts
 var quests
 var parser
+var command  # commands at the things in view (things.json)
+var things: Dictionary = {}
 var talks: Dictionary = {}  # persona id -> Talk
 var personas: Dictionary = {}  # persona id -> its file's data
 var persona := ""  # who the ghost is now
@@ -40,6 +43,10 @@ func _build() -> void:
 	facts = Facts.new()
 	quests = Quests.new(Quests.load_definitions(content_dir.path_join("quests.json")), facts, rep.view, rep.record)
 	parser = Parser.new(Parser.load_words(content_dir.path_join("words.json")))
+	var tpath := content_dir.path_join("things.json")
+	var t = JSON.parse_string(FileAccess.get_file_as_string(tpath)) if FileAccess.file_exists(tpath) else null
+	things = t if t is Dictionary else {}
+	command = Command.new(parser, things)
 	personas = {}
 	talks = {}
 	var dir := content_dir.path_join("personas")
@@ -54,13 +61,130 @@ func _build() -> void:
 		persona = personas.keys()[0] if not personas.is_empty() else ""
 
 
-## The ghost's answer to a line typed at it, as the current persona.
+## The answer to a line typed at the ghost: a command at something in view ("kick the barrel", "pick
+## up four bricks") is done and narrated; anything else is said to the ghost, as the current persona.
+## The result's "command" holds the command parse when it was one.
 func say(text: String) -> Dictionary:
+	var c: Dictionary = command.parse(text)
+	if _is_command(c, text):
+		var r := act(c)
+		save_state()
+		return r
 	if not talks.has(persona):
 		return {"reply": "...", "parse": {}, "deeds": [], "events": []}
 	var r: Dictionary = talks[persona].say(text)
 	save_state()
 	return r
+
+
+## A command when it names a verb and a thing (not "talk"), or a verb alone that talk can't place. But
+## "here, take these bricks" while you carry bricks is a hand-over: when talk hears giving something
+## you have, talk wins.
+func _is_command(c: Dictionary, text: String) -> bool:
+	if c["verb"] == "talk":
+		return false
+	var t: Dictionary = parser.parse(text)
+	if t["status"] == "ok" and t["intent"] == "give" and t["item"] != "" and facts.count(t["item"]) > 0:
+		return false
+	if c["status"] in ["ok", "cannot"] and (c["object"] != "" or c["object2"] != "" or c["item"] != ""):
+		return true
+	if c["verb"] != "" and talks.has(persona) and t["status"] == "not_understood":
+		return true
+	return false
+
+
+## Does a command: the thing's lines for the verb (a manner's own lines first), items into or out of
+## your pockets, flags, and deeds the people there witness. Narration comes back as the reply, in
+## brackets: it's the world answering, not the ghost.
+func act(c: Dictionary) -> Dictionary:
+	var out := {"reply": "", "parse": {}, "command": c, "deeds": [], "events": []}
+	var thing_id: String = c["object"] if c["object"] != "" else c["object2"]
+	var thing: Dictionary = things.get(thing_id, {})
+	var name: String = command.name_of(thing_id) if thing_id != "" else ""
+	if c["status"] == "ask_back":
+		out["reply"] = "(%s)" % c["question"]
+		return out
+	if c["status"] == "cannot":
+		out["reply"] = "(You can't %s the %s.)" % [_verb_word(c), name]
+		return out
+	if c["status"] == "not_understood":
+		out["reply"] = "(Nothing happens.)"
+		return out
+	if c["negated"]:
+		out["reply"] = "(You leave the %s alone.)" % name if name != "" else "(You don't.)"
+		return out
+	if c["verb"] in Command.ITEM_VERBS:
+		return _move_item(c, out)
+	if thing.is_empty():
+		out["reply"] = "(%s)" % things.get("_around", {}).get(c["verb"], "Nothing happens.")
+		return out
+	var on: Dictionary = thing.get("on", {}).get(c["verb"], {})
+	var lines: Array = on.get(c["manner"], on.get("say", ["You %s the %s. Nothing comes of it." % [_verb_word(c), name]]))
+	var n := 0
+	if on.has("give"):
+		for item in on["give"]:
+			var cap := int(on.get("max", 99))
+			var want = c["quantity"]
+			n = cap - facts.count(item) if str(want) == "all" else (int(want) if want != null else 1)
+			n = mini(n, cap - facts.count(item))
+			if n <= 0:
+				lines = on.get("full", ["You can't carry more."])
+				n = 0
+				break
+			facts.add_item(item, n)
+	for f in on.get("set", {}):
+		facts.set_flag(f, on["set"][f])
+	_witnessed(on, out)
+	var line: String = lines[vary_pick(lines.size())]
+	var word: String = c["item_word"] if c["item_word"] != "" else name
+	if n == 1 and word.ends_with("s"):
+		word = word.left(-1)
+	out["reply"] = "(%s)" % line.format({"n": n, "item_word": word, "thing": name})
+	return out
+
+
+## put and throw: something you carry goes onto, into or at a thing.
+func _move_item(c: Dictionary, out: Dictionary) -> Dictionary:
+	var item: String = c["item"]
+	var have: int = facts.count(item)
+	var word: String = c["item_word"]
+	if have <= 0:
+		out["reply"] = "(You have no %s.)" % item
+		return out
+	var n: int = have if str(c["quantity"]) == "all" else (int(c["quantity"]) if c["quantity"] != null else 1)
+	n = mini(n, have)
+	facts.add_item(item, -n)
+	var where: String = c["object2"]
+	var name: String = command.name_of(where) if where != "" else "floor"
+	word = (word.trim_suffix("s") if n == 1 else (word if word.ends_with("s") else word + "s"))
+	if c["verb"] == "throw" and where != "":
+		var attack: Dictionary = things.get(where, {}).get("on", {}).get("attack", {})
+		_witnessed(attack, out)
+		out["reply"] = "(You throw %s %s at the %s. %s)" % [_amount(n), word, name,
+			"It sails straight through him." if things[where].has("person") else "It thuds and drops."]
+		return out
+	out["reply"] = "(You put %s %s %s the %s.)" % [_amount(n), word, c["prep"] if c["prep"] != "" else "on", name]
+	return out
+
+
+func _witnessed(on: Dictionary, out: Dictionary) -> void:
+	if on.has("deed") and rep.deeds.has(on["deed"]):
+		rep.record(on["deed"], "", [on["witness"]] if on.has("witness") else [])
+		out["deeds"].append(on["deed"])
+
+
+static func _amount(n: int) -> String:
+	return "a" if n == 1 else str(n)
+
+
+## The verb as the player would say it back ("pick up" for take, not "take").
+static func _verb_word(c: Dictionary) -> String:
+	return str(c["verb"])
+
+
+## Which of several lines: varies with the clock, so repeats aren't word for word.
+static func vary_pick(n: int) -> int:
+	return int(Time.get_ticks_msec() / 7) % maxi(1, n)
 
 
 func persona_name() -> String:

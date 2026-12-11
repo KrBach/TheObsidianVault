@@ -24,3 +24,23 @@ persona file per person; the shapes are at the top of each script.
 
 **ADR 0001's interface** is verbs on objects; talk adds `intent` and `topic`. The model tier (tier 3)
 can later sit behind `parse()` for what the tables miss, returning the same dictionary.
+
+## Commands at things (command.gd)
+
+`Command.new(parser, things)` understands what the player does to the things in view, next to what
+they say to people. It shares the parser's words (lemmas, typo repair, amounts) and adds three tables
+to words.json: `verbs` (a verb and its phrases: take = pick up, grab, fetch...), `manners` (gently,
+hard, quietly...) and `preps` (on, in, at, from...). The things come from the game (things.json in the
+ghost's content): names, affordances, and anything else the game wants to keep there.
+
+- The verb is the earliest verb phrase, the longest there; a two-word verb may hold its object inside
+  ("pick the bricks up", "blow the candle out"), which costs a little confidence.
+- The first thing named is the object; a later thing after a preposition is the second object ("take
+  three bricks from the heap"). With put and throw, a carried item is what moves ("put a brick on the
+  crate": item bricks, object2 crate).
+- `cannot` when the thing doesn't take the verb; `ask_back` with a question when the verb has no
+  thing ("What do you want to kick?") or the thing no verb.
+- A negator up to three words before the verb negates it ("don't touch the candle").
+
+It only understands. The ghost bench decides between command and talk (a hand-over to a person wins
+over taking, when you carry the thing), and acts the command out from things.json.

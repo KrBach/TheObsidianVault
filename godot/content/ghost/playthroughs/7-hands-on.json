@@ -1,0 +1,16 @@
+{"name": "Hands on: the bricks picked off the heap, things in the cellar handled",
+ "steps": [
+  {"say": "look around", "expect": {"reply_has": "heap of old bricks"}},
+  {"say": "any work?", "expect": {"state": {"mason.bricks": "offered"}}},
+  {"say": "sure", "expect": {"state": {"mason.bricks": "active"}}},
+  {"say": "pick two bricks up from the heap", "expect": {"reply_has": "You pick 2 bricks", "carrying": {"bricks": 2}}},
+  {"say": "grab a couple more", "expect": {"reply_has": "What do you want to take?", "carrying": {"bricks": 2}}},
+  {"say": "grab a couple more bricks", "expect": {"carrying": {"bricks": 4}}},
+  {"say": "put a brick on the crate", "expect": {"reply_has": "You put a brick on the crate", "carrying": {"bricks": 3}}},
+  {"say": "take one brick", "expect": {"reply_has": "You pick 1 brick ", "carrying": {"bricks": 4}}},
+  {"say": "open the column", "expect": {"reply_has": "You can't open the stone column"}},
+  {"say": "don't touch the candle", "expect": {"reply_has": "You leave the candle alone"}},
+  {"say": "gently touch the ghost", "expect": {"reply_has": "almost smiles"}},
+  {"say": "here, take these bricks", "expect": {"reply_has": "That'll do nicely", "state": {"mason.bricks": "done"}, "carrying": {"bricks": 0}}},
+  {"say": "kick the wall", "expect": {"reply_has": "The mason does", "deeds": ["harm_guild"]}}
+ ]}
