@@ -3,78 +3,459 @@
  "name": "the mason",
  "note": "A test personality for the ghost (placeholder; OWNER names the real people). Scripted: he knows his yard, his guild and his quests, and nothing about Tally, OWNER or the vault's notes.",
  "offer": {
-  "mason.bricks": ["Work? Hm. This wall wants four more bricks and my back won't fetch them. Will you?"],
-  "mason.kobold": ["There's a kobold thieving from my yard. Deal with it. Will you?"],
-  "mason.hammer": ["You've earned a straight question. That Artificer, Brass, has a hammer I've wanted for years. Get it for me. I won't ask how. Will you?"]
+  "mason.bricks": [
+   "Work? Hm. This wall wants four more bricks and my back won't fetch them. Will you?"
+  ],
+  "mason.kobold": [
+   "There's a kobold thieving from my yard. Deal with it. Will you?"
+  ],
+  "mason.hammer": [
+   "You've earned a straight question. That Artificer, Brass, has a hammer I've wanted for years. Get it for me. I won't ask how. Will you?"
+  ]
  },
  "accept": {
-  "mason.bricks": ["Good. Four, mind. Not three."],
-  "mason.kobold": ["Good. It's small but it bites."],
-  "mason.hammer": ["Ha! Quietly, now."]
+  "mason.bricks": [
+   "Good. Four, mind. Not three."
+  ],
+  "mason.kobold": [
+   "Good. It's small but it bites."
+  ],
+  "mason.hammer": [
+   "Ha! Quietly, now."
+  ]
  },
  "done": {
-  "mason.bricks": ["Four good bricks. That'll do nicely."],
-  "mason.kobold:killed": ["The kobold's gone for good, then. My yard thanks you."],
-  "mason.kobold:spared": ["That kobold you let go ran straight back to my yard for revenge. I had to finish it myself. Thanks for nothing."],
-  "mason.hammer:stolen": ["The hammer! I didn't see a thing, and neither did you."],
-  "mason.hammer:traded": ["The hammer, fair and square. Brass drove a hard bargain, I'll wager."],
-  "mason.hammer:replica": ["Hm. This isn't his. It's a good copy, though. Better balanced, even. I'll take it."],
-  "mason.hammer": ["The hammer. Well. I'll not ask."]
+  "mason.bricks": [
+   "Four good bricks. That'll do nicely."
+  ],
+  "mason.kobold:killed": [
+   "The kobold's gone for good, then. My yard thanks you."
+  ],
+  "mason.kobold:spared": [
+   "That kobold you let go ran straight back to my yard for revenge. I had to finish it myself. Thanks for nothing."
+  ],
+  "mason.hammer:stolen": [
+   "The hammer! I didn't see a thing, and neither did you."
+  ],
+  "mason.hammer:traded": [
+   "The hammer, fair and square. Brass drove a hard bargain, I'll wager."
+  ],
+  "mason.hammer:replica": [
+   "Hm. This isn't his. It's a good copy, though. Better balanced, even. I'll take it."
+  ],
+  "mason.hammer": [
+   "The hammer. Well. I'll not ask."
+  ]
  },
  "rules": [
-  {"intent": "accept", "state": {"offered": true}, "do": ["accept"]},
-  {"intent": "accept", "say": ["Agree to what? I haven't asked you anything."]},
-  {"intent": "refuse", "state": {"offered": true}, "do": ["refuse"], "say": ["Suit yourself.", "Your loss. Ask again if you change your mind."]},
-  {"intent": "refuse", "say": ["Nobody asked you to."]},
-
-  {"intent": "give", "negated": true, "say": ["Then don't."]},
-  {"intent": "give", "item": "bricks", "if": {"quest": "mason.bricks", "state": "active"}, "do": ["hand_over"],
-   "say": ["Let's see them."], "fail": ["You've {have}. I need {need}. I can count."]},
-  {"intent": "give", "item": "hammer", "if": {"quest": "mason.hammer", "state": "active"}, "do": ["hand_over"],
-   "say": ["Let's have it."], "fail": ["You don't have it yet."]},
-  {"intent": "give", "say": ["What would I want with that?", "Keep it."]},
-
-  {"intent": "ask_for_work", "state": {"offered": true}, "say": ["I've asked you already. Well? Will you?"]},
-  {"intent": "ask_for_work", "state": {"available": true}, "do": ["offer_next"]},
-  {"intent": "ask_for_work", "state": {"active": true}, "say": ["You've still to {stage}.", "Finish what you're doing first: {stage}."]},
-  {"intent": "ask_for_work", "if": {"quest": "mason.kobold", "outcome": "spared"},
-   "say": ["Not for you. Not after that business with the kobold.", "No. I'll not trust you with more."]},
-  {"intent": "ask_for_work", "if": {"quest": "mason.hammer", "state": "done"}, "say": ["Nothing more. The wall's near finished."]},
-  {"intent": "ask_for_work", "say": ["Nothing I'd trust you with yet."]},
-
-  {"intent": "status", "state": {"active": true}, "say": ["You were to {stage}."]},
-  {"intent": "status", "state": {"offered": true}, "say": ["I asked you something. Will you do it?"]},
-  {"intent": "status", "say": ["Nothing owed between us right now."]},
-
-  {"intent": "ask_reputation", "state": {"familiar_at_least": 0.3}, "say": ["I'd call you a {title}. Make of that what you will."]},
-  {"intent": "ask_reputation", "say": ["I don't know you. {hearsay}", "Only what folk say. {hearsay}"]},
-
-  {"intent": "ask_about", "topic": "kobold", "if": {"quest": "mason.kobold", "outcome": "killed"}, "say": ["Good riddance to it."]},
-  {"intent": "ask_about", "topic": "kobold", "if": {"quest": "mason.kobold", "outcome": "spared"}, "say": ["Don't talk to me about that kobold."]},
-  {"intent": "ask_about", "topic": "kobold", "say": ["Small, scaly, quick fingers. Steals my tools."]},
-  {"intent": "ask_about", "topic": "guild", "say": ["The Masons' Guild. Square stones, straight walls, fair prices. We keep the City standing."]},
-  {"intent": "ask_about", "topic": "grove", "say": ["Druids. They'd let the ivy pull down every wall in the land."]},
-  {"intent": "ask_about", "topic": "city", "say": ["The City pays on time. That's all I ask of it."]},
-  {"intent": "ask_about", "topic": "free_folk", "say": ["The Free Folk. Free with other people's things, mostly."]},
-  {"intent": "ask_about", "topic": "brass", "say": ["The Artificer? Clever hands. Too clever. Has a hammer I'd give a lot for."]},
-  {"intent": "ask_about", "topic": "hammer", "say": ["Brass's hammer. Perfect weight. Wasted on gears."]},
-  {"intent": "ask_about", "topic": "wall", "say": ["Every stone square, every course level. It'll stand a thousand years."]},
-  {"intent": "ask_about", "topic": "bricks", "say": ["Fired clay, honest work. There's a heap of them somewhere if you look."]},
-  {"intent": "ask_about", "topic": "strangers", "say": ["I don't know anyone or anything by that name. I'm only the mason."]},
-  {"intent": "ask_about", "say": ["Can't say I know much about that."]},
-
-  {"intent": "praise", "do": ["deed:praise"], "say": ["Hm. Kind of you.", "It's honest work. Thank you."]},
-  {"intent": "insult", "do": ["deed:insult"], "say": ["Watch your tongue.", "Say that again and you'll be part of this wall."]},
-  {"intent": "threaten", "do": ["deed:threaten"], "say": ["Try it. I've a trowel and nothing to lose."]},
-
-  {"intent": "greet", "if": {"view": "mason", "below": -5}, "do": ["deed:greet"], "say": ["What do you want.", "You again."]},
-  {"intent": "greet", "if": {"view": "mason", "at_least": 20}, "do": ["deed:greet"], "say": ["Ah, there you are! Good to see you."]},
-  {"intent": "greet", "do": ["deed:greet"], "say": ["Evening. Mind the rubble.", "Hm. Hello.", "Mind your step, the floor's half bricks."]},
-  {"intent": "farewell", "say": ["Mind the stairs.", "Off with you, then."]}
+  {
+   "intent": "accept",
+   "state": {
+    "offered": true
+   },
+   "do": [
+    "accept"
+   ]
+  },
+  {
+   "intent": "accept",
+   "say": [
+    "Agree to what? I haven't asked you anything."
+   ]
+  },
+  {
+   "intent": "refuse",
+   "state": {
+    "offered": true
+   },
+   "do": [
+    "refuse"
+   ],
+   "say": [
+    "Suit yourself.",
+    "Your loss. Ask again if you change your mind."
+   ]
+  },
+  {
+   "intent": "refuse",
+   "say": [
+    "Nobody asked you to."
+   ]
+  },
+  {
+   "intent": "give",
+   "negated": true,
+   "say": [
+    "Then don't."
+   ]
+  },
+  {
+   "intent": "give",
+   "item": "bricks",
+   "if": {
+    "quest": "mason.bricks",
+    "state": "active"
+   },
+   "do": [
+    "hand_over"
+   ],
+   "say": [
+    "Let's see them."
+   ],
+   "fail": [
+    "You've {have}. I need {need}. I can count."
+   ]
+  },
+  {
+   "intent": "give",
+   "item": "hammer",
+   "if": {
+    "quest": "mason.hammer",
+    "state": "active"
+   },
+   "do": [
+    "hand_over"
+   ],
+   "say": [
+    "Let's have it."
+   ],
+   "fail": [
+    "You don't have it yet."
+   ]
+  },
+  {
+   "intent": "give",
+   "say": [
+    "What would I want with that?",
+    "Keep it."
+   ]
+  },
+  {
+   "intent": "ask_for_work",
+   "state": {
+    "offered": true
+   },
+   "say": [
+    "I've asked you already. Well? Will you?"
+   ]
+  },
+  {
+   "intent": "ask_for_work",
+   "state": {
+    "available": true
+   },
+   "do": [
+    "offer_next"
+   ]
+  },
+  {
+   "intent": "ask_for_work",
+   "state": {
+    "active": true
+   },
+   "say": [
+    "You've still to {stage}.",
+    "Finish what you're doing first: {stage}."
+   ]
+  },
+  {
+   "intent": "ask_for_work",
+   "if": {
+    "quest": "mason.kobold",
+    "outcome": "spared"
+   },
+   "say": [
+    "Not for you. Not after that business with the kobold.",
+    "No. I'll not trust you with more."
+   ]
+  },
+  {
+   "intent": "ask_for_work",
+   "if": {
+    "quest": "mason.hammer",
+    "state": "done"
+   },
+   "say": [
+    "Nothing more. The wall's near finished."
+   ]
+  },
+  {
+   "intent": "ask_for_work",
+   "say": [
+    "Nothing I'd trust you with yet."
+   ]
+  },
+  {
+   "intent": "status",
+   "state": {
+    "active": true
+   },
+   "say": [
+    "You were to {stage}."
+   ]
+  },
+  {
+   "intent": "status",
+   "state": {
+    "offered": true
+   },
+   "say": [
+    "I asked you something. Will you do it?"
+   ]
+  },
+  {
+   "intent": "status",
+   "say": [
+    "Nothing owed between us right now."
+   ]
+  },
+  {
+   "intent": "ask_reputation",
+   "state": {
+    "familiar_at_least": 0.3
+   },
+   "say": [
+    "I'd call you a {title}. Make of that what you will."
+   ]
+  },
+  {
+   "intent": "ask_reputation",
+   "say": [
+    "I don't know you. {hearsay}",
+    "Only what folk say. {hearsay}"
+   ]
+  },
+  {
+   "intent": "ask_about",
+   "topic": "kobold",
+   "if": {
+    "quest": "mason.kobold",
+    "outcome": "killed"
+   },
+   "say": [
+    "Good riddance to it."
+   ]
+  },
+  {
+   "intent": "ask_about",
+   "topic": "kobold",
+   "if": {
+    "quest": "mason.kobold",
+    "outcome": "spared"
+   },
+   "say": [
+    "Don't talk to me about that kobold."
+   ]
+  },
+  {
+   "intent": "ask_about",
+   "topic": "kobold",
+   "say": [
+    "Small, scaly, quick fingers. Steals my tools."
+   ]
+  },
+  {
+   "intent": "ask_about",
+   "topic": "guild",
+   "say": [
+    "The Masons' Guild. Square stones, straight walls, fair prices. We keep the City standing."
+   ]
+  },
+  {
+   "intent": "ask_about",
+   "topic": "grove",
+   "say": [
+    "Druids. They'd let the ivy pull down every wall in the land."
+   ]
+  },
+  {
+   "intent": "ask_about",
+   "topic": "city",
+   "say": [
+    "The City pays on time. That's all I ask of it."
+   ]
+  },
+  {
+   "intent": "ask_about",
+   "topic": "free_folk",
+   "say": [
+    "The Free Folk. Free with other people's things, mostly."
+   ]
+  },
+  {
+   "intent": "ask_about",
+   "topic": "brass",
+   "say": [
+    "The Artificer? Clever hands. Too clever. Has a hammer I'd give a lot for."
+   ]
+  },
+  {
+   "intent": "ask_about",
+   "topic": "hammer",
+   "say": [
+    "Brass's hammer. Perfect weight. Wasted on gears."
+   ]
+  },
+  {
+   "intent": "ask_about",
+   "topic": "wall",
+   "say": [
+    "Every stone square, every course level. It'll stand a thousand years."
+   ]
+  },
+  {
+   "intent": "ask_about",
+   "topic": "bricks",
+   "say": [
+    "Fired clay, honest work. There's a heap of them somewhere if you look."
+   ]
+  },
+  {
+   "intent": "ask_about",
+   "topic": "strangers",
+   "say": [
+    "I don't know anyone or anything by that name. I'm only the mason."
+   ]
+  },
+  {
+   "intent": "ask_about",
+   "say": [
+    "Can't say I know much about that."
+   ]
+  },
+  {
+   "intent": "praise",
+   "do": [
+    "deed:praise"
+   ],
+   "say": [
+    "Hm. Kind of you.",
+    "It's honest work. Thank you."
+   ]
+  },
+  {
+   "intent": "insult",
+   "do": [
+    "deed:insult"
+   ],
+   "say": [
+    "Watch your tongue.",
+    "Say that again and you'll be part of this wall."
+   ]
+  },
+  {
+   "intent": "threaten",
+   "do": [
+    "deed:threaten"
+   ],
+   "say": [
+    "Try it. I've a trowel and nothing to lose."
+   ]
+  },
+  {
+   "intent": "greet",
+   "if": {
+    "view": "mason",
+    "below": -5
+   },
+   "do": [
+    "deed:greet"
+   ],
+   "say": [
+    "What do you want.",
+    "You again."
+   ]
+  },
+  {
+   "intent": "greet",
+   "if": {
+    "view": "mason",
+    "at_least": 20
+   },
+   "do": [
+    "deed:greet"
+   ],
+   "say": [
+    "Ah, there you are! Good to see you."
+   ]
+  },
+  {
+   "intent": "greet",
+   "do": [
+    "deed:greet"
+   ],
+   "say": [
+    "Evening. Mind the rubble.",
+    "Hm. Hello.",
+    "Mind your step, the floor's half bricks."
+   ]
+  },
+  {
+   "intent": "farewell",
+   "say": [
+    "Mind the stairs.",
+    "Off with you, then."
+   ]
+  }
  ],
- "fallback": ["I don't follow.", "Say that plainer.", "Eh? I'm a mason, not a scholar."],
+ "fallback": [
+  "I don't follow.",
+  "Say that plainer.",
+  "Eh? I'm a mason, not a scholar."
+ ],
  "ask_back": "Did you mean to {a}, or to {b}?",
- "intent_names": {"greet": "greet me", "farewell": "leave", "ask_for_work": "ask for work", "accept": "say yes",
-  "refuse": "say no", "give": "give me something", "ask_about": "ask about something", "ask_reputation": "ask what I think of you",
-  "status": "ask what's next", "praise": "praise me", "insult": "insult me", "threaten": "threaten me"}
+ "intent_names": {
+  "greet": "greet me",
+  "farewell": "leave",
+  "ask_for_work": "ask for work",
+  "accept": "say yes",
+  "refuse": "say no",
+  "give": "give me something",
+  "ask_about": "ask about something",
+  "ask_reputation": "ask what I think of you",
+  "status": "ask what's next",
+  "praise": "praise me",
+  "insult": "insult me",
+  "threaten": "threaten me"
+ },
+ "confirm": {
+  "threaten": [
+   "Was that a threat, stranger?",
+   "You'd threaten a dead man? Say it plain, then.",
+   "Careful. Is that what you meant?"
+  ],
+  "insult": [
+   "Did you just run down my work?",
+   "Say that again. I dare you.",
+   "Was that meant to sting?"
+  ],
+  "attack": [
+   "You'll not be raising a hand to my {object}. Will you?",
+   "Go on, then. Are you really going to strike the {object}?"
+  ],
+  "accept": [
+   "So that's a yes, is it?",
+   "You'll do it, then?",
+   "Is that a yes I'm hearing?"
+  ],
+  "refuse": [
+   "Turning me down, are you?",
+   "So that's a no?",
+   "You won't do it, then?"
+  ],
+  "give": [
+   "Those for me, are they?",
+   "You're handing me the {item}?"
+  ],
+  "throw": [
+   "You're not about to throw that, are you?",
+   "Put that {item} down. Unless you mean it?"
+  ]
+ },
+ "confirm_no": [
+  "Hm. Say what you mean, then.",
+  "Then I misheard. Try again.",
+  "Words, stranger. Plainer ones."
+ ],
+ "_confirm_note": "confirm: what the ghost asks, in character, before acting on a model-only reading of something consequential; a yes does it. confirm_no: his answer to a no. {object}, {object2}, {item} are filled in."
 }

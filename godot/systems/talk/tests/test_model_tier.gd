@@ -100,7 +100,7 @@ func test_consequential_guesses_are_checked_first() -> void:
 	eq(r["frame"]["act"], "threaten")
 	check(b.rep.view("mason") < 0.0, "the threat counted: %.1f" % b.rep.view("mason"))
 	b.pending_confirm = {"frame": threat, "line": "cross me and you'll be sorry"}
-	check("another way" in b.say("no")["reply"])
+	check(b.say("no")["reply"] in b.personas["mason"]["confirm_no"], "the no is answered in character")
 	b.pending_confirm = {"frame": threat, "line": "cross me and you'll be sorry"}
 	eq(b.say("hello")["parse"].get("intent", ""), "greet", "a new line instead of an answer")
 	eq(b.pending_confirm, {})
@@ -135,3 +135,14 @@ func test_the_bank_is_not_in_the_golden_sets_and_picks_the_nearest() -> void:
 	var n: int = m.pick_examples("give the crate a hefty boot", m.dynamic_k).size()
 	check(n > 0 and n <= m.dynamic_k)
 	eq(r["messages"].size(), 1 + 2 * (ModelTier.EXAMPLES.size() + n) + 1, "fixed and picked examples, then the line")
+
+
+func test_the_check_is_in_character() -> void:
+	var b := Bench.new("res://content/ghost", "")
+	var threat := {"route": "talk", "act": "threaten", "object": "", "object2": "", "item": "", "status": "ok", "tier": "model"}
+	var first := b.confirm_line(threat)
+	eq(first, "Was that a threat, stranger?")
+	check(not first.begins_with("("), "no brackets: it's the ghost talking")
+	check(b.confirm_line(threat) != first, "the lines rotate")
+	var hit := {"route": "command", "act": "attack", "object": "wall", "object2": "", "item": "", "status": "ok", "tier": "model"}
+	check("new wall" in b.confirm_line(hit), b.confirm_line(hit))

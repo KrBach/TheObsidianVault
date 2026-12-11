@@ -118,12 +118,13 @@ func _say_one(text: String) -> Dictionary:
 			log_model(waiting["line"], waiting["frame"])
 			return r
 		if yes["status"] == "ok" and yes["intent"] == "refuse" and yes["unexplained"].is_empty():
-			return {"reply": "(Then say it another way.)", "parse": yes, "deeds": [], "events": [], "line": line}
+			return {"reply": _persona_line("confirm_no", personas.get(persona, {}).get("confirm_no", []), {}, "(Then say it another way.)"),
+				"parse": yes, "deeds": [], "events": [], "line": line}
 	var frame: Dictionary = understand_cascade(line) if model != null else {}
 	var ask := confirm_question(frame)
 	if ask != "":
 		pending_confirm = {"frame": frame, "line": line}
-		return {"reply": "(%s)" % ask, "parse": {}, "deeds": [], "events": [], "line": line, "frame": frame}
+		return {"reply": confirm_line(frame), "parse": {}, "deeds": [], "events": [], "line": line, "frame": frame}
 	if frame.get("tier", "") == "model":  # the model placed what the rules couldn't
 		r = _do_frame(frame, line)
 		r["line"] = line
@@ -289,6 +290,25 @@ func confirm_question(f: Dictionary) -> String:
 	var what: String = str(CONFIRM_ACTS[f["act"]]).format({"object": command.name_of(f["object"]) if f["object"] != "" else "it",
 		"object2": command.name_of(f["object2"]) if f["object2"] != "" else "it", "item": f["item"] if f["item"] != "" else "it"})
 	return "Do you mean to %s?" % what
+
+
+## The check as the ghost says it, in character (the persona's `confirm` lines for the act, taken in
+## turn), so it reads as him reacting, not the game asking. Without lines: the plain question.
+func confirm_line(f: Dictionary) -> String:
+	var lines: Array = personas.get(persona, {}).get("confirm", {}).get(f["act"], [])
+	var fill := {"object": command.name_of(f["object"]) if f["object"] != "" else "work",
+		"object2": command.name_of(f["object2"]) if f["object2"] != "" else "it", "item": f["item"] if f["item"] != "" else "that"}
+	return _persona_line("confirm:" + str(f["act"]), lines, fill, "(%s)" % confirm_question(f))
+
+
+var _said := {}  # persona line key -> how many times said, so lines rotate
+
+func _persona_line(key: String, lines: Array, fill: Dictionary, fallback: String) -> String:
+	if lines.is_empty():
+		return fallback
+	var n := int(_said.get(key, 0))
+	_said[key] = n + 1
+	return str(lines[n % lines.size()]).format(fill)
 
 
 ## Every line the model placed, with its frame: candidates for the golden set, and later training data
