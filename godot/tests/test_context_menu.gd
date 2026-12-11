@@ -109,7 +109,7 @@ func test_the_ghost_offers_look_and_interact_on_its_floor() -> void:
 	v.show_level(-1)
 	var m := Menu.options(v, Vector2i(15, 5))
 	eq(m.get("head", ""), "a ghost")
-	eq(labels(m), ["Look at the ghost", "Interact with the ghost…"])
+	eq(labels(m), ["Look at the ghost", "Interact with the ghost…", "Reputation…"])
 	eq(m["opts"][1][1], "interact:ghost")
 	v.show_level(0)
 	check(Menu.options(v, Vector2i(15, 5)).get("head", "") != "a ghost", "not on the ground floor")

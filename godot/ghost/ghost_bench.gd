@@ -67,6 +67,60 @@ func persona_name() -> String:
 	return str(personas.get(persona, {}).get("name", persona))
 
 
+## What the ghost would answer to a line now, changing nothing (the panel's preview).
+func dry_say(text: String) -> Dictionary:
+	if not talks.has(persona):
+		return {"reply": "...", "parse": {}, "deeds": [], "events": []}
+	var keep := {"rep": rep.to_dict(), "facts": facts.to_dict(), "quests": quests.to_dict(), "talk": talks[persona].to_dict()}
+	var r: Dictionary = talks[persona].say(text)
+	rep.from_dict(keep["rep"])
+	facts.from_dict(keep["facts"])
+	quests.from_dict(keep["quests"])
+	talks[persona].from_dict(keep["talk"])
+	talks[persona].announced = keep["talk"]["announced"].duplicate()
+	return r
+
+
+## The person the ghost is now (in people.json), e.g. "mason".
+func person() -> String:
+	return talks[persona].person if talks.has(persona) else ""
+
+
+## Sets how well a person knows you: their ledger padded (or cut) to n entries. Padding entries are
+## marked "preset" and change no regard.
+func set_familiar(who: String, n: int) -> void:
+	if not rep.ledger.has(who):
+		return
+	var l: Array = rep.ledger[who]
+	while l.size() > n:
+		l.pop_back()
+	while l.size() < n:
+		l.append({"deed": "known", "delta": 0.0, "as": "preset"})
+
+
+## A preset from presets.json: the coordinate, standings, regard and familiarity at once.
+func apply_preset(name: String) -> bool:
+	var all = JSON.parse_string(FileAccess.get_file_as_string(content_dir.path_join("presets.json"))) if FileAccess.file_exists(content_dir.path_join("presets.json")) else null
+	if not all is Dictionary or not all.has(name):
+		return false
+	var p: Dictionary = all[name]
+	rep.set_coord(p.get("coord", {}))
+	for f in p.get("standing", {}):
+		rep.set_standing(f, float(p["standing"][f]))
+	for who in p.get("regard", {}):
+		rep.set_regard(who, float(p["regard"][who]))
+	for who in p.get("familiar", {}):
+		set_familiar(who, int(p["familiar"][who]))
+	quests.refresh()
+	save_state()
+	return true
+
+
+static func preset_names(dir: String = CONTENT) -> Array:
+	var all = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join("presets.json"))) if FileAccess.file_exists(dir.path_join("presets.json")) else null
+	return all.keys() if all is Dictionary else []
+
+
 # --- Saving --------------------------------------------------------------------------------------
 
 func save_state() -> void:
@@ -143,6 +197,8 @@ func _register_commands() -> void:
 	c.register("why", _why, "why <quest|person|faction>", "Explain a quest's gates, a person's view or a faction's standing.")
 	c.register("title", _title, "title", "Your title, and what the ghost has heard of you.")
 	c.register("reset", _reset, "reset", "Forget everything: quests, flags, items, reputation.")
+	c.register("preset", _preset, "preset [name]", "Set everything to a preset scenario, or list them.")
+	c.register("panel", _panel, "panel", "Open the reputation panel (sliders and presets).")
 
 
 func _persona(args: Array, _rest: String) -> Array:
@@ -316,6 +372,24 @@ func _why_quest(q: String) -> Array:
 
 func _title(_args: Array, _rest: String) -> Array:
 	return ["You are a %s." % rep.title_text(), "%s has heard: %s" % [persona_name().capitalize(), rep.hearsay(talks[persona].person) if talks.has(persona) else ""]]
+
+
+func _preset(_args: Array, rest: String) -> Array:
+	if rest == "":
+		return ["Presets: %s." % ", ".join(preset_names(content_dir))]
+	if not apply_preset(rest):
+		return ["No preset '%s'. Presets: %s." % [rest, ", ".join(preset_names(content_dir))]]
+	return ["Preset '%s': you are a %s; %s sees you at %.1f." % [rest, rep.title_text(), person(), rep.view(person())]]
+
+
+var on_panel := Callable()  # main.gd opens the panel
+
+
+func _panel(_args: Array, _rest: String) -> Array:
+	if on_panel.is_valid():
+		on_panel.call()
+		return ["The panel is open."]
+	return ["No panel here."]
 
 
 func _reset(_args: Array, _rest: String) -> Array:

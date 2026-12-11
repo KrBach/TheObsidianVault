@@ -1,0 +1,14 @@
+{
+ "a stranger hero": {"note": "Known far and wide for good deeds; the mason has never met you.",
+  "coord": {"law": 0.4, "good": 0.8, "nature": 0.2, "industry": 0.6, "magic": 0.2},
+  "standing": {"masons": 30, "grove": 25, "city": 40, "free_folk": 10}, "regard": {"mason": 0}, "familiar": {"mason": 0}},
+ "loyal customer of a hated guild": {"note": "The mason has known you for years, but you run with the Grove, which his guild can't stand.",
+  "coord": {"law": -0.1, "good": 0.4, "nature": 0.7, "industry": 0.15, "magic": 0.15},
+  "standing": {"masons": -60, "grove": 70, "city": -10, "free_folk": 30}, "regard": {"mason": 45}, "familiar": {"mason": 10}},
+ "a feared reaver": {"note": "Everyone has heard what you did; the mason has met you once.",
+  "coord": {"law": -0.6, "good": -0.8, "nature": 0.1, "industry": 0.7, "magic": 0.2},
+  "standing": {"masons": -50, "grove": -40, "city": -70, "free_folk": 5}, "regard": {"mason": -20}, "familiar": {"mason": 2}},
+ "a nobody": {"note": "Where everyone starts.",
+  "coord": {"law": 0, "good": 0, "nature": 0.3333, "industry": 0.3333, "magic": 0.3334},
+  "standing": {"masons": 0, "grove": 0, "city": 0, "free_folk": 0}, "regard": {"mason": 0}, "familiar": {"mason": 0}}
+}

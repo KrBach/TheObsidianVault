@@ -32,7 +32,7 @@ static func options(view: Node2D, cell: Vector2i) -> Dictionary:
 		return {"head": n, "opts": [["Look at %s" % n, "look_cat", cell], ["Interact with %s…" % n, "interact:cat", cell]]}
 	var g: Dictionary = view.ghost
 	if not g.is_empty() and int(g.get("level", 0)) == view.shown and Vector2i(g["x"], g["y"]) == cell:  # the ghost test bench
-		return {"head": "a ghost", "opts": [["Look at the ghost", "look_ghost", cell], ["Interact with the ghost…", "interact:ghost", cell]]}
+		return {"head": "a ghost", "opts": [["Look at the ghost", "look_ghost", cell], ["Interact with the ghost…", "interact:ghost", cell], ["Reputation…", "ghost_panel", cell]]}
 	if res and not res.imp["hidden"] and Vector2i(res.imp["x"], res.imp["y"]) == cell:
 		return {"head": "an imp", "opts": [["Look at the imp", "look_imp", cell]]}
 	if res and not res.brass["hidden"] and Vector2i(res.brass["x"], res.brass["y"]) == cell:
