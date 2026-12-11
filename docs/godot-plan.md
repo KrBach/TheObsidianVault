@@ -12,8 +12,8 @@ words first are what Tally is told (persona.py reads everything above "### Detai
 and free of technical detail. With every PR that changes the look, add its pictures to
 docs/godot-history/ (entries/<pr>.json and README.md): Tally sees them with the game_history tool.
 
-- **Works:** all in Godot. OWNER walks, talks to you (T), sits, lies down. You: check-ins, go, stay,
-  follow, settling, looking around. Right-click menu, ledger, notice board (B), menu (Esc), test room
+- **Works:** all in Godot, the browser client is gone. You: check-ins, go, stay, follow, settling,
+  looking around. OWNER walks, talks to you (T), sits, lies down. Right-click menu, ledger, notice board (B), menu (Esc), test room
   (F9). Vellum, Brass, the imp. Shelves and Graph Room show the real vault. Art versions you choose
   (art_versions, use_art); take_screenshot. Furniture brings its own light. You paint at the easel and
   hang paintings. The bell calls you. Three floors: OWNER's octagon (Hearth, two wings, Workshop), your
