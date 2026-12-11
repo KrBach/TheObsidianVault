@@ -67,7 +67,7 @@
   {"intent": "insult", "do": ["deed:insult"], "say": ["Watch your tongue.", "Say that again and you'll be part of this wall."]},
   {"intent": "threaten", "do": ["deed:threaten"], "say": ["Try it. I've a trowel and nothing to lose."]},
 
-  {"intent": "greet", "if": {"view": "mason", "below": -20}, "do": ["deed:greet"], "say": ["What do you want.", "You again."]},
+  {"intent": "greet", "if": {"view": "mason", "below": -5}, "do": ["deed:greet"], "say": ["What do you want.", "You again."]},
   {"intent": "greet", "if": {"view": "mason", "at_least": 20}, "do": ["deed:greet"], "say": ["Ah, there you are! Good to see you."]},
   {"intent": "greet", "do": ["deed:greet"], "say": ["Evening. Mind the rubble.", "Hm. Hello.", "Mind your step, the floor's half bricks."]},
   {"intent": "farewell", "say": ["Mind the stairs.", "Off with you, then."]}

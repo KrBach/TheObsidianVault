@@ -1,0 +1,11 @@
+{"name": "Recovery: merciful, then help the guild until the hammer opens",
+ "steps": [
+  {"run": "quest mason.bricks done"},
+  {"say": "any work?"},
+  {"say": "yes"},
+  {"run": "flag kobold spared"},
+  {"say": "hello", "expect": {"state": {"mason.hammer": "locked"}}},
+  {"run": "deed help_guild"},
+  {"run": "deed help_guild", "expect": {"state": {"mason.hammer": "available"}, "view_at_least": {"mason": 10}}},
+  {"say": "any work?", "expect": {"reply_has": "hammer", "state": {"mason.hammer": "offered"}}}
+ ]}

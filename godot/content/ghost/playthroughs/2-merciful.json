@@ -1,0 +1,13 @@
+{"name": "Merciful: the kobold spared, thanks for nothing, the hammer withheld",
+ "steps": [
+  {"run": "quest mason.bricks done"},
+  {"say": "any work?", "expect": {"reply_has": "kobold"}},
+  {"say": "sure", "expect": {"state": {"mason.kobold": "active"}}},
+  {"run": "flag kobold spared"},
+  {"say": "hello", "expect": {"reply_has": "Thanks for nothing", "outcome": {"mason.kobold": "spared"}, "view_below": {"mason": 10}}},
+  {"say": "hello", "expect": {"reply_not": "Thanks for nothing"}},
+  {"say": "do you have any work for me", "expect": {"reply_has": "kobold", "state": {"mason.hammer": "locked"}}},
+  {"say": "what about the kobold?", "expect": {"reply_has": "Don't talk to me about that kobold"}}
+ ],
+ "also": "The Grove and the Free Folk think better of you for it; the guild and the City worse.",
+ "end": {"standing_above": {"grove": 0, "free_folk": 0}, "standing_below": {"masons": 0, "city": 0}}}

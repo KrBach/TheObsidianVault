@@ -3,7 +3,7 @@
   "greet": ["hello", "hi", "hey", "greetings", "good evening", "good morning", "good day", "evening", "morning", "howdy", "hail"],
   "farewell": ["goodbye", "bye", "farewell", "see you", "good night", "i am off", "i will go"],
   "ask_for_work": ["any work", "have work", "work for me", "need hand", "need help", "anything i can do", "can i help", "job", "jobs", "task", "something to do", "need anything", "help you", "what can i do", "give me work", "looking for work", "work"],
-  "accept": ["yes", "i will do it", "i will", "ok", "okay", "sure", "deal", "agreed", "i accept", "consider it done", "count me in", "alright", "on it", "yeah", "yep", "aye", "i can do that", "of course", "gladly"],
+  "accept": ["yes", "i will do it", "i will", "ok", "okay", "sure", "deal", "agreed", "i accept", "consider it done", "count me in", "alright", "on it", "yeah", "yep", "aye", "i can do that", "of course", "gladly", "no problem", "no worries", "not a problem", "why not"],
   "refuse": ["no", "nope", "no thanks", "not interested", "i refuse", "decline", "pass", "maybe later", "not now", "find someone else", "i cannot"],
   "give": ["give", "here are", "here is", "take these", "take this", "hand over", "brought", "i have your", "got your", "for you"],
   "ask_about": ["what about", "tell me about", "what do you know about", "who is", "what is", "about", "heard of", "know anything about", "how is"],

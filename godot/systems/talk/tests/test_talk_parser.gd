@@ -27,8 +27,11 @@ func test_yes_and_no_in_their_many_forms() -> void:
 
 ## The main danger (ADR 0001): a negated yes must never read as yes.
 func test_a_negated_yes_is_a_no() -> void:
-	for s in ["I won't do it", "I will not do it.", "I can't do that", "I will never do it"]:
+	for s in ["I won't do it", "I will not do it.", "I can't do that", "I will never do it", "I will not do that",
+			"Of course not!"]:
 		eq(intent_of(s), "refuse", s)
+	for s in ["Yes, no problem.", "no worries, I'll do it", "why not", "sure, not a problem"]:
+		eq(intent_of(s), "accept", s + " (a negator inside a yes phrase)")
 
 
 func test_giving_with_items_and_quantities() -> void:

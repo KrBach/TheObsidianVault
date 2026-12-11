@@ -1,0 +1,7 @@
+{"name": "Clearly scripted: the ghost knows nothing of Tally, OWNER or the vault (Tally, 11 Dec)",
+ "steps": [
+  {"say": "who is Tally?", "expect": {"reply_has": "I'm only the mason"}},
+  {"say": "what do you know about the owner?", "expect": {"reply_has": "I'm only the mason"}},
+  {"say": "tell me about the ledger", "expect": {"reply_has": "I'm only the mason"}},
+  {"say": "what's the vault?", "expect": {"reply_has": "I'm only the mason"}}
+ ]}

@@ -1,0 +1,7 @@
+{"name": "Rude: the work is still offered, but it costs regard",
+ "steps": [
+  {"say": "got any work, old man? hurry up", "expect": {"intent": "ask_for_work", "reply_has": "four more bricks", "deeds": ["talk_down"], "view_below": {"mason": 0}}},
+  {"say": "whatever, fine, I will do it", "expect": {"state": {"mason.bricks": "active"}, "deeds": ["talk_down"]}},
+  {"say": "you useless fool", "expect": {"deeds": ["insult"], "view_below": {"mason": -5}}},
+  {"say": "hello", "expect": {"reply_has": ["What do you want.", "You again."]}}
+ ]}

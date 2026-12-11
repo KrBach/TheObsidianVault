@@ -1,0 +1,13 @@
+{"name": "Kind: bricks, the kobold killed, the hammer offered",
+ "steps": [
+  {"say": "Hello there!", "expect": {"intent": "greet"}},
+  {"say": "Do you have any work for me?", "expect": {"reply_has": "four more bricks", "state": {"mason.bricks": "offered"}}},
+  {"say": "Of course, gladly.", "expect": {"state": {"mason.bricks": "active"}}},
+  {"run": "give bricks 4"},
+  {"say": "Here are your bricks.", "expect": {"reply_has": "That'll do nicely", "state": {"mason.bricks": "done", "mason.kobold": "available"}, "carrying": {"bricks": 0}}},
+  {"say": "Any more work?", "expect": {"reply_has": "kobold", "state": {"mason.kobold": "offered"}}},
+  {"say": "yes", "expect": {"state": {"mason.kobold": "active"}}},
+  {"run": "flag kobold killed"},
+  {"say": "you did good work today", "expect": {"reply_has": "gone for good", "outcome": {"mason.kobold": "killed"}, "view_at_least": {"mason": 10}}},
+  {"say": "need a hand with anything else?", "expect": {"reply_has": "Brass", "state": {"mason.hammer": "offered"}}}
+ ]}

@@ -61,12 +61,23 @@ func parse(text: String) -> Dictionary:
 	for w in all:
 		if not w in ignore:
 			kept.append(w)
+	# Negators that are part of a phrase of their own ("no worries", "not interested") negate nothing.
+	var neg: Array = words.get("negators", [])
+	var masked := {}
+	for intent in words.get("intents", {}):
+		for phrase in words["intents"][intent]:
+			var pw := _phrase_words(phrase, ignore)
+			if pw.size() > 1 and Array(pw).any(func(w): return w in neg):
+				for at in _contiguous(kept, pw):
+					for k in pw.size():
+						masked[at + k] = true
 	# Score every intent: its best phrase, by how many words it matched.
-	var scored := []  # [score, intent, start index]
+	var scored := []  # [score, intent, match]
 	for intent in words.get("intents", {}):
 		var best := {"score": 0.0}
 		for phrase in words["intents"][intent]:
-			var m := _match(kept, phrase.split(" ", false))
+			var m := _match(kept, _phrase_words(phrase, ignore))
+			m["masked"] = masked
 			if m["score"] > best["score"]:
 				best = m
 		if best["score"] > 0.0:
@@ -114,6 +125,29 @@ func _details(res: Dictionary, kept: PackedStringArray) -> void:
 		res["topic"] = res["item"]
 
 
+## A phrase's words, without the words the input drops too.
+static func _phrase_words(phrase: String, ignore: Array) -> PackedStringArray:
+	var out := PackedStringArray()
+	for w in phrase.split(" ", false):
+		if not w in ignore:
+			out.append(w)
+	return out
+
+
+## Where a phrase's words stand side by side in the input.
+static func _contiguous(input: PackedStringArray, phrase: PackedStringArray) -> Array:
+	var out := []
+	for i in input.size() - phrase.size() + 1:
+		var ok := true
+		for k in phrase.size():
+			if input[i + k] != phrase[k]:
+				ok = false
+				break
+		if ok:
+			out.append(i)
+	return out
+
+
 ## How well a phrase matches: its words in order, gaps allowed. A full match scores its length (longer
 ## phrases are more specific); a partial match of at least two thirds scores less; otherwise 0.
 func _match(input: PackedStringArray, phrase: PackedStringArray) -> Dictionary:
@@ -140,16 +174,17 @@ func _match(input: PackedStringArray, phrase: PackedStringArray) -> Dictionary:
 	return {"score": 0.0, "start": -1}
 
 
-## A negator just before the matched phrase, or inside its span ("I will not do it"), negates it;
-## unless the phrase itself holds the negator ("not interested").
+## A negator just before the matched phrase, inside its span ("I will not do it"), or right after it
+## ("I will not": the phrase "i will" then "not") negates it; unless the phrase itself holds the
+## negator ("not interested").
 func _negated(kept: PackedStringArray, m: Dictionary) -> bool:
 	var start := int(m.get("start", -1))
 	if start < 0:
 		return false
 	var neg: Array = words.get("negators", [])
 	var phrase: PackedStringArray = m.get("phrase", PackedStringArray())
-	for k in range(maxi(0, start - NEGATION_REACH), int(m.get("end", start)) + 1):
-		if kept[k] in neg and not kept[k] in phrase:
+	for k in range(maxi(0, start - NEGATION_REACH), mini(kept.size(), int(m.get("end", start)) + 2)):
+		if kept[k] in neg and not kept[k] in phrase and not m.get("masked", {}).has(k):
 			return true
 	return false
 
