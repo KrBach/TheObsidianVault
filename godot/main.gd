@@ -570,6 +570,18 @@ func _load_world() -> void:
 		_world.place_player(Vector2i(54, 25))
 		_world.step(1, 0)
 		_world.place_player(Vector2i(9, 2), -1)  # a few steps in, among the crates
+	if GameSettings.arg("scenario") in ["ghost", "console"]:  # the ghost test bench in the cellar's east end
+		_world.place_player(Vector2i(54, 25))
+		_world.step(1, 0)
+		_world.place_player(Vector2i(14, 7), -1)
+		if GameSettings.arg("scenario") == "ghost":  # Interact with the ghost, ask for work
+			_on_menu_opts(Menu.options(_world, Vector2i(_world.ghost["x"], _world.ghost["y"]))["opts"], 1)
+			await send("Do you have any work for me?")
+		else:  # the console over it: a line to the ghost, the factions, why the hammer waits
+			open_console()
+			for line in ["say hello", "factions", "why mason.hammer"]:
+				_console.print_lines(["> " + line], "#8fa8c8")
+				_console.print_lines(bench().run(line))
 	if GameSettings.arg("scenario") == "bench":  # the frame budget (bench.gd): the Hearth, crowded
 		var full: Dictionary = _world.full
 		var rows: Array = full["map"].duplicate()
@@ -943,6 +955,9 @@ func talk_spots() -> Array:
 ## Interact (the right-click menu): the talk box becomes the word parser for that thing; what you
 ## type there goes to the scripted parser (vellum.py), never to Tally or a model. Vellum only, for now.
 func start_interact(what: String) -> void:
+	if what == "ghost":
+		_start_ghost_talk()
+		return
 	if _world == null or _res == null or what != "cat":
 		return
 	var n: String = _res.cat_name
@@ -955,6 +970,37 @@ func start_interact(what: String) -> void:
 	_line.visible = true
 	_line.grab_focus()
 	_show_hint()
+
+
+## Interact with the ghost: the talk box goes to the ghost's own parser (ghost/ghost_bench.gd, all in
+## the game: no server, no model). It is scripted and says so (Tally's request, 11 Dec).
+func _start_ghost_talk() -> void:
+	if _world == null or _world.ghost.is_empty():
+		return
+	_interact_with = "ghost"
+	_talking = true
+	_show_dialog({"name": "The ghost", "sprite": null})
+	say("[color=#a89a78]%s[/color]" % _escape("The ghost turns its pale face to you. (A scripted figure: it answers from its script, not a mind.)"))
+	_right.set_state("idle")
+	_line.placeholder_text = "Say something to the ghost (hello, any work?, what have you heard about me?…)"
+	_line.visible = true
+	_line.grab_focus()
+	_show_hint()
+
+
+## A line to the ghost: within talking range it answers as its current persona.
+func _talk_ghost(text: String) -> void:
+	say("[color=#b08a3a]>[/color] %s" % _escape(text))
+	var g: Dictionary = _world.ghost
+	var far: bool = int(g.get("level", 0)) != _world.shown or maxi(absi(_world.player["x"] - int(g["x"])), absi(_world.player["y"] - int(g["y"]))) > TALK_RANGE
+	if far:
+		say(_escape("The ghost is too far away to hear you. Walk closer."))
+		return
+	var r: Dictionary = bench().say(text)
+	say(_escape(str(r.get("reply", "..."))))
+	_world.ghost["persona"] = bench().persona
+	if _talking:
+		_line.grab_focus()
 
 
 ## Whether a menu choice would walk the owner away (or up from a seat): refused while talking.
@@ -970,7 +1016,7 @@ func _held_in_talk() -> void:
 	if now - _held_said < 4000:
 		return
 	_held_said = now
-	var who: String = (_res.cat_name.capitalize() if _res else "Vellum") if _interact_with == "cat" else "Tally"
+	var who: String = (_res.cat_name.capitalize() if _res else "Vellum") if _interact_with == "cat" else ("the ghost" if _interact_with == "ghost" else "Tally")
 	say("[color=#a89a78]You are talking with %s. Esc or Close ends the conversation; then you can walk.[/color]" % who)
 
 
@@ -992,6 +1038,10 @@ func send(text: String) -> void:
 	if _interact_with == "cat":
 		_line.clear()
 		await _parse_cat(text)
+		return
+	if _interact_with == "ghost":
+		_line.clear()
+		_talk_ghost(text)
 		return
 	_line.clear()
 	_busy = true
@@ -1333,6 +1383,8 @@ func _on_menu(i: int) -> void:
 			say(_escape("%s is %s%s." % [_res.cat_name.capitalize(), _res.doing_word(), (", " + _res.where_word()) if _res.where_word() != "" else ""]))
 		"look_imp":
 			say(_escape(_res.look_at_imp()))
+		"look_ghost":
+			say(_escape("A pale, see-through figure hangs over the rubble, its hem trailing off into wisps. Today it thinks it is %s. (The ghost test bench: a scripted figure, not a mind. Backtick opens its console.)" % bench().persona_name()))
 		"look_brass":
 			say(_escape("Brass, the Artificer: a stocky clockmaker in a leather apron, goggles pushed up. " + _res.brass_text()))
 		"look_tally":
@@ -1829,8 +1881,8 @@ func open_scale_room() -> void:
 ## Open the test room (F9, or the game menu's "Test room"): judge a drop-in sprite.
 ## The ghost test bench, made the first time something needs it.
 func bench():
-	if ghost_bench == null:
-		ghost_bench = GhostBench.new()
+	if ghost_bench == null:  # test runs: a fresh ghost every time, never saved
+		ghost_bench = GhostBench.new(GhostBench.CONTENT, "" if GameSettings.testing else GhostBench.SAVE)
 	return ghost_bench
 
 
@@ -1995,6 +2047,21 @@ func _start_residents(w: Dictionary) -> void:
 	_res.brass_set(w.get("brass_saved"))
 	_res.brass_step(now)
 	_world.residents = _res
+	_place_ghost(w)
+
+
+## The ghost of the vault (the reputation test bench): at Tally's named spot `haunt` (Tally, 11 Dec:
+## the cellar's east end), or there by default if the spot was never named.
+const GHOST_HAUNT := [15, 5, -1]
+
+
+func _place_ghost(w: Dictionary) -> void:
+	var at: Array = GHOST_HAUNT
+	for s in w.get("spots", []):
+		if s is Dictionary and s.get("id", "") == "haunt" and s.get("at") is Array:
+			at = [int(s["at"][0]), int(s["at"][1]), int(s.get("level", -1))]
+	_world.ghost = {"kind": "ghost", "x": at[0], "y": at[1], "rx": float(at[0]), "ry": float(at[1]), "level": at[2],
+		"moving": false, "persona": bench().persona}
 
 
 func _residents_life(delta: float) -> void:

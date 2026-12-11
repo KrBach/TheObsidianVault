@@ -460,9 +460,16 @@ func show_level(n: int) -> void:
 	queue_redraw()
 
 
+## The ghost of the vault (ghost/ghost_bench.gd): {kind: "ghost", x, y, rx, ry, level}, or {} when there
+## is none. main.gd places it at Tally's `haunt` spot.
+var ghost := {}
+
+
 ## Everyone standing on the map: the owner and Tally (more residents later).
 func figures() -> Array:
 	var out := [player, tally]
+	if not ghost.is_empty():
+		out.append(ghost)
 	if residents:
 		out.append(residents.cat)
 		if not residents.brass["hidden"]:
@@ -1381,6 +1388,8 @@ func _cut_at(x: int, y: int, h: float) -> bool:
 		return true
 	if int(tally.get("level", 0)) == shown and _hides(x, y, h, tally):
 		return true
+	if not ghost.is_empty() and int(ghost.get("level", 0)) == shown and _hides(x, y, h, ghost):
+		return true
 	if residents:  # as figures(), without building its list once a tall cell
 		for f in [residents.cat, residents.brass, residents.imp]:
 			if not f.get("hidden", false) and int(f.get("level", 0)) == shown and _hides(x, y, h, f):
@@ -1810,6 +1819,9 @@ func _draw_figure(e: Dictionary) -> void:
 	if e["kind"] == "imp":
 		_draw_imp(e, at, iso, light)
 		return
+	if e["kind"] == "ghost":
+		_draw_ghost(e, at)
+		return
 	# Poses are placeholders until there are sprites for them (as iso.js drawCreature): sitting sinks
 	# the figure onto the seat and cuts what would show below its front edge; lying turns the figure on
 	# its side; walking in place bobs.
@@ -1918,6 +1930,31 @@ func _standing_order() -> Array:
 
 ## Vellum, drawn small in its own colours (iso: color, eyes, paw, tip): curled up asleep, else sitting
 ## with its tail up. Awake, a cat with iso.character stands in its picture (docs/tile-spec.md, "Characters").
+## The ghost of the vault: the old placeholder figure (a robe and a head), pale and see-through, its
+## hem trailing off into wisps instead of feet. It hovers, and the hover never keeps exact time (body
+## timings vary, OWNER 9 Dec). Its own faint glow, not lit by the room: it is the light.
+func _draw_ghost(e: Dictionary, at: Vector2) -> void:
+	var seed_t := time + float(absi(str(e.get("persona", "")).hash()) % 97)
+	var hover := 5.0 + 2.5 * sin(seed_t * 1.3 + 0.8 * sin(seed_t * 0.37)) + 0.6 * sin(seed_t * 3.1)
+	var pale := Color(0.80, 0.88, 0.98, 0.42)
+	var rim := Color(0.90, 0.95, 1.0, 0.60)
+	_ellipse(at, Vector2(13, 6), Color(0.55, 0.70, 0.95, 0.16))  # its glow on the floor
+	_ellipse(at, Vector2(7, 3), Color(0.70, 0.82, 1.0, 0.14))
+	var base := at.y - hover
+	var top := base - 34
+	var sway := sin(seed_t * 0.9) * 1.5
+	var robe := PackedVector2Array([
+		Vector2(at.x - 5, top + 12), Vector2(at.x + 5, top + 12), Vector2(at.x + 9 + sway, base - 4),
+		Vector2(at.x + 6 + sway, base), Vector2(at.x + 3, base - 3), Vector2(at.x + 0 - sway, base + 1),
+		Vector2(at.x - 3, base - 3), Vector2(at.x - 6 - sway, base), Vector2(at.x - 9 - sway, base - 4)])
+	_canvas.draw_colored_polygon(robe, pale)
+	_canvas.draw_polyline(robe + PackedVector2Array([robe[0]]), rim, 1.0)
+	_canvas.draw_circle(Vector2(at.x, top + 7), 5.5, Color(pale, 0.55))
+	_canvas.draw_arc(Vector2(at.x, top + 7), 5.5, 0, TAU, 20, rim, 1.0)
+	_canvas.draw_rect(Rect2(at.x - 3, top + 6, 1.5, 1.5), Color(0.10, 0.12, 0.25, 0.75))  # eyes
+	_canvas.draw_rect(Rect2(at.x + 1.5, top + 6, 1.5, 1.5), Color(0.10, 0.12, 0.25, 0.75))
+
+
 ## The errand imp until it has a sprite (iso.js drawImp): small, soot-coloured, horned, in a hurry; a
 ## rolled report when it brings one back, and a hop with the paper fluttering up at the board.
 func _draw_imp(e: Dictionary, at: Vector2, iso: Dictionary, light: Vector3) -> void:

@@ -100,3 +100,17 @@ func test_a_moved_desk_still_works() -> void:
 	var desks: Array = r.cells_where(func(c): return r.id_at(c) == "desk")
 	eq(desks, [Vector2i(mid.x, mid.y + 1)], "Vellum finds the desk where it is now")
 	v.free()
+
+
+## The ghost test bench: the ghost can be looked at and talked to, on its own floor only.
+func test_the_ghost_offers_look_and_interact_on_its_floor() -> void:
+	var v := view()
+	v.ghost = {"kind": "ghost", "x": 15, "y": 5, "rx": 15.0, "ry": 5.0, "level": -1, "moving": false}
+	v.show_level(-1)
+	var m := Menu.options(v, Vector2i(15, 5))
+	eq(m.get("head", ""), "a ghost")
+	eq(labels(m), ["Look at the ghost", "Interact with the ghost…"])
+	eq(m["opts"][1][1], "interact:ghost")
+	v.show_level(0)
+	check(Menu.options(v, Vector2i(15, 5)).get("head", "") != "a ghost", "not on the ground floor")
+	v.free()
