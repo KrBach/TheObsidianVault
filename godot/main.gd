@@ -24,6 +24,8 @@ const Screenshot := preload("res://ui/screenshot.gd")
 const QuitDialog := preload("res://ui/quit_dialog.gd")
 const PaintingView := preload("res://ui/painting_view.gd")
 const PerfReadout := preload("res://ui/perf_readout.gd")
+const GhostBench := preload("res://ghost/ghost_bench.gd")
+const ConsoleView := preload("res://systems/console/console_view.gd")
 const Bench := preload("res://bench.gd")
 const Residents := preload("res://world/residents.gd")
 const Floors := preload("res://world/floors.gd")
@@ -104,6 +106,9 @@ var _settings: PanelContainer  # ui/settings.gd, over the map while open
 var _settings_layer: CanvasLayer
 var _testroom: PanelContainer  # ui/testroom.gd, over the map while open
 var _testroom_layer: CanvasLayer
+var _console_layer: CanvasLayer  # the debug console (backtick): the ghost test bench's commands
+var _console: Control
+var ghost_bench  # ghost/ghost_bench.gd: the ghost's reputation, quests and talk, saved in user://ghost.json
 var _scale_layer: CanvasLayer  # ui/scale_room.gd, the grey-box room for the scale guide
 var _board: PanelContainer  # ui/board.gd, over the map while open
 var _board_layer: CanvasLayer
@@ -245,6 +250,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			_testroom_layer.visible = false
 			get_viewport().set_input_as_handled()
 		return  # the test room is open: the map waits
+	if _world and not _talking and event is InputEventKey and event.pressed and event.keycode == KEY_QUOTELEFT:
+		open_console()
+		get_viewport().set_input_as_handled()
+		return
 	if _world and not _talking and event is InputEventKey and event.pressed and event.keycode == KEY_F9:
 		open_testroom()
 		get_viewport().set_input_as_handled()
@@ -1818,6 +1827,36 @@ func open_scale_room() -> void:
 
 
 ## Open the test room (F9, or the game menu's "Test room"): judge a drop-in sprite.
+## The ghost test bench, made the first time something needs it.
+func bench():
+	if ghost_bench == null:
+		ghost_bench = GhostBench.new()
+	return ghost_bench
+
+
+## The debug console (backtick): set flags, quests, regard and standings, talk to the ghost from afar
+## (godot-plan.md "Reputation test bench"). Esc or backtick closes it.
+func open_console() -> void:
+	if _world == null:
+		return
+	if _console_layer == null:
+		_console_layer = CanvasLayer.new()
+		_console_layer.layer = 6
+		add_child(_console_layer)
+		var holder := MarginContainer.new()
+		holder.set_anchors_preset(Control.PRESET_TOP_WIDE)
+		holder.add_theme_constant_override("margin_left", 12)
+		holder.add_theme_constant_override("margin_top", 12)
+		_console_layer.add_child(holder)
+		_console = ConsoleView.new()
+		holder.add_child(_console)
+		_console.print_lines(["The ghost test bench. Type help for the commands."], "#a89a78")
+		_console.submitted.connect(func(line): _console.print_lines(bench().run(line)))
+		_console.closed.connect(func(): _console_layer.visible = false)
+	_console_layer.visible = true
+	_console.open()
+
+
 func open_testroom(id: String = "") -> void:
 	if _world == null:
 		return

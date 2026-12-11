@@ -233,6 +233,8 @@ func to_dict() -> Dictionary:
 
 
 func from_dict(d: Dictionary) -> void:
-	turns = d.get("turns", {}).duplicate()
+	turns = {}
+	for k in d.get("turns", {}):
+		turns[k] = int(d["turns"][k])  # JSON brings numbers back as floats
 	for q in d.get("announced", {}):
 		announced[q] = str(d["announced"][q])
