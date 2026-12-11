@@ -499,56 +499,81 @@ prototype script is in the vault's Claude outputs, temp-ride-disc/glaive-disc-dr
 7. **The preview.** Front/Back and the animation list, in the Character window now and in the
    character creator when that comes.
 
-## Reputation test bench (agreed with OWNER 9 Dec)
+## Reputation test bench: the ghost (agreed with OWNER 9 Dec; reworked 11 Dec)
 
 A tech demo for the full game OWNER has in mind, where the living things are scripted (no model per
-character) and a rich word parser carries the life. **The ghost of the vault** (OWNER, 9 Dec), a
-scripted resident, tests the **reputation** idea. With a panel to change every number live, OWNER can try scenarios on the spot.
-Choices: **in the vault** (Tally is told first), a **placeholder** figure (an existing one
-recoloured by hand into something pale and see-through, no generations), talked to through the
-**parser**, like Vellum. The ghost's faction can be switched in the panel, so one ghost can speak for
-any group.
+character) and a rich word parser carries the life. **The ghost of the vault** (OWNER, 9 Dec) is a
+scripted resident that tests **reputation**, **quests** and **talk through the parser**. It is a
+test, not lore: the factions and quests are placeholders, and OWNER names the real ones (Tally,
+11 Dec).
 
-**The model** (server, `obsidian_vault/reputation.py`, state in `reputation.json`; scripted, no
-model calls):
-- **Where you stand:** an exact coordinate. Lawful–chaotic and beneficent–maleficent are sliders
-  from -1 to 1. Nature / industry / magic is a triangle: three weights that sum to 1, so leaning
-  towards one leans away from the other two.
-- **Personal reputation:** a ledger per character, counting what happened between you: talks, tasks
-  done for them, purchases, gifts, insults, threats. Familiarity comes from the ledger.
-- **Global reputation is factional:** each character belongs to one group ("my town", "my
-  guild"), and each group keeps a standing with you. A small faction × faction table says how the
-  groups see each other, so helping one costs a little with its rivals. Three test factions.
-- **One character's view** blends the two, weighted by familiarity: a stranger goes by the
-  faction, an old customer by your history together.
+**What changed on 11 Dec:**
+- [ADR 0002](adr/0002-portable-game-systems.md): game logic lives in Godot as portable modules
+  under `godot/systems/`, with data files and tests that run without the server. Reputation moves
+  out of the server (no `reputation.py`); state is a Godot save file.
+- The **mason slice** (OWNER's design, 10 Dec; vault `games/obsidian-vault-mason-slice.md`): the
+  ghost's first personality is a mason with three quests, gated by each other and by reputation.
+  Combat outcomes are **flags only** at first, set from a debug console.
 
-**Squashed for words** (data, in `world/reputation.json`, like the Vellum parser's words):
-- **A title: adjective + noun.** The adjective is your manner (lawful–chaotic and how you act:
-  peaceful, reckless, steadfast). The noun is your role (beneficent–maleficent and your camp:
-  protector, scourge, tinkerer, warden). Picked from the nearest **archetype**, with hysteresis,
-  so small changes don't flip it back and forth.
-- **Voiced per speaker:** each character has its own register and synonyms. A character who saw
-  you act says the title whole. One who only knows the faction's view splits it into hearsay:
-  "I've heard you're a calm type, but that you like to defend the helpless." The joining word ("and"
-  or "but") depends on whether the two halves fit together *for that speaker*.
-- **Tone:** familiarity and their view pick warm, wary, curt or contemptuous replies.
+**Where:** the cellar's east end, at the spot Tally named `haunt` (15,5 on level -1), between the
+scrap heap and the barrels (Tally, 11 Dec: rubble suits a mason, Vellum doesn't nap there, and you
+cross the room from the stairs to reach it). **Look:** an existing figure recoloured pale and
+see-through, no generations. **Clearly scripted** (Tally's request): the ghost never speaks about
+Tally, OWNER or the vault's notes as if it knew them.
 
-**The parser:** a line in the talk box after "Interact with the ghost": greet, ask about me, ask
-about <faction>, buy, sell, help (a small task), give, insult, threaten. Each deed is logged in the
-ledger, moves your coordinate and the faction's standing (and its rivals' a little), and gets a
-reply in the speaker's tone. Unknown words get a plain "I don't follow".
+### The modules
 
-**The panel** (owner only; right-click the ghost, then "Reputation…", or a debug key): sliders
-for both axes and the triangle; each faction's standing; the ledger counts and the ghost's
-faction; preset scenarios ("a stranger hero", "loyal customer of a hated guild", "a feared
-reaver"); and a live preview of what the ghost would say about you now, and why: the
-archetype, the blend weights, and hearsay or seen. Changes apply at once and can be reset.
+- **`systems/reputation/`**
+  - **Where you stand:** lawful–chaotic and beneficent–maleficent from -1 to 1, and a nature /
+    industry / magic triangle (three weights that sum to 1).
+  - **Personal:** a ledger per character (talks, tasks, gifts, insults, threats); regard and
+    familiarity come from it.
+  - **Factional:** each character speaks for one faction; each faction keeps a standing with you.
+  - **Deeds are tagged once** (mercy, order, nature, theft …). Each faction has values on the axes
+    and named interests, and its reaction to a deed is computed from the tags against its values,
+    plus explicit overrides where the story needs them. Relations between factions spread a
+    change, weaker, to allies and rivals.
+  - **One character's view** blends personal and factional, weighted by familiarity.
+  - **Words:** a title of adjective + noun from the nearest archetype, with hysteresis; voiced per
+    speaker; hearsay ("I've heard you're a calm type, but …") from a character who only knows the
+    faction's view.
+- **`systems/quests/`**
+  - A quest states a goal, not a method. Objectives check the world (has item, flag set, count
+    reached, named set complete), never how it came true; the route the player took is a deed.
+  - States: unavailable, offered, active, done, failed, each ending with an **outcome**. Gates on a
+    flag, another quest's state or outcome, or a regard threshold. Stages join objectives: in
+    order, all of, any of, x of y.
+- **`systems/talk/`** (the parser for people)
+  - Intents as well as verbs: greet, ask for work, ask about, accept, refuse, give, praise, insult,
+    threaten, farewell. Rules first for negation and tone markers (see
+    [ADR 0001](adr/0001-parser-interpretation-layer.md); its interface gains an intent field).
+  - Lines chosen by intent and conditions (quest state, regard, flags), with variants.
+- **`systems/console/`**: a typed debug console (backtick, owner only): `persona`, `quest`,
+  `flag`, `regard`, `faction`, `factions`, `give`, `ledger`, `why`.
 
-**Steps, one PR each:**
-1. This plan; Tally is told about the ghost and asked where it haunts.
-2. Server: the model, the words file, `/api/reputation` routes, tests (no Godot).
-3. Godot: the placeholder ghost in the vault, and parser talk through the talk box.
-4. Godot: the live panel and the presets.
+### The mason (first personality)
+
+- **Quest 1, bricks:** offered when you ask for work, in any wording. Bring four bricks.
+- **Quest 2, the kobold** (after quest 1): `flag kobold killed` pleases him. `flag kobold spared`
+  ends the quest as "spared": the kobold ran back for revenge and the mason killed it himself.
+  "Thanks for nothing."
+- **Quest 3, the hammer** (after quest 2, and only if he regards you well enough): obtain Brass's
+  hammer. Regard rises for a killed kobold, supportive talk and help to his guild; it falls for a
+  spared kobold, talking down to him, and harm to his guild. Routes are flags for now: stolen,
+  traded, replica.
+- **Placeholder factions:** the Masons' Guild, the Grove, the City, the Free Folk.
+
+### Steps, one PR each (a stack)
+
+1. This plan; Tally told and asked where the ghost haunts (done 11 Dec).
+2. The reputation module, its data and tests.
+3. The quest module, the mason's quests as data, tests.
+4. Talk: the intent parser, the mason's words and lines, tests.
+5. The debug console.
+6. The ghost in the vault: the pale figure at `haunt`, Interact opens talk, the save file.
+7. Playthrough tests: scripted sentence runs checked headless, in CI.
+8. The reputation panel: sliders, standings, presets, and what the ghost would say now, and why.
+
 ## Everything answers the parser (OWNER, 9 Dec)
 
 Looking at a thing is one way of interacting with it, and in the end every thing in the vault can be
