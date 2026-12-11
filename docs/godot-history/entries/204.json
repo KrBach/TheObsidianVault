@@ -1,0 +1,9 @@
+{
+ "pr": 204,
+ "date": "2026-12-11",
+ "title": "The ghost's parser, and a small model behind it",
+ "what": "The ghost now understands what you do as well as what you say: pick up bricks, kick barrels, put a brick on a crate, several actions in one line, 'it' and 'them', typos, and 'What do you want to kick?' when it needs more. When the word tables aren't sure, a small model running on this Mac reads the line instead (Qwen3-4B, about two seconds), but it can only name things that are really there, and anything with consequences, like a threat, is checked with a question first. On phrases kept apart for testing, the tables alone understood 57%; with the model, 94%. The picture is the console's parse command showing how one line splits into two actions.",
+ "pictures": [
+  "pr204-ghost-parse.png"
+ ]
+}

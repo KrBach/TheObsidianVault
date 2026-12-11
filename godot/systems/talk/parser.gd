@@ -50,6 +50,7 @@ const FILLER := ["i", "you", "me", "am", "is", "are", "will", "do", "can", "have
 var words: Dictionary = {}
 var vocab: Dictionary = {}  # every word the tables use -> true (lemmas and typos are matched to these)
 var content: Dictionary = {}  # the words worth correcting a typo into (not "a", "to", ...)
+var names: Dictionary = {}  # words learnt from the things in view: they never need explaining
 
 
 func _init(word_tables: Dictionary) -> void:
@@ -97,6 +98,7 @@ func _build_vocab() -> void:
 func learn(text: String, is_content: bool = true) -> void:
 	for w in text.split(" ", false):
 		vocab[w] = true
+		names[w] = true
 		if is_content and w.length() >= 4:
 			content[w] = true
 
@@ -393,7 +395,7 @@ func unexplained(kept: PackedStringArray, m: Dictionary) -> Array:
 			explained[w] = true
 	var out := []
 	for w in kept:
-		if not w in phrase and not explained.has(w) and not w.is_valid_int():
+		if not w in phrase and not explained.has(w) and not names.has(w) and not w.is_valid_int():
 			out.append(w)
 	return out
 

@@ -107,7 +107,23 @@ func _say_one(text: String) -> Dictionary:
 		line = answered
 		c = command.parse(line)
 	var r: Dictionary
+	if not pending_confirm.is_empty():  # the answer to "Do you mean to…?"
+		var waiting: Dictionary = pending_confirm
+		pending_confirm = {}
+		var yes: Dictionary = parser.parse(line)
+		if yes["status"] == "ok" and yes["intent"] == "accept" and yes["unexplained"].is_empty():
+			r = _do_frame(waiting["frame"], waiting["line"])
+			r["line"] = waiting["line"]
+			r["frame"] = waiting["frame"]
+			log_model(waiting["line"], waiting["frame"])
+			return r
+		if yes["status"] == "ok" and yes["intent"] == "refuse" and yes["unexplained"].is_empty():
+			return {"reply": "(Then say it another way.)", "parse": yes, "deeds": [], "events": [], "line": line}
 	var frame: Dictionary = understand_cascade(line) if model != null else {}
+	var ask := confirm_question(frame)
+	if ask != "":
+		pending_confirm = {"frame": frame, "line": line}
+		return {"reply": "(%s)" % ask, "parse": {}, "deeds": [], "events": [], "line": line, "frame": frame}
 	if frame.get("tier", "") == "model":  # the model placed what the rules couldn't
 		r = _do_frame(frame, line)
 		r["line"] = line
@@ -252,6 +268,23 @@ func would_ask_model(text: String) -> bool:
 		if not (f["status"] == "ok" and f["route"] != "none" and float(f["confidence"]) >= CASCADE_GATE) or model_always:
 			return true
 	return false
+
+
+## Acts that change the world or a relationship: when only the model reads a line as one of these, the
+## ghost checks first ("Do you mean to threaten him?"). A misreading costs a question, not a grudge.
+const CONFIRM_ACTS := {"threaten": "threaten him", "insult": "insult him", "attack": "hit the {object}",
+	"accept": "take the job on", "refuse": "turn the job down", "give": "hand him the {item}",
+	"throw": "throw the {item} at the {object2}"}
+var pending_confirm := {}  # {frame, line} waiting for a yes
+
+
+## The question to ask before acting on a model frame, or "" when none is needed.
+func confirm_question(f: Dictionary) -> String:
+	if f.get("tier", "") != "model" or not CONFIRM_ACTS.has(f["act"]) or f["status"] != "ok":
+		return ""
+	var what: String = str(CONFIRM_ACTS[f["act"]]).format({"object": command.name_of(f["object"]) if f["object"] != "" else "it",
+		"object2": command.name_of(f["object2"]) if f["object2"] != "" else "it", "item": f["item"] if f["item"] != "" else "it"})
+	return "Do you mean to %s?" % what
 
 
 ## Every line the model placed, with its frame: candidates for the golden set, and later training data
@@ -499,6 +532,69 @@ func _register_commands() -> void:
 	c.register("reset", _reset, "reset", "Forget everything: quests, flags, items, reputation.")
 	c.register("preset", _preset, "preset [name]", "Set everything to a preset scenario, or list them.")
 	c.register("panel", _panel, "panel", "Open the reputation panel (sliders and presets).")
+	c.register("parse", _parse, "parse <words>", "How each tier reads a line, without doing it: rules, model, and what stands.")
+	c.register("model", _model, "model [url|off]", "The model tier: whether it answers, or point it elsewhere, or turn it off.")
+
+
+func _parse(_args: Array, rest: String) -> Array:
+	if rest.strip_edges() == "":
+		return ["parse <words>"]
+	var out := []
+	var memory: Dictionary = discourse.to_dict()  # follow the line's own pronouns, then forget
+	var parts: Array = discourse.split(rest)
+	for part in parts:
+		var line: String = discourse.resolve(part)
+		var cp: Dictionary = command.parse(line)
+		var id: String = cp["object"] if cp["object"] != "" else cp["object2"]
+		discourse.note(cp if _is_command(cp, line) else {}, parser.parse(line), line, command.name_of(id) if id != "" else "")
+		if parts.size() > 1 or line != part:
+			out.append("» %s" % line)
+		var f := understand(line)
+		out.append("  rules: %s" % _frame_text(f))
+		var unexpl: Array = (command.parse(line) if f["route"] == "command" else parser.parse(line)).get("unexplained", [])
+		if not unexpl.is_empty():
+			out.append("    unexplained: %s" % ", ".join(unexpl))
+		if model == null:
+			out.append("  model: off")
+			continue
+		var sure: bool = f["status"] == "ok" and f["route"] != "none" and float(f["confidence"]) >= CASCADE_GATE
+		if sure:
+			out.append("  model: not asked (the rules are sure)")
+			continue
+		if not model.available():
+			out.append("  model: not running (scripts/ghost/model.sh start)")
+			continue
+		var c := understand_cascade(line)
+		out.append("  model (%s, %.0f ms): %s" % [model.model_name.get_file(), model.last_ms, model.last_raw.strip_edges().replace("\n", "")])
+		out.append("  stands: %s%s" % [_frame_text(c), ("  → asks: " + confirm_question(c)) if confirm_question(c) != "" else ""])
+	discourse.from_dict(memory)
+	return out
+
+
+static func _frame_text(f: Dictionary) -> String:
+	var bits := PackedStringArray([str(f["route"]), str(f["act"]) if f["act"] != "" else "-"])
+	for k in ["object", "object2", "item", "topic", "manner"]:
+		if str(f.get(k, "")) != "":
+			bits.append("%s=%s" % [k, f[k]])
+	if f.get("quantity") != null:
+		bits.append("qty=%s" % str(f["quantity"]))
+	if f.get("negated", false):
+		bits.append("NOT")
+	bits.append("[%s %.2f, %s]" % [f["status"], float(f["confidence"]), f.get("tier", "rules")])
+	return " ".join(bits)
+
+
+func _model(args: Array, _rest: String) -> Array:
+	if not args.is_empty():
+		if str(args[0]) == "off":
+			model = null
+			return ["The model tier is off: rules alone."]
+		use_model(str(args[0]))
+	if model == null:
+		return ["The model tier is off. model <url> turns it on (scripts/ghost/model.sh start serves one on http://127.0.0.1:8091)."]
+	if not model.available():
+		return ["The model tier points at %s, but nothing answers there. Rules alone until it does." % model.url]
+	return ["The model tier is %s at %s; last answer took %.0f ms." % [model.model_name.get_file(), model.url, model.last_ms]]
 
 
 func _persona(args: Array, _rest: String) -> Array:

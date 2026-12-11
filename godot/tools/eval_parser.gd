@@ -3,7 +3,10 @@ extends SceneTree
 ##
 ##   Godot --headless --path godot -s res://tools/eval_parser.gd -- [--tier rules|model|cascade]
 ##       [--model http://127.0.0.1:8091] [--golden res://content/ghost/golden.json] [--out file.json]
-##       [--only kind] [--limit n]
+##       [--only kind] [--limit n] [--confirm] [--no-cache]
+##
+## --confirm: model readings the game would check first ("Do you mean to threaten him?") count as
+## asked back, not as answers (status "confirm").
 ##
 ## For every row: a fresh pocket (the row's `carrying`), then the frame for its text from the chosen
 ## tier, compared with the row's `expect` (a list means any of these; act_not: acts that must not come
@@ -28,7 +31,12 @@ func _init() -> void:
 	var bench = Bench.new("res://content/ghost", "")  # untyped: the model tier methods come later
 	if tier != "rules":
 		bench.use_model(args.get("model", "http://127.0.0.1:8091"), tier == "model")
-	var report := evaluate(bench, rows, tier)
+		bench.model.cache_prompt = not args.has("no-cache")
+	var report := evaluate(bench, rows, tier, args.has("confirm"))
+	if bench.model != null:
+		report["model"] = bench.model.model_name
+		report["model_failures"] = bench.model.failures
+		print("  model %s; failed or timed out: %d" % [bench.model.model_name.get_file(), bench.model.failures])
 	print_summary(report)
 	if args.has("out"):
 		var f := FileAccess.open(args["out"], FileAccess.WRITE)
@@ -36,7 +44,7 @@ func _init() -> void:
 	quit(0)
 
 
-static func evaluate(bench, rows: Array, tier: String) -> Dictionary:
+static func evaluate(bench, rows: Array, tier: String, confirm: bool = false) -> Dictionary:
 	var right := 0
 	var false_accepts := 0
 	var abstained := 0
@@ -45,6 +53,7 @@ static func evaluate(bench, rows: Array, tier: String) -> Dictionary:
 	var misses := []
 	var times := []
 	var tiers_used := {}
+	var confirmed := 0
 	for row in rows:
 		bench.facts.items = {}
 		for item in row.get("carrying", {}):
@@ -52,6 +61,9 @@ static func evaluate(bench, rows: Array, tier: String) -> Dictionary:
 		var t0 := Time.get_ticks_usec()
 		var frame: Dictionary = bench.understand(row["text"]) if tier == "rules" else bench.understand_cascade(row["text"])
 		times.append((Time.get_ticks_usec() - t0) / 1000.0)
+		if confirm and bench.confirm_question(frame) != "":
+			frame["status"] = "confirm"
+			confirmed += 1
 		tiers_used[frame.get("tier", "rules")] = tiers_used.get(frame.get("tier", "rules"), 0) + 1
 		var e: Dictionary = row["expect"]
 		var wrong := []
@@ -79,7 +91,7 @@ static func evaluate(bench, rows: Array, tier: String) -> Dictionary:
 		var expected_answer: bool = str(e.get("status", "ok")) == "ok" and not e.get("status") is Array
 		if frame.get("status", "") == "ok" and ("route" in wrong or "act" in wrong or "object" in wrong):
 			false_accepts += 1
-		elif expected_answer and frame.get("status", "") in ["ask_back", "not_understood"]:
+		elif expected_answer and frame.get("status", "") in ["ask_back", "not_understood", "confirm"]:
 			abstained += 1
 		misses.append({"text": row["text"], "kind": k, "wrong": wrong, "expect": e,
 			"got": _brief(frame)})
@@ -87,7 +99,7 @@ static func evaluate(bench, rows: Array, tier: String) -> Dictionary:
 	var n := maxi(1, rows.size())
 	return {"tier": tier, "rows": rows.size(), "right": right, "accuracy": float(right) / n,
 		"false_accepts": false_accepts, "abstained": abstained, "by_kind": by_kind, "by_field": by_field,
-		"tiers_used": tiers_used,
+		"tiers_used": tiers_used, "confirmed": confirmed,
 		"latency_ms": {"p50": _pct(times, 0.5), "p95": _pct(times, 0.95), "max": times[-1] if not times.is_empty() else 0.0},
 		"misses": misses}
 
@@ -122,7 +134,7 @@ static func print_summary(r: Dictionary) -> void:
 		r["tier"], r["right"], r["rows"], 100.0 * r["accuracy"], r["false_accepts"], r["abstained"],
 		r["latency_ms"]["p50"], r["latency_ms"]["p95"]])
 	if r["tiers_used"].size() > 1 or not r["tiers_used"].has("rules"):
-		print("  answered by: %s" % JSON.stringify(r["tiers_used"]))
+		print("  answered by: %s%s" % [JSON.stringify(r["tiers_used"]), ("; checked first: %d" % r["confirmed"]) if r["confirmed"] > 0 else ""])
 	var kinds: Array = r["by_kind"].keys()
 	kinds.sort()
 	var line := PackedStringArray()
