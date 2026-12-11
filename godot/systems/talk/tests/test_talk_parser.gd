@@ -75,3 +75,45 @@ func test_gibberish_is_not_understood_and_close_calls_ask_back() -> void:
 	var r := p().parse("thanks, idiot")  # praise and insult, one word each
 	eq(r["status"], "ask_back")
 	eq(r["candidates"].size(), 2)
+
+
+## Word forms (step 9): inflections reach the words the tables know.
+func test_word_forms_reach_the_tables() -> void:
+	var r := p().parse("I'm giving you the bricks")
+	eq(r["intent"], "give", "giving -> give")
+	eq(r["item"], "bricks")
+	eq(intent_of("I gave him the stones"), "give", "gave (irregular) -> give")
+	eq(p().lemma("jobs"), "jobs", "a word the tables have stays as it is")
+	eq(p().lemma("tasks"), "task", "tasks -> task")
+	eq(p().lemma("helping"), "help")
+	eq(p().lemma("threatened"), "threaten")
+	eq(p().lemma("stole"), "steal")
+
+
+func test_typos_are_mended_but_ordinary_words_are_left_alone() -> void:
+	var r := p().parse("helo")
+	eq(r["intent"], "greet", "helo -> hello")
+	eq(r["corrected"], [["helo", "hello"]])
+	eq(p().parse("what about the kobld?")["topic"], "kobold", "kobld -> kobold (a transposition)")
+	eq(p().parse("any wrok?")["intent"], "ask_for_work", "wrok -> work")
+	eq(p().parse("never mind")["corrected"], [], "mind is a word, not a typo of find")
+	check(p().parse("helo")["confidence"] < 1.0, "a mended typo lowers confidence a little")
+	eq(Parser.edit_distance("kobld", "kobold"), 1)
+	eq(Parser.edit_distance("brikc", "brick"), 1, "a swap is one edit")
+
+
+func test_amounts_in_words() -> void:
+	eq(p().parse("give him both bricks")["quantity"], 2)
+	eq(p().parse("here are a couple of bricks")["quantity"], 2)
+	eq(p().parse("take a few bricks")["quantity"], 3)
+	eq(p().parse("give him a brick")["quantity"], 1, "a brick is one")
+	eq(p().parse("give him every brick")["quantity"], "all")
+	eq(p().parse("hand over 7 bricks")["quantity"], 7)
+
+
+func test_questions_and_politeness_are_noticed() -> void:
+	check(p().parse("Do you have any work")["question"], "starts with do")
+	check(p().parse("any work?")["question"], "ends with ?")
+	check(not p().parse("I will do it")["question"])
+	check(p().parse("could you give me some work please")["polite"])
+	check(not p().parse("give me work")["polite"])
