@@ -66,6 +66,7 @@ var bank: Array = []  # [{text, frame}]: examples to pick from by similarity (co
 ## How many of the most similar bank examples go with each line (0: the fixed ones only). Off: on the
 ## holdout it gained 2 lines for 1.7B and 4B alike, within the noise, for 0.4-0.5 s more per answer.
 var dynamic_k := 0
+var short_frames := true  # one frame per route (#207); false: the single all-fields frame
 
 const STOP := ["the", "a", "an", "of", "to", "i", "you", "it", "that", "this", "my", "your", "is", "and",
 	"on", "in", "at", "for", "with", "me", "be", "do", "will", "can", "some", "his", "him"]
@@ -96,7 +97,7 @@ func available() -> bool:
 
 ## The frame for a line, or {} when the model can't be reached or answers nonsense.
 func understand(text: String, context: Dictionary) -> Dictionary:
-	var body := JSON.stringify(request(text, context))
+	var body := JSON.stringify(request(text, context), "", false)  # unsorted: the schema's field order is the writing order
 	var t0 := Time.get_ticks_usec()
 	var r := _http(HTTPClient.METHOD_POST, "/v1/chat/completions", body, TIMEOUT_MS)
 	last_ms = (Time.get_ticks_usec() - t0) / 1000.0
@@ -121,7 +122,7 @@ func request(text: String, context: Dictionary) -> Dictionary:
 	var messages := [{"role": "system", "content": prompt(context)}]
 	for ex in EXAMPLES + pick_examples(text, dynamic_k):  # the fixed ones first: they stay cached
 		messages.append({"role": "user", "content": turn(ex[0], {})})
-		messages.append({"role": "assistant", "content": JSON.stringify(_full(ex[1]))})
+		messages.append({"role": "assistant", "content": JSON.stringify(_full(ex[1]), "", false)})
 	messages.append({"role": "user", "content": turn(text, context.get("carrying", {}))})
 	return {"messages": messages, "temperature": 0, "max_tokens": 120, "cache_prompt": cache_prompt,
 		"chat_template_kwargs": {"enable_thinking": false},
@@ -195,8 +196,43 @@ func prompt(context: Dictionary) -> String:
 	return "\n".join(lines)
 
 
-## The schema: every field required (small models do better filling all), ids as enums.
+## The schema: one frame for each route, so the model writes only what the route needs (writing is
+## most of the wait). Route first, then act: the model decides what kind of line it is before the rest.
+## Every field of a frame required, ids as enums.
 func schema(context: Dictionary) -> Dictionary:
+	if not short_frames:
+		return full_schema(context)
+	var things: Array = context.get("things", {}).keys() + ["none"]
+	var items: Array = context.get("items", {}).keys() + ["none"]
+	var topics: Array = context.get("topics", {}).keys() + ["none"]
+	var manners: Array = context.get("manners", {}).keys() + ["none"]
+	var cmd := {
+		"route": {"type": "string", "enum": ["command"]},
+		"act": {"type": "string", "enum": context.get("verbs", {}).keys()},
+		"object": {"type": "string", "enum": things},
+		"object2": {"type": "string", "enum": things},
+		"item": {"type": "string", "enum": items},
+		"quantity": {"type": "integer", "minimum": -1, "maximum": 99},
+		"negated": {"type": "boolean"},
+		"manner": {"type": "string", "enum": manners},
+	}
+	var talk := {
+		"route": {"type": "string", "enum": ["talk"]},
+		"act": {"type": "string", "enum": context.get("intents", {}).keys()},
+		"topic": {"type": "string", "enum": topics},
+		"item": {"type": "string", "enum": items},
+		"quantity": {"type": "integer", "minimum": -1, "maximum": 99},
+		"negated": {"type": "boolean"},
+	}
+	var none := {"route": {"type": "string", "enum": ["none"]}, "act": {"type": "string", "enum": ["none"]}}
+	var frames := []
+	for props in [cmd, talk, none]:
+		frames.append({"type": "object", "properties": props, "required": props.keys(), "additionalProperties": false})
+	return {"anyOf": frames}
+
+
+## The single, all-fields frame (prompt v2 and before): kept to compare.
+func full_schema(context: Dictionary) -> Dictionary:
 	var things: Array = context.get("things", {}).keys() + ["none"]
 	var acts: Array = context.get("verbs", {}).keys() + context.get("intents", {}).keys() + ["none"]
 	var items: Array = context.get("items", {}).keys() + ["none"]
@@ -270,12 +306,18 @@ static func _none(v) -> String:
 	return "" if s == "none" else s
 
 
-## An example's frame with every field, as the schema wants them.
-static func _full(partial: Dictionary) -> Dictionary:
-	var f := {"route": "none", "act": "none", "object": "none", "object2": "none", "item": "none", "quantity": 0,
+## An example's frame as the schema wants it written: the route's own fields, in the schema's order.
+func _full(partial: Dictionary) -> Dictionary:
+	var route: String = partial.get("route", "none")
+	var keys: Array = ["route", "act", "object", "object2", "item", "quantity", "negated", "manner", "topic"]
+	if short_frames:
+		keys = {"command": ["route", "act", "object", "object2", "item", "quantity", "negated", "manner"],
+			"talk": ["route", "act", "topic", "item", "quantity", "negated"], "none": ["route", "act"]}[route]
+	var blank := {"route": "none", "act": "none", "object": "none", "object2": "none", "item": "none", "quantity": 0,
 		"negated": false, "manner": "none", "topic": "none"}
-	for k in partial:
-		f[k] = partial[k]
+	var f := {}
+	for k in keys:
+		f[k] = partial.get(k, blank[k])
 	return f
 
 

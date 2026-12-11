@@ -10,8 +10,20 @@ func ctx() -> Dictionary:
 	return Bench.new("res://content/ghost", "").model_context()
 
 
-func test_the_schema_names_only_what_is_in_play() -> void:
+func test_one_frame_per_route() -> void:
 	var s: Dictionary = ModelTier.new().schema(ctx())
+	eq(s["anyOf"].size(), 3)
+	eq(s["anyOf"][0]["properties"].keys().slice(0, 2), ["route", "act"], "route first, then act")
+	check(not s["anyOf"][1]["properties"].has("object"), "talk has no object")
+	eq(s["anyOf"][2]["required"], ["route", "act"])
+	eq(JSON.stringify(ModelTier.new()._full({"route": "talk", "act": "greet"}), "", false),
+		'{"route":"talk","act":"greet","topic":"none","item":"none","quantity":0,"negated":false}')
+
+
+func test_the_schema_names_only_what_is_in_play() -> void:
+	var m := ModelTier.new()
+	m.short_frames = false
+	var s: Dictionary = m.schema(ctx())
 	var objects: Array = s["properties"]["object"]["enum"]
 	check("barrel" in objects and "ghost" in objects and "none" in objects)
 	check(not "hammer" in objects, "the hammer isn't in view")
@@ -56,7 +68,7 @@ func test_the_prompt_treats_the_line_as_data() -> void:
 		"the line goes in as a JSON string, last")
 	check(not "carries" in system.to_lower() or "each message gives" in system.to_lower(), "what changes stays out of the cached prefix")
 	eq(r["temperature"], 0)
-	check(r["response_format"]["json_schema"]["schema"]["properties"].has("act"))
+	check(r["response_format"]["json_schema"]["schema"]["anyOf"][0]["properties"].has("act"))
 
 
 func test_without_a_model_the_cascade_is_the_rules() -> void:
