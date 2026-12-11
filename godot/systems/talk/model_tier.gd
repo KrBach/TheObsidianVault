@@ -62,6 +62,13 @@ var last_ms := 0.0  # how long the last answer took
 var last_raw := ""  # the model's last raw answer, for the console and the distillation log
 var cache_prompt := true  # reuse the server's cached prompt prefix (the long, unchanging part)
 var failures := 0  # requests that failed or timed out: each makes the tier step aside for a while
+var bank: Array = []  # [{text, frame}]: examples to pick from by similarity (content/ghost/examples.json)
+## How many of the most similar bank examples go with each line (0: the fixed ones only). Off: on the
+## holdout it gained 2 lines for 1.7B and 4B alike, within the noise, for 0.4-0.5 s more per answer.
+var dynamic_k := 0
+
+const STOP := ["the", "a", "an", "of", "to", "i", "you", "it", "that", "this", "my", "your", "is", "and",
+	"on", "in", "at", "for", "with", "me", "be", "do", "will", "can", "some", "his", "him"]
 
 
 func _init(server_url: String = "http://127.0.0.1:8091") -> void:
@@ -112,13 +119,51 @@ func understand(text: String, context: Dictionary) -> Dictionary:
 ## line, and a JSON schema whose enums are exactly the ids in play.
 func request(text: String, context: Dictionary) -> Dictionary:
 	var messages := [{"role": "system", "content": prompt(context)}]
-	for ex in EXAMPLES:
+	for ex in EXAMPLES + pick_examples(text, dynamic_k):  # the fixed ones first: they stay cached
 		messages.append({"role": "user", "content": turn(ex[0], {})})
 		messages.append({"role": "assistant", "content": JSON.stringify(_full(ex[1]))})
 	messages.append({"role": "user", "content": turn(text, context.get("carrying", {}))})
 	return {"messages": messages, "temperature": 0, "max_tokens": 120, "cache_prompt": cache_prompt,
 		"chat_template_kwargs": {"enable_thinking": false},
 		"response_format": {"type": "json_schema", "json_schema": {"name": "frame", "schema": schema(context)}}}
+
+
+## The k bank examples most like a line, least similar first (the nearest sits next to the line):
+## shared words over all words, with a bonus when the first meaningful words match (often the verb).
+func pick_examples(text: String, k: int) -> Array:
+	if k <= 0 or bank.is_empty():
+		return []
+	var mine := _bag(text)
+	if mine.is_empty():
+		return []
+	var scored := []
+	for row in bank:
+		var theirs := _bag(str(row["text"]))
+		var shared := 0
+		for w in mine:
+			if w in theirs:
+				shared += 1
+		var score := float(shared) / float(mine.size() + theirs.size() - shared)
+		if not theirs.is_empty() and theirs[0] == mine[0]:
+			score += 0.25
+		if score > 0.0:
+			scored.append([score, row])
+	scored.sort_custom(func(a, b): return a[0] > b[0])
+	var out := []
+	for pair in scored.slice(0, k):
+		out.push_front([pair[1]["text"], pair[1]["frame"]])
+	return out
+
+
+static func _bag(text: String) -> Array:
+	var clean := ""
+	for ch in text.to_lower():
+		clean += ch if ch.is_valid_identifier() else " "
+	var out := []
+	for w in clean.split(" ", false):
+		if not w in STOP and not w in out:
+			out.append(w)
+	return out
 
 
 ## The user turn: what changes from line to line, last, so the long prefix before it stays cached on

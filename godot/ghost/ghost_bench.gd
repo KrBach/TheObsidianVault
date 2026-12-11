@@ -165,6 +165,10 @@ func understand(line: String) -> Dictionary:
 func use_model(server_url: String, always: bool = false) -> void:
 	model = ModelTier.new(server_url) if server_url != "" else null
 	model_always = always
+	var bank_path := content_dir.path_join("examples.json")
+	if model != null and FileAccess.file_exists(bank_path):
+		var data = JSON.parse_string(FileAccess.get_file_as_string(bank_path))
+		model.bank = data.get("rows", []) if data is Dictionary else []
 
 
 ## What the model is told is in play: the things, verbs, talk acts and words the rules use too, and

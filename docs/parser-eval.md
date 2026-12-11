@@ -43,6 +43,9 @@ Run it:
 | 11 Dec, #205 | rules, tables widened from golden misses | holdout | 60/104 (57.7%) | 7 | 33 | 1.4 / 5.7 ms |
 | 11 Dec, #205 | cascade, Qwen3-4B, wider tables | golden | 311/321 (96.9%) | 6 | 0 | 2 / 3090 ms |
 | 11 Dec, #205 | cascade, Qwen3-4B, wider tables | holdout | 96/104 (92.3%) | 5 | 1 | 1921 / 2607 ms |
+| 11 Dec, #206 | cascade, Qwen3-1.7B, wider tables | holdout | 79/104 (76.0%) | 13 | 9 | 834 / 909 ms |
+| 11 Dec, #206 | the same, 6 similar examples picked per line | holdout | 81/104 (77.9%) | 14 | 8 | 1184 / 2159 ms |
+| 11 Dec, #206 | cascade, Qwen3-4B, 6 similar examples | holdout | 98/104 (94.2%) | 3 | 0 | 2470 / 4694 ms |
 | 11 Dec, #203 | model alone, Qwen3-0.6B | holdout | 46/104 (44.2%) | 17 | 35 | 519 / 552 ms |
 | 11 Dec, #203 | model alone, Qwen3-1.7B | holdout | 69/104 (66.3%) | 10 | 19 | 1465 / 1914 ms |
 | 11 Dec, #203 | model alone, Qwen3-4B | holdout | 92/104 (88.5%) | 4 | 6 | 2225 / 3049 ms |
@@ -96,6 +99,16 @@ answers shifted because the prompt lists the verb phrases; it's within the noise
 So hand-widened tables don't generalise. Their value is speed on wording that has been seen. The
 loop that pays: the model log (`user://ghost-model-log.jsonl`) shows what players actually type, the
 common lines go into the tables, and the model handles the long tail.
+
+### Examples picked per line (#206): no real gain
+
+A bank of 66 example lines (`content/ghost/examples.json`, none in either golden set). With each line,
+the six most similar go to the model, after the fixed examples so the cached prefix holds. On the
+holdout it gained two lines for both 1.7B and 4B, within the noise, for 0.4-0.5 s more per answer.
+It's off by default (`ModelTier.dynamic_k`, `--examples k` in the evaluation).
+
+So prompting doesn't lift 1.7B to 4B. The paths left for a smaller shipped model are distillation
+(fine-tune 1.7B on 4B's logged answers) or accepting 4B's 2.3 GB and about 2 s.
 
 ### Speed on this M2 (llama-bench, Metal, Q4_K_M)
 
