@@ -1,0 +1,28 @@
+{
+ "mason.bricks": {
+  "giver": "mason", "title": "Bricks for the wall",
+  "offer_if": {},
+  "stages": [{"text": "Bring the mason four bricks.", "goal": {"given": "bricks", "to": "mason", "count": 4}}],
+  "outcomes": [{"id": "done", "deed": "bricks_delivered", "target": "mason"}]
+ },
+ "mason.kobold": {
+  "giver": "mason", "title": "The kobold in the yard",
+  "offer_if": {"quest": "mason.bricks", "state": "done"},
+  "stages": [{"text": "Deal with the kobold stealing from the mason's yard.", "goal": {"flag": "kobold", "in": ["killed", "spared"]}}],
+  "outcomes": [
+   {"id": "killed", "when": {"flag": "kobold", "is": "killed"}, "deed": "kobold_killed", "witnesses": ["mason"]},
+   {"id": "spared", "when": {"flag": "kobold", "is": "spared"}, "deed": "kobold_spared", "witnesses": ["mason"]}
+  ]
+ },
+ "mason.hammer": {
+  "giver": "mason", "title": "Brass's hammer",
+  "offer_if": {"all": [{"quest": "mason.kobold", "state": "done"}, {"view": "mason", "at_least": 10}]},
+  "stages": [{"text": "Get Brass's hammer for the mason, however you like.", "goal": {"given": "hammer", "to": "mason", "count": 1}}],
+  "outcomes": [
+   {"id": "stolen", "when": {"flag": "hammer", "is": "stolen"}, "deed": "hammer_stolen", "witnesses": ["brass"]},
+   {"id": "traded", "when": {"flag": "hammer", "is": "traded"}, "deed": "hammer_traded", "witnesses": ["brass"]},
+   {"id": "replica", "when": {"flag": "hammer", "is": "replica"}, "deed": "hammer_replica"},
+   {"id": "done"}
+  ]
+ }
+}

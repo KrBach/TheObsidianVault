@@ -12,4 +12,5 @@ the real ones. The systems that read these files live in `godot/systems/`.
 - `deeds.json`: each deed's size, tags, an optional regard change for the person it was done to,
   and optional overrides per faction.
 - `people.json`: who can hold a view of the player, with their faction (and own values if any).
+- `quests.json`: the quests (godot/systems/quests/quests.gd explains the conditions).
 - `titles.json`: the archetypes for the player's title (adjective + noun) and their hearsay words.
