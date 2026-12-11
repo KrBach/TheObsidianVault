@@ -30,6 +30,58 @@ Run it:
 |---|---|---|---|---|---|---|
 | 11 Dec, #202 | rules (step 11 tables) | golden | 248/321 (77.3%) | 21 | 47 | 0.8 / 3.5 ms |
 | 11 Dec, #202 | rules (step 11 tables) | holdout | 59/104 (56.7%) | 8 | 33 | 1.3 / 6.7 ms |
+| 11 Dec, #203 | cascade, Qwen3-0.6B | golden | 256/321 (79.8%) | 38 | 19 | 4 / 554 ms |
+| 11 Dec, #203 | cascade, Qwen3-0.6B | holdout | 73/104 (70.2%) | 12 | 14 | 509 / 599 ms |
+| 11 Dec, #203 | cascade, Qwen3-1.7B | golden | 282/321 (87.9%) | 19 | 15 | 4 / 1654 ms |
+| 11 Dec, #203 | cascade, Qwen3-1.7B | holdout | 76/104 (73.1%) | 11 | 12 | 855 / 1040 ms |
+| 11 Dec, #203 | cascade, Qwen3-4B | golden | 292/321 (91.0%) | 12 | 14 | 2 / 3043 ms |
+| 11 Dec, #203 | cascade, **Qwen3-4B** | **holdout** | **94/104 (90.4%)** | **4** | 3 | 2174 / 3039 ms |
+| 11 Dec, #203 | model alone, Qwen3-0.6B | holdout | 46/104 (44.2%) | 17 | 35 | 519 / 552 ms |
+| 11 Dec, #203 | model alone, Qwen3-1.7B | holdout | 69/104 (66.3%) | 10 | 19 | 1465 / 1914 ms |
+| 11 Dec, #203 | model alone, Qwen3-4B | holdout | 92/104 (88.5%) | 4 | 6 | 2225 / 3049 ms |
+| 11 Dec, #203 | model alone, Qwen3-1.7B | golden | 220/321 (68.5%) | 27 | 54 | 1214 / 1478 ms |
+
+All on an Apple M2 with 24 GB, llama.cpp 1.1.1 (Metal), Q4_K_M weights, temperature 0, one request at a
+time; latency is the whole line through the cascade, so rows the rules answer alone take about a
+millisecond. Model sizes on disk: 0.6B 384 MB, 1.7B about 1.1 GB, 4B 2.3 GB.
+
+### What the numbers say
+
+- **The cascade beats either tier alone,** and by most for small models. 1.7B alone is worse than the
+  rules on the golden set (68.5% against 77.3%): it loses the details the rules get exactly (manner,
+  second objects, amounts) and makes up objects. 4B alone is nearly as good as the cascade (88.5%
+  against 90.4% on the holdout) but waits 2-3 s on every line; the cascade answers 45% of the holdout
+  in about a millisecond.
+- **Size matters more than tuning.** 0.6B doubles the false accepts. 1.7B adds 16 points on the
+  holdout but 3 false accepts too. 4B adds 34 points and *removes* half the false accepts, because it
+  also catches lines the rules got wrong but weren't sure of.
+- **Tuning on the golden set didn't carry to the holdout.** The first, untuned 1.7B cascade scored
+  75.0% on the holdout (with 12 false accepts); after tuning on the golden set's misses it scored 73.1%
+  there while the golden set went from 85.4% to 87.9%. The holdout is what to believe. (I looked at
+  the holdout's misses once, after the first run; nothing was tuned on them.)
+- **Latency.** Only lines the rules aren't sure of wait for the model: 35% of the golden set and 55%
+  of the holdout. A 1.7B answer takes about 1 s here, a 4B answer about 2-3 s. In the game the ghost
+  thinks on a thread, so nothing freezes; the talk box says the ghost is thinking.
+
+### What the tuning changed (all from golden-set misses)
+
+- Rules confidence falls by 0.7 for every meaningful word the reading leaves unexplained, and the
+  model is asked under 0.75. "I'll knock your wall down" read as "I will" (accept) is no longer sure.
+- The model may not bring in an object the line doesn't name (a bare "climb" is no longer "climb the
+  column").
+- When the model agrees with the rules, the rules' frame stands: it has the details.
+- The prompt says opinions about a thing are talk, threats are talk, and how status differs from
+  asking for work.
+
+### Not measured yet
+
+- Low-end machines (ADR 0001 measurement 2): a base M1 and an older Windows laptop.
+- Haiku through the Python server, for the hosted comparison.
+- A real confidence for model answers. llama-server's log-probabilities are taken before the grammar,
+  so the probabilities of the forced tokens say nothing; a usable number needs extra calls (scoring
+  each candidate) or self-consistency.
+
+### The rules alone
 
 The rules are exact on what the tables cover: amounts, second objects, manner, split verbs, typos,
 forms and "cannot" are all at 100%. They miss on wording the tables don't hold ("well met", "you build

@@ -112,6 +112,9 @@ var _console: Control
 var _rep_layer: CanvasLayer  # the reputation panel (ghost/reputation_panel.gd)
 var _rep_panel: Control
 var ghost_bench  # ghost/ghost_bench.gd: the ghost's reputation, quests and talk, saved in user://ghost.json
+var _ghost_thread: Thread = null  # the ghost's understanding, while a model tier thinks
+## Where the ghost's model tier listens (scripts/ghost/model.sh start). Nothing there: rules alone.
+const GHOST_MODEL_URL := "http://127.0.0.1:8091"
 var _scale_layer: CanvasLayer  # ui/scale_room.gd, the grey-box room for the scale guide
 var _board: PanelContainer  # ui/board.gd, over the map while open
 var _board_layer: CanvasLayer
@@ -1007,11 +1010,35 @@ func _talk_ghost(text: String) -> void:
 	if far:
 		say(_escape("The ghost is too far away to hear you. Walk closer."))
 		return
-	var r: Dictionary = bench().say(text)
+	if bench().model != null and bench().would_ask_model(text) and bench().model.available():
+		_ghost_thinking(text)
+		return
+	_ghost_answered(bench().say(text))
+
+
+## The ghost's answer, said in the talk box.
+func _ghost_answered(r: Dictionary) -> void:
+	if _ghost_thread != null:  # its last act was to send this; joining is immediate
+		_ghost_thread.wait_to_finish()
+		_ghost_thread = null
+	_line.editable = true
 	say(_escape(str(r.get("reply", "..."))))
 	_world.ghost["persona"] = bench().persona
 	if _talking:
 		_line.grab_focus()
+
+
+## With a model tier running, a line may take a second or two to understand (ADR 0001's cascade): the
+## ghost works it out on a thread, the game keeps running, and the line waits until it answers.
+func _ghost_thinking(text: String) -> void:
+	if _ghost_thread != null:
+		return  # one line at a time
+	_line.editable = false
+	say("[color=#7a8a9a][i]%s[/i][/color]" % _escape("(the ghost tilts its head…)"))
+	_ghost_thread = Thread.new()
+	_ghost_thread.start(func():
+		var r: Dictionary = bench().say(text)
+		call_deferred("_ghost_answered", r))
 
 
 ## Whether a menu choice would walk the owner away (or up from a seat): refused while talking.
@@ -1897,6 +1924,8 @@ func bench():
 	if ghost_bench == null:  # test runs: a fresh ghost every time, never saved
 		ghost_bench = GhostBench.new(GhostBench.CONTENT, "" if GameSettings.testing else GhostBench.SAVE)
 		ghost_bench.on_panel = open_reputation_panel
+		if not GameSettings.testing:  # test runs stay rules-only, so pictures and playthroughs are steady
+			ghost_bench.use_model(OS.get_environment("GHOST_MODEL_URL") if OS.has_environment("GHOST_MODEL_URL") else GHOST_MODEL_URL)
 	return ghost_bench
 
 

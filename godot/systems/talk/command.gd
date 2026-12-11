@@ -49,7 +49,7 @@ func parse(text: String) -> Dictionary:
 	var w: PackedStringArray = parser.normalise(parser.tokens(text), fixes)
 	var res := {"status": "not_understood", "verb": "", "object": "", "object2": "", "prep": "", "item": "",
 		"item_word": "", "manner": "", "quantity": null, "negated": false, "confidence": 0.0, "question": "",
-		"corrected": fixes, "words": Array(w)}
+		"corrected": fixes, "words": Array(w), "unexplained": []}
 	var used := {}
 	var v := _verb(w)
 	if not v.is_empty():
@@ -93,6 +93,17 @@ func parse(text: String) -> Dictionary:
 	if not v.is_empty():
 		res["negated"] = _negated(w, v["at"][0])
 	res["confidence"] = (1.0 if v.get("tight", true) else 0.9) * pow(0.9, fixes.size())
+	var named := used.duplicate()
+	for f in found:
+		for k in range(f["start"], f["end"] + 1):
+			named[k] = true
+	var loose := []
+	for k in w.size():
+		if not named.has(k) and not w[k] in preps and parser.unexplained(PackedStringArray([w[k]]), {}).size() > 0 \
+				and _manner(PackedStringArray([w[k]])) == "":
+			loose.append(w[k])
+	res["unexplained"] = loose
+	res["confidence"] *= pow(parser.UNEXPLAINED_COST, loose.size())
 	# What it comes to.
 	if res["verb"] == "":
 		if res["object"] != "":

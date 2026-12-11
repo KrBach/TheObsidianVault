@@ -35,6 +35,13 @@ const QUESTION_WORDS := ["what", "who", "where", "when", "why", "how", "which", 
 const QUANTITY_WORDS := {"both": 2, "few": 3, "several": 3, "couple": 2, "pair": 2, "dozen": 12}
 const ALL_WORDS := ["all", "every", "everything", "each"]
 const POLITE := ["please", "thank", "thanks", "kindly", "sir", "madam", "friend"]
+## Each meaningful word the reading leaves unexplained costs this much confidence ("I'll knock your
+## wall down" read as "i will" = accept leaves knock and down unexplained: not sure at all).
+const UNEXPLAINED_COST := 0.7
+## Words that never need explaining (they add colour, not meaning).
+const HARMLESS := ["there", "then", "now", "just", "so", "well", "oh", "ok", "okay", "please", "thanks", "thank",
+	"sir", "old", "man", "mate", "friend", "really", "very", "here", "right", "too", "also", "again", "yeah",
+	"some", "any", "all", "more", "one", "bit", "little", "good", "today"]
 ## Words that carry no meaning of their own: a partial phrase match made only of these counts for nothing
 ## ("i am" from "i am off" says nothing about leaving).
 const FILLER := ["i", "you", "me", "am", "is", "are", "will", "do", "can", "have", "it", "to", "for", "of",
@@ -266,6 +273,8 @@ func parse(text: String) -> Dictionary:
 	var second: float = scored[1][0] if scored.size() > 1 else 0.0
 	res["confidence"] = clampf((top[0] - second) / top[0], 0.0, 1.0) if scored.size() > 1 else 1.0
 	res["confidence"] *= pow(0.9, fixes.size())  # each mended typo is a small doubt
+	res["unexplained"] = unexplained(kept, top[2])
+	res["confidence"] *= pow(UNEXPLAINED_COST, res["unexplained"].size())
 	res["status"] = "ok"
 	if scored.size() > 1 and (top[0] - second) < ASK_BACK_MARGIN * top[0]:
 		res["status"] = "ask_back"
@@ -364,6 +373,29 @@ func _match(input: PackedStringArray, phrase: PackedStringArray) -> Dictionary:
 	if phrase.size() >= 3 and found * 3 >= phrase.size() * 2 and _content_found(input, phrase):
 		return {"score": float(found) * 0.5, "start": start, "end": end, "phrase": phrase}
 	return {"score": 0.0, "start": -1}
+
+
+## The meaningful words a reading leaves unexplained: not in its phrase, not filler, not harmless, and
+## not an item, topic, number, negator, question or tone word.
+func unexplained(kept: PackedStringArray, m: Dictionary) -> Array:
+	var phrase: PackedStringArray = m.get("phrase", PackedStringArray())
+	var explained := {}
+	for table in ["items", "topics"]:
+		for k in words.get(table, {}):
+			for w in words[table][k]:
+				explained[str(w)] = true
+	for w in words.get("numbers", {}):
+		explained[w] = true
+	for w in words.get("negators", []) + words.get("ignore", []) + QUESTION_WORDS + POLITE + FILLER + HARMLESS + ALL_WORDS + QUANTITY_WORDS.keys():
+		explained[w] = true
+	for t in words.get("tone", {}):
+		for w in str(t).split(" ", false):
+			explained[w] = true
+	var out := []
+	for w in kept:
+		if not w in phrase and not explained.has(w) and not w.is_valid_int():
+			out.append(w)
+	return out
 
 
 ## Whether a partial match found any of the phrase's meaningful words.

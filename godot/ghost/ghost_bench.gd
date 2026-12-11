@@ -11,6 +11,11 @@ const Parser := preload("res://systems/talk/parser.gd")
 const Talk := preload("res://systems/talk/talk.gd")
 const Command := preload("res://systems/talk/command.gd")
 const Discourse := preload("res://systems/talk/discourse.gd")
+const ModelTier := preload("res://systems/talk/model_tier.gd")
+
+## The rules answer alone when they're sure: status ok, a known route, and at least this confidence.
+## Anything less goes to the model tier, when there is one.
+const CASCADE_GATE := 0.75
 const Console := preload("res://systems/console/console.gd")
 
 const CONTENT := "res://content/ghost"
@@ -24,6 +29,8 @@ var quests
 var parser
 var command  # commands at the things in view (things.json)
 var discourse  # pronouns, several actions in a line, answers to ask-backs
+var model = null  # the model tier (ModelTier), when a sidecar is set; null: rules only
+var model_always := false  # skip the rules (for measuring the model alone)
 var things: Dictionary = {}
 var talks: Dictionary = {}  # persona id -> Talk
 var personas: Dictionary = {}  # persona id -> its file's data
@@ -100,6 +107,13 @@ func _say_one(text: String) -> Dictionary:
 		line = answered
 		c = command.parse(line)
 	var r: Dictionary
+	var frame: Dictionary = understand_cascade(line) if model != null else {}
+	if frame.get("tier", "") == "model":  # the model placed what the rules couldn't
+		r = _do_frame(frame, line)
+		r["line"] = line
+		r["frame"] = frame
+		log_model(line, frame)
+		return r
 	if _is_command(c, line):
 		r = act(c)
 		var id: String = c["object"] if c["object"] != "" else c["object2"]
@@ -131,6 +145,67 @@ func understand(line: String) -> Dictionary:
 		"confidence": t["confidence"], "question": "", "candidates": t["candidates"], "tier": "rules"}
 
 
+## Use a local model behind the rules (ADR 0001's cascade). `always`: the model answers every line.
+func use_model(server_url: String, always: bool = false) -> void:
+	model = ModelTier.new(server_url) if server_url != "" else null
+	model_always = always
+
+
+## What the model is told is in play: the things, verbs, talk acts and words the rules use too, and
+## what the player carries.
+func model_context() -> Dictionary:
+	var shown := {}
+	for id in things:
+		if not str(id).begins_with("_"):
+			shown[id] = {"names": things[id].get("names", []), "affordances": things[id].get("affordances", [])}
+	return {"things": shown, "verbs": parser.words.get("verbs", {}), "intents": parser.words.get("intents", {}),
+		"items": parser.words.get("items", {}), "topics": parser.words.get("topics", {}),
+		"manners": parser.words.get("manners", {}), "carrying": facts.items.duplicate()}
+
+
+## The cascade: the rules first; the model when they aren't sure (or always, if so set). The model's
+## frame stands only if it places the line; otherwise the rules' answer (an ask-back, or not
+## understood) stays. Without a reachable model this is just understand().
+func understand_cascade(line: String) -> Dictionary:
+	var f := understand(line)
+	if model == null:
+		return f
+	var sure: bool = f["status"] == "ok" and f["route"] != "none" and float(f["confidence"]) >= CASCADE_GATE
+	if sure and not model_always:
+		return f
+	if not model.available():
+		return f
+	var m: Dictionary = model.understand(line, model_context())
+	if m.is_empty() or (m["route"] == "none" and not model_always):
+		return f
+	for key in ["object", "object2"]:
+		if m[key] != "" and not grounded(m[key], line):  # the model may not bring in a thing nobody named
+			return f
+	if m["route"] == f["route"] and m["act"] == f["act"] and (m["object"] == f["object"] or f["object"] == "") \
+			and f["status"] in ["ok", "cannot"]:
+		f["confidence"] = maxf(float(f["confidence"]), 0.9)  # two tiers agree: the rules' frame has the details
+		f["tier"] = "rules+model"
+		return f
+	if m["route"] == f["route"] and m["route"] == "command" and m["object"] == f["object"]:
+		for key in ["object2", "prep", "item", "quantity", "manner"]:  # the model changed the verb only
+			if (m[key] == null or str(m[key]) == "") and f.get(key) != null and str(f[key]) != "":
+				m[key] = f[key]
+	m["rules"] = {"route": f["route"], "act": f["act"], "object": f["object"], "status": f["status"]}
+	return m
+
+
+## Whether a line names a thing: one of its names' words (typos mended), or a pronoun for it.
+func grounded(thing_id: String, line: String) -> bool:
+	var w: PackedStringArray = parser.normalise(parser.tokens(line))
+	if Array(w).any(func(x): return x in ["it", "that", "this", "them", "those", "him"]):
+		return true
+	for name in things.get(thing_id, {}).get("names", []):
+		for part in str(name).split(" ", false):
+			if part.length() > 2 and not part in ["the", "his", "old", "new"] and part in w:
+				return true
+	return false
+
+
 ## A command when it names a verb and a thing (not "talk"), or a verb alone that talk can't place. But
 ## "here, take these bricks" while you carry bricks is a hand-over: when talk hears giving something
 ## you have, talk wins.
@@ -145,6 +220,53 @@ func _is_command(c: Dictionary, text: String) -> bool:
 	if c["verb"] != "" and talks.has(persona) and t["status"] == "not_understood":
 		return true
 	return false
+
+
+## Acts on a model frame: a command through act(), talk through the persona with the frame as its
+## parse. The same paths as the rules' readings, so the model can't reach anything they can't.
+func _do_frame(f: Dictionary, line: String) -> Dictionary:
+	if f["route"] == "command":
+		var id: String = f["object"] if f["object"] != "" else f["object2"]
+		var gives: Dictionary = things.get(id, {}).get("on", {}).get(f["act"], {}).get("give", {})
+		var word: String = f["item"] if f["item"] != "" else (str(gives.keys()[0]) if not gives.is_empty() else (command.name_of(id) if id != "" else ""))
+		var c := {"status": f["status"], "verb": f["act"], "object": f["object"], "object2": f["object2"],
+			"prep": f["prep"], "item": f["item"], "item_word": word, "manner": f["manner"],
+			"quantity": f["quantity"], "negated": f["negated"], "question": f["question"], "confidence": f["confidence"]}
+		var r := act(c)
+		discourse.note(c, {}, line, command.name_of(id) if id != "" else "")
+		return r
+	var p := {"status": f["status"], "intent": f["act"], "item": f["item"], "quantity": f["quantity"],
+		"negated": f["negated"], "topic": f["topic"], "tone": f.get("tone", "neutral"),
+		"confidence": f["confidence"], "candidates": [], "words": []}
+	var r: Dictionary = talks[persona].say(line, p) if talks.has(persona) else {"reply": "...", "parse": p, "deeds": [], "events": []}
+	discourse.note({}, p, line, "")
+	return r
+
+
+## Whether any part of a line would go to the model (the game shows the ghost thinking).
+func would_ask_model(text: String) -> bool:
+	if model == null:
+		return false
+	for part in discourse.split(text):
+		var f := understand(discourse.resolve(part))
+		if not (f["status"] == "ok" and f["route"] != "none" and float(f["confidence"]) >= CASCADE_GATE) or model_always:
+			return true
+	return false
+
+
+## Every line the model placed, with its frame: candidates for the golden set, and later training data
+## for a smaller model (distillation). One JSON line each, in user://ghost-model-log.jsonl.
+var model_log_path := "user://ghost-model-log.jsonl"
+
+func log_model(line: String, frame: Dictionary) -> void:
+	if save_path == "" or model_log_path == "":
+		return
+	var f := FileAccess.open(model_log_path, FileAccess.READ_WRITE) if FileAccess.file_exists(model_log_path) else FileAccess.open(model_log_path, FileAccess.WRITE)
+	if f == null:
+		return
+	f.seek_end()
+	f.store_line(JSON.stringify({"time": Time.get_datetime_string_from_system(), "text": line,
+		"frame": frame, "model": model.model_name if model != null else "", "ms": model.last_ms if model != null else 0}))
 
 
 ## Does a command: the thing's lines for the verb (a manner's own lines first), items into or out of
