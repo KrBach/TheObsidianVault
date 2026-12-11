@@ -46,6 +46,9 @@ Run it:
 | 11 Dec, #206 | cascade, Qwen3-1.7B, wider tables | holdout | 79/104 (76.0%) | 13 | 9 | 834 / 909 ms |
 | 11 Dec, #206 | the same, 6 similar examples picked per line | holdout | 81/104 (77.9%) | 14 | 8 | 1184 / 2159 ms |
 | 11 Dec, #206 | cascade, Qwen3-4B, 6 similar examples | holdout | 98/104 (94.2%) | 3 | 0 | 2470 / 4694 ms |
+| 11 Dec, #207 | cascade, Qwen3-4B, one frame per route | holdout | 95/104 (91.3%) | 6 | 1 | **1216 / 1671 ms** |
+| 11 Dec, #207 | cascade, Qwen3-4B, one frame per route | golden | 310/321 (96.6%) | 7 | 0 | 2 / 2163 ms |
+| 11 Dec, #207 | cascade, Qwen3-1.7B, one frame per route | holdout | 79/104 (76.0%) | 15 | 5 | 854 / 1147 ms |
 | 11 Dec, #203 | model alone, Qwen3-0.6B | holdout | 46/104 (44.2%) | 17 | 35 | 519 / 552 ms |
 | 11 Dec, #203 | model alone, Qwen3-1.7B | holdout | 69/104 (66.3%) | 10 | 19 | 1465 / 1914 ms |
 | 11 Dec, #203 | model alone, Qwen3-4B | holdout | 92/104 (88.5%) | 4 | 6 | 2225 / 3049 ms |
@@ -109,6 +112,13 @@ It's off by default (`ModelTier.dynamic_k`, `--examples k` in the evaluation).
 
 So prompting doesn't lift 1.7B to 4B. The paths left for a smaller shipped model are distillation
 (fine-tune 1.7B on 4B's logged answers) or accepting 4B's 2.3 GB and about 2 s.
+
+### One frame per route (#207): a third faster
+
+The model writes only what its route needs: a talk line has no objects or manner, and "none" is two
+fields. Route comes first, then act. (Godot's JSON.stringify sorts keys by default, so before this the
+model wrote `act` before `route`, alphabetically.) With 4B the wait fell from 1.9 to 1.2 s at the
+median and from 2.6 to 1.7 s at p95, with accuracy within the noise (one line). It's the default now.
 
 ### Speed on this M2 (llama-bench, Metal, Q4_K_M)
 
