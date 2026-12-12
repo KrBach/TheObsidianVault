@@ -277,6 +277,91 @@ fixed, short set of axes per kind of act (from the game's own design), or the se
 for social or moral acts, with the main reading kept sparse. Axis truth labels would be needed to
 measure either properly.
 
+### Hard big-world lines, four cascade fixes, and hand-set stance labels (#215)
+
+**Recommendation (12 Dec, MacBook Air M2, Q4_K_M):**
+
+| World | Model | Why | Trade-off |
+|---|---|---|---|
+| Cellar-sized (under about 100 things) | **Qwen3.5-4B** | 95.2% / 2 confident misreadings, 1.7 s | none worth paying for |
+| Big (hundreds of things, many factions) | **Qwen3.5-4B with the specificity rule** | 86.7% / **0** confident misreadings on the hard set, 91.3% / 7 on the holdout, 10 s (every axis scored) | it asks back on items put into near-duplicates (8 lines) |
+| Big, if the most lines read matters more than size | Gemma-4-E4B | 91.8% / 3 on the hard set (reads 5 of 8 rare items), 92.3% / 4 on the holdout at level 6, 17 s | 4.98 GB against 2.74 GB, about 1.6x the wait, and it guesses where Qwen asks |
+
+Size and RAM: Qwen3.5-4B is a 2.74 GB file and stays under about 3 GB of memory on the Air; Gemma-4-E4B
+is 4.98 GB. Both are Apache-2.0. For stance, run the scoring call after the reading (best measured recall,
+reading shown first): see the stance table below.
+
+**What the earlier scale numbers measured.** The level 2-6 rows in #210 and #211 asked only the 104 cellar
+holdout lines with the bigger world added to the prompt. They measured whether a model stays accurate
+under the **load** of a big prompt, and how long it waits. They never asked it to **read** a name only the big
+world has: the cascade would have thrown that reading away (bug 1 below). The conclusions about prompt
+load and wait stand; the conclusions about reading big worlds start here.
+
+**`golden-scale.json`** (`scripts/ghost/make_scale_golden.py`, run with `--tier model --scale 6`): 98 lines
+only the level 6 world can answer:
+- 30 near-duplicates: twenty lanterns, statues or levers that differ by one word;
+- 8 rare items, put into a near-duplicate;
+- 25 factions found only at level 6;
+- 15 questions about faction links;
+- 12 pronoun chains ("look at the clay lantern" ... "light it"; the evaluator runs `before` lines first);
+- 8 absent things that sound right ("kick the velvet lantern").
+
+**Three bugs in the cascade, found by these lines and fixed:**
+1. *Grounding* looked a name up only in the cellar's things, so a big-world object the model named was
+   thrown away and the rules' ask-back kept.
+2. *When both tiers agreed on the act,* the rules' frame was kept whole. A name only the model knew
+   (object or topic) was lost. Now it fills the gap.
+3. *Pronouns never reached the model resolved:* it got "light it" and had to guess. It now gets the line
+   as the discourse resolves it ("light clay lantern"). This one matters in the game itself, not only at
+   scale.
+
+| Model, hard level 6 set (98 lines, `--tier model`) | Right / confident misreadings | Near-dup | Pronoun | Rare item | Factions / links | Wait p50 | File |
+|---|---|---|---|---|---|---|---|
+| Qwen3.5-4B, fixes 1-3 | 69.4% / 17 | 19/30 | 5/12 | 0/8 | 24/25, 13/15 | 11.0 s | 2.74 GB |
+| Qwen3.5-9B, fixes 1-3 | 69.4% / 18 | 19/30 | 3/12 | 0/8 | 24/25, 15/15 | 19.1 s | 5.68 GB |
+| Gemma-4-E4B, fixes 1-3 | 88.8% / 6 | 27/30 | 8/12 | 5/8 | 25/25, 15/15 | 16.6 s | 4.98 GB |
+| **Qwen3.5-4B + specificity rule** | **86.7% / 0** | 30/30 | 11/12 | 0/8 (all ask back) | 24/25, 13/15 | 10.3 s | 2.74 GB |
+| Gemma-4-E4B + specificity rule | 91.8% / 3 | 29/30 | 9/12 | 5/8 | 25/25, 15/15 | 17.0 s | 4.98 GB |
+
+The 9B scores exactly what the 4B scores, with the same pattern: the gap is the Qwen family's habit,
+not its size.
+
+**The specificity rule** (fix 4, `most_specific()` in the bench): after grounding, a thing the model named is
+replaced by a more specific thing whose whole name is in the line and shares a word with the name
+matched ("touch the silver statue": `statue` → `silver_statue`). No model change. It took Qwen's
+near-duplicates from 19/30 to 30/30, and its pronoun chains to 11/12, since the before-line now resolves to
+the right thing. Holdout unchanged (level 1: 95.2% / 2, as before).
+
+**Rare items (open):** on "put the whetstone in the slate cage" Qwen fills both slots, the plain `cage` as the
+object and `slate_cage` as the place. The line ends as an ask-back, not a misreading. A grammar that
+leaves `object` empty for item verbs, or a check that drops an object the place already names, may fix it.
+Not tried.
+
+What was still wrong before fix 4:
+- **Near-duplicates:** both models sometimes name the plain base thing ("touch the silver statue" →
+  `statue`): Qwen on 11 lines, Gemma on 3. Fix 4 closes this.
+
+**Hand-set stance labels** (`stance-labels.json`, `scripts/ghost/score_stance.py`). These are strict labels
+on the level 4 axes for the 104 holdout lines: 24 moral lines (45 axis scores), 80 neutral lines. They are a
+test aid, not game canon. Every saved stance run, Qwen3.5-4B:
+
+| Mode | Axis recall L4 / L6 | Precision L4 / L6 | Moral lines with no stance (of 24) | Neutral lines given one (of 80) |
+|---|---|---|---|---|
+| Every axis, in the reading | 64% / 62% | 49% / 44% | 8 / 9 | 3 / 4 |
+| Stance call after the reading (background) | **69% / 71%** | 38% / 44% | 6 / 7 | 12 / 10 |
+| Two-call, talk and forceful acts only | 67% / - | 39% / - | 7 | 8 |
+| Gated (sparse first) | 56% / 49% | 41% / 48% | 10 / 13 | 3 / 3 |
+| Sparse list | 36% / 18% | 59% / 50% | 10 / 16 | 6 / 5 |
+
+No mode ever got a sign wrong. The extra scores are neighbouring axes in the same direction (an insult
+also marked humility -1). Some of the "moral lines with no stance" are lines the reading didn't accept (a
+brick thrown when none is carried), so no stance call ran.
+
+**Stance after the reading** fits Kristian's bias best: the best recall, and the player sees the reading
+first. On the Air the reading comes back in 1.7 s at level 4 and 2.1 s at level 6. The stance then takes
+another 3.9 s and 5.8 s, so reputation settles about 6-8 s after the line. Whether the server overlaps the
+stance call with the player's next line wasn't measured (one slot by default; `-np 2` would allow it).
+
 ### Speed on this M2 (llama-bench, Metal, Q4_K_M)
 
 | Model | Reads a prompt | Writes | Cold 1,500-token prompt | A 45-token answer |
