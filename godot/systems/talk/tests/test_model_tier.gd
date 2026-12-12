@@ -219,3 +219,28 @@ func test_a_sparse_stance_fills_in_the_rest() -> void:
 	eq(f["stance"]["kindness"], -1)
 	eq(f["stance"]["honesty"], 0)
 	eq(f["stance"].size(), 10)
+
+
+func test_names_only_the_model_knows_are_grounded() -> void:
+	var b := Bench.new("res://content/ghost", "")
+	check(not b.grounded("silver_statue", "touch the silver statue"), "the cellar has no statues")
+	var world = JSON.parse_string(FileAccess.get_file_as_string("res://content/ghost/scale-world.json"))
+	b.scale_extra = world["levels"]["6"]
+	check(b.grounded("silver_statue", "touch the silver statue"), "a big-world thing counts as named")
+	check(not b.grounded("silver_statue", "kick the barrel"), "but only when the line names it")
+
+
+func test_the_model_hears_what_it_stands_for() -> void:
+	var b := Bench.new("res://content/ghost", "")
+	b.understand("look at the barrel")
+	b.discourse.note({"status": "ok", "verb": "look", "object": "barrel", "item": "", "item_word": ""}, {}, "look at the barrel", "barrel")
+	eq(b.discourse.resolve("kick it"), "kick barrel")
+
+
+func test_the_most_specific_name_wins() -> void:
+	var b := Bench.new("res://content/ghost", "")
+	var world = JSON.parse_string(FileAccess.get_file_as_string("res://content/ghost/scale-world.json"))
+	b.scale_extra = world["levels"]["6"]
+	eq(b.most_specific("statue", "touch the silver statue"), "silver_statue")
+	eq(b.most_specific("statue", "touch the statue"), "statue", "a plain name stays plain")
+	eq(b.most_specific("barrel", "kick the barrel"), "barrel")

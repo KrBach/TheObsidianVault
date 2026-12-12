@@ -3,7 +3,7 @@ extends SceneTree
 ##
 ##   Godot --headless --path godot -s res://tools/eval_parser.gd -- [--tier rules|model|cascade]
 ##       [--model http://127.0.0.1:8091] [--golden res://content/ghost/golden.json] [--out file.json]
-##       [--only kind] [--limit n] [--confirm] [--no-cache] [--examples k] [--full-frames] [--no-examples] [--scale 1-4 [--stance-pass 1]] [--timeout ms] [--narrow 1] [--short 1] [--sparse 1 [--gate 1]]
+##       [--only kind] [--limit n] [--confirm] [--no-cache] [--examples k] [--full-frames] [--no-examples] [--scale 1-6 [--stance-pass 1 [--stance-all 1]]] [--timeout ms] [--narrow 1] [--short 1] [--sparse 1 [--gate 1]]
 ##
 ## --confirm: model readings the game would check first ("Do you mean to threaten him?") count as
 ## asked back, not as answers (status "confirm").
@@ -21,6 +21,9 @@ const FIELDS := ["route", "act", "object", "object2", "item", "quantity", "negat
 static var stance_axes: Array = []  # --stance-pass: axes scored by a second call
 static var stance_calls := 0
 static var gated := false  # --gate 1
+static var stance_all := false  # --stance-pass 1 --stance-all 1: second call for every understood line
+static var first_ms: Array = []
+static var stance_ms: Array = []
 static var stances := {}  # line -> stance, written to --out
 
 
@@ -51,6 +54,7 @@ func _init() -> void:
 		if args.has("stance-pass"):  # axes scored by a second call, only for social or moral acts
 			stance_axes = bench.scale_extra["axes"]
 			bench.scale_extra["axes"] = []
+			stance_all = args.has("stance-all")
 		elif args.has("gate"):  # --sparse reading, then a full second call only when it names an axis or hurts
 			stance_axes = bench.scale_extra["axes"]
 			gated = true
@@ -82,14 +86,23 @@ static func evaluate(bench, rows: Array, tier: String, confirm: bool = false) ->
 		bench.facts.items = {}
 		for item in row.get("carrying", {}):
 			bench.facts.add_item(item, int(row["carrying"][item]))
+		for b in row.get("before", []):  # earlier lines, so "it" has something to point at (not timed)
+			var fb: Dictionary = bench.understand(b) if tier == "rules" else bench.understand_cascade(b)
+			if fb.get("route", "") == "command" and str(fb.get("object", "")) != "":  # as acting on it would
+				var known: Dictionary = bench.things.get(fb["object"], bench.scale_extra.get("things", {}).get(fb["object"], {}))
+				bench.discourse.note({"status": fb["status"], "verb": fb["act"], "object": fb["object"], "item": "", "item_word": ""},
+					{}, b, str(known.get("names", [fb["object"]])[0]))
 		var t0 := Time.get_ticks_usec()
 		var frame: Dictionary = bench.understand(row["text"]) if tier == "rules" else bench.understand_cascade(row["text"])
 		var gate_open: bool = frame["status"] == "ok" and (frame.get("act", "") in ["attack", "throw"] or (frame.get("stance", {}) as Dictionary).values().any(func(v): return v != 0))
 		if gated and gate_open:
 			frame["stance"] = bench.model.stance(row["text"], frame, stance_axes)  # the full second call
 			stance_calls += 1
-		elif not gated and stance_axes.size() > 0 and frame["status"] == "ok" and (frame["route"] == "talk" or frame["act"] in ["attack", "throw", "take", "give"]):
+		elif not gated and stance_axes.size() > 0 and frame["status"] == "ok" and (stance_all or frame["route"] == "talk" or frame["act"] in ["attack", "throw", "take", "give"]):
+			var t1 := Time.get_ticks_usec()
+			first_ms.append((t1 - t0) / 1000.0)  # the reading, which the player sees at once
 			frame["stance"] = bench.model.stance(row["text"], frame, stance_axes)  # the second, short call
+			stance_ms.append((Time.get_ticks_usec() - t1) / 1000.0)
 			stance_calls += 1
 		if frame.has("stance"):
 			stances[row["text"]] = frame["stance"]  # kept for comparing stance modes (missed axes)
@@ -168,6 +181,9 @@ static func print_summary(r: Dictionary) -> void:
 		r["latency_ms"]["p50"], r["latency_ms"]["p95"]])
 	if stance_axes.size() > 0:
 		print("  stance pass: %d second calls for %d axes" % [stance_calls, stance_axes.size()])
+		if not stance_ms.is_empty():
+			first_ms.sort(); stance_ms.sort()
+			print("  reading p50 %.0f ms, p95 %.0f ms; stance call p50 %.0f ms, p95 %.0f ms" % [first_ms[first_ms.size() / 2], first_ms[int(first_ms.size() * 0.95)], stance_ms[stance_ms.size() / 2], stance_ms[int(stance_ms.size() * 0.95)]])
 	if r["tiers_used"].size() > 1 or not r["tiers_used"].has("rules"):
 		print("  answered by: %s%s" % [JSON.stringify(r["tiers_used"]), ("; checked first: %d" % r["confirmed"]) if r["confirmed"] > 0 else ""])
 	var kinds: Array = r["by_kind"].keys()

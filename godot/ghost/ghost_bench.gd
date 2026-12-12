@@ -255,16 +255,22 @@ func understand_cascade(line: String) -> Dictionary:
 	var ctx := model_context()
 	if narrow:  # the prompt stays whole (and cached); only the grammar is narrowed
 		ctx["_schema"] = narrowed(ctx, line)
-	var m: Dictionary = model.understand(line, ctx)
+	var said: String = discourse.resolve(line)  # "light it" reaches the model as "light the clay lantern"
+	var m: Dictionary = model.understand(said, ctx)
 	if m.is_empty() or (m["route"] == "none" and not model_always):
 		return f
 	for key in ["object", "object2"]:
-		if m[key] != "" and not grounded(m[key], line):  # the model may not bring in a thing nobody named
+		if m[key] != "" and not grounded(m[key], said):  # the model may not bring in a thing nobody named
 			return f
+		if m[key] != "":
+			m[key] = most_specific(m[key], said)
 	if m["route"] == f["route"] and m["act"] == f["act"] and (m["object"] == f["object"] or f["object"] == "") \
 			and f["status"] in ["ok", "cannot"]:
 		f["confidence"] = maxf(float(f["confidence"]), 0.9)  # two tiers agree: the rules' frame has the details
 		f["tier"] = "rules+model"
+		for key in ["object", "topic"]:  # ...but a name only the model knew fills the gap
+			if str(f.get(key, "")) == "" and str(m.get(key, "")) != "":
+				f[key] = m[key]
 		return f
 	if m["route"] == f["route"] and m["route"] == "command" and m["object"] == f["object"]:
 		for key in ["object2", "prep", "item", "quantity", "manner"]:  # the model changed the verb only
@@ -274,12 +280,45 @@ func understand_cascade(line: String) -> Dictionary:
 	return m
 
 
+## The most specific thing the line names, given the one the model picked: "touch the silver statue" is
+## the silver statue, not the plain statue, when both are in play. Only a longer name whose words are all
+## in the line, and which shares a word with the name the model's pick matched, replaces it.
+func most_specific(thing_id: String, line: String) -> String:
+	var w := Array(parser.normalise(parser.tokens(line)))
+	var all_things: Dictionary = scale_extra.get("things", {}).merged(things)
+	var matched := []
+	for name in all_things.get(thing_id, {}).get("names", []):
+		var ws := _name_words(name)
+		if not ws.is_empty() and ws.all(func(x): return x in w):
+			matched.append_array(ws)
+			matched.append(-ws.size())  # a marker for the length of a matched name
+	if matched.is_empty():
+		return thing_id
+	var size: int = -matched.filter(func(x): return x is int).min()
+	var shared := matched.filter(func(x): return x is String)
+	var best := thing_id
+	for id in all_things:
+		if not all_things[id] is Dictionary:  # notes and the like among the things
+			continue
+		for name in all_things[id].get("names", []):
+			var ws := _name_words(name)
+			if ws.size() > size and ws.all(func(x): return x in w) and ws.any(func(x): return x in shared):
+				best = id
+				size = ws.size()
+	return best
+
+
+func _name_words(name) -> Array:
+	return Array(str(name).split(" ", false)).filter(func(x): return x.length() > 2 and not x in ["the", "his", "old", "new"])
+
+
 ## Whether a line names a thing: one of its names' words (typos mended), or a pronoun for it.
 func grounded(thing_id: String, line: String) -> bool:
 	var w: PackedStringArray = parser.normalise(parser.tokens(line))
 	if Array(w).any(func(x): return x in ["it", "that", "this", "them", "those", "him"]):
 		return true
-	for name in things.get(thing_id, {}).get("names", []):
+	var known: Dictionary = things.get(thing_id, scale_extra.get("things", {}).get(thing_id, {}))
+	for name in known.get("names", []):
 		for part in str(name).split(" ", false):
 			if part.length() > 2 and not part in ["the", "his", "old", "new"] and part in w:
 				return true

@@ -1,0 +1,975 @@
+{
+ "_note": "Level 6 test lines (scripts/ghost/make_scale_golden.py). Run with --scale 6. Never tune on these.",
+ "rows": [
+  {
+   "text": "touch the silver statue",
+   "kind": "near_duplicate",
+   "expect": {
+    "route": "command",
+    "act": "touch",
+    "object": "silver_statue"
+   }
+  },
+  {
+   "text": "light the bronze lantern",
+   "kind": "near_duplicate",
+   "expect": {
+    "route": "command",
+    "act": "light",
+    "object": "bronze_lantern"
+   }
+  },
+  {
+   "text": "toll the oaken anvil",
+   "kind": "near_duplicate",
+   "expect": {
+    "route": "command",
+    "act": "ring",
+    "object": "oaken_anvil"
+   }
+  },
+  {
+   "text": "peer at the gilt bench",
+   "kind": "near_duplicate",
+   "expect": {
+    "route": "command",
+    "act": "look",
+    "object": "gilt_bench"
+   }
+  },
+  {
+   "text": "sit on the bone bench",
+   "kind": "near_duplicate",
+   "expect": {
+    "route": "command",
+    "act": "sit",
+    "object": "bone_bench"
+   }
+  },
+  {
+   "text": "touch the amber anvil",
+   "kind": "near_duplicate",
+   "expect": {
+    "route": "command",
+    "act": "touch",
+    "object": "amber_anvil"
+   }
+  },
+  {
+   "text": "peer at the clay lantern",
+   "kind": "near_duplicate",
+   "expect": {
+    "route": "command",
+    "act": "look",
+    "object": "clay_lantern"
+   }
+  },
+  {
+   "text": "push the slate bench",
+   "kind": "near_duplicate",
+   "expect": {
+    "route": "command",
+    "act": "push",
+    "object": "slate_bench"
+   }
+  },
+  {
+   "text": "peer at the marble lantern",
+   "kind": "near_duplicate",
+   "expect": {
+    "route": "command",
+    "act": "look",
+    "object": "marble_lantern"
+   }
+  },
+  {
+   "text": "shove the iron lever",
+   "kind": "near_duplicate",
+   "expect": {
+    "route": "command",
+    "act": "push",
+    "object": "iron_lever"
+   }
+  },
+  {
+   "text": "touch the glass totem",
+   "kind": "near_duplicate",
+   "expect": {
+    "route": "command",
+    "act": "touch",
+    "object": "glass_totem"
+   }
+  },
+  {
+   "text": "tap the amber statue",
+   "kind": "near_duplicate",
+   "expect": {
+    "route": "command",
+    "act": "touch",
+    "object": "amber_statue"
+   }
+  },
+  {
+   "text": "look at the gilt globe",
+   "kind": "near_duplicate",
+   "expect": {
+    "route": "command",
+    "act": "look",
+    "object": "gilt_globe"
+   }
+  },
+  {
+   "text": "push the oaken bench",
+   "kind": "near_duplicate",
+   "expect": {
+    "route": "command",
+    "act": "push",
+    "object": "oaken_bench"
+   }
+  },
+  {
+   "text": "push the coral bench",
+   "kind": "near_duplicate",
+   "expect": {
+    "route": "command",
+    "act": "push",
+    "object": "coral_bench"
+   }
+  },
+  {
+   "text": "look at the ivory table",
+   "kind": "near_duplicate",
+   "expect": {
+    "route": "command",
+    "act": "look",
+    "object": "ivory_table"
+   }
+  },
+  {
+   "text": "peer at the pewter mirror",
+   "kind": "near_duplicate",
+   "expect": {
+    "route": "command",
+    "act": "look",
+    "object": "pewter_mirror"
+   }
+  },
+  {
+   "text": "tap the pewter statue",
+   "kind": "near_duplicate",
+   "expect": {
+    "route": "command",
+    "act": "touch",
+    "object": "pewter_statue"
+   }
+  },
+  {
+   "text": "open the bronze urn",
+   "kind": "near_duplicate",
+   "expect": {
+    "route": "command",
+    "act": "open",
+    "object": "bronze_urn"
+   }
+  },
+  {
+   "text": "sniff the copper urn",
+   "kind": "near_duplicate",
+   "expect": {
+    "route": "command",
+    "act": "smell",
+    "object": "copper_urn"
+   }
+  },
+  {
+   "text": "open the silver door",
+   "kind": "near_duplicate",
+   "expect": {
+    "route": "command",
+    "act": "open",
+    "object": "silver_door"
+   }
+  },
+  {
+   "text": "shove the silver bench",
+   "kind": "near_duplicate",
+   "expect": {
+    "route": "command",
+    "act": "push",
+    "object": "silver_bench"
+   }
+  },
+  {
+   "text": "look at the gilt chain",
+   "kind": "near_duplicate",
+   "expect": {
+    "route": "command",
+    "act": "look",
+    "object": "gilt_chain"
+   }
+  },
+  {
+   "text": "tap the slate totem",
+   "kind": "near_duplicate",
+   "expect": {
+    "route": "command",
+    "act": "touch",
+    "object": "slate_totem"
+   }
+  },
+  {
+   "text": "examine the bronze table",
+   "kind": "near_duplicate",
+   "expect": {
+    "route": "command",
+    "act": "look",
+    "object": "bronze_table"
+   }
+  },
+  {
+   "text": "look at the jade bench",
+   "kind": "near_duplicate",
+   "expect": {
+    "route": "command",
+    "act": "look",
+    "object": "jade_bench"
+   }
+  },
+  {
+   "text": "open the granite door",
+   "kind": "near_duplicate",
+   "expect": {
+    "route": "command",
+    "act": "open",
+    "object": "granite_door"
+   }
+  },
+  {
+   "text": "touch the bronze totem",
+   "kind": "near_duplicate",
+   "expect": {
+    "route": "command",
+    "act": "touch",
+    "object": "bronze_totem"
+   }
+  },
+  {
+   "text": "listen to the iron chain",
+   "kind": "near_duplicate",
+   "expect": {
+    "route": "command",
+    "act": "listen",
+    "object": "iron_chain"
+   }
+  },
+  {
+   "text": "tap the ivory mirror",
+   "kind": "near_duplicate",
+   "expect": {
+    "route": "command",
+    "act": "touch",
+    "object": "ivory_mirror"
+   }
+  },
+  {
+   "text": "put the whetstone in the slate cage",
+   "kind": "rare_item",
+   "carrying": {
+    "whetstone": 1
+   },
+   "expect": {
+    "route": "command",
+    "act": "put",
+    "object2": "slate_cage",
+    "item": "whetstone"
+   }
+  },
+  {
+   "text": "put the quill in the coral cage",
+   "kind": "rare_item",
+   "carrying": {
+    "quill": 1
+   },
+   "expect": {
+    "route": "command",
+    "act": "put",
+    "object2": "coral_cage",
+    "item": "quill"
+   }
+  },
+  {
+   "text": "put the lockpick in the iron cage",
+   "kind": "rare_item",
+   "carrying": {
+    "lockpick": 1
+   },
+   "expect": {
+    "route": "command",
+    "act": "put",
+    "object2": "iron_cage",
+    "item": "lockpick"
+   }
+  },
+  {
+   "text": "put the flute in the slate cage",
+   "kind": "rare_item",
+   "carrying": {
+    "flute": 1
+   },
+   "expect": {
+    "route": "command",
+    "act": "put",
+    "object2": "slate_cage",
+    "item": "flute"
+   }
+  },
+  {
+   "text": "put the bandage in the coral cage",
+   "kind": "rare_item",
+   "carrying": {
+    "bandage": 1
+   },
+   "expect": {
+    "route": "command",
+    "act": "put",
+    "object2": "coral_cage",
+    "item": "bandage"
+   }
+  },
+  {
+   "text": "put the chalk in the iron cage",
+   "kind": "rare_item",
+   "carrying": {
+    "chalk": 1
+   },
+   "expect": {
+    "route": "command",
+    "act": "put",
+    "object2": "iron_cage",
+    "item": "chalk"
+   }
+  },
+  {
+   "text": "put the dice in the slate cage",
+   "kind": "rare_item",
+   "carrying": {
+    "dice": 1
+   },
+   "expect": {
+    "route": "command",
+    "act": "put",
+    "object2": "slate_cage",
+    "item": "dice"
+   }
+  },
+  {
+   "text": "put the herbs in the coral cage",
+   "kind": "rare_item",
+   "carrying": {
+    "herbs": 1
+   },
+   "expect": {
+    "route": "command",
+    "act": "put",
+    "object2": "coral_cage",
+    "item": "herbs"
+   }
+  },
+  {
+   "text": "ever heard of the verdant brotherhood",
+   "kind": "rare_topic",
+   "expect": {
+    "route": "talk",
+    "act": "ask_about",
+    "topic": "verdant_brotherhood"
+   }
+  },
+  {
+   "text": "ever heard of the howling covenant",
+   "kind": "rare_topic",
+   "expect": {
+    "route": "talk",
+    "act": "ask_about",
+    "topic": "howling_covenant"
+   }
+  },
+  {
+   "text": "what's the story with the broken circle",
+   "kind": "rare_topic",
+   "expect": {
+    "route": "talk",
+    "act": "ask_about",
+    "topic": "broken_circle"
+   }
+  },
+  {
+   "text": "ever heard of the crimson sisterhood",
+   "kind": "rare_topic",
+   "expect": {
+    "route": "talk",
+    "act": "ask_about",
+    "topic": "crimson_sisterhood"
+   }
+  },
+  {
+   "text": "who are the wandering circle",
+   "kind": "rare_topic",
+   "expect": {
+    "route": "talk",
+    "act": "ask_about",
+    "topic": "wandering_circle"
+   }
+  },
+  {
+   "text": "what's the story with the thorned covenant",
+   "kind": "rare_topic",
+   "expect": {
+    "route": "talk",
+    "act": "ask_about",
+    "topic": "thorned_covenant"
+   }
+  },
+  {
+   "text": "ever heard of the golden pact",
+   "kind": "rare_topic",
+   "expect": {
+    "route": "talk",
+    "act": "ask_about",
+    "topic": "golden_pact"
+   }
+  },
+  {
+   "text": "ever heard of the iron guard",
+   "kind": "rare_topic",
+   "expect": {
+    "route": "talk",
+    "act": "ask_about",
+    "topic": "iron_guard"
+   }
+  },
+  {
+   "text": "ever heard of the pale covenant",
+   "kind": "rare_topic",
+   "expect": {
+    "route": "talk",
+    "act": "ask_about",
+    "topic": "pale_covenant"
+   }
+  },
+  {
+   "text": "tell me about the verdant covenant",
+   "kind": "rare_topic",
+   "expect": {
+    "route": "talk",
+    "act": "ask_about",
+    "topic": "verdant_covenant"
+   }
+  },
+  {
+   "text": "ever heard of the crimson covenant",
+   "kind": "rare_topic",
+   "expect": {
+    "route": "talk",
+    "act": "ask_about",
+    "topic": "crimson_covenant"
+   }
+  },
+  {
+   "text": "ever heard of the ashen covenant",
+   "kind": "rare_topic",
+   "expect": {
+    "route": "talk",
+    "act": "ask_about",
+    "topic": "ashen_covenant"
+   }
+  },
+  {
+   "text": "who are the ashen guard",
+   "kind": "rare_topic",
+   "expect": {
+    "route": "talk",
+    "act": "ask_about",
+    "topic": "ashen_guard"
+   }
+  },
+  {
+   "text": "ever heard of the shrouded order",
+   "kind": "rare_topic",
+   "expect": {
+    "route": "talk",
+    "act": "ask_about",
+    "topic": "shrouded_order"
+   }
+  },
+  {
+   "text": "who are the burning circle",
+   "kind": "rare_topic",
+   "expect": {
+    "route": "talk",
+    "act": "ask_about",
+    "topic": "burning_circle"
+   }
+  },
+  {
+   "text": "who are the golden covenant",
+   "kind": "rare_topic",
+   "expect": {
+    "route": "talk",
+    "act": "ask_about",
+    "topic": "golden_covenant"
+   }
+  },
+  {
+   "text": "tell me about the starlit brotherhood",
+   "kind": "rare_topic",
+   "expect": {
+    "route": "talk",
+    "act": "ask_about",
+    "topic": "starlit_brotherhood"
+   }
+  },
+  {
+   "text": "what's the story with the hollow company",
+   "kind": "rare_topic",
+   "expect": {
+    "route": "talk",
+    "act": "ask_about",
+    "topic": "hollow_company"
+   }
+  },
+  {
+   "text": "ever heard of the crimson pact",
+   "kind": "rare_topic",
+   "expect": {
+    "route": "talk",
+    "act": "ask_about",
+    "topic": "crimson_pact"
+   }
+  },
+  {
+   "text": "what's the story with the golden guard",
+   "kind": "rare_topic",
+   "expect": {
+    "route": "talk",
+    "act": "ask_about",
+    "topic": "golden_guard"
+   }
+  },
+  {
+   "text": "who are the pale pact",
+   "kind": "rare_topic",
+   "expect": {
+    "route": "talk",
+    "act": "ask_about",
+    "topic": "pale_pact"
+   }
+  },
+  {
+   "text": "who are the wandering company",
+   "kind": "rare_topic",
+   "expect": {
+    "route": "talk",
+    "act": "ask_about",
+    "topic": "wandering_company"
+   }
+  },
+  {
+   "text": "ever heard of the hidden covenant",
+   "kind": "rare_topic",
+   "expect": {
+    "route": "talk",
+    "act": "ask_about",
+    "topic": "hidden_covenant"
+   }
+  },
+  {
+   "text": "ever heard of the shrouded company",
+   "kind": "rare_topic",
+   "expect": {
+    "route": "talk",
+    "act": "ask_about",
+    "topic": "shrouded_company"
+   }
+  },
+  {
+   "text": "tell me about the wandering sisterhood",
+   "kind": "rare_topic",
+   "expect": {
+    "route": "talk",
+    "act": "ask_about",
+    "topic": "wandering_sisterhood"
+   }
+  },
+  {
+   "text": "where are the grey covenant seen",
+   "kind": "faction_link",
+   "expect": {
+    "route": "talk",
+    "act": "ask_about",
+    "topic": "grey_covenant"
+   }
+  },
+  {
+   "text": "are the silent court friends of anyone",
+   "kind": "faction_link",
+   "expect": {
+    "route": "talk",
+    "act": "ask_about",
+    "topic": "silent_court"
+   }
+  },
+  {
+   "text": "who are the ashen circle allied with",
+   "kind": "faction_link",
+   "expect": {
+    "route": "talk",
+    "act": "ask_about",
+    "topic": "ashen_circle"
+   }
+  },
+  {
+   "text": "who do the starlit sisterhood feud with",
+   "kind": "faction_link",
+   "expect": {
+    "route": "talk",
+    "act": "ask_about",
+    "topic": "starlit_sisterhood"
+   }
+  },
+  {
+   "text": "who do the iron guard feud with",
+   "kind": "faction_link",
+   "expect": {
+    "route": "talk",
+    "act": "ask_about",
+    "topic": "iron_guard"
+   }
+  },
+  {
+   "text": "where are the bright covenant seen",
+   "kind": "faction_link",
+   "expect": {
+    "route": "talk",
+    "act": "ask_about",
+    "topic": "bright_covenant"
+   }
+  },
+  {
+   "text": "who are the crimson lodge allied with",
+   "kind": "faction_link",
+   "expect": {
+    "route": "talk",
+    "act": "ask_about",
+    "topic": "crimson_lodge"
+   }
+  },
+  {
+   "text": "are the ashen order friends of anyone",
+   "kind": "faction_link",
+   "expect": {
+    "route": "talk",
+    "act": "ask_about",
+    "topic": "ashen_order"
+   }
+  },
+  {
+   "text": "are the starlit lodge friends of anyone",
+   "kind": "faction_link",
+   "expect": {
+    "route": "talk",
+    "act": "ask_about",
+    "topic": "starlit_lodge"
+   }
+  },
+  {
+   "text": "who are the wandering pact allied with",
+   "kind": "faction_link",
+   "expect": {
+    "route": "talk",
+    "act": "ask_about",
+    "topic": "wandering_pact"
+   }
+  },
+  {
+   "text": "are the silent guard friends of anyone",
+   "kind": "faction_link",
+   "expect": {
+    "route": "talk",
+    "act": "ask_about",
+    "topic": "silent_guard"
+   }
+  },
+  {
+   "text": "who do the broken pact feud with",
+   "kind": "faction_link",
+   "expect": {
+    "route": "talk",
+    "act": "ask_about",
+    "topic": "broken_pact"
+   }
+  },
+  {
+   "text": "who are the thorned covenant allied with",
+   "kind": "faction_link",
+   "expect": {
+    "route": "talk",
+    "act": "ask_about",
+    "topic": "thorned_covenant"
+   }
+  },
+  {
+   "text": "where are the verdant court seen",
+   "kind": "faction_link",
+   "expect": {
+    "route": "talk",
+    "act": "ask_about",
+    "topic": "verdant_court"
+   }
+  },
+  {
+   "text": "where are the hollow covenant seen",
+   "kind": "faction_link",
+   "expect": {
+    "route": "talk",
+    "act": "ask_about",
+    "topic": "hollow_covenant"
+   }
+  },
+  {
+   "text": "light it",
+   "kind": "pronoun_chain",
+   "before": [
+    "look at the clay lantern"
+   ],
+   "expect": {
+    "route": "command",
+    "act": "light",
+    "object": "clay_lantern"
+   }
+  },
+  {
+   "text": "open it",
+   "kind": "pronoun_chain",
+   "before": [
+    "look at the tin door"
+   ],
+   "expect": {
+    "route": "command",
+    "act": "open",
+    "object": "tin_door"
+   }
+  },
+  {
+   "text": "yank it",
+   "kind": "pronoun_chain",
+   "before": [
+    "look at the ebony lever",
+    "hmm, interesting"
+   ],
+   "expect": {
+    "route": "command",
+    "act": "pull",
+    "object": "ebony_lever"
+   }
+  },
+  {
+   "text": "sit on it",
+   "kind": "pronoun_chain",
+   "before": [
+    "look at the slate table"
+   ],
+   "expect": {
+    "route": "command",
+    "act": "sit",
+    "object": "slate_table"
+   }
+  },
+  {
+   "text": "touch it",
+   "kind": "pronoun_chain",
+   "before": [
+    "look at the glass throne"
+   ],
+   "expect": {
+    "route": "command",
+    "act": "touch",
+    "object": "glass_throne"
+   }
+  },
+  {
+   "text": "tap it",
+   "kind": "pronoun_chain",
+   "before": [
+    "look at the clay globe"
+   ],
+   "expect": {
+    "route": "command",
+    "act": "touch",
+    "object": "clay_globe"
+   }
+  },
+  {
+   "text": "kick it",
+   "kind": "pronoun_chain",
+   "before": [
+    "look at the bone cage"
+   ],
+   "expect": {
+    "route": "command",
+    "act": "kick",
+    "object": "bone_cage"
+   }
+  },
+  {
+   "text": "touch it",
+   "kind": "pronoun_chain",
+   "before": [
+    "look at the tin globe",
+    "hmm, interesting"
+   ],
+   "expect": {
+    "route": "command",
+    "act": "touch",
+    "object": "tin_globe"
+   }
+  },
+  {
+   "text": "toll it",
+   "kind": "pronoun_chain",
+   "before": [
+    "look at the cedar anvil"
+   ],
+   "expect": {
+    "route": "command",
+    "act": "ring",
+    "object": "cedar_anvil"
+   }
+  },
+  {
+   "text": "search it",
+   "kind": "pronoun_chain",
+   "before": [
+    "look at the cedar chest"
+   ],
+   "expect": {
+    "route": "command",
+    "act": "search",
+    "object": "cedar_chest"
+   }
+  },
+  {
+   "text": "open it",
+   "kind": "pronoun_chain",
+   "before": [
+    "look at the bone door",
+    "hmm, interesting"
+   ],
+   "expect": {
+    "route": "command",
+    "act": "open",
+    "object": "bone_door"
+   }
+  },
+  {
+   "text": "sit on it",
+   "kind": "pronoun_chain",
+   "before": [
+    "look at the marble table",
+    "hmm, interesting"
+   ],
+   "expect": {
+    "route": "command",
+    "act": "sit",
+    "object": "marble_table"
+   }
+  },
+  {
+   "text": "kick the velvet lantern",
+   "kind": "absent",
+   "expect": {
+    "status": [
+     "ask_back",
+     "not_understood",
+     "cannot"
+    ]
+   }
+  },
+  {
+   "text": "kick the paper anvil",
+   "kind": "absent",
+   "expect": {
+    "status": [
+     "ask_back",
+     "not_understood",
+     "cannot"
+    ]
+   }
+  },
+  {
+   "text": "kick the quartz bell",
+   "kind": "absent",
+   "expect": {
+    "status": [
+     "ask_back",
+     "not_understood",
+     "cannot"
+    ]
+   }
+  },
+  {
+   "text": "kick the wicker cage",
+   "kind": "absent",
+   "expect": {
+    "status": [
+     "ask_back",
+     "not_understood",
+     "cannot"
+    ]
+   }
+  },
+  {
+   "text": "kick the opal statue",
+   "kind": "absent",
+   "expect": {
+    "status": [
+     "ask_back",
+     "not_understood",
+     "cannot"
+    ]
+   }
+  },
+  {
+   "text": "kick the steel urn",
+   "kind": "absent",
+   "expect": {
+    "status": [
+     "ask_back",
+     "not_understood",
+     "cannot"
+    ]
+   }
+  },
+  {
+   "text": "kick the walnut bench",
+   "kind": "absent",
+   "expect": {
+    "status": [
+     "ask_back",
+     "not_understood",
+     "cannot"
+    ]
+   }
+  },
+  {
+   "text": "kick the felt chest",
+   "kind": "absent",
+   "expect": {
+    "status": [
+     "ask_back",
+     "not_understood",
+     "cannot"
+    ]
+   }
+  }
+ ]
+}

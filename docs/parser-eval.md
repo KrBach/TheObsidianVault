@@ -277,6 +277,62 @@ fixed, short set of axes per kind of act (from the game's own design), or the se
 for social or moral acts, with the main reading kept sparse. Axis truth labels would be needed to
 measure either properly.
 
+### Hard big-world lines, three cascade bugs, and hand-set stance labels (#215)
+
+**What the earlier scale numbers measured.** The level 2-6 rows in #210 and #211 asked only the 104 cellar
+holdout lines with the bigger world added to the prompt. They measured whether a model stays accurate
+under the **load** of a big prompt, and how long it waits. They never asked it to **read** a name only the big
+world has: the cascade would have thrown that reading away (bug 1 below). The conclusions about prompt
+load and wait stand; the conclusions about reading big worlds start here.
+
+**`golden-scale.json`** (`scripts/ghost/make_scale_golden.py`, run with `--tier model --scale 6`): 98 lines
+only the level 6 world can answer:
+- 30 near-duplicates: twenty lanterns, statues or levers that differ by one word;
+- 8 rare items, put into a near-duplicate;
+- 25 factions found only at level 6;
+- 15 questions about faction links;
+- 12 pronoun chains ("look at the clay lantern" ... "light it"; the evaluator runs `before` lines first);
+- 8 absent things that sound right ("kick the velvet lantern").
+
+**Three bugs in the cascade, found by these lines and fixed:**
+1. *Grounding* looked a name up only in the cellar's things, so a big-world object the model named was
+   thrown away and the rules' ask-back kept.
+2. *When both tiers agreed on the act,* the rules' frame was kept whole. A name only the model knew
+   (object or topic) was lost. Now it fills the gap.
+3. *Pronouns never reached the model resolved:* it got "light it" and had to guess. It now gets the line
+   as the discourse resolves it ("light clay lantern"). This one matters in the game itself, not only at
+   scale.
+
+Qwen3.5-4B on the hard set, after the fixes: HARD_RESULTS
+
+What it still gets wrong:
+- **Near-duplicates:** it names the plain base thing ("touch the silver statue" → `statue`). A
+  grounding rule that prefers the most specific name whose words are all in the line would fix 4 of the
+  11 misses without touching the model. Not built yet.
+- **Rare items:** the model fills both slots (`object` the plain `cage`, `object2` `slate_cage`), and the
+  evaluator records the rules' ask-back for all 8. The last step isn't traced yet: open.
+
+**Hand-set stance labels** (`stance-labels.json`, `scripts/ghost/score_stance.py`). These are strict labels
+on the level 4 axes for the 104 holdout lines: 24 moral lines (45 axis scores), 80 neutral lines. They are a
+test aid, not game canon. Every saved stance run, Qwen3.5-4B:
+
+| Mode | Axis recall L4 / L6 | Precision L4 / L6 | Moral lines with no stance (of 24) | Neutral lines given one (of 80) |
+|---|---|---|---|---|
+| Every axis, in the reading | 64% / 62% | 49% / 44% | 8 / 9 | 3 / 4 |
+| Stance call after the reading (background) | **69% / 71%** | 38% / 44% | 6 / 7 | 12 / 10 |
+| Two-call, talk and forceful acts only | 67% / - | 39% / - | 7 | 8 |
+| Gated (sparse first) | 56% / 49% | 41% / 48% | 10 / 13 | 3 / 3 |
+| Sparse list | 36% / 18% | 59% / 50% | 10 / 16 | 6 / 5 |
+
+No mode ever got a sign wrong. The extra scores are neighbouring axes in the same direction (an insult
+also marked humility -1). Some of the "moral lines with no stance" are lines the reading didn't accept (a
+brick thrown when none is carried), so no stance call ran.
+
+**Stance after the reading** fits Kristian's bias best: the best recall, and the player sees the reading
+first. On the Air the reading comes back in 1.7 s at level 4 and 2.1 s at level 6. The stance then takes
+another 3.9 s and 5.8 s, so reputation settles about 6-8 s after the line. Whether the server overlaps the
+stance call with the player's next line wasn't measured (one slot by default; `-np 2` would allow it).
+
 ### Speed on this M2 (llama-bench, Metal, Q4_K_M)
 
 | Model | Reads a prompt | Writes | Cold 1,500-token prompt | A 45-token answer |
