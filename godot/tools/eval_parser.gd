@@ -3,7 +3,7 @@ extends SceneTree
 ##
 ##   Godot --headless --path godot -s res://tools/eval_parser.gd -- [--tier rules|model|cascade]
 ##       [--model http://127.0.0.1:8091] [--golden res://content/ghost/golden.json] [--out file.json]
-##       [--only kind] [--limit n] [--confirm] [--no-cache] [--examples k] [--full-frames] [--no-examples] [--scale 1-4 [--stance-pass 1]] [--timeout ms] [--narrow 1] [--short 1] [--sparse 1]
+##       [--only kind] [--limit n] [--confirm] [--no-cache] [--examples k] [--full-frames] [--no-examples] [--scale 1-4 [--stance-pass 1]] [--timeout ms] [--narrow 1] [--short 1] [--sparse 1 [--gate 1]]
 ##
 ## --confirm: model readings the game would check first ("Do you mean to threaten him?") count as
 ## asked back, not as answers (status "confirm").
@@ -20,6 +20,7 @@ const FIELDS := ["route", "act", "object", "object2", "item", "quantity", "negat
 
 static var stance_axes: Array = []  # --stance-pass: axes scored by a second call
 static var stance_calls := 0
+static var gated := false  # --gate 1
 static var stances := {}  # line -> stance, written to --out
 
 
@@ -50,6 +51,9 @@ func _init() -> void:
 		if args.has("stance-pass"):  # axes scored by a second call, only for social or moral acts
 			stance_axes = bench.scale_extra["axes"]
 			bench.scale_extra["axes"] = []
+		elif args.has("gate"):  # --sparse reading, then a full second call only when it names an axis or hurts
+			stance_axes = bench.scale_extra["axes"]
+			gated = true
 	var report := evaluate(bench, rows, tier, args.has("confirm"))
 	if not stances.is_empty():
 		report["stances"] = stances
@@ -80,7 +84,11 @@ static func evaluate(bench, rows: Array, tier: String, confirm: bool = false) ->
 			bench.facts.add_item(item, int(row["carrying"][item]))
 		var t0 := Time.get_ticks_usec()
 		var frame: Dictionary = bench.understand(row["text"]) if tier == "rules" else bench.understand_cascade(row["text"])
-		if stance_axes.size() > 0 and frame["status"] == "ok" and (frame["route"] == "talk" or frame["act"] in ["attack", "throw", "take", "give"]):
+		var gate_open: bool = frame["status"] == "ok" and (frame.get("act", "") in ["attack", "throw"] or (frame.get("stance", {}) as Dictionary).values().any(func(v): return v != 0))
+		if gated and gate_open:
+			frame["stance"] = bench.model.stance(row["text"], frame, stance_axes)  # the full second call
+			stance_calls += 1
+		elif not gated and stance_axes.size() > 0 and frame["status"] == "ok" and (frame["route"] == "talk" or frame["act"] in ["attack", "throw", "take", "give"]):
 			frame["stance"] = bench.model.stance(row["text"], frame, stance_axes)  # the second, short call
 			stance_calls += 1
 		if frame.has("stance"):
