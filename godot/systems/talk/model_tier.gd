@@ -67,6 +67,7 @@ var bank: Array = []  # [{text, frame}]: examples to pick from by similarity (co
 ## holdout it gained 2 lines for 1.7B and 4B alike, within the noise, for 0.4-0.5 s more per answer.
 var dynamic_k := 0
 var short_frames := true  # one frame per route (#207); false: the single all-fields frame
+var sparse_stance := false  # #211: list only the axes a line touches (at most 3), not a score for every axis
 var short_prompt := false  # #211: things and topics go in each line's message, only those near the line
 var near := Callable()  # (context, text) -> the context cut to what the line names; set by the bench
 var fixed_examples := true  # the worked examples in every prompt; false for a model trained on the task
@@ -253,7 +254,10 @@ func prompt(context: Dictionary, short := false) -> String:
 	lines.append("Each message gives what the player carries and the line they typed, as JSON.")
 	var axes: Array = context.get("axes", [])
 	if not axes.is_empty():
-		lines.append("\nStance: score what the line says about the player on each axis, -1 (against it), 0 (neither) or 1 (for it): %s." % ", ".join(axes))
+		if sparse_stance:
+			lines.append("\nStance: list the axes the line shows something about (at most 3), each with 1 (shows it) or -1 (goes against it). Threats, insults, attacks, help, praise, offers, lies, refusals and gifts touch axes (a threat: kindness -1, respect -1); plain looking, moving or greeting usually doesn't, then the list is empty. Axes: %s." % ", ".join(axes))
+		else:
+			lines.append("\nStance: score what the line says about the player on each axis, -1 (against it), 0 (neither) or 1 (for it): %s." % ", ".join(axes))
 	lines.append("\nFields: object is the thing acted on (none if none); object2 a second thing after on, in, at, from; item something carried that moves (put, throw, give); quantity how many (0 if not said, -1 for all); negated true only if the player says they will NOT do it; manner how (gentle, rough, quick, slow, quiet or none); topic for ask_about.")
 	return "\n".join(lines)
 
@@ -292,6 +296,9 @@ func schema(context: Dictionary) -> Dictionary:
 		for a in axes:
 			stance[a] = {"type": "integer", "enum": [-1, 0, 1]}
 		var st := {"type": "object", "properties": stance, "required": axes, "additionalProperties": false}
+		if sparse_stance:
+			st = {"type": "array", "maxItems": 3, "items": {"type": "object", "properties": {"axis": {"type": "string", "enum": axes},
+				"value": {"type": "integer", "enum": [-1, 1]}}, "required": ["axis", "value"], "additionalProperties": false}}
 		cmd["stance"] = st
 		talk["stance"] = st
 	var none := {"route": {"type": "string", "enum": ["none"]}, "act": {"type": "string", "enum": ["none"]}}
@@ -334,6 +341,14 @@ func check(raw: Dictionary, context: Dictionary) -> Dictionary:
 		"tone": "neutral", "status": "ok", "confidence": 0.7, "question": "", "tier": "model"}
 	if raw.get("stance") is Dictionary:
 		f["stance"] = raw["stance"]
+	elif raw.get("stance") is Array:  # sparse: every axis 0 but the ones listed
+		var st := {}
+		for a in context.get("axes", []):
+			st[a] = 0
+		for e in raw["stance"]:
+			if e is Dictionary and st.has(e.get("axis", "")):
+				st[e["axis"]] = int(e.get("value", 0))
+		f["stance"] = st
 	var q = raw.get("quantity", 0)
 	if q is float or q is int:
 		f["quantity"] = "all" if int(q) < 0 else (int(q) if int(q) > 0 else null)

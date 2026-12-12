@@ -188,7 +188,8 @@ func narrowed(ctx: Dictionary, line: String) -> Dictionary:
 	var w: PackedStringArray = parser.normalise(parser.tokens(line))
 	var joined := " " + " ".join(w) + " "
 	var out := ctx.duplicate()
-	if not Array(w).any(func(x): return x in ["it", "that", "this", "them", "those", "him", "one"]):
+	var pronoun := Array(w).any(func(x): return x in ["it", "that", "this", "them", "those", "him", "one"])
+	if not pronoun or ctx["things"].size() > 20:  # a pronoun keeps all only in a small world; discourse resolves it first
 		var keep := {}
 		for id in ctx["things"]:
 			for name in ctx["things"][id].get("names", []):

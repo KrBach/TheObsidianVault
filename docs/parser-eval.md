@@ -191,6 +191,74 @@ What didn't cut the wait at L4 (Qwen3.5-4B):
 The wait is the answer being written over a long prompt. The next lever is a prompt that stays
 short as the world grows: a fixed core that is cached, plus only the parts of the world near the line.
 
+### Bigger worlds, more models, and what drives the wait (#211)
+
+Kristian: "If we can manage something very complex, optimizing later will be easier." Two more levels:
+- **Level 5:** 199 things, 146 topics (60 of them factions), 15 axes.
+- **Level 6:** 409 things, 286 topics (200 factions, each allied with one, rival of another and seen at a
+  place, all listed in the prompt), about 60 talk acts, 20 axes. Its prompt is about 13,000 tokens.
+
+Every model on this MacBook Air M2, servers at `-c 32768`. Right / confident misreadings / median wait:
+
+| Model (Q4_K_M) | Licence | File | L1 | L4 | L6 |
+|---|---|---|---|---|---|
+| **Qwen3.5-4B** | Apache-2.0 | 2.74 GB | **95.2% / 2 / 1.6 s** | **93.3% / 4 / 4.6 s** | **91.3% / 7 / 8.5 s** |
+| Qwen3.5-4B, short prompt | | | 95.2% / 3 / 1.3 s | 92.3% / 6 / 5.0 s | 93.3% / 5 / 7.1 s |
+| Qwen3.5-4B, sparse stance (reworded) | | | – | 93.3% / 4 / 1.9 s | 91.3% / 8 / 2.3 s |
+| Qwen3.5-9B | Apache-2.0 | 5.68 GB | 96.2% / 3 / 2.9 s | 91.3% / 5 / 7.9 s | 90.4% / 8 / 13.9 s |
+| Gemma-4-E4B | Apache-2.0 | 4.98 GB | 93.3% / 3 / 2.0 s | 93.3% / 3 / 6.9 s* | – |
+| Ministral-3-8B | Apache-2.0 | 5.20 GB | 93.3% / 3 / 4.7 s | 88.5% / 6 / 13.4 s | can't read the prompt within 3 min |
+| Qwen3-4B | Apache-2.0 | 2.50 GB | 91.3% / 6 / 1.6 s | 87.5% / 8 / 5.0 s | 86.5% / 10 / 14.0 s |
+| SmolLM3-3B | Apache-2.0 | 1.92 GB | 89.4% / 6 / 1.1 s | 85.6% / 9 / 4.4 s | 83.7% / 11 / 9.5 s |
+| Ministral-3-3B | Apache-2.0 | 2.15 GB | 88.5% / 5 / 2.8 s | 84.6% / 13 / 6.6 s | 84.6% / 13 / 17.6 s |
+| Gemma-4-E2B | Apache-2.0 | 3.11 GB | 88.5% / 5 / 1.0 s | 83.7% / 8* | – |
+| Qwen3.5-2B | Apache-2.0 | 1.28 GB | 83.7% / 8 / 1.0 s | 78.8% / 14 / 2.1 s | – |
+| Granite-4.0-Micro | Apache-2.0 | 2.10 GB | 82.7% / 7 / 1.4 s | 76.0% / 15 / 3.9 s | 80.8% / 11 / 9.8 s |
+| Phi-4-mini | MIT | 2.49 GB | 77.9% / 13 / 0.8 s | 74.0% / 16 | 76.9% / 17 |
+
+Qwen3.5-4B at L5: 94.2% / 4 / 4.7 s. Qwen3-4B at L5: 86.5% / 9 / 8.0 s.
+
+\* After the token-cap fix (below). The wait for E2B was measured while another run shared the GPU.
+
+Skipped:
+- LFM2.5-2.6B: licence free only below a revenue cap.
+- Llama 3.x: community licence with use-policy terms.
+- StableLM Zephyr: non-commercial.
+- DeepSeek-R1 distills: reasoning output works against fast constrained answers.
+- Gemma 3 and Mistral 7B: superseded by Gemma 4 and Ministral 3.
+- TinyLlama: too weak.
+- "LightLLM" is a serving framework, not a model.
+
+What it says:
+- **Qwen3.5-4B holds up to the biggest world:** 91-93% with 4-7 confident misreadings from 199 to
+  409 things. Nothing tested beats it at scale. The 9B and the 8B cost twice the wait and the size for no
+  gain; the 8B can't even take in the level 6 prompt in time.
+- **The earlier "collapse at level 4" was a bug in the model tier,** not the models. Answers were capped at
+  120 tokens, which a score for every one of 10-20 axes overruns; cut-off answers were dropped. The cap
+  now grows with the axes. Gemma-4-E4B is as good as Qwen3.5-4B at level 4 once fixed, but slower and
+  1.8x the size.
+- **The wait comes from writing the axes,** not from the prompt. The short prompt (a cached core plus
+  only the things and topics the line names, `--short 1`) keeps the accuracy but hardly changes the wait.
+  Writing only the axes a line touches (`--sparse 1`) cuts the wait at level 6 from 8.5 s to 2.3 s, and at
+  level 4 from 4.6 s to 2.0 s, at the same accuracy for the reading. But compared line by line with the
+  full scores, the first wording ("usually none") wrote almost nothing: it missed 55 of the 59 non-zero
+  axis scores. 
+
+A second wording (threats, insults, help and the like touch axes) at level 4:
+
+| Stance mode, Qwen3.5-4B, L4 | Reading | Wait | Axis scores matched (against the full scores) | Moral lines with at least one axis right | Extra axes |
+|---|---|---|---|---|---|
+| Every axis scored (dense) | 93.3% / 4 | 4.7 s | reference: 59 non-zero on 41 lines | 19 of 19 | - |
+| Sparse, "usually none" | 93.3% / 4 | 2.0 s | 4 of 59 (7%) | - | 0 |
+| Sparse, reworded | 93.3% / 4 | 1.9 s | 16 of 59 (27%) | 13 of 19 (68%) | 11 |
+
+The full scores aren't ground truth either: they mark about three axes on a moral line where the sparse
+list names one or two. So the trade-off is real but not settled. For the reputation ledgers, a full score
+costs about 3 s more per line at level 4 and about 6 s more at level 6. A middle way to test next: a
+fixed, short set of axes per kind of act (from the game's own design), or the second-call stance run only
+for social or moral acts, with the main reading kept sparse. Axis truth labels would be needed to
+measure either properly.
+
 ### Speed on this M2 (llama-bench, Metal, Q4_K_M)
 
 | Model | Reads a prompt | Writes | Cold 1,500-token prompt | A 45-token answer |
