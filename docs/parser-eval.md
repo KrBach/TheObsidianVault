@@ -277,7 +277,19 @@ fixed, short set of axes per kind of act (from the game's own design), or the se
 for social or moral acts, with the main reading kept sparse. Axis truth labels would be needed to
 measure either properly.
 
-### Hard big-world lines, three cascade bugs, and hand-set stance labels (#215)
+### Hard big-world lines, four cascade fixes, and hand-set stance labels (#215)
+
+**Recommendation (12 Dec, MacBook Air M2, Q4_K_M):**
+
+| World | Model | Why | Trade-off |
+|---|---|---|---|
+| Cellar-sized (under about 100 things) | **Qwen3.5-4B** | 95.2% / 2 confident misreadings, 1.7 s | none worth paying for |
+| Big (hundreds of things, many factions) | **Qwen3.5-4B with the specificity rule** | 86.7% / **0** confident misreadings on the hard set, 91.3% / 7 on the holdout, 10 s (every axis scored) | it asks back on items put into near-duplicates (8 lines) |
+| Big, if the most lines read matters more than size | Gemma-4-E4B | 91.8% / 3 on the hard set (reads 5 of 8 rare items), 92.3% / 4 on the holdout at level 6, 17 s | 4.98 GB against 2.74 GB, about 1.6x the wait, and it guesses where Qwen asks |
+
+Size and RAM: Qwen3.5-4B is a 2.74 GB file and stays under about 3 GB of memory on the Air; Gemma-4-E4B
+is 4.98 GB. Both are Apache-2.0. For stance, run the scoring call after the reading (best measured recall,
+reading shown first): see the stance table below.
 
 **What the earlier scale numbers measured.** The level 2-6 rows in #210 and #211 asked only the 104 cellar
 holdout lines with the bigger world added to the prompt. They measured whether a model stays accurate
@@ -303,14 +315,31 @@ only the level 6 world can answer:
    as the discourse resolves it ("light clay lantern"). This one matters in the game itself, not only at
    scale.
 
-Qwen3.5-4B on the hard set, after the fixes: HARD_RESULTS
+| Model, hard level 6 set (98 lines, `--tier model`) | Right / confident misreadings | Near-dup | Pronoun | Rare item | Factions / links | Wait p50 | File |
+|---|---|---|---|---|---|---|---|
+| Qwen3.5-4B, fixes 1-3 | 69.4% / 17 | 19/30 | 5/12 | 0/8 | 24/25, 13/15 | 11.0 s | 2.74 GB |
+| Qwen3.5-9B, fixes 1-3 | 69.4% / 18 | 19/30 | 3/12 | 0/8 | 24/25, 15/15 | 19.1 s | 5.68 GB |
+| Gemma-4-E4B, fixes 1-3 | 88.8% / 6 | 27/30 | 8/12 | 5/8 | 25/25, 15/15 | 16.6 s | 4.98 GB |
+| **Qwen3.5-4B + specificity rule** | **86.7% / 0** | 30/30 | 11/12 | 0/8 (all ask back) | 24/25, 13/15 | 10.3 s | 2.74 GB |
+| Gemma-4-E4B + specificity rule | 91.8% / 3 | 29/30 | 9/12 | 5/8 | 25/25, 15/15 | 17.0 s | 4.98 GB |
 
-What it still gets wrong:
-- **Near-duplicates:** it names the plain base thing ("touch the silver statue" → `statue`). A
-  grounding rule that prefers the most specific name whose words are all in the line would fix 4 of the
-  11 misses without touching the model. Not built yet.
-- **Rare items:** the model fills both slots (`object` the plain `cage`, `object2` `slate_cage`), and the
-  evaluator records the rules' ask-back for all 8. The last step isn't traced yet: open.
+The 9B scores exactly what the 4B scores, with the same pattern: the gap is the Qwen family's habit,
+not its size.
+
+**The specificity rule** (fix 4, `most_specific()` in the bench): after grounding, a thing the model named is
+replaced by a more specific thing whose whole name is in the line and shares a word with the name
+matched ("touch the silver statue": `statue` → `silver_statue`). No model change. It took Qwen's
+near-duplicates from 19/30 to 30/30, and its pronoun chains to 11/12, since the before-line now resolves to
+the right thing. Holdout unchanged (level 1: 95.2% / 2, as before).
+
+**Rare items (open):** on "put the whetstone in the slate cage" Qwen fills both slots, the plain `cage` as the
+object and `slate_cage` as the place. The line ends as an ask-back, not a misreading. A grammar that
+leaves `object` empty for item verbs, or a check that drops an object the place already names, may fix it.
+Not tried.
+
+What was still wrong before fix 4:
+- **Near-duplicates:** both models sometimes name the plain base thing ("touch the silver statue" →
+  `statue`): Qwen on 11 lines, Gemma on 3. Fix 4 closes this.
 
 **Hand-set stance labels** (`stance-labels.json`, `scripts/ghost/score_stance.py`). These are strict labels
 on the level 4 axes for the 104 holdout lines: 24 moral lines (45 axis scores), 80 neutral lines. They are a
