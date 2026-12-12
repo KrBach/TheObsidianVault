@@ -166,6 +166,8 @@ func understand(line: String) -> Dictionary:
 func use_model(server_url: String, always: bool = false) -> void:
 	model = ModelTier.new(server_url) if server_url != "" else null
 	model_always = always
+	if model != null:
+		model.near = narrowed  # for the short prompt (#211)
 	var bank_path := content_dir.path_join("examples.json")
 	if model != null and FileAccess.file_exists(bank_path):
 		var data = JSON.parse_string(FileAccess.get_file_as_string(bank_path))
@@ -186,7 +188,8 @@ func narrowed(ctx: Dictionary, line: String) -> Dictionary:
 	var w: PackedStringArray = parser.normalise(parser.tokens(line))
 	var joined := " " + " ".join(w) + " "
 	var out := ctx.duplicate()
-	if not Array(w).any(func(x): return x in ["it", "that", "this", "them", "those", "him", "one"]):
+	var pronoun := Array(w).any(func(x): return x in ["it", "that", "this", "them", "those", "him", "one"])
+	if not pronoun or ctx["things"].size() > 20:  # a pronoun keeps all only in a small world; discourse resolves it first
 		var keep := {}
 		for id in ctx["things"]:
 			for name in ctx["things"][id].get("names", []):
@@ -205,6 +208,12 @@ func narrowed(ctx: Dictionary, line: String) -> Dictionary:
 				if part.length() > 2 and not part in ["the", "of"] and (" " + part + " ") in joined:
 					topics[t] = ctx["topics"][t]
 		out["topics"] = topics
+	if ctx.has("topic_links"):
+		var links := {}
+		for t in out["topics"]:
+			if ctx["topic_links"].has(t):
+				links[t] = ctx["topic_links"][t]
+		out["topic_links"] = links
 	return out
 
 
@@ -227,6 +236,7 @@ func model_context() -> Dictionary:
 			merged.merge(scale_extra.get(key, {}))
 			ctx[key] = merged
 		ctx["axes"] = scale_extra.get("axes", [])
+		ctx["topic_links"] = scale_extra.get("topic_links", {})
 	return ctx
 
 

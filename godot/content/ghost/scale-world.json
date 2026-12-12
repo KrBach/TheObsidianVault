@@ -2,6 +2,7 @@
  "_about": "Scale test world (#210): what the ghost's cellar would grow into in the full game, in four levels.",
  "levels": {
   "1": {
+   "topic_links": {},
    "things": {},
    "verbs": {},
    "intents": {},
@@ -10,6 +11,7 @@
    "axes": []
   },
   "2": {
+   "topic_links": {},
    "things": {
     "lantern": {
      "names": [
@@ -283,6 +285,7 @@
    ]
   },
   "3": {
+   "topic_links": {},
    "things": {
     "lantern": {
      "names": [
@@ -962,6 +965,7 @@
    ]
   },
   "4": {
+   "topic_links": {},
    "things": {
     "lantern": {
      "names": [
@@ -2304,6 +2308,9443 @@
     "loyalty",
     "humility",
     "patience"
+   ]
+  },
+  "5": {
+   "topic_links": {
+    "ashen_order": {
+     "allied with": "iron_order",
+     "rival of": "hollow_order",
+     "seen at": "iron_league"
+    },
+    "gilded_order": {
+     "allied with": "golden_order",
+     "rival of": "starlit_order",
+     "seen at": "salt_traders"
+    },
+    "silent_order": {
+     "allied with": "broken_order",
+     "rival of": "pale_covenant",
+     "seen at": "river_folk"
+    },
+    "iron_order": {
+     "allied with": "crimson_covenant",
+     "rival of": "hidden_covenant",
+     "seen at": "crown"
+    },
+    "crimson_order": {
+     "allied with": "grey_covenant",
+     "rival of": "sunken_circle",
+     "seen at": "temple_of_dawn"
+    },
+    "hollow_order": {
+     "allied with": "hidden_covenant",
+     "rival of": "ashen_order",
+     "seen at": "night_market"
+    },
+    "verdant_order": {
+     "allied with": "hollow_circle",
+     "rival of": "grey_order",
+     "seen at": "old_quarry"
+    },
+    "pale_order": {
+     "allied with": "howling_circle",
+     "rival of": "silent_covenant",
+     "seen at": "harbour"
+    },
+    "thorned_order": {
+     "allied with": "burning_circle",
+     "rival of": "bright_covenant",
+     "seen at": "watch"
+    },
+    "sunken_order": {
+     "allied with": "verdant_order",
+     "rival of": "crimson_circle",
+     "seen at": "thieves_cant"
+    },
+    "golden_order": {
+     "allied with": "bright_order",
+     "rival of": "wandering_circle",
+     "seen at": "plague_years"
+    },
+    "grey_order": {
+     "allied with": "ashen_covenant",
+     "rival of": "verdant_order",
+     "seen at": "northern_clans"
+    },
+    "howling_order": {
+     "allied with": "pale_covenant",
+     "rival of": "broken_order",
+     "seen at": "copper_mine"
+    },
+    "bright_order": {
+     "allied with": "shrouded_covenant",
+     "rival of": "thorned_covenant",
+     "seen at": "bridge_toll"
+    },
+    "shrouded_order": {
+     "allied with": "gilded_circle",
+     "rival of": "burning_covenant",
+     "seen at": "lighthouse"
+    },
+    "wandering_order": {
+     "allied with": "thorned_circle",
+     "rival of": "golden_circle",
+     "seen at": "orphanage"
+    },
+    "starlit_order": {
+     "allied with": "wandering_circle",
+     "rival of": "gilded_order",
+     "seen at": "the_flood"
+    },
+    "broken_order": {
+     "allied with": "silent_order",
+     "rival of": "howling_order",
+     "seen at": "wizards_tower"
+    },
+    "hidden_order": {
+     "allied with": "sunken_order",
+     "rival of": "iron_covenant",
+     "seen at": "tannery"
+    },
+    "burning_order": {
+     "allied with": "starlit_order",
+     "rival of": "shrouded_covenant",
+     "seen at": "glassblowers"
+    },
+    "ashen_covenant": {
+     "allied with": "iron_covenant",
+     "rival of": "hollow_circle",
+     "seen at": "border_fort"
+    },
+    "gilded_covenant": {
+     "allied with": "golden_covenant",
+     "rival of": "starlit_circle",
+     "seen at": "pilgrims"
+    },
+    "silent_covenant": {
+     "allied with": "broken_covenant",
+     "rival of": "pale_order",
+     "seen at": "silk_road"
+    },
+    "iron_covenant": {
+     "allied with": "crimson_circle",
+     "rival of": "hidden_order",
+     "seen at": "ferrymen"
+    },
+    "crimson_covenant": {
+     "allied with": "grey_circle",
+     "rival of": "sunken_covenant",
+     "seen at": "old_king"
+    },
+    "hollow_covenant": {
+     "allied with": "hidden_circle",
+     "rival of": "ashen_circle",
+     "seen at": "the_war"
+    },
+    "verdant_covenant": {
+     "allied with": "hollow_order",
+     "rival of": "grey_circle",
+     "seen at": "mercenaries"
+    },
+    "pale_covenant": {
+     "allied with": "howling_order",
+     "rival of": "silent_order",
+     "seen at": "weavers"
+    },
+    "thorned_covenant": {
+     "allied with": "burning_order",
+     "rival of": "bright_order",
+     "seen at": "scribes"
+    },
+    "sunken_covenant": {
+     "allied with": "verdant_covenant",
+     "rival of": "crimson_covenant",
+     "seen at": "alchemists"
+    },
+    "golden_covenant": {
+     "allied with": "bright_covenant",
+     "rival of": "wandering_covenant",
+     "seen at": "the_moor"
+    },
+    "grey_covenant": {
+     "allied with": "ashen_circle",
+     "rival of": "verdant_circle",
+     "seen at": "witch_of_the_fen"
+    },
+    "howling_covenant": {
+     "allied with": "pale_circle",
+     "rival of": "broken_circle",
+     "seen at": "hunters_lodge"
+    },
+    "bright_covenant": {
+     "allied with": "shrouded_circle",
+     "rival of": "thorned_order",
+     "seen at": "the_lottery"
+    },
+    "shrouded_covenant": {
+     "allied with": "gilded_order",
+     "rival of": "burning_order",
+     "seen at": "the_famine"
+    },
+    "wandering_covenant": {
+     "allied with": "thorned_order",
+     "rival of": "golden_covenant",
+     "seen at": "dragon_bones"
+    },
+    "starlit_covenant": {
+     "allied with": "wandering_order",
+     "rival of": "gilded_circle",
+     "seen at": "sky_temple"
+    },
+    "broken_covenant": {
+     "allied with": "silent_covenant",
+     "rival of": "howling_circle",
+     "seen at": "undercity"
+    },
+    "hidden_covenant": {
+     "allied with": "sunken_covenant",
+     "rival of": "iron_order",
+     "seen at": "bell_tower"
+    },
+    "burning_covenant": {
+     "allied with": "starlit_covenant",
+     "rival of": "shrouded_order",
+     "seen at": "the_harvest"
+    },
+    "ashen_circle": {
+     "allied with": "iron_circle",
+     "rival of": "hollow_covenant",
+     "seen at": "tax_collectors"
+    },
+    "gilded_circle": {
+     "allied with": "golden_circle",
+     "rival of": "starlit_covenant",
+     "seen at": "the_duel"
+    },
+    "silent_circle": {
+     "allied with": "broken_circle",
+     "rival of": "pale_circle",
+     "seen at": "lost_heir"
+    },
+    "iron_circle": {
+     "allied with": "crimson_order",
+     "rival of": "hidden_circle",
+     "seen at": "smugglers"
+    },
+    "crimson_circle": {
+     "allied with": "grey_order",
+     "rival of": "sunken_order",
+     "seen at": "beekeepers"
+    },
+    "hollow_circle": {
+     "allied with": "hidden_order",
+     "rival of": "ashen_covenant",
+     "seen at": "the_comet"
+    },
+    "verdant_circle": {
+     "allied with": "hollow_covenant",
+     "rival of": "grey_covenant",
+     "seen at": "stonecutters"
+    },
+    "pale_circle": {
+     "allied with": "howling_covenant",
+     "rival of": "silent_circle",
+     "seen at": "the_mint"
+    },
+    "thorned_circle": {
+     "allied with": "burning_covenant",
+     "rival of": "bright_circle",
+     "seen at": "river_spirits"
+    },
+    "sunken_circle": {
+     "allied with": "verdant_circle",
+     "rival of": "crimson_order",
+     "seen at": "gravediggers"
+    },
+    "golden_circle": {
+     "allied with": "bright_circle",
+     "rival of": "wandering_order",
+     "seen at": "the_fair"
+    },
+    "grey_circle": {
+     "allied with": "ashen_order",
+     "rival of": "verdant_covenant",
+     "seen at": "shipwrights"
+    },
+    "howling_circle": {
+     "allied with": "pale_order",
+     "rival of": "broken_covenant",
+     "seen at": "the_prophecy"
+    },
+    "bright_circle": {
+     "allied with": "shrouded_order",
+     "rival of": "thorned_circle",
+     "seen at": "brewers"
+    },
+    "shrouded_circle": {
+     "allied with": "gilded_covenant",
+     "rival of": "burning_circle",
+     "seen at": "the_census"
+    },
+    "wandering_circle": {
+     "allied with": "thorned_covenant",
+     "rival of": "golden_order",
+     "seen at": "highwaymen"
+    },
+    "starlit_circle": {
+     "allied with": "wandering_covenant",
+     "rival of": "gilded_covenant",
+     "seen at": "the_eclipse"
+    },
+    "broken_circle": {
+     "allied with": "silent_circle",
+     "rival of": "howling_covenant",
+     "seen at": "falconers"
+    },
+    "hidden_circle": {
+     "allied with": "sunken_circle",
+     "rival of": "iron_circle",
+     "seen at": "the_quarantine"
+    },
+    "burning_circle": {
+     "allied with": "starlit_circle",
+     "rival of": "shrouded_circle",
+     "seen at": "coal_barons"
+    }
+   },
+   "things": {
+    "lantern": {
+     "names": [
+      "lantern",
+      "lamp"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "light",
+      "snuff"
+     ]
+    },
+    "well": {
+     "names": [
+      "well",
+      "well shaft"
+     ],
+     "affordances": [
+      "look",
+      "listen",
+      "climb",
+      "pour"
+     ]
+    },
+    "bench": {
+     "names": [
+      "bench",
+      "pew"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "push",
+      "touch"
+     ]
+    },
+    "tapestry": {
+     "names": [
+      "tapestry",
+      "hanging"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "pull",
+      "light"
+     ]
+    },
+    "anvil": {
+     "names": [
+      "anvil"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "push",
+      "ring"
+     ]
+    },
+    "bookshelf": {
+     "names": [
+      "bookshelf",
+      "shelf of books"
+     ],
+     "affordances": [
+      "look",
+      "search",
+      "read",
+      "push"
+     ]
+    },
+    "statue": {
+     "names": [
+      "statue",
+      "stone saint"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "pray_at",
+      "climb"
+     ]
+    },
+    "chest": {
+     "names": [
+      "chest",
+      "strongbox"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "search",
+      "kick"
+     ]
+    },
+    "rope": {
+     "names": [
+      "rope",
+      "coil of rope"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "tie",
+      "cut"
+     ]
+    },
+    "trapdoor": {
+     "names": [
+      "trapdoor",
+      "hatch"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "listen",
+      "knock"
+     ]
+    },
+    "brazier": {
+     "names": [
+      "brazier",
+      "fire bowl"
+     ],
+     "affordances": [
+      "look",
+      "light",
+      "snuff",
+      "touch"
+     ]
+    },
+    "altar": {
+     "names": [
+      "altar"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "pray_at",
+      "search"
+     ]
+    },
+    "ladder": {
+     "names": [
+      "ladder"
+     ],
+     "affordances": [
+      "look",
+      "climb",
+      "push",
+      "take"
+     ]
+    },
+    "cauldron": {
+     "names": [
+      "cauldron",
+      "pot"
+     ],
+     "affordances": [
+      "look",
+      "smell",
+      "pour",
+      "kick"
+     ]
+    },
+    "mirror": {
+     "names": [
+      "mirror",
+      "looking glass"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "break_",
+      "wipe"
+     ]
+    },
+    "bell": {
+     "names": [
+      "bell"
+     ],
+     "affordances": [
+      "look",
+      "ring",
+      "touch",
+      "listen"
+     ]
+    },
+    "map": {
+     "names": [
+      "map",
+      "chart"
+     ],
+     "affordances": [
+      "look",
+      "read",
+      "take",
+      "light"
+     ]
+    },
+    "cage": {
+     "names": [
+      "cage"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "kick",
+      "search"
+     ]
+    },
+    "loom": {
+     "names": [
+      "loom"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "use"
+     ]
+    },
+    "mural": {
+     "names": [
+      "mural",
+      "painting"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "wipe"
+     ]
+    },
+    "grate": {
+     "names": [
+      "grate",
+      "drain"
+     ],
+     "affordances": [
+      "look",
+      "listen",
+      "pull",
+      "smell"
+     ]
+    },
+    "sack": {
+     "names": [
+      "sack",
+      "bag of flour"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "take",
+      "kick"
+     ]
+    },
+    "shrine": {
+     "names": [
+      "shrine"
+     ],
+     "affordances": [
+      "look",
+      "pray_at",
+      "touch"
+     ]
+    },
+    "forge": {
+     "names": [
+      "forge",
+      "furnace"
+     ],
+     "affordances": [
+      "look",
+      "light",
+      "use",
+      "touch"
+     ]
+    },
+    "table": {
+     "names": [
+      "table",
+      "workbench"
+     ],
+     "affordances": [
+      "look",
+      "search",
+      "sit",
+      "push"
+     ]
+    },
+    "door": {
+     "names": [
+      "door",
+      "oak door"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "knock",
+      "kick",
+      "listen"
+     ]
+    },
+    "skull": {
+     "names": [
+      "skull"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "touch",
+      "throw"
+     ]
+    },
+    "lever": {
+     "names": [
+      "lever",
+      "handle"
+     ],
+     "affordances": [
+      "look",
+      "pull",
+      "push"
+     ]
+    },
+    "tub": {
+     "names": [
+      "tub",
+      "washtub"
+     ],
+     "affordances": [
+      "look",
+      "pour",
+      "push",
+      "smell"
+     ]
+    },
+    "scroll": {
+     "names": [
+      "scroll",
+      "parchment"
+     ],
+     "affordances": [
+      "look",
+      "read",
+      "take",
+      "light"
+     ]
+    },
+    "organ": {
+     "names": [
+      "organ",
+      "pipe organ"
+     ],
+     "affordances": [
+      "look",
+      "use",
+      "listen"
+     ]
+    },
+    "dummy": {
+     "names": [
+      "dummy",
+      "training dummy"
+     ],
+     "affordances": [
+      "look",
+      "kick",
+      "attack",
+      "push"
+     ]
+    },
+    "fountain": {
+     "names": [
+      "fountain"
+     ],
+     "affordances": [
+      "look",
+      "pour",
+      "listen",
+      "touch"
+     ]
+    },
+    "coffin": {
+     "names": [
+      "coffin",
+      "casket"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "knock",
+      "push"
+     ]
+    },
+    "easel": {
+     "names": [
+      "easel"
+     ],
+     "affordances": [
+      "look",
+      "push",
+      "touch"
+     ]
+    },
+    "harp": {
+     "names": [
+      "harp"
+     ],
+     "affordances": [
+      "look",
+      "use",
+      "touch",
+      "listen"
+     ]
+    },
+    "hourglass": {
+     "names": [
+      "hourglass"
+     ],
+     "affordances": [
+      "look",
+      "turn",
+      "take"
+     ]
+    },
+    "globe": {
+     "names": [
+      "globe"
+     ],
+     "affordances": [
+      "look",
+      "turn",
+      "touch"
+     ]
+    },
+    "tent": {
+     "names": [
+      "tent"
+     ],
+     "affordances": [
+      "look",
+      "search",
+      "open"
+     ]
+    },
+    "cart": {
+     "names": [
+      "cart",
+      "handcart"
+     ],
+     "affordances": [
+      "look",
+      "push",
+      "search",
+      "pull"
+     ]
+    },
+    "throne": {
+     "names": [
+      "throne"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "touch"
+     ]
+    },
+    "totem": {
+     "names": [
+      "totem",
+      "carved pole"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "pray_at",
+      "light"
+     ]
+    },
+    "kiln": {
+     "names": [
+      "kiln"
+     ],
+     "affordances": [
+      "look",
+      "light",
+      "open"
+     ]
+    },
+    "hammock": {
+     "names": [
+      "hammock"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "cut"
+     ]
+    },
+    "gong": {
+     "names": [
+      "gong"
+     ],
+     "affordances": [
+      "look",
+      "ring",
+      "listen"
+     ]
+    },
+    "crossbow": {
+     "names": [
+      "crossbow"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "use"
+     ]
+    },
+    "urn": {
+     "names": [
+      "urn",
+      "vase"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "break_",
+      "smell"
+     ]
+    },
+    "sundial": {
+     "names": [
+      "sundial"
+     ],
+     "affordances": [
+      "look",
+      "read",
+      "touch"
+     ]
+    },
+    "barricade": {
+     "names": [
+      "barricade"
+     ],
+     "affordances": [
+      "look",
+      "climb",
+      "push",
+      "kick"
+     ]
+    },
+    "chandelier": {
+     "names": [
+      "chandelier"
+     ],
+     "affordances": [
+      "look",
+      "light",
+      "pull"
+     ]
+    },
+    "nest": {
+     "names": [
+      "nest"
+     ],
+     "affordances": [
+      "look",
+      "search",
+      "take",
+      "smell"
+     ]
+    },
+    "rack": {
+     "names": [
+      "rack",
+      "weapon rack"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "search"
+     ]
+    },
+    "puddle": {
+     "names": [
+      "puddle"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "smell"
+     ]
+    },
+    "obelisk": {
+     "names": [
+      "obelisk"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "climb",
+      "knock"
+     ]
+    },
+    "archway": {
+     "names": [
+      "archway",
+      "arch"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "knock"
+     ]
+    },
+    "crate_stack": {
+     "names": [
+      "stack of boxes",
+      "pile of boxes"
+     ],
+     "affordances": [
+      "look",
+      "climb",
+      "search",
+      "push"
+     ]
+    },
+    "banner": {
+     "names": [
+      "banner",
+      "flag"
+     ],
+     "affordances": [
+      "look",
+      "pull",
+      "light",
+      "take"
+     ]
+    },
+    "hearth": {
+     "names": [
+      "hearth",
+      "fireplace"
+     ],
+     "affordances": [
+      "look",
+      "light",
+      "search",
+      "sit"
+     ]
+    },
+    "chain": {
+     "names": [
+      "chain",
+      "chains"
+     ],
+     "affordances": [
+      "look",
+      "pull",
+      "touch",
+      "listen"
+     ]
+    },
+    "cistern": {
+     "names": [
+      "cistern"
+     ],
+     "affordances": [
+      "look",
+      "listen",
+      "pour",
+      "climb"
+     ]
+    },
+    "mannequin": {
+     "names": [
+      "mannequin"
+     ],
+     "affordances": [
+      "look",
+      "push",
+      "touch",
+      "kick"
+     ]
+    },
+    "telescope": {
+     "names": [
+      "telescope",
+      "spyglass"
+     ],
+     "affordances": [
+      "look",
+      "use",
+      "turn"
+     ]
+    },
+    "pew_row": {
+     "names": [
+      "row of seats"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "search"
+     ]
+    },
+    "well_bucket": {
+     "names": [
+      "bucket",
+      "pail"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "pour",
+      "kick"
+     ]
+    },
+    "lockbox": {
+     "names": [
+      "lockbox",
+      "safe"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "knock",
+      "search"
+     ]
+    },
+    "tree_stump": {
+     "names": [
+      "stump",
+      "tree stump"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "kick",
+      "cut"
+     ]
+    },
+    "weathervane": {
+     "names": [
+      "weathervane"
+     ],
+     "affordances": [
+      "look",
+      "turn",
+      "climb"
+     ]
+    },
+    "signpost": {
+     "names": [
+      "signpost",
+      "sign"
+     ],
+     "affordances": [
+      "look",
+      "read",
+      "kick"
+     ]
+    },
+    "beehive": {
+     "names": [
+      "beehive",
+      "hive"
+     ],
+     "affordances": [
+      "look",
+      "listen",
+      "smell",
+      "kick"
+     ]
+    },
+    "scarecrow": {
+     "names": [
+      "scarecrow"
+     ],
+     "affordances": [
+      "look",
+      "light",
+      "kick",
+      "touch"
+     ]
+    },
+    "gilt_lantern": {
+     "names": [
+      "gilt lantern"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "light"
+     ]
+    },
+    "oaken_lantern": {
+     "names": [
+      "oaken lantern"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "light"
+     ]
+    },
+    "iron_lantern": {
+     "names": [
+      "iron lantern"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "light"
+     ]
+    },
+    "copper_lantern": {
+     "names": [
+      "copper lantern"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "light"
+     ]
+    },
+    "bone_lantern": {
+     "names": [
+      "bone lantern"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "light"
+     ]
+    },
+    "ivory_lantern": {
+     "names": [
+      "ivory lantern"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "light"
+     ]
+    },
+    "silver_lantern": {
+     "names": [
+      "silver lantern"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "light"
+     ]
+    },
+    "glass_lantern": {
+     "names": [
+      "glass lantern"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "light"
+     ]
+    },
+    "clay_lantern": {
+     "names": [
+      "clay lantern"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "light"
+     ]
+    },
+    "jade_lantern": {
+     "names": [
+      "jade lantern"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "light"
+     ]
+    },
+    "tin_lantern": {
+     "names": [
+      "tin lantern"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "light"
+     ]
+    },
+    "ebony_lantern": {
+     "names": [
+      "ebony lantern"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "light"
+     ]
+    },
+    "marble_lantern": {
+     "names": [
+      "marble lantern"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "light"
+     ]
+    },
+    "bronze_lantern": {
+     "names": [
+      "bronze lantern"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "light"
+     ]
+    },
+    "slate_lantern": {
+     "names": [
+      "slate lantern"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "light"
+     ]
+    },
+    "amber_lantern": {
+     "names": [
+      "amber lantern"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "light"
+     ]
+    },
+    "pewter_lantern": {
+     "names": [
+      "pewter lantern"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "light"
+     ]
+    },
+    "cedar_lantern": {
+     "names": [
+      "cedar lantern"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "light"
+     ]
+    },
+    "granite_lantern": {
+     "names": [
+      "granite lantern"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "light"
+     ]
+    },
+    "coral_lantern": {
+     "names": [
+      "coral lantern"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "light"
+     ]
+    },
+    "gilt_bench": {
+     "names": [
+      "gilt bench"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "push"
+     ]
+    },
+    "oaken_bench": {
+     "names": [
+      "oaken bench"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "push"
+     ]
+    },
+    "iron_bench": {
+     "names": [
+      "iron bench"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "push"
+     ]
+    },
+    "copper_bench": {
+     "names": [
+      "copper bench"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "push"
+     ]
+    },
+    "bone_bench": {
+     "names": [
+      "bone bench"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "push"
+     ]
+    },
+    "ivory_bench": {
+     "names": [
+      "ivory bench"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "push"
+     ]
+    },
+    "silver_bench": {
+     "names": [
+      "silver bench"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "push"
+     ]
+    },
+    "glass_bench": {
+     "names": [
+      "glass bench"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "push"
+     ]
+    },
+    "clay_bench": {
+     "names": [
+      "clay bench"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "push"
+     ]
+    },
+    "jade_bench": {
+     "names": [
+      "jade bench"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "push"
+     ]
+    },
+    "tin_bench": {
+     "names": [
+      "tin bench"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "push"
+     ]
+    },
+    "ebony_bench": {
+     "names": [
+      "ebony bench"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "push"
+     ]
+    },
+    "marble_bench": {
+     "names": [
+      "marble bench"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "push"
+     ]
+    },
+    "bronze_bench": {
+     "names": [
+      "bronze bench"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "push"
+     ]
+    },
+    "slate_bench": {
+     "names": [
+      "slate bench"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "push"
+     ]
+    },
+    "amber_bench": {
+     "names": [
+      "amber bench"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "push"
+     ]
+    },
+    "pewter_bench": {
+     "names": [
+      "pewter bench"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "push"
+     ]
+    },
+    "cedar_bench": {
+     "names": [
+      "cedar bench"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "push"
+     ]
+    },
+    "granite_bench": {
+     "names": [
+      "granite bench"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "push"
+     ]
+    },
+    "coral_bench": {
+     "names": [
+      "coral bench"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "push"
+     ]
+    },
+    "gilt_anvil": {
+     "names": [
+      "gilt anvil"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "ring"
+     ]
+    },
+    "oaken_anvil": {
+     "names": [
+      "oaken anvil"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "ring"
+     ]
+    },
+    "iron_anvil": {
+     "names": [
+      "iron anvil"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "ring"
+     ]
+    },
+    "copper_anvil": {
+     "names": [
+      "copper anvil"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "ring"
+     ]
+    },
+    "bone_anvil": {
+     "names": [
+      "bone anvil"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "ring"
+     ]
+    },
+    "ivory_anvil": {
+     "names": [
+      "ivory anvil"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "ring"
+     ]
+    },
+    "silver_anvil": {
+     "names": [
+      "silver anvil"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "ring"
+     ]
+    },
+    "glass_anvil": {
+     "names": [
+      "glass anvil"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "ring"
+     ]
+    },
+    "clay_anvil": {
+     "names": [
+      "clay anvil"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "ring"
+     ]
+    },
+    "jade_anvil": {
+     "names": [
+      "jade anvil"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "ring"
+     ]
+    },
+    "tin_anvil": {
+     "names": [
+      "tin anvil"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "ring"
+     ]
+    },
+    "ebony_anvil": {
+     "names": [
+      "ebony anvil"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "ring"
+     ]
+    },
+    "marble_anvil": {
+     "names": [
+      "marble anvil"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "ring"
+     ]
+    },
+    "bronze_anvil": {
+     "names": [
+      "bronze anvil"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "ring"
+     ]
+    },
+    "slate_anvil": {
+     "names": [
+      "slate anvil"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "ring"
+     ]
+    },
+    "amber_anvil": {
+     "names": [
+      "amber anvil"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "ring"
+     ]
+    },
+    "pewter_anvil": {
+     "names": [
+      "pewter anvil"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "ring"
+     ]
+    },
+    "cedar_anvil": {
+     "names": [
+      "cedar anvil"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "ring"
+     ]
+    },
+    "granite_anvil": {
+     "names": [
+      "granite anvil"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "ring"
+     ]
+    },
+    "coral_anvil": {
+     "names": [
+      "coral anvil"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "ring"
+     ]
+    },
+    "gilt_chest": {
+     "names": [
+      "gilt chest"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "search"
+     ]
+    },
+    "oaken_chest": {
+     "names": [
+      "oaken chest"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "search"
+     ]
+    },
+    "iron_chest": {
+     "names": [
+      "iron chest"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "search"
+     ]
+    },
+    "copper_chest": {
+     "names": [
+      "copper chest"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "search"
+     ]
+    },
+    "bone_chest": {
+     "names": [
+      "bone chest"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "search"
+     ]
+    },
+    "ivory_chest": {
+     "names": [
+      "ivory chest"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "search"
+     ]
+    },
+    "silver_chest": {
+     "names": [
+      "silver chest"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "search"
+     ]
+    },
+    "glass_chest": {
+     "names": [
+      "glass chest"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "search"
+     ]
+    },
+    "clay_chest": {
+     "names": [
+      "clay chest"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "search"
+     ]
+    },
+    "jade_chest": {
+     "names": [
+      "jade chest"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "search"
+     ]
+    },
+    "tin_chest": {
+     "names": [
+      "tin chest"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "search"
+     ]
+    },
+    "ebony_chest": {
+     "names": [
+      "ebony chest"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "search"
+     ]
+    },
+    "marble_chest": {
+     "names": [
+      "marble chest"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "search"
+     ]
+    },
+    "bronze_chest": {
+     "names": [
+      "bronze chest"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "search"
+     ]
+    },
+    "slate_chest": {
+     "names": [
+      "slate chest"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "search"
+     ]
+    },
+    "amber_chest": {
+     "names": [
+      "amber chest"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "search"
+     ]
+    },
+    "pewter_chest": {
+     "names": [
+      "pewter chest"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "search"
+     ]
+    },
+    "cedar_chest": {
+     "names": [
+      "cedar chest"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "search"
+     ]
+    },
+    "granite_chest": {
+     "names": [
+      "granite chest"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "search"
+     ]
+    },
+    "coral_chest": {
+     "names": [
+      "coral chest"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "search"
+     ]
+    },
+    "gilt_bell": {
+     "names": [
+      "gilt bell"
+     ],
+     "affordances": [
+      "look",
+      "ring",
+      "listen"
+     ]
+    },
+    "oaken_bell": {
+     "names": [
+      "oaken bell"
+     ],
+     "affordances": [
+      "look",
+      "ring",
+      "listen"
+     ]
+    },
+    "iron_bell": {
+     "names": [
+      "iron bell"
+     ],
+     "affordances": [
+      "look",
+      "ring",
+      "listen"
+     ]
+    },
+    "copper_bell": {
+     "names": [
+      "copper bell"
+     ],
+     "affordances": [
+      "look",
+      "ring",
+      "listen"
+     ]
+    },
+    "bone_bell": {
+     "names": [
+      "bone bell"
+     ],
+     "affordances": [
+      "look",
+      "ring",
+      "listen"
+     ]
+    },
+    "ivory_bell": {
+     "names": [
+      "ivory bell"
+     ],
+     "affordances": [
+      "look",
+      "ring",
+      "listen"
+     ]
+    },
+    "silver_bell": {
+     "names": [
+      "silver bell"
+     ],
+     "affordances": [
+      "look",
+      "ring",
+      "listen"
+     ]
+    },
+    "glass_bell": {
+     "names": [
+      "glass bell"
+     ],
+     "affordances": [
+      "look",
+      "ring",
+      "listen"
+     ]
+    },
+    "clay_bell": {
+     "names": [
+      "clay bell"
+     ],
+     "affordances": [
+      "look",
+      "ring",
+      "listen"
+     ]
+    },
+    "jade_bell": {
+     "names": [
+      "jade bell"
+     ],
+     "affordances": [
+      "look",
+      "ring",
+      "listen"
+     ]
+    },
+    "tin_bell": {
+     "names": [
+      "tin bell"
+     ],
+     "affordances": [
+      "look",
+      "ring",
+      "listen"
+     ]
+    },
+    "ebony_bell": {
+     "names": [
+      "ebony bell"
+     ],
+     "affordances": [
+      "look",
+      "ring",
+      "listen"
+     ]
+    },
+    "marble_bell": {
+     "names": [
+      "marble bell"
+     ],
+     "affordances": [
+      "look",
+      "ring",
+      "listen"
+     ]
+    },
+    "bronze_bell": {
+     "names": [
+      "bronze bell"
+     ],
+     "affordances": [
+      "look",
+      "ring",
+      "listen"
+     ]
+    },
+    "slate_bell": {
+     "names": [
+      "slate bell"
+     ],
+     "affordances": [
+      "look",
+      "ring",
+      "listen"
+     ]
+    },
+    "amber_bell": {
+     "names": [
+      "amber bell"
+     ],
+     "affordances": [
+      "look",
+      "ring",
+      "listen"
+     ]
+    },
+    "pewter_bell": {
+     "names": [
+      "pewter bell"
+     ],
+     "affordances": [
+      "look",
+      "ring",
+      "listen"
+     ]
+    },
+    "cedar_bell": {
+     "names": [
+      "cedar bell"
+     ],
+     "affordances": [
+      "look",
+      "ring",
+      "listen"
+     ]
+    },
+    "granite_bell": {
+     "names": [
+      "granite bell"
+     ],
+     "affordances": [
+      "look",
+      "ring",
+      "listen"
+     ]
+    },
+    "coral_bell": {
+     "names": [
+      "coral bell"
+     ],
+     "affordances": [
+      "look",
+      "ring",
+      "listen"
+     ]
+    },
+    "gilt_cage": {
+     "names": [
+      "gilt cage"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "kick"
+     ]
+    },
+    "oaken_cage": {
+     "names": [
+      "oaken cage"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "kick"
+     ]
+    },
+    "iron_cage": {
+     "names": [
+      "iron cage"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "kick"
+     ]
+    },
+    "copper_cage": {
+     "names": [
+      "copper cage"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "kick"
+     ]
+    },
+    "bone_cage": {
+     "names": [
+      "bone cage"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "kick"
+     ]
+    },
+    "ivory_cage": {
+     "names": [
+      "ivory cage"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "kick"
+     ]
+    },
+    "silver_cage": {
+     "names": [
+      "silver cage"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "kick"
+     ]
+    },
+    "glass_cage": {
+     "names": [
+      "glass cage"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "kick"
+     ]
+    },
+    "clay_cage": {
+     "names": [
+      "clay cage"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "kick"
+     ]
+    },
+    "jade_cage": {
+     "names": [
+      "jade cage"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "kick"
+     ]
+    },
+    "tin_cage": {
+     "names": [
+      "tin cage"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "kick"
+     ]
+    },
+    "ebony_cage": {
+     "names": [
+      "ebony cage"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "kick"
+     ]
+    },
+    "marble_cage": {
+     "names": [
+      "marble cage"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "kick"
+     ]
+    },
+    "bronze_cage": {
+     "names": [
+      "bronze cage"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "kick"
+     ]
+    },
+    "slate_cage": {
+     "names": [
+      "slate cage"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "kick"
+     ]
+    },
+    "amber_cage": {
+     "names": [
+      "amber cage"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "kick"
+     ]
+    },
+    "pewter_cage": {
+     "names": [
+      "pewter cage"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "kick"
+     ]
+    },
+    "cedar_cage": {
+     "names": [
+      "cedar cage"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "kick"
+     ]
+    },
+    "granite_cage": {
+     "names": [
+      "granite cage"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "kick"
+     ]
+    },
+    "coral_cage": {
+     "names": [
+      "coral cage"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "kick"
+     ]
+    }
+   },
+   "verbs": {
+    "pour": [
+     "pour",
+     "tip out",
+     "empty"
+    ],
+    "pull": [
+     "pull",
+     "tug",
+     "yank"
+    ],
+    "ring": [
+     "ring",
+     "toll",
+     "chime"
+    ],
+    "read": [
+     "read",
+     "peruse"
+    ],
+    "pray_at": [
+     "pray at",
+     "kneel before",
+     "pray to"
+    ],
+    "tie": [
+     "tie",
+     "knot",
+     "fasten"
+    ],
+    "cut": [
+     "cut",
+     "slice",
+     "saw through"
+    ],
+    "knock": [
+     "rap on",
+     "bang on",
+     "hammer at"
+    ],
+    "break_": [
+     "shatter",
+     "crack"
+    ],
+    "wipe": [
+     "wipe",
+     "clean",
+     "dust off"
+    ],
+    "use": [
+     "use",
+     "operate",
+     "make use of"
+    ],
+    "turn": [
+     "turn",
+     "rotate",
+     "spin"
+    ],
+    "dig": [
+     "dig",
+     "dig up",
+     "excavate"
+    ],
+    "wave": [
+     "wave at",
+     "wave to"
+    ],
+    "drink": [
+     "drink",
+     "sip",
+     "gulp"
+    ],
+    "wear": [
+     "wear",
+     "put on",
+     "don"
+    ],
+    "carve": [
+     "carve",
+     "whittle",
+     "engrave"
+    ],
+    "hide": [
+     "hide behind",
+     "crouch behind"
+    ],
+    "water": [
+     "water",
+     "sprinkle"
+    ],
+    "feed": [
+     "feed"
+    ],
+    "unlock": [
+     "unlock",
+     "pick the lock of"
+    ]
+   },
+   "intents": {
+    "bribe": [
+     "here's some coin if you look the other way",
+     "a little something for your trouble"
+    ],
+    "apologise": [
+     "sorry",
+     "my apologies",
+     "forgive me"
+    ],
+    "bargain": [
+     "can we make a deal",
+     "what's your price",
+     "let's haggle"
+    ],
+    "confess": [
+     "I have to confess",
+     "it was me",
+     "I admit it"
+    ],
+    "ask_directions": [
+     "which way to the surface",
+     "how do I get out",
+     "where does this lead"
+    ],
+    "ask_name": [
+     "what's your name",
+     "who are you",
+     "what are you called"
+    ],
+    "boast": [
+     "I'm the best there is",
+     "I've slain dragons",
+     "nobody's better than me"
+    ],
+    "warn": [
+     "watch out",
+     "be careful",
+     "something's coming"
+    ],
+    "gossip": [
+     "did you hear",
+     "word is",
+     "rumour has it"
+    ],
+    "recruit": [
+     "join me",
+     "come with me",
+     "I could use your help on the road"
+    ],
+    "pray": [
+     "I pray",
+     "gods help me",
+     "may the saints guide us"
+    ],
+    "sing": [
+     "sing",
+     "hum a tune"
+    ],
+    "tell_joke": [
+     "tell a joke",
+     "here's a funny one"
+    ],
+    "comfort": [
+     "there there",
+     "it'll be all right",
+     "you're not alone"
+    ],
+    "challenge": [
+     "fight me",
+     "I challenge you",
+     "let's duel"
+    ],
+    "swear_oath": [
+     "I swear",
+     "on my honour",
+     "I vow"
+    ],
+    "lie": [
+     "I'm a royal inspector",
+     "the king sent me",
+     "trust me, I'm a mason too"
+    ],
+    "ask_price": [
+     "how much",
+     "what does it cost",
+     "what's that worth"
+    ],
+    "trade": [
+     "want to trade",
+     "swap you",
+     "I'll exchange"
+    ],
+    "ask_advice": [
+     "what should I do",
+     "any advice",
+     "what would you do"
+    ],
+    "forgive": [
+     "I forgive you",
+     "no hard feelings",
+     "it's forgotten"
+    ],
+    "beg": [
+     "please, I beg you",
+     "have mercy",
+     "I'm begging"
+    ],
+    "blame": [
+     "it's your fault",
+     "you did this",
+     "this is on you"
+    ],
+    "flatter": [
+     "you look well",
+     "what a fine figure"
+    ],
+    "mock": [
+     "ha, look at you",
+     "how sad"
+    ],
+    "intimidate": [
+     "you'd better listen",
+     "don't make me angry"
+    ],
+    "persuade": [
+     "think about it",
+     "hear me out"
+    ],
+    "deceive": [
+     "nothing to see here",
+     "I was never here"
+    ],
+    "console": [
+     "I'm sorry for your loss",
+     "that must be hard"
+    ],
+    "ask_history": [
+     "what happened here",
+     "how old is this place"
+    ],
+    "ask_quest": [
+     "any quests",
+     "anything that needs doing out there"
+    ],
+    "report": [
+     "I found it",
+     "it's done out there"
+    ],
+    "ask_rumour": [
+     "heard anything strange",
+     "any rumours"
+    ],
+    "propose_alliance": [
+     "let's work together",
+     "we should team up"
+    ],
+    "declare_war": [
+     "this means war",
+     "you're my enemy now"
+    ]
+   },
+   "topics": {
+    "iron_league": [
+     "iron league"
+    ],
+    "salt_traders": [
+     "salt traders"
+    ],
+    "river_folk": [
+     "river folk"
+    ],
+    "crown": [
+     "crown"
+    ],
+    "temple_of_dawn": [
+     "temple of dawn"
+    ],
+    "night_market": [
+     "night market"
+    ],
+    "old_quarry": [
+     "old quarry"
+    ],
+    "harbour": [
+     "harbour"
+    ],
+    "watch": [
+     "watch"
+    ],
+    "thieves_cant": [
+     "thieves cant"
+    ],
+    "plague_years": [
+     "plague years"
+    ],
+    "northern_clans": [
+     "northern clans"
+    ],
+    "copper_mine": [
+     "copper mine"
+    ],
+    "bridge_toll": [
+     "bridge toll"
+    ],
+    "lighthouse": [
+     "lighthouse"
+    ],
+    "orphanage": [
+     "orphanage"
+    ],
+    "the_flood": [
+     "the flood"
+    ],
+    "wizards_tower": [
+     "wizards tower"
+    ],
+    "tannery": [
+     "tannery"
+    ],
+    "glassblowers": [
+     "glassblowers"
+    ],
+    "border_fort": [
+     "border fort"
+    ],
+    "pilgrims": [
+     "pilgrims"
+    ],
+    "silk_road": [
+     "silk road"
+    ],
+    "ferrymen": [
+     "ferrymen"
+    ],
+    "old_king": [
+     "old king"
+    ],
+    "the_war": [
+     "the war"
+    ],
+    "mercenaries": [
+     "mercenaries"
+    ],
+    "weavers": [
+     "weavers"
+    ],
+    "scribes": [
+     "scribes"
+    ],
+    "alchemists": [
+     "alchemists"
+    ],
+    "the_moor": [
+     "the moor"
+    ],
+    "witch_of_the_fen": [
+     "witch of the fen"
+    ],
+    "hunters_lodge": [
+     "hunters lodge"
+    ],
+    "the_lottery": [
+     "the lottery"
+    ],
+    "the_famine": [
+     "the famine"
+    ],
+    "dragon_bones": [
+     "dragon bones"
+    ],
+    "sky_temple": [
+     "sky temple"
+    ],
+    "undercity": [
+     "undercity"
+    ],
+    "bell_tower": [
+     "bell tower"
+    ],
+    "the_harvest": [
+     "the harvest"
+    ],
+    "tax_collectors": [
+     "tax collectors"
+    ],
+    "the_duel": [
+     "the duel"
+    ],
+    "lost_heir": [
+     "lost heir"
+    ],
+    "smugglers": [
+     "smugglers"
+    ],
+    "beekeepers": [
+     "beekeepers"
+    ],
+    "the_comet": [
+     "the comet"
+    ],
+    "stonecutters": [
+     "stonecutters"
+    ],
+    "the_mint": [
+     "the mint"
+    ],
+    "river_spirits": [
+     "river spirits"
+    ],
+    "gravediggers": [
+     "gravediggers"
+    ],
+    "the_fair": [
+     "the fair"
+    ],
+    "shipwrights": [
+     "shipwrights"
+    ],
+    "the_prophecy": [
+     "the prophecy"
+    ],
+    "brewers": [
+     "brewers"
+    ],
+    "the_census": [
+     "the census"
+    ],
+    "highwaymen": [
+     "highwaymen"
+    ],
+    "the_eclipse": [
+     "the eclipse"
+    ],
+    "falconers": [
+     "falconers"
+    ],
+    "the_quarantine": [
+     "the quarantine"
+    ],
+    "coal_barons": [
+     "coal barons"
+    ],
+    "the_treaty": [
+     "the treaty"
+    ],
+    "dyers": [
+     "dyers"
+    ],
+    "the_old_road": [
+     "the old road"
+    ],
+    "mapmakers": [
+     "mapmakers"
+    ],
+    "the_siege": [
+     "the siege"
+    ],
+    "chandlers": [
+     "chandlers"
+    ],
+    "the_drought": [
+     "the drought"
+    ],
+    "bards": [
+     "bards"
+    ],
+    "the_exile": [
+     "the exile"
+    ],
+    "rope_makers": [
+     "rope makers"
+    ],
+    "the_uprising": [
+     "the uprising"
+    ],
+    "fishwives": [
+     "fishwives"
+    ],
+    "the_great_fire": [
+     "the great fire"
+    ],
+    "cartographers": [
+     "cartographers"
+    ],
+    "the_ghost_ship": [
+     "the ghost ship"
+    ],
+    "minstrels": [
+     "minstrels"
+    ],
+    "the_blood_moon": [
+     "the blood moon"
+    ],
+    "tinkers": [
+     "tinkers"
+    ],
+    "the_white_tower": [
+     "the white tower"
+    ],
+    "cobblers": [
+     "cobblers"
+    ],
+    "the_long_winter": [
+     "the long winter"
+    ],
+    "jesters": [
+     "jesters"
+    ],
+    "the_sunken_city": [
+     "the sunken city"
+    ],
+    "farriers": [
+     "farriers"
+    ],
+    "the_iron_crown": [
+     "the iron crown"
+    ],
+    "potters": [
+     "potters"
+    ],
+    "ashen_order": [
+     "ashen order"
+    ],
+    "gilded_order": [
+     "gilded order"
+    ],
+    "silent_order": [
+     "silent order"
+    ],
+    "iron_order": [
+     "iron order"
+    ],
+    "crimson_order": [
+     "crimson order"
+    ],
+    "hollow_order": [
+     "hollow order"
+    ],
+    "verdant_order": [
+     "verdant order"
+    ],
+    "pale_order": [
+     "pale order"
+    ],
+    "thorned_order": [
+     "thorned order"
+    ],
+    "sunken_order": [
+     "sunken order"
+    ],
+    "golden_order": [
+     "golden order"
+    ],
+    "grey_order": [
+     "grey order"
+    ],
+    "howling_order": [
+     "howling order"
+    ],
+    "bright_order": [
+     "bright order"
+    ],
+    "shrouded_order": [
+     "shrouded order"
+    ],
+    "wandering_order": [
+     "wandering order"
+    ],
+    "starlit_order": [
+     "starlit order"
+    ],
+    "broken_order": [
+     "broken order"
+    ],
+    "hidden_order": [
+     "hidden order"
+    ],
+    "burning_order": [
+     "burning order"
+    ],
+    "ashen_covenant": [
+     "ashen covenant"
+    ],
+    "gilded_covenant": [
+     "gilded covenant"
+    ],
+    "silent_covenant": [
+     "silent covenant"
+    ],
+    "iron_covenant": [
+     "iron covenant"
+    ],
+    "crimson_covenant": [
+     "crimson covenant"
+    ],
+    "hollow_covenant": [
+     "hollow covenant"
+    ],
+    "verdant_covenant": [
+     "verdant covenant"
+    ],
+    "pale_covenant": [
+     "pale covenant"
+    ],
+    "thorned_covenant": [
+     "thorned covenant"
+    ],
+    "sunken_covenant": [
+     "sunken covenant"
+    ],
+    "golden_covenant": [
+     "golden covenant"
+    ],
+    "grey_covenant": [
+     "grey covenant"
+    ],
+    "howling_covenant": [
+     "howling covenant"
+    ],
+    "bright_covenant": [
+     "bright covenant"
+    ],
+    "shrouded_covenant": [
+     "shrouded covenant"
+    ],
+    "wandering_covenant": [
+     "wandering covenant"
+    ],
+    "starlit_covenant": [
+     "starlit covenant"
+    ],
+    "broken_covenant": [
+     "broken covenant"
+    ],
+    "hidden_covenant": [
+     "hidden covenant"
+    ],
+    "burning_covenant": [
+     "burning covenant"
+    ],
+    "ashen_circle": [
+     "ashen circle"
+    ],
+    "gilded_circle": [
+     "gilded circle"
+    ],
+    "silent_circle": [
+     "silent circle"
+    ],
+    "iron_circle": [
+     "iron circle"
+    ],
+    "crimson_circle": [
+     "crimson circle"
+    ],
+    "hollow_circle": [
+     "hollow circle"
+    ],
+    "verdant_circle": [
+     "verdant circle"
+    ],
+    "pale_circle": [
+     "pale circle"
+    ],
+    "thorned_circle": [
+     "thorned circle"
+    ],
+    "sunken_circle": [
+     "sunken circle"
+    ],
+    "golden_circle": [
+     "golden circle"
+    ],
+    "grey_circle": [
+     "grey circle"
+    ],
+    "howling_circle": [
+     "howling circle"
+    ],
+    "bright_circle": [
+     "bright circle"
+    ],
+    "shrouded_circle": [
+     "shrouded circle"
+    ],
+    "wandering_circle": [
+     "wandering circle"
+    ],
+    "starlit_circle": [
+     "starlit circle"
+    ],
+    "broken_circle": [
+     "broken circle"
+    ],
+    "hidden_circle": [
+     "hidden circle"
+    ],
+    "burning_circle": [
+     "burning circle"
+    ]
+   },
+   "items": {
+    "coins": [
+     "coin",
+     "coins",
+     "gold"
+    ],
+    "rope_coil": [
+     "rope"
+    ],
+    "key": [
+     "key"
+    ],
+    "torch": [
+     "torch"
+    ],
+    "bread": [
+     "bread",
+     "loaf"
+    ],
+    "letter": [
+     "letter",
+     "note"
+    ],
+    "knife": [
+     "knife",
+     "dagger"
+    ],
+    "ale": [
+     "ale",
+     "beer"
+    ],
+    "ring": [
+     "ring"
+    ],
+    "cloak": [
+     "cloak"
+    ],
+    "chalk": [
+     "chalk"
+    ],
+    "trowel": [
+     "trowel"
+    ],
+    "lockpick": [
+     "lockpick"
+    ],
+    "herbs": [
+     "herbs"
+    ],
+    "salt": [
+     "salt"
+    ],
+    "bandage": [
+     "bandage"
+    ],
+    "flute": [
+     "flute"
+    ],
+    "dice": [
+     "dice"
+    ],
+    "whetstone": [
+     "whetstone"
+    ],
+    "quill": [
+     "quill"
+    ]
+   },
+   "axes": [
+    "honesty",
+    "kindness",
+    "respect",
+    "lawfulness",
+    "piety",
+    "courage",
+    "generosity",
+    "loyalty",
+    "humility",
+    "patience",
+    "mercy",
+    "pride",
+    "greed",
+    "faith",
+    "cunning"
+   ]
+  },
+  "6": {
+   "topic_links": {
+    "ashen_order": {
+     "allied with": "iron_order",
+     "rival of": "hollow_order",
+     "seen at": "iron_league"
+    },
+    "gilded_order": {
+     "allied with": "golden_order",
+     "rival of": "starlit_order",
+     "seen at": "salt_traders"
+    },
+    "silent_order": {
+     "allied with": "broken_order",
+     "rival of": "pale_covenant",
+     "seen at": "river_folk"
+    },
+    "iron_order": {
+     "allied with": "crimson_covenant",
+     "rival of": "hidden_covenant",
+     "seen at": "crown"
+    },
+    "crimson_order": {
+     "allied with": "grey_covenant",
+     "rival of": "sunken_circle",
+     "seen at": "temple_of_dawn"
+    },
+    "hollow_order": {
+     "allied with": "hidden_covenant",
+     "rival of": "ashen_company",
+     "seen at": "night_market"
+    },
+    "verdant_order": {
+     "allied with": "hollow_circle",
+     "rival of": "grey_company",
+     "seen at": "old_quarry"
+    },
+    "pale_order": {
+     "allied with": "howling_circle",
+     "rival of": "silent_brotherhood",
+     "seen at": "harbour"
+    },
+    "thorned_order": {
+     "allied with": "burning_circle",
+     "rival of": "bright_brotherhood",
+     "seen at": "watch"
+    },
+    "sunken_order": {
+     "allied with": "verdant_company",
+     "rival of": "crimson_sisterhood",
+     "seen at": "thieves_cant"
+    },
+    "golden_order": {
+     "allied with": "bright_company",
+     "rival of": "wandering_sisterhood",
+     "seen at": "plague_years"
+    },
+    "grey_order": {
+     "allied with": "ashen_brotherhood",
+     "rival of": "verdant_lodge",
+     "seen at": "northern_clans"
+    },
+    "howling_order": {
+     "allied with": "pale_brotherhood",
+     "rival of": "broken_lodge",
+     "seen at": "copper_mine"
+    },
+    "bright_order": {
+     "allied with": "shrouded_brotherhood",
+     "rival of": "thorned_pact",
+     "seen at": "bridge_toll"
+    },
+    "shrouded_order": {
+     "allied with": "gilded_sisterhood",
+     "rival of": "burning_pact",
+     "seen at": "lighthouse"
+    },
+    "wandering_order": {
+     "allied with": "thorned_sisterhood",
+     "rival of": "golden_court",
+     "seen at": "orphanage"
+    },
+    "starlit_order": {
+     "allied with": "wandering_sisterhood",
+     "rival of": "gilded_guard",
+     "seen at": "the_flood"
+    },
+    "broken_order": {
+     "allied with": "silent_lodge",
+     "rival of": "howling_guard",
+     "seen at": "wizards_tower"
+    },
+    "hidden_order": {
+     "allied with": "sunken_lodge",
+     "rival of": "iron_order",
+     "seen at": "tannery"
+    },
+    "burning_order": {
+     "allied with": "starlit_lodge",
+     "rival of": "shrouded_order",
+     "seen at": "glassblowers"
+    },
+    "ashen_covenant": {
+     "allied with": "iron_pact",
+     "rival of": "hollow_covenant",
+     "seen at": "border_fort"
+    },
+    "gilded_covenant": {
+     "allied with": "golden_pact",
+     "rival of": "starlit_covenant",
+     "seen at": "pilgrims"
+    },
+    "silent_covenant": {
+     "allied with": "broken_pact",
+     "rival of": "pale_circle",
+     "seen at": "silk_road"
+    },
+    "iron_covenant": {
+     "allied with": "crimson_court",
+     "rival of": "hidden_circle",
+     "seen at": "ferrymen"
+    },
+    "crimson_covenant": {
+     "allied with": "grey_court",
+     "rival of": "sunken_company",
+     "seen at": "old_king"
+    },
+    "hollow_covenant": {
+     "allied with": "hidden_court",
+     "rival of": "ashen_brotherhood",
+     "seen at": "the_war"
+    },
+    "verdant_covenant": {
+     "allied with": "hollow_guard",
+     "rival of": "grey_brotherhood",
+     "seen at": "mercenaries"
+    },
+    "pale_covenant": {
+     "allied with": "howling_guard",
+     "rival of": "silent_sisterhood",
+     "seen at": "weavers"
+    },
+    "thorned_covenant": {
+     "allied with": "burning_guard",
+     "rival of": "bright_sisterhood",
+     "seen at": "scribes"
+    },
+    "sunken_covenant": {
+     "allied with": "verdant_order",
+     "rival of": "crimson_lodge",
+     "seen at": "alchemists"
+    },
+    "golden_covenant": {
+     "allied with": "bright_order",
+     "rival of": "wandering_lodge",
+     "seen at": "the_moor"
+    },
+    "grey_covenant": {
+     "allied with": "ashen_covenant",
+     "rival of": "verdant_pact",
+     "seen at": "witch_of_the_fen"
+    },
+    "howling_covenant": {
+     "allied with": "pale_covenant",
+     "rival of": "broken_pact",
+     "seen at": "hunters_lodge"
+    },
+    "bright_covenant": {
+     "allied with": "shrouded_covenant",
+     "rival of": "thorned_court",
+     "seen at": "the_lottery"
+    },
+    "shrouded_covenant": {
+     "allied with": "gilded_circle",
+     "rival of": "burning_court",
+     "seen at": "the_famine"
+    },
+    "wandering_covenant": {
+     "allied with": "thorned_circle",
+     "rival of": "golden_guard",
+     "seen at": "dragon_bones"
+    },
+    "starlit_covenant": {
+     "allied with": "wandering_circle",
+     "rival of": "gilded_order",
+     "seen at": "sky_temple"
+    },
+    "broken_covenant": {
+     "allied with": "silent_company",
+     "rival of": "howling_order",
+     "seen at": "undercity"
+    },
+    "hidden_covenant": {
+     "allied with": "sunken_company",
+     "rival of": "iron_covenant",
+     "seen at": "bell_tower"
+    },
+    "burning_covenant": {
+     "allied with": "starlit_company",
+     "rival of": "shrouded_covenant",
+     "seen at": "the_harvest"
+    },
+    "ashen_circle": {
+     "allied with": "iron_brotherhood",
+     "rival of": "hollow_circle",
+     "seen at": "tax_collectors"
+    },
+    "gilded_circle": {
+     "allied with": "golden_brotherhood",
+     "rival of": "starlit_circle",
+     "seen at": "the_duel"
+    },
+    "silent_circle": {
+     "allied with": "broken_brotherhood",
+     "rival of": "pale_company",
+     "seen at": "lost_heir"
+    },
+    "iron_circle": {
+     "allied with": "crimson_sisterhood",
+     "rival of": "hidden_company",
+     "seen at": "smugglers"
+    },
+    "crimson_circle": {
+     "allied with": "grey_sisterhood",
+     "rival of": "sunken_brotherhood",
+     "seen at": "beekeepers"
+    },
+    "hollow_circle": {
+     "allied with": "hidden_sisterhood",
+     "rival of": "ashen_sisterhood",
+     "seen at": "the_comet"
+    },
+    "verdant_circle": {
+     "allied with": "hollow_lodge",
+     "rival of": "grey_sisterhood",
+     "seen at": "stonecutters"
+    },
+    "pale_circle": {
+     "allied with": "howling_lodge",
+     "rival of": "silent_lodge",
+     "seen at": "the_mint"
+    },
+    "thorned_circle": {
+     "allied with": "burning_lodge",
+     "rival of": "bright_lodge",
+     "seen at": "river_spirits"
+    },
+    "sunken_circle": {
+     "allied with": "verdant_pact",
+     "rival of": "crimson_pact",
+     "seen at": "gravediggers"
+    },
+    "golden_circle": {
+     "allied with": "bright_pact",
+     "rival of": "wandering_pact",
+     "seen at": "the_fair"
+    },
+    "grey_circle": {
+     "allied with": "ashen_court",
+     "rival of": "verdant_court",
+     "seen at": "shipwrights"
+    },
+    "howling_circle": {
+     "allied with": "pale_court",
+     "rival of": "broken_court",
+     "seen at": "the_prophecy"
+    },
+    "bright_circle": {
+     "allied with": "shrouded_court",
+     "rival of": "thorned_guard",
+     "seen at": "brewers"
+    },
+    "shrouded_circle": {
+     "allied with": "gilded_guard",
+     "rival of": "burning_guard",
+     "seen at": "the_census"
+    },
+    "wandering_circle": {
+     "allied with": "thorned_guard",
+     "rival of": "golden_order",
+     "seen at": "highwaymen"
+    },
+    "starlit_circle": {
+     "allied with": "wandering_guard",
+     "rival of": "gilded_covenant",
+     "seen at": "the_eclipse"
+    },
+    "broken_circle": {
+     "allied with": "silent_order",
+     "rival of": "howling_covenant",
+     "seen at": "falconers"
+    },
+    "hidden_circle": {
+     "allied with": "sunken_order",
+     "rival of": "iron_circle",
+     "seen at": "the_quarantine"
+    },
+    "burning_circle": {
+     "allied with": "starlit_order",
+     "rival of": "shrouded_circle",
+     "seen at": "coal_barons"
+    },
+    "ashen_company": {
+     "allied with": "iron_covenant",
+     "rival of": "hollow_company",
+     "seen at": "the_treaty"
+    },
+    "gilded_company": {
+     "allied with": "golden_covenant",
+     "rival of": "starlit_company",
+     "seen at": "dyers"
+    },
+    "silent_company": {
+     "allied with": "broken_covenant",
+     "rival of": "pale_brotherhood",
+     "seen at": "the_old_road"
+    },
+    "iron_company": {
+     "allied with": "crimson_circle",
+     "rival of": "hidden_brotherhood",
+     "seen at": "mapmakers"
+    },
+    "crimson_company": {
+     "allied with": "grey_circle",
+     "rival of": "sunken_sisterhood",
+     "seen at": "the_siege"
+    },
+    "hollow_company": {
+     "allied with": "hidden_circle",
+     "rival of": "ashen_lodge",
+     "seen at": "chandlers"
+    },
+    "verdant_company": {
+     "allied with": "hollow_company",
+     "rival of": "grey_lodge",
+     "seen at": "the_drought"
+    },
+    "pale_company": {
+     "allied with": "howling_company",
+     "rival of": "silent_pact",
+     "seen at": "bards"
+    },
+    "thorned_company": {
+     "allied with": "burning_company",
+     "rival of": "bright_pact",
+     "seen at": "the_exile"
+    },
+    "sunken_company": {
+     "allied with": "verdant_brotherhood",
+     "rival of": "crimson_court",
+     "seen at": "rope_makers"
+    },
+    "golden_company": {
+     "allied with": "bright_brotherhood",
+     "rival of": "wandering_court",
+     "seen at": "the_uprising"
+    },
+    "grey_company": {
+     "allied with": "ashen_sisterhood",
+     "rival of": "verdant_guard",
+     "seen at": "fishwives"
+    },
+    "howling_company": {
+     "allied with": "pale_sisterhood",
+     "rival of": "broken_guard",
+     "seen at": "the_great_fire"
+    },
+    "bright_company": {
+     "allied with": "shrouded_sisterhood",
+     "rival of": "thorned_order",
+     "seen at": "cartographers"
+    },
+    "shrouded_company": {
+     "allied with": "gilded_lodge",
+     "rival of": "burning_order",
+     "seen at": "the_ghost_ship"
+    },
+    "wandering_company": {
+     "allied with": "thorned_lodge",
+     "rival of": "golden_covenant",
+     "seen at": "minstrels"
+    },
+    "starlit_company": {
+     "allied with": "wandering_lodge",
+     "rival of": "gilded_circle",
+     "seen at": "the_blood_moon"
+    },
+    "broken_company": {
+     "allied with": "silent_pact",
+     "rival of": "howling_circle",
+     "seen at": "tinkers"
+    },
+    "hidden_company": {
+     "allied with": "sunken_pact",
+     "rival of": "iron_company",
+     "seen at": "the_white_tower"
+    },
+    "burning_company": {
+     "allied with": "starlit_pact",
+     "rival of": "shrouded_company",
+     "seen at": "cobblers"
+    },
+    "ashen_brotherhood": {
+     "allied with": "iron_court",
+     "rival of": "hollow_brotherhood",
+     "seen at": "the_long_winter"
+    },
+    "gilded_brotherhood": {
+     "allied with": "golden_court",
+     "rival of": "starlit_brotherhood",
+     "seen at": "jesters"
+    },
+    "silent_brotherhood": {
+     "allied with": "broken_court",
+     "rival of": "pale_sisterhood",
+     "seen at": "the_sunken_city"
+    },
+    "iron_brotherhood": {
+     "allied with": "crimson_guard",
+     "rival of": "hidden_sisterhood",
+     "seen at": "farriers"
+    },
+    "crimson_brotherhood": {
+     "allied with": "grey_guard",
+     "rival of": "sunken_lodge",
+     "seen at": "the_iron_crown"
+    },
+    "hollow_brotherhood": {
+     "allied with": "hidden_guard",
+     "rival of": "ashen_pact",
+     "seen at": "potters"
+    },
+    "verdant_brotherhood": {
+     "allied with": "hollow_order",
+     "rival of": "grey_pact",
+     "seen at": "iron_league"
+    },
+    "pale_brotherhood": {
+     "allied with": "howling_order",
+     "rival of": "silent_court",
+     "seen at": "salt_traders"
+    },
+    "thorned_brotherhood": {
+     "allied with": "burning_order",
+     "rival of": "bright_court",
+     "seen at": "river_folk"
+    },
+    "sunken_brotherhood": {
+     "allied with": "verdant_covenant",
+     "rival of": "crimson_guard",
+     "seen at": "crown"
+    },
+    "golden_brotherhood": {
+     "allied with": "bright_covenant",
+     "rival of": "wandering_guard",
+     "seen at": "temple_of_dawn"
+    },
+    "grey_brotherhood": {
+     "allied with": "ashen_circle",
+     "rival of": "verdant_order",
+     "seen at": "night_market"
+    },
+    "howling_brotherhood": {
+     "allied with": "pale_circle",
+     "rival of": "broken_order",
+     "seen at": "old_quarry"
+    },
+    "bright_brotherhood": {
+     "allied with": "shrouded_circle",
+     "rival of": "thorned_covenant",
+     "seen at": "harbour"
+    },
+    "shrouded_brotherhood": {
+     "allied with": "gilded_company",
+     "rival of": "burning_covenant",
+     "seen at": "watch"
+    },
+    "wandering_brotherhood": {
+     "allied with": "thorned_company",
+     "rival of": "golden_circle",
+     "seen at": "thieves_cant"
+    },
+    "starlit_brotherhood": {
+     "allied with": "wandering_company",
+     "rival of": "gilded_company",
+     "seen at": "plague_years"
+    },
+    "broken_brotherhood": {
+     "allied with": "silent_brotherhood",
+     "rival of": "howling_company",
+     "seen at": "northern_clans"
+    },
+    "hidden_brotherhood": {
+     "allied with": "sunken_brotherhood",
+     "rival of": "iron_brotherhood",
+     "seen at": "copper_mine"
+    },
+    "burning_brotherhood": {
+     "allied with": "starlit_brotherhood",
+     "rival of": "shrouded_brotherhood",
+     "seen at": "bridge_toll"
+    },
+    "ashen_sisterhood": {
+     "allied with": "iron_sisterhood",
+     "rival of": "hollow_sisterhood",
+     "seen at": "lighthouse"
+    },
+    "gilded_sisterhood": {
+     "allied with": "golden_sisterhood",
+     "rival of": "starlit_sisterhood",
+     "seen at": "orphanage"
+    },
+    "silent_sisterhood": {
+     "allied with": "broken_sisterhood",
+     "rival of": "pale_lodge",
+     "seen at": "the_flood"
+    },
+    "iron_sisterhood": {
+     "allied with": "crimson_lodge",
+     "rival of": "hidden_lodge",
+     "seen at": "wizards_tower"
+    },
+    "crimson_sisterhood": {
+     "allied with": "grey_lodge",
+     "rival of": "sunken_pact",
+     "seen at": "tannery"
+    },
+    "hollow_sisterhood": {
+     "allied with": "hidden_lodge",
+     "rival of": "ashen_court",
+     "seen at": "glassblowers"
+    },
+    "verdant_sisterhood": {
+     "allied with": "hollow_pact",
+     "rival of": "grey_court",
+     "seen at": "border_fort"
+    },
+    "pale_sisterhood": {
+     "allied with": "howling_pact",
+     "rival of": "silent_guard",
+     "seen at": "pilgrims"
+    },
+    "thorned_sisterhood": {
+     "allied with": "burning_pact",
+     "rival of": "bright_guard",
+     "seen at": "silk_road"
+    },
+    "sunken_sisterhood": {
+     "allied with": "verdant_court",
+     "rival of": "crimson_order",
+     "seen at": "ferrymen"
+    },
+    "golden_sisterhood": {
+     "allied with": "bright_court",
+     "rival of": "wandering_order",
+     "seen at": "old_king"
+    },
+    "grey_sisterhood": {
+     "allied with": "ashen_guard",
+     "rival of": "verdant_covenant",
+     "seen at": "the_war"
+    },
+    "howling_sisterhood": {
+     "allied with": "pale_guard",
+     "rival of": "broken_covenant",
+     "seen at": "mercenaries"
+    },
+    "bright_sisterhood": {
+     "allied with": "shrouded_guard",
+     "rival of": "thorned_circle",
+     "seen at": "weavers"
+    },
+    "shrouded_sisterhood": {
+     "allied with": "gilded_order",
+     "rival of": "burning_circle",
+     "seen at": "scribes"
+    },
+    "wandering_sisterhood": {
+     "allied with": "thorned_order",
+     "rival of": "golden_company",
+     "seen at": "alchemists"
+    },
+    "starlit_sisterhood": {
+     "allied with": "wandering_order",
+     "rival of": "gilded_brotherhood",
+     "seen at": "the_moor"
+    },
+    "broken_sisterhood": {
+     "allied with": "silent_covenant",
+     "rival of": "howling_brotherhood",
+     "seen at": "witch_of_the_fen"
+    },
+    "hidden_sisterhood": {
+     "allied with": "sunken_covenant",
+     "rival of": "iron_sisterhood",
+     "seen at": "hunters_lodge"
+    },
+    "burning_sisterhood": {
+     "allied with": "starlit_covenant",
+     "rival of": "shrouded_sisterhood",
+     "seen at": "the_lottery"
+    },
+    "ashen_lodge": {
+     "allied with": "iron_circle",
+     "rival of": "hollow_lodge",
+     "seen at": "the_famine"
+    },
+    "gilded_lodge": {
+     "allied with": "golden_circle",
+     "rival of": "starlit_lodge",
+     "seen at": "dragon_bones"
+    },
+    "silent_lodge": {
+     "allied with": "broken_circle",
+     "rival of": "pale_pact",
+     "seen at": "sky_temple"
+    },
+    "iron_lodge": {
+     "allied with": "crimson_company",
+     "rival of": "hidden_pact",
+     "seen at": "undercity"
+    },
+    "crimson_lodge": {
+     "allied with": "grey_company",
+     "rival of": "sunken_court",
+     "seen at": "bell_tower"
+    },
+    "hollow_lodge": {
+     "allied with": "hidden_company",
+     "rival of": "ashen_guard",
+     "seen at": "the_harvest"
+    },
+    "verdant_lodge": {
+     "allied with": "hollow_brotherhood",
+     "rival of": "grey_guard",
+     "seen at": "tax_collectors"
+    },
+    "pale_lodge": {
+     "allied with": "howling_brotherhood",
+     "rival of": "silent_order",
+     "seen at": "the_duel"
+    },
+    "thorned_lodge": {
+     "allied with": "burning_brotherhood",
+     "rival of": "bright_order",
+     "seen at": "lost_heir"
+    },
+    "sunken_lodge": {
+     "allied with": "verdant_sisterhood",
+     "rival of": "crimson_covenant",
+     "seen at": "smugglers"
+    },
+    "golden_lodge": {
+     "allied with": "bright_sisterhood",
+     "rival of": "wandering_covenant",
+     "seen at": "beekeepers"
+    },
+    "grey_lodge": {
+     "allied with": "ashen_lodge",
+     "rival of": "verdant_circle",
+     "seen at": "the_comet"
+    },
+    "howling_lodge": {
+     "allied with": "pale_lodge",
+     "rival of": "broken_circle",
+     "seen at": "stonecutters"
+    },
+    "bright_lodge": {
+     "allied with": "shrouded_lodge",
+     "rival of": "thorned_company",
+     "seen at": "the_mint"
+    },
+    "shrouded_lodge": {
+     "allied with": "gilded_pact",
+     "rival of": "burning_company",
+     "seen at": "river_spirits"
+    },
+    "wandering_lodge": {
+     "allied with": "thorned_pact",
+     "rival of": "golden_brotherhood",
+     "seen at": "gravediggers"
+    },
+    "starlit_lodge": {
+     "allied with": "wandering_pact",
+     "rival of": "gilded_sisterhood",
+     "seen at": "the_fair"
+    },
+    "broken_lodge": {
+     "allied with": "silent_court",
+     "rival of": "howling_sisterhood",
+     "seen at": "shipwrights"
+    },
+    "hidden_lodge": {
+     "allied with": "sunken_court",
+     "rival of": "iron_lodge",
+     "seen at": "the_prophecy"
+    },
+    "burning_lodge": {
+     "allied with": "starlit_court",
+     "rival of": "shrouded_lodge",
+     "seen at": "brewers"
+    },
+    "ashen_pact": {
+     "allied with": "iron_guard",
+     "rival of": "hollow_pact",
+     "seen at": "the_census"
+    },
+    "gilded_pact": {
+     "allied with": "golden_guard",
+     "rival of": "starlit_pact",
+     "seen at": "highwaymen"
+    },
+    "silent_pact": {
+     "allied with": "broken_guard",
+     "rival of": "pale_court",
+     "seen at": "the_eclipse"
+    },
+    "iron_pact": {
+     "allied with": "crimson_order",
+     "rival of": "hidden_court",
+     "seen at": "falconers"
+    },
+    "crimson_pact": {
+     "allied with": "grey_order",
+     "rival of": "sunken_guard",
+     "seen at": "the_quarantine"
+    },
+    "hollow_pact": {
+     "allied with": "hidden_order",
+     "rival of": "ashen_order",
+     "seen at": "coal_barons"
+    },
+    "verdant_pact": {
+     "allied with": "hollow_covenant",
+     "rival of": "grey_order",
+     "seen at": "the_treaty"
+    },
+    "pale_pact": {
+     "allied with": "howling_covenant",
+     "rival of": "silent_covenant",
+     "seen at": "dyers"
+    },
+    "thorned_pact": {
+     "allied with": "burning_covenant",
+     "rival of": "bright_covenant",
+     "seen at": "the_old_road"
+    },
+    "sunken_pact": {
+     "allied with": "verdant_circle",
+     "rival of": "crimson_circle",
+     "seen at": "mapmakers"
+    },
+    "golden_pact": {
+     "allied with": "bright_circle",
+     "rival of": "wandering_circle",
+     "seen at": "the_siege"
+    },
+    "grey_pact": {
+     "allied with": "ashen_company",
+     "rival of": "verdant_company",
+     "seen at": "chandlers"
+    },
+    "howling_pact": {
+     "allied with": "pale_company",
+     "rival of": "broken_company",
+     "seen at": "the_drought"
+    },
+    "bright_pact": {
+     "allied with": "shrouded_company",
+     "rival of": "thorned_brotherhood",
+     "seen at": "bards"
+    },
+    "shrouded_pact": {
+     "allied with": "gilded_brotherhood",
+     "rival of": "burning_brotherhood",
+     "seen at": "the_exile"
+    },
+    "wandering_pact": {
+     "allied with": "thorned_brotherhood",
+     "rival of": "golden_sisterhood",
+     "seen at": "rope_makers"
+    },
+    "starlit_pact": {
+     "allied with": "wandering_brotherhood",
+     "rival of": "gilded_lodge",
+     "seen at": "the_uprising"
+    },
+    "broken_pact": {
+     "allied with": "silent_sisterhood",
+     "rival of": "howling_lodge",
+     "seen at": "fishwives"
+    },
+    "hidden_pact": {
+     "allied with": "sunken_sisterhood",
+     "rival of": "iron_pact",
+     "seen at": "the_great_fire"
+    },
+    "burning_pact": {
+     "allied with": "starlit_sisterhood",
+     "rival of": "shrouded_pact",
+     "seen at": "cartographers"
+    },
+    "ashen_court": {
+     "allied with": "iron_lodge",
+     "rival of": "hollow_court",
+     "seen at": "the_ghost_ship"
+    },
+    "gilded_court": {
+     "allied with": "golden_lodge",
+     "rival of": "starlit_court",
+     "seen at": "minstrels"
+    },
+    "silent_court": {
+     "allied with": "broken_lodge",
+     "rival of": "pale_guard",
+     "seen at": "the_blood_moon"
+    },
+    "iron_court": {
+     "allied with": "crimson_pact",
+     "rival of": "hidden_guard",
+     "seen at": "tinkers"
+    },
+    "crimson_court": {
+     "allied with": "grey_pact",
+     "rival of": "sunken_order",
+     "seen at": "the_white_tower"
+    },
+    "hollow_court": {
+     "allied with": "hidden_pact",
+     "rival of": "ashen_covenant",
+     "seen at": "cobblers"
+    },
+    "verdant_court": {
+     "allied with": "hollow_court",
+     "rival of": "grey_covenant",
+     "seen at": "the_long_winter"
+    },
+    "pale_court": {
+     "allied with": "howling_court",
+     "rival of": "silent_circle",
+     "seen at": "jesters"
+    },
+    "thorned_court": {
+     "allied with": "burning_court",
+     "rival of": "bright_circle",
+     "seen at": "the_sunken_city"
+    },
+    "sunken_court": {
+     "allied with": "verdant_guard",
+     "rival of": "crimson_company",
+     "seen at": "farriers"
+    },
+    "golden_court": {
+     "allied with": "bright_guard",
+     "rival of": "wandering_company",
+     "seen at": "the_iron_crown"
+    },
+    "grey_court": {
+     "allied with": "ashen_order",
+     "rival of": "verdant_brotherhood",
+     "seen at": "potters"
+    },
+    "howling_court": {
+     "allied with": "pale_order",
+     "rival of": "broken_brotherhood",
+     "seen at": "iron_league"
+    },
+    "bright_court": {
+     "allied with": "shrouded_order",
+     "rival of": "thorned_sisterhood",
+     "seen at": "salt_traders"
+    },
+    "shrouded_court": {
+     "allied with": "gilded_covenant",
+     "rival of": "burning_sisterhood",
+     "seen at": "river_folk"
+    },
+    "wandering_court": {
+     "allied with": "thorned_covenant",
+     "rival of": "golden_lodge",
+     "seen at": "crown"
+    },
+    "starlit_court": {
+     "allied with": "wandering_covenant",
+     "rival of": "gilded_pact",
+     "seen at": "temple_of_dawn"
+    },
+    "broken_court": {
+     "allied with": "silent_circle",
+     "rival of": "howling_pact",
+     "seen at": "night_market"
+    },
+    "hidden_court": {
+     "allied with": "sunken_circle",
+     "rival of": "iron_court",
+     "seen at": "old_quarry"
+    },
+    "burning_court": {
+     "allied with": "starlit_circle",
+     "rival of": "shrouded_court",
+     "seen at": "harbour"
+    },
+    "ashen_guard": {
+     "allied with": "iron_company",
+     "rival of": "hollow_guard",
+     "seen at": "watch"
+    },
+    "gilded_guard": {
+     "allied with": "golden_company",
+     "rival of": "starlit_guard",
+     "seen at": "thieves_cant"
+    },
+    "silent_guard": {
+     "allied with": "broken_company",
+     "rival of": "pale_order",
+     "seen at": "plague_years"
+    },
+    "iron_guard": {
+     "allied with": "crimson_brotherhood",
+     "rival of": "hidden_order",
+     "seen at": "northern_clans"
+    },
+    "crimson_guard": {
+     "allied with": "grey_brotherhood",
+     "rival of": "sunken_covenant",
+     "seen at": "copper_mine"
+    },
+    "hollow_guard": {
+     "allied with": "hidden_brotherhood",
+     "rival of": "ashen_circle",
+     "seen at": "bridge_toll"
+    },
+    "verdant_guard": {
+     "allied with": "hollow_sisterhood",
+     "rival of": "grey_circle",
+     "seen at": "lighthouse"
+    },
+    "pale_guard": {
+     "allied with": "howling_sisterhood",
+     "rival of": "silent_company",
+     "seen at": "orphanage"
+    },
+    "thorned_guard": {
+     "allied with": "burning_sisterhood",
+     "rival of": "bright_company",
+     "seen at": "the_flood"
+    },
+    "sunken_guard": {
+     "allied with": "verdant_lodge",
+     "rival of": "crimson_brotherhood",
+     "seen at": "wizards_tower"
+    },
+    "golden_guard": {
+     "allied with": "bright_lodge",
+     "rival of": "wandering_brotherhood",
+     "seen at": "tannery"
+    },
+    "grey_guard": {
+     "allied with": "ashen_pact",
+     "rival of": "verdant_sisterhood",
+     "seen at": "glassblowers"
+    },
+    "howling_guard": {
+     "allied with": "pale_pact",
+     "rival of": "broken_sisterhood",
+     "seen at": "border_fort"
+    },
+    "bright_guard": {
+     "allied with": "shrouded_pact",
+     "rival of": "thorned_lodge",
+     "seen at": "pilgrims"
+    },
+    "shrouded_guard": {
+     "allied with": "gilded_court",
+     "rival of": "burning_lodge",
+     "seen at": "silk_road"
+    },
+    "wandering_guard": {
+     "allied with": "thorned_court",
+     "rival of": "golden_pact",
+     "seen at": "ferrymen"
+    },
+    "starlit_guard": {
+     "allied with": "wandering_court",
+     "rival of": "gilded_court",
+     "seen at": "old_king"
+    },
+    "broken_guard": {
+     "allied with": "silent_guard",
+     "rival of": "howling_court",
+     "seen at": "the_war"
+    },
+    "hidden_guard": {
+     "allied with": "sunken_guard",
+     "rival of": "iron_guard",
+     "seen at": "mercenaries"
+    },
+    "burning_guard": {
+     "allied with": "starlit_guard",
+     "rival of": "shrouded_guard",
+     "seen at": "weavers"
+    }
+   },
+   "things": {
+    "lantern": {
+     "names": [
+      "lantern",
+      "lamp"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "light",
+      "snuff"
+     ]
+    },
+    "well": {
+     "names": [
+      "well",
+      "well shaft"
+     ],
+     "affordances": [
+      "look",
+      "listen",
+      "climb",
+      "pour"
+     ]
+    },
+    "bench": {
+     "names": [
+      "bench",
+      "pew"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "push",
+      "touch"
+     ]
+    },
+    "tapestry": {
+     "names": [
+      "tapestry",
+      "hanging"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "pull",
+      "light"
+     ]
+    },
+    "anvil": {
+     "names": [
+      "anvil"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "push",
+      "ring"
+     ]
+    },
+    "bookshelf": {
+     "names": [
+      "bookshelf",
+      "shelf of books"
+     ],
+     "affordances": [
+      "look",
+      "search",
+      "read",
+      "push"
+     ]
+    },
+    "statue": {
+     "names": [
+      "statue",
+      "stone saint"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "pray_at",
+      "climb"
+     ]
+    },
+    "chest": {
+     "names": [
+      "chest",
+      "strongbox"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "search",
+      "kick"
+     ]
+    },
+    "rope": {
+     "names": [
+      "rope",
+      "coil of rope"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "tie",
+      "cut"
+     ]
+    },
+    "trapdoor": {
+     "names": [
+      "trapdoor",
+      "hatch"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "listen",
+      "knock"
+     ]
+    },
+    "brazier": {
+     "names": [
+      "brazier",
+      "fire bowl"
+     ],
+     "affordances": [
+      "look",
+      "light",
+      "snuff",
+      "touch"
+     ]
+    },
+    "altar": {
+     "names": [
+      "altar"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "pray_at",
+      "search"
+     ]
+    },
+    "ladder": {
+     "names": [
+      "ladder"
+     ],
+     "affordances": [
+      "look",
+      "climb",
+      "push",
+      "take"
+     ]
+    },
+    "cauldron": {
+     "names": [
+      "cauldron",
+      "pot"
+     ],
+     "affordances": [
+      "look",
+      "smell",
+      "pour",
+      "kick"
+     ]
+    },
+    "mirror": {
+     "names": [
+      "mirror",
+      "looking glass"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "break_",
+      "wipe"
+     ]
+    },
+    "bell": {
+     "names": [
+      "bell"
+     ],
+     "affordances": [
+      "look",
+      "ring",
+      "touch",
+      "listen"
+     ]
+    },
+    "map": {
+     "names": [
+      "map",
+      "chart"
+     ],
+     "affordances": [
+      "look",
+      "read",
+      "take",
+      "light"
+     ]
+    },
+    "cage": {
+     "names": [
+      "cage"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "kick",
+      "search"
+     ]
+    },
+    "loom": {
+     "names": [
+      "loom"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "use"
+     ]
+    },
+    "mural": {
+     "names": [
+      "mural",
+      "painting"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "wipe"
+     ]
+    },
+    "grate": {
+     "names": [
+      "grate",
+      "drain"
+     ],
+     "affordances": [
+      "look",
+      "listen",
+      "pull",
+      "smell"
+     ]
+    },
+    "sack": {
+     "names": [
+      "sack",
+      "bag of flour"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "take",
+      "kick"
+     ]
+    },
+    "shrine": {
+     "names": [
+      "shrine"
+     ],
+     "affordances": [
+      "look",
+      "pray_at",
+      "touch"
+     ]
+    },
+    "forge": {
+     "names": [
+      "forge",
+      "furnace"
+     ],
+     "affordances": [
+      "look",
+      "light",
+      "use",
+      "touch"
+     ]
+    },
+    "table": {
+     "names": [
+      "table",
+      "workbench"
+     ],
+     "affordances": [
+      "look",
+      "search",
+      "sit",
+      "push"
+     ]
+    },
+    "door": {
+     "names": [
+      "door",
+      "oak door"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "knock",
+      "kick",
+      "listen"
+     ]
+    },
+    "skull": {
+     "names": [
+      "skull"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "touch",
+      "throw"
+     ]
+    },
+    "lever": {
+     "names": [
+      "lever",
+      "handle"
+     ],
+     "affordances": [
+      "look",
+      "pull",
+      "push"
+     ]
+    },
+    "tub": {
+     "names": [
+      "tub",
+      "washtub"
+     ],
+     "affordances": [
+      "look",
+      "pour",
+      "push",
+      "smell"
+     ]
+    },
+    "scroll": {
+     "names": [
+      "scroll",
+      "parchment"
+     ],
+     "affordances": [
+      "look",
+      "read",
+      "take",
+      "light"
+     ]
+    },
+    "organ": {
+     "names": [
+      "organ",
+      "pipe organ"
+     ],
+     "affordances": [
+      "look",
+      "use",
+      "listen"
+     ]
+    },
+    "dummy": {
+     "names": [
+      "dummy",
+      "training dummy"
+     ],
+     "affordances": [
+      "look",
+      "kick",
+      "attack",
+      "push"
+     ]
+    },
+    "fountain": {
+     "names": [
+      "fountain"
+     ],
+     "affordances": [
+      "look",
+      "pour",
+      "listen",
+      "touch"
+     ]
+    },
+    "coffin": {
+     "names": [
+      "coffin",
+      "casket"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "knock",
+      "push"
+     ]
+    },
+    "easel": {
+     "names": [
+      "easel"
+     ],
+     "affordances": [
+      "look",
+      "push",
+      "touch"
+     ]
+    },
+    "harp": {
+     "names": [
+      "harp"
+     ],
+     "affordances": [
+      "look",
+      "use",
+      "touch",
+      "listen"
+     ]
+    },
+    "hourglass": {
+     "names": [
+      "hourglass"
+     ],
+     "affordances": [
+      "look",
+      "turn",
+      "take"
+     ]
+    },
+    "globe": {
+     "names": [
+      "globe"
+     ],
+     "affordances": [
+      "look",
+      "turn",
+      "touch"
+     ]
+    },
+    "tent": {
+     "names": [
+      "tent"
+     ],
+     "affordances": [
+      "look",
+      "search",
+      "open"
+     ]
+    },
+    "cart": {
+     "names": [
+      "cart",
+      "handcart"
+     ],
+     "affordances": [
+      "look",
+      "push",
+      "search",
+      "pull"
+     ]
+    },
+    "throne": {
+     "names": [
+      "throne"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "touch"
+     ]
+    },
+    "totem": {
+     "names": [
+      "totem",
+      "carved pole"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "pray_at",
+      "light"
+     ]
+    },
+    "kiln": {
+     "names": [
+      "kiln"
+     ],
+     "affordances": [
+      "look",
+      "light",
+      "open"
+     ]
+    },
+    "hammock": {
+     "names": [
+      "hammock"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "cut"
+     ]
+    },
+    "gong": {
+     "names": [
+      "gong"
+     ],
+     "affordances": [
+      "look",
+      "ring",
+      "listen"
+     ]
+    },
+    "crossbow": {
+     "names": [
+      "crossbow"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "use"
+     ]
+    },
+    "urn": {
+     "names": [
+      "urn",
+      "vase"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "break_",
+      "smell"
+     ]
+    },
+    "sundial": {
+     "names": [
+      "sundial"
+     ],
+     "affordances": [
+      "look",
+      "read",
+      "touch"
+     ]
+    },
+    "barricade": {
+     "names": [
+      "barricade"
+     ],
+     "affordances": [
+      "look",
+      "climb",
+      "push",
+      "kick"
+     ]
+    },
+    "chandelier": {
+     "names": [
+      "chandelier"
+     ],
+     "affordances": [
+      "look",
+      "light",
+      "pull"
+     ]
+    },
+    "nest": {
+     "names": [
+      "nest"
+     ],
+     "affordances": [
+      "look",
+      "search",
+      "take",
+      "smell"
+     ]
+    },
+    "rack": {
+     "names": [
+      "rack",
+      "weapon rack"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "search"
+     ]
+    },
+    "puddle": {
+     "names": [
+      "puddle"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "smell"
+     ]
+    },
+    "obelisk": {
+     "names": [
+      "obelisk"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "climb",
+      "knock"
+     ]
+    },
+    "archway": {
+     "names": [
+      "archway",
+      "arch"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "knock"
+     ]
+    },
+    "crate_stack": {
+     "names": [
+      "stack of boxes",
+      "pile of boxes"
+     ],
+     "affordances": [
+      "look",
+      "climb",
+      "search",
+      "push"
+     ]
+    },
+    "banner": {
+     "names": [
+      "banner",
+      "flag"
+     ],
+     "affordances": [
+      "look",
+      "pull",
+      "light",
+      "take"
+     ]
+    },
+    "hearth": {
+     "names": [
+      "hearth",
+      "fireplace"
+     ],
+     "affordances": [
+      "look",
+      "light",
+      "search",
+      "sit"
+     ]
+    },
+    "chain": {
+     "names": [
+      "chain",
+      "chains"
+     ],
+     "affordances": [
+      "look",
+      "pull",
+      "touch",
+      "listen"
+     ]
+    },
+    "cistern": {
+     "names": [
+      "cistern"
+     ],
+     "affordances": [
+      "look",
+      "listen",
+      "pour",
+      "climb"
+     ]
+    },
+    "mannequin": {
+     "names": [
+      "mannequin"
+     ],
+     "affordances": [
+      "look",
+      "push",
+      "touch",
+      "kick"
+     ]
+    },
+    "telescope": {
+     "names": [
+      "telescope",
+      "spyglass"
+     ],
+     "affordances": [
+      "look",
+      "use",
+      "turn"
+     ]
+    },
+    "pew_row": {
+     "names": [
+      "row of seats"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "search"
+     ]
+    },
+    "well_bucket": {
+     "names": [
+      "bucket",
+      "pail"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "pour",
+      "kick"
+     ]
+    },
+    "lockbox": {
+     "names": [
+      "lockbox",
+      "safe"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "knock",
+      "search"
+     ]
+    },
+    "tree_stump": {
+     "names": [
+      "stump",
+      "tree stump"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "kick",
+      "cut"
+     ]
+    },
+    "weathervane": {
+     "names": [
+      "weathervane"
+     ],
+     "affordances": [
+      "look",
+      "turn",
+      "climb"
+     ]
+    },
+    "signpost": {
+     "names": [
+      "signpost",
+      "sign"
+     ],
+     "affordances": [
+      "look",
+      "read",
+      "kick"
+     ]
+    },
+    "beehive": {
+     "names": [
+      "beehive",
+      "hive"
+     ],
+     "affordances": [
+      "look",
+      "listen",
+      "smell",
+      "kick"
+     ]
+    },
+    "scarecrow": {
+     "names": [
+      "scarecrow"
+     ],
+     "affordances": [
+      "look",
+      "light",
+      "kick",
+      "touch"
+     ]
+    },
+    "gilt_lantern": {
+     "names": [
+      "gilt lantern"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "light"
+     ]
+    },
+    "oaken_lantern": {
+     "names": [
+      "oaken lantern"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "light"
+     ]
+    },
+    "iron_lantern": {
+     "names": [
+      "iron lantern"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "light"
+     ]
+    },
+    "copper_lantern": {
+     "names": [
+      "copper lantern"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "light"
+     ]
+    },
+    "bone_lantern": {
+     "names": [
+      "bone lantern"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "light"
+     ]
+    },
+    "ivory_lantern": {
+     "names": [
+      "ivory lantern"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "light"
+     ]
+    },
+    "silver_lantern": {
+     "names": [
+      "silver lantern"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "light"
+     ]
+    },
+    "glass_lantern": {
+     "names": [
+      "glass lantern"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "light"
+     ]
+    },
+    "clay_lantern": {
+     "names": [
+      "clay lantern"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "light"
+     ]
+    },
+    "jade_lantern": {
+     "names": [
+      "jade lantern"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "light"
+     ]
+    },
+    "tin_lantern": {
+     "names": [
+      "tin lantern"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "light"
+     ]
+    },
+    "ebony_lantern": {
+     "names": [
+      "ebony lantern"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "light"
+     ]
+    },
+    "marble_lantern": {
+     "names": [
+      "marble lantern"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "light"
+     ]
+    },
+    "bronze_lantern": {
+     "names": [
+      "bronze lantern"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "light"
+     ]
+    },
+    "slate_lantern": {
+     "names": [
+      "slate lantern"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "light"
+     ]
+    },
+    "amber_lantern": {
+     "names": [
+      "amber lantern"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "light"
+     ]
+    },
+    "pewter_lantern": {
+     "names": [
+      "pewter lantern"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "light"
+     ]
+    },
+    "cedar_lantern": {
+     "names": [
+      "cedar lantern"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "light"
+     ]
+    },
+    "granite_lantern": {
+     "names": [
+      "granite lantern"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "light"
+     ]
+    },
+    "coral_lantern": {
+     "names": [
+      "coral lantern"
+     ],
+     "affordances": [
+      "look",
+      "take",
+      "light"
+     ]
+    },
+    "gilt_bench": {
+     "names": [
+      "gilt bench"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "push"
+     ]
+    },
+    "oaken_bench": {
+     "names": [
+      "oaken bench"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "push"
+     ]
+    },
+    "iron_bench": {
+     "names": [
+      "iron bench"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "push"
+     ]
+    },
+    "copper_bench": {
+     "names": [
+      "copper bench"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "push"
+     ]
+    },
+    "bone_bench": {
+     "names": [
+      "bone bench"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "push"
+     ]
+    },
+    "ivory_bench": {
+     "names": [
+      "ivory bench"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "push"
+     ]
+    },
+    "silver_bench": {
+     "names": [
+      "silver bench"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "push"
+     ]
+    },
+    "glass_bench": {
+     "names": [
+      "glass bench"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "push"
+     ]
+    },
+    "clay_bench": {
+     "names": [
+      "clay bench"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "push"
+     ]
+    },
+    "jade_bench": {
+     "names": [
+      "jade bench"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "push"
+     ]
+    },
+    "tin_bench": {
+     "names": [
+      "tin bench"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "push"
+     ]
+    },
+    "ebony_bench": {
+     "names": [
+      "ebony bench"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "push"
+     ]
+    },
+    "marble_bench": {
+     "names": [
+      "marble bench"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "push"
+     ]
+    },
+    "bronze_bench": {
+     "names": [
+      "bronze bench"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "push"
+     ]
+    },
+    "slate_bench": {
+     "names": [
+      "slate bench"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "push"
+     ]
+    },
+    "amber_bench": {
+     "names": [
+      "amber bench"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "push"
+     ]
+    },
+    "pewter_bench": {
+     "names": [
+      "pewter bench"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "push"
+     ]
+    },
+    "cedar_bench": {
+     "names": [
+      "cedar bench"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "push"
+     ]
+    },
+    "granite_bench": {
+     "names": [
+      "granite bench"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "push"
+     ]
+    },
+    "coral_bench": {
+     "names": [
+      "coral bench"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "push"
+     ]
+    },
+    "gilt_anvil": {
+     "names": [
+      "gilt anvil"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "ring"
+     ]
+    },
+    "oaken_anvil": {
+     "names": [
+      "oaken anvil"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "ring"
+     ]
+    },
+    "iron_anvil": {
+     "names": [
+      "iron anvil"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "ring"
+     ]
+    },
+    "copper_anvil": {
+     "names": [
+      "copper anvil"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "ring"
+     ]
+    },
+    "bone_anvil": {
+     "names": [
+      "bone anvil"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "ring"
+     ]
+    },
+    "ivory_anvil": {
+     "names": [
+      "ivory anvil"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "ring"
+     ]
+    },
+    "silver_anvil": {
+     "names": [
+      "silver anvil"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "ring"
+     ]
+    },
+    "glass_anvil": {
+     "names": [
+      "glass anvil"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "ring"
+     ]
+    },
+    "clay_anvil": {
+     "names": [
+      "clay anvil"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "ring"
+     ]
+    },
+    "jade_anvil": {
+     "names": [
+      "jade anvil"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "ring"
+     ]
+    },
+    "tin_anvil": {
+     "names": [
+      "tin anvil"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "ring"
+     ]
+    },
+    "ebony_anvil": {
+     "names": [
+      "ebony anvil"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "ring"
+     ]
+    },
+    "marble_anvil": {
+     "names": [
+      "marble anvil"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "ring"
+     ]
+    },
+    "bronze_anvil": {
+     "names": [
+      "bronze anvil"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "ring"
+     ]
+    },
+    "slate_anvil": {
+     "names": [
+      "slate anvil"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "ring"
+     ]
+    },
+    "amber_anvil": {
+     "names": [
+      "amber anvil"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "ring"
+     ]
+    },
+    "pewter_anvil": {
+     "names": [
+      "pewter anvil"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "ring"
+     ]
+    },
+    "cedar_anvil": {
+     "names": [
+      "cedar anvil"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "ring"
+     ]
+    },
+    "granite_anvil": {
+     "names": [
+      "granite anvil"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "ring"
+     ]
+    },
+    "coral_anvil": {
+     "names": [
+      "coral anvil"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "ring"
+     ]
+    },
+    "gilt_chest": {
+     "names": [
+      "gilt chest"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "search"
+     ]
+    },
+    "oaken_chest": {
+     "names": [
+      "oaken chest"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "search"
+     ]
+    },
+    "iron_chest": {
+     "names": [
+      "iron chest"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "search"
+     ]
+    },
+    "copper_chest": {
+     "names": [
+      "copper chest"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "search"
+     ]
+    },
+    "bone_chest": {
+     "names": [
+      "bone chest"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "search"
+     ]
+    },
+    "ivory_chest": {
+     "names": [
+      "ivory chest"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "search"
+     ]
+    },
+    "silver_chest": {
+     "names": [
+      "silver chest"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "search"
+     ]
+    },
+    "glass_chest": {
+     "names": [
+      "glass chest"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "search"
+     ]
+    },
+    "clay_chest": {
+     "names": [
+      "clay chest"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "search"
+     ]
+    },
+    "jade_chest": {
+     "names": [
+      "jade chest"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "search"
+     ]
+    },
+    "tin_chest": {
+     "names": [
+      "tin chest"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "search"
+     ]
+    },
+    "ebony_chest": {
+     "names": [
+      "ebony chest"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "search"
+     ]
+    },
+    "marble_chest": {
+     "names": [
+      "marble chest"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "search"
+     ]
+    },
+    "bronze_chest": {
+     "names": [
+      "bronze chest"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "search"
+     ]
+    },
+    "slate_chest": {
+     "names": [
+      "slate chest"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "search"
+     ]
+    },
+    "amber_chest": {
+     "names": [
+      "amber chest"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "search"
+     ]
+    },
+    "pewter_chest": {
+     "names": [
+      "pewter chest"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "search"
+     ]
+    },
+    "cedar_chest": {
+     "names": [
+      "cedar chest"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "search"
+     ]
+    },
+    "granite_chest": {
+     "names": [
+      "granite chest"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "search"
+     ]
+    },
+    "coral_chest": {
+     "names": [
+      "coral chest"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "search"
+     ]
+    },
+    "gilt_bell": {
+     "names": [
+      "gilt bell"
+     ],
+     "affordances": [
+      "look",
+      "ring",
+      "listen"
+     ]
+    },
+    "oaken_bell": {
+     "names": [
+      "oaken bell"
+     ],
+     "affordances": [
+      "look",
+      "ring",
+      "listen"
+     ]
+    },
+    "iron_bell": {
+     "names": [
+      "iron bell"
+     ],
+     "affordances": [
+      "look",
+      "ring",
+      "listen"
+     ]
+    },
+    "copper_bell": {
+     "names": [
+      "copper bell"
+     ],
+     "affordances": [
+      "look",
+      "ring",
+      "listen"
+     ]
+    },
+    "bone_bell": {
+     "names": [
+      "bone bell"
+     ],
+     "affordances": [
+      "look",
+      "ring",
+      "listen"
+     ]
+    },
+    "ivory_bell": {
+     "names": [
+      "ivory bell"
+     ],
+     "affordances": [
+      "look",
+      "ring",
+      "listen"
+     ]
+    },
+    "silver_bell": {
+     "names": [
+      "silver bell"
+     ],
+     "affordances": [
+      "look",
+      "ring",
+      "listen"
+     ]
+    },
+    "glass_bell": {
+     "names": [
+      "glass bell"
+     ],
+     "affordances": [
+      "look",
+      "ring",
+      "listen"
+     ]
+    },
+    "clay_bell": {
+     "names": [
+      "clay bell"
+     ],
+     "affordances": [
+      "look",
+      "ring",
+      "listen"
+     ]
+    },
+    "jade_bell": {
+     "names": [
+      "jade bell"
+     ],
+     "affordances": [
+      "look",
+      "ring",
+      "listen"
+     ]
+    },
+    "tin_bell": {
+     "names": [
+      "tin bell"
+     ],
+     "affordances": [
+      "look",
+      "ring",
+      "listen"
+     ]
+    },
+    "ebony_bell": {
+     "names": [
+      "ebony bell"
+     ],
+     "affordances": [
+      "look",
+      "ring",
+      "listen"
+     ]
+    },
+    "marble_bell": {
+     "names": [
+      "marble bell"
+     ],
+     "affordances": [
+      "look",
+      "ring",
+      "listen"
+     ]
+    },
+    "bronze_bell": {
+     "names": [
+      "bronze bell"
+     ],
+     "affordances": [
+      "look",
+      "ring",
+      "listen"
+     ]
+    },
+    "slate_bell": {
+     "names": [
+      "slate bell"
+     ],
+     "affordances": [
+      "look",
+      "ring",
+      "listen"
+     ]
+    },
+    "amber_bell": {
+     "names": [
+      "amber bell"
+     ],
+     "affordances": [
+      "look",
+      "ring",
+      "listen"
+     ]
+    },
+    "pewter_bell": {
+     "names": [
+      "pewter bell"
+     ],
+     "affordances": [
+      "look",
+      "ring",
+      "listen"
+     ]
+    },
+    "cedar_bell": {
+     "names": [
+      "cedar bell"
+     ],
+     "affordances": [
+      "look",
+      "ring",
+      "listen"
+     ]
+    },
+    "granite_bell": {
+     "names": [
+      "granite bell"
+     ],
+     "affordances": [
+      "look",
+      "ring",
+      "listen"
+     ]
+    },
+    "coral_bell": {
+     "names": [
+      "coral bell"
+     ],
+     "affordances": [
+      "look",
+      "ring",
+      "listen"
+     ]
+    },
+    "gilt_cage": {
+     "names": [
+      "gilt cage"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "kick"
+     ]
+    },
+    "oaken_cage": {
+     "names": [
+      "oaken cage"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "kick"
+     ]
+    },
+    "iron_cage": {
+     "names": [
+      "iron cage"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "kick"
+     ]
+    },
+    "copper_cage": {
+     "names": [
+      "copper cage"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "kick"
+     ]
+    },
+    "bone_cage": {
+     "names": [
+      "bone cage"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "kick"
+     ]
+    },
+    "ivory_cage": {
+     "names": [
+      "ivory cage"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "kick"
+     ]
+    },
+    "silver_cage": {
+     "names": [
+      "silver cage"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "kick"
+     ]
+    },
+    "glass_cage": {
+     "names": [
+      "glass cage"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "kick"
+     ]
+    },
+    "clay_cage": {
+     "names": [
+      "clay cage"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "kick"
+     ]
+    },
+    "jade_cage": {
+     "names": [
+      "jade cage"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "kick"
+     ]
+    },
+    "tin_cage": {
+     "names": [
+      "tin cage"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "kick"
+     ]
+    },
+    "ebony_cage": {
+     "names": [
+      "ebony cage"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "kick"
+     ]
+    },
+    "marble_cage": {
+     "names": [
+      "marble cage"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "kick"
+     ]
+    },
+    "bronze_cage": {
+     "names": [
+      "bronze cage"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "kick"
+     ]
+    },
+    "slate_cage": {
+     "names": [
+      "slate cage"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "kick"
+     ]
+    },
+    "amber_cage": {
+     "names": [
+      "amber cage"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "kick"
+     ]
+    },
+    "pewter_cage": {
+     "names": [
+      "pewter cage"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "kick"
+     ]
+    },
+    "cedar_cage": {
+     "names": [
+      "cedar cage"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "kick"
+     ]
+    },
+    "granite_cage": {
+     "names": [
+      "granite cage"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "kick"
+     ]
+    },
+    "coral_cage": {
+     "names": [
+      "coral cage"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "kick"
+     ]
+    },
+    "gilt_urn": {
+     "names": [
+      "gilt urn"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "smell"
+     ]
+    },
+    "oaken_urn": {
+     "names": [
+      "oaken urn"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "smell"
+     ]
+    },
+    "iron_urn": {
+     "names": [
+      "iron urn"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "smell"
+     ]
+    },
+    "copper_urn": {
+     "names": [
+      "copper urn"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "smell"
+     ]
+    },
+    "bone_urn": {
+     "names": [
+      "bone urn"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "smell"
+     ]
+    },
+    "ivory_urn": {
+     "names": [
+      "ivory urn"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "smell"
+     ]
+    },
+    "silver_urn": {
+     "names": [
+      "silver urn"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "smell"
+     ]
+    },
+    "glass_urn": {
+     "names": [
+      "glass urn"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "smell"
+     ]
+    },
+    "clay_urn": {
+     "names": [
+      "clay urn"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "smell"
+     ]
+    },
+    "jade_urn": {
+     "names": [
+      "jade urn"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "smell"
+     ]
+    },
+    "tin_urn": {
+     "names": [
+      "tin urn"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "smell"
+     ]
+    },
+    "ebony_urn": {
+     "names": [
+      "ebony urn"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "smell"
+     ]
+    },
+    "marble_urn": {
+     "names": [
+      "marble urn"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "smell"
+     ]
+    },
+    "bronze_urn": {
+     "names": [
+      "bronze urn"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "smell"
+     ]
+    },
+    "slate_urn": {
+     "names": [
+      "slate urn"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "smell"
+     ]
+    },
+    "amber_urn": {
+     "names": [
+      "amber urn"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "smell"
+     ]
+    },
+    "pewter_urn": {
+     "names": [
+      "pewter urn"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "smell"
+     ]
+    },
+    "cedar_urn": {
+     "names": [
+      "cedar urn"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "smell"
+     ]
+    },
+    "granite_urn": {
+     "names": [
+      "granite urn"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "smell"
+     ]
+    },
+    "coral_urn": {
+     "names": [
+      "coral urn"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "smell"
+     ]
+    },
+    "gilt_statue": {
+     "names": [
+      "gilt statue"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "pray_at"
+     ]
+    },
+    "oaken_statue": {
+     "names": [
+      "oaken statue"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "pray_at"
+     ]
+    },
+    "iron_statue": {
+     "names": [
+      "iron statue"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "pray_at"
+     ]
+    },
+    "copper_statue": {
+     "names": [
+      "copper statue"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "pray_at"
+     ]
+    },
+    "bone_statue": {
+     "names": [
+      "bone statue"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "pray_at"
+     ]
+    },
+    "ivory_statue": {
+     "names": [
+      "ivory statue"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "pray_at"
+     ]
+    },
+    "silver_statue": {
+     "names": [
+      "silver statue"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "pray_at"
+     ]
+    },
+    "glass_statue": {
+     "names": [
+      "glass statue"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "pray_at"
+     ]
+    },
+    "clay_statue": {
+     "names": [
+      "clay statue"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "pray_at"
+     ]
+    },
+    "jade_statue": {
+     "names": [
+      "jade statue"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "pray_at"
+     ]
+    },
+    "tin_statue": {
+     "names": [
+      "tin statue"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "pray_at"
+     ]
+    },
+    "ebony_statue": {
+     "names": [
+      "ebony statue"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "pray_at"
+     ]
+    },
+    "marble_statue": {
+     "names": [
+      "marble statue"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "pray_at"
+     ]
+    },
+    "bronze_statue": {
+     "names": [
+      "bronze statue"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "pray_at"
+     ]
+    },
+    "slate_statue": {
+     "names": [
+      "slate statue"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "pray_at"
+     ]
+    },
+    "amber_statue": {
+     "names": [
+      "amber statue"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "pray_at"
+     ]
+    },
+    "pewter_statue": {
+     "names": [
+      "pewter statue"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "pray_at"
+     ]
+    },
+    "cedar_statue": {
+     "names": [
+      "cedar statue"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "pray_at"
+     ]
+    },
+    "granite_statue": {
+     "names": [
+      "granite statue"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "pray_at"
+     ]
+    },
+    "coral_statue": {
+     "names": [
+      "coral statue"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "pray_at"
+     ]
+    },
+    "gilt_mirror": {
+     "names": [
+      "gilt mirror"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "wipe"
+     ]
+    },
+    "oaken_mirror": {
+     "names": [
+      "oaken mirror"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "wipe"
+     ]
+    },
+    "iron_mirror": {
+     "names": [
+      "iron mirror"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "wipe"
+     ]
+    },
+    "copper_mirror": {
+     "names": [
+      "copper mirror"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "wipe"
+     ]
+    },
+    "bone_mirror": {
+     "names": [
+      "bone mirror"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "wipe"
+     ]
+    },
+    "ivory_mirror": {
+     "names": [
+      "ivory mirror"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "wipe"
+     ]
+    },
+    "silver_mirror": {
+     "names": [
+      "silver mirror"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "wipe"
+     ]
+    },
+    "glass_mirror": {
+     "names": [
+      "glass mirror"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "wipe"
+     ]
+    },
+    "clay_mirror": {
+     "names": [
+      "clay mirror"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "wipe"
+     ]
+    },
+    "jade_mirror": {
+     "names": [
+      "jade mirror"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "wipe"
+     ]
+    },
+    "tin_mirror": {
+     "names": [
+      "tin mirror"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "wipe"
+     ]
+    },
+    "ebony_mirror": {
+     "names": [
+      "ebony mirror"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "wipe"
+     ]
+    },
+    "marble_mirror": {
+     "names": [
+      "marble mirror"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "wipe"
+     ]
+    },
+    "bronze_mirror": {
+     "names": [
+      "bronze mirror"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "wipe"
+     ]
+    },
+    "slate_mirror": {
+     "names": [
+      "slate mirror"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "wipe"
+     ]
+    },
+    "amber_mirror": {
+     "names": [
+      "amber mirror"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "wipe"
+     ]
+    },
+    "pewter_mirror": {
+     "names": [
+      "pewter mirror"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "wipe"
+     ]
+    },
+    "cedar_mirror": {
+     "names": [
+      "cedar mirror"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "wipe"
+     ]
+    },
+    "granite_mirror": {
+     "names": [
+      "granite mirror"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "wipe"
+     ]
+    },
+    "coral_mirror": {
+     "names": [
+      "coral mirror"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "wipe"
+     ]
+    },
+    "gilt_table": {
+     "names": [
+      "gilt table"
+     ],
+     "affordances": [
+      "look",
+      "search",
+      "sit"
+     ]
+    },
+    "oaken_table": {
+     "names": [
+      "oaken table"
+     ],
+     "affordances": [
+      "look",
+      "search",
+      "sit"
+     ]
+    },
+    "iron_table": {
+     "names": [
+      "iron table"
+     ],
+     "affordances": [
+      "look",
+      "search",
+      "sit"
+     ]
+    },
+    "copper_table": {
+     "names": [
+      "copper table"
+     ],
+     "affordances": [
+      "look",
+      "search",
+      "sit"
+     ]
+    },
+    "bone_table": {
+     "names": [
+      "bone table"
+     ],
+     "affordances": [
+      "look",
+      "search",
+      "sit"
+     ]
+    },
+    "ivory_table": {
+     "names": [
+      "ivory table"
+     ],
+     "affordances": [
+      "look",
+      "search",
+      "sit"
+     ]
+    },
+    "silver_table": {
+     "names": [
+      "silver table"
+     ],
+     "affordances": [
+      "look",
+      "search",
+      "sit"
+     ]
+    },
+    "glass_table": {
+     "names": [
+      "glass table"
+     ],
+     "affordances": [
+      "look",
+      "search",
+      "sit"
+     ]
+    },
+    "clay_table": {
+     "names": [
+      "clay table"
+     ],
+     "affordances": [
+      "look",
+      "search",
+      "sit"
+     ]
+    },
+    "jade_table": {
+     "names": [
+      "jade table"
+     ],
+     "affordances": [
+      "look",
+      "search",
+      "sit"
+     ]
+    },
+    "tin_table": {
+     "names": [
+      "tin table"
+     ],
+     "affordances": [
+      "look",
+      "search",
+      "sit"
+     ]
+    },
+    "ebony_table": {
+     "names": [
+      "ebony table"
+     ],
+     "affordances": [
+      "look",
+      "search",
+      "sit"
+     ]
+    },
+    "marble_table": {
+     "names": [
+      "marble table"
+     ],
+     "affordances": [
+      "look",
+      "search",
+      "sit"
+     ]
+    },
+    "bronze_table": {
+     "names": [
+      "bronze table"
+     ],
+     "affordances": [
+      "look",
+      "search",
+      "sit"
+     ]
+    },
+    "slate_table": {
+     "names": [
+      "slate table"
+     ],
+     "affordances": [
+      "look",
+      "search",
+      "sit"
+     ]
+    },
+    "amber_table": {
+     "names": [
+      "amber table"
+     ],
+     "affordances": [
+      "look",
+      "search",
+      "sit"
+     ]
+    },
+    "pewter_table": {
+     "names": [
+      "pewter table"
+     ],
+     "affordances": [
+      "look",
+      "search",
+      "sit"
+     ]
+    },
+    "cedar_table": {
+     "names": [
+      "cedar table"
+     ],
+     "affordances": [
+      "look",
+      "search",
+      "sit"
+     ]
+    },
+    "granite_table": {
+     "names": [
+      "granite table"
+     ],
+     "affordances": [
+      "look",
+      "search",
+      "sit"
+     ]
+    },
+    "coral_table": {
+     "names": [
+      "coral table"
+     ],
+     "affordances": [
+      "look",
+      "search",
+      "sit"
+     ]
+    },
+    "gilt_door": {
+     "names": [
+      "gilt door"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "knock"
+     ]
+    },
+    "oaken_door": {
+     "names": [
+      "oaken door"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "knock"
+     ]
+    },
+    "iron_door": {
+     "names": [
+      "iron door"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "knock"
+     ]
+    },
+    "copper_door": {
+     "names": [
+      "copper door"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "knock"
+     ]
+    },
+    "bone_door": {
+     "names": [
+      "bone door"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "knock"
+     ]
+    },
+    "ivory_door": {
+     "names": [
+      "ivory door"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "knock"
+     ]
+    },
+    "silver_door": {
+     "names": [
+      "silver door"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "knock"
+     ]
+    },
+    "glass_door": {
+     "names": [
+      "glass door"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "knock"
+     ]
+    },
+    "clay_door": {
+     "names": [
+      "clay door"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "knock"
+     ]
+    },
+    "jade_door": {
+     "names": [
+      "jade door"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "knock"
+     ]
+    },
+    "tin_door": {
+     "names": [
+      "tin door"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "knock"
+     ]
+    },
+    "ebony_door": {
+     "names": [
+      "ebony door"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "knock"
+     ]
+    },
+    "marble_door": {
+     "names": [
+      "marble door"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "knock"
+     ]
+    },
+    "bronze_door": {
+     "names": [
+      "bronze door"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "knock"
+     ]
+    },
+    "slate_door": {
+     "names": [
+      "slate door"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "knock"
+     ]
+    },
+    "amber_door": {
+     "names": [
+      "amber door"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "knock"
+     ]
+    },
+    "pewter_door": {
+     "names": [
+      "pewter door"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "knock"
+     ]
+    },
+    "cedar_door": {
+     "names": [
+      "cedar door"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "knock"
+     ]
+    },
+    "granite_door": {
+     "names": [
+      "granite door"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "knock"
+     ]
+    },
+    "coral_door": {
+     "names": [
+      "coral door"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "knock"
+     ]
+    },
+    "gilt_lever": {
+     "names": [
+      "gilt lever"
+     ],
+     "affordances": [
+      "look",
+      "pull",
+      "push"
+     ]
+    },
+    "oaken_lever": {
+     "names": [
+      "oaken lever"
+     ],
+     "affordances": [
+      "look",
+      "pull",
+      "push"
+     ]
+    },
+    "iron_lever": {
+     "names": [
+      "iron lever"
+     ],
+     "affordances": [
+      "look",
+      "pull",
+      "push"
+     ]
+    },
+    "copper_lever": {
+     "names": [
+      "copper lever"
+     ],
+     "affordances": [
+      "look",
+      "pull",
+      "push"
+     ]
+    },
+    "bone_lever": {
+     "names": [
+      "bone lever"
+     ],
+     "affordances": [
+      "look",
+      "pull",
+      "push"
+     ]
+    },
+    "ivory_lever": {
+     "names": [
+      "ivory lever"
+     ],
+     "affordances": [
+      "look",
+      "pull",
+      "push"
+     ]
+    },
+    "silver_lever": {
+     "names": [
+      "silver lever"
+     ],
+     "affordances": [
+      "look",
+      "pull",
+      "push"
+     ]
+    },
+    "glass_lever": {
+     "names": [
+      "glass lever"
+     ],
+     "affordances": [
+      "look",
+      "pull",
+      "push"
+     ]
+    },
+    "clay_lever": {
+     "names": [
+      "clay lever"
+     ],
+     "affordances": [
+      "look",
+      "pull",
+      "push"
+     ]
+    },
+    "jade_lever": {
+     "names": [
+      "jade lever"
+     ],
+     "affordances": [
+      "look",
+      "pull",
+      "push"
+     ]
+    },
+    "tin_lever": {
+     "names": [
+      "tin lever"
+     ],
+     "affordances": [
+      "look",
+      "pull",
+      "push"
+     ]
+    },
+    "ebony_lever": {
+     "names": [
+      "ebony lever"
+     ],
+     "affordances": [
+      "look",
+      "pull",
+      "push"
+     ]
+    },
+    "marble_lever": {
+     "names": [
+      "marble lever"
+     ],
+     "affordances": [
+      "look",
+      "pull",
+      "push"
+     ]
+    },
+    "bronze_lever": {
+     "names": [
+      "bronze lever"
+     ],
+     "affordances": [
+      "look",
+      "pull",
+      "push"
+     ]
+    },
+    "slate_lever": {
+     "names": [
+      "slate lever"
+     ],
+     "affordances": [
+      "look",
+      "pull",
+      "push"
+     ]
+    },
+    "amber_lever": {
+     "names": [
+      "amber lever"
+     ],
+     "affordances": [
+      "look",
+      "pull",
+      "push"
+     ]
+    },
+    "pewter_lever": {
+     "names": [
+      "pewter lever"
+     ],
+     "affordances": [
+      "look",
+      "pull",
+      "push"
+     ]
+    },
+    "cedar_lever": {
+     "names": [
+      "cedar lever"
+     ],
+     "affordances": [
+      "look",
+      "pull",
+      "push"
+     ]
+    },
+    "granite_lever": {
+     "names": [
+      "granite lever"
+     ],
+     "affordances": [
+      "look",
+      "pull",
+      "push"
+     ]
+    },
+    "coral_lever": {
+     "names": [
+      "coral lever"
+     ],
+     "affordances": [
+      "look",
+      "pull",
+      "push"
+     ]
+    },
+    "gilt_coffin": {
+     "names": [
+      "gilt coffin"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "knock"
+     ]
+    },
+    "oaken_coffin": {
+     "names": [
+      "oaken coffin"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "knock"
+     ]
+    },
+    "iron_coffin": {
+     "names": [
+      "iron coffin"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "knock"
+     ]
+    },
+    "copper_coffin": {
+     "names": [
+      "copper coffin"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "knock"
+     ]
+    },
+    "bone_coffin": {
+     "names": [
+      "bone coffin"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "knock"
+     ]
+    },
+    "ivory_coffin": {
+     "names": [
+      "ivory coffin"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "knock"
+     ]
+    },
+    "silver_coffin": {
+     "names": [
+      "silver coffin"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "knock"
+     ]
+    },
+    "glass_coffin": {
+     "names": [
+      "glass coffin"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "knock"
+     ]
+    },
+    "clay_coffin": {
+     "names": [
+      "clay coffin"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "knock"
+     ]
+    },
+    "jade_coffin": {
+     "names": [
+      "jade coffin"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "knock"
+     ]
+    },
+    "tin_coffin": {
+     "names": [
+      "tin coffin"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "knock"
+     ]
+    },
+    "ebony_coffin": {
+     "names": [
+      "ebony coffin"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "knock"
+     ]
+    },
+    "marble_coffin": {
+     "names": [
+      "marble coffin"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "knock"
+     ]
+    },
+    "bronze_coffin": {
+     "names": [
+      "bronze coffin"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "knock"
+     ]
+    },
+    "slate_coffin": {
+     "names": [
+      "slate coffin"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "knock"
+     ]
+    },
+    "amber_coffin": {
+     "names": [
+      "amber coffin"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "knock"
+     ]
+    },
+    "pewter_coffin": {
+     "names": [
+      "pewter coffin"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "knock"
+     ]
+    },
+    "cedar_coffin": {
+     "names": [
+      "cedar coffin"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "knock"
+     ]
+    },
+    "granite_coffin": {
+     "names": [
+      "granite coffin"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "knock"
+     ]
+    },
+    "coral_coffin": {
+     "names": [
+      "coral coffin"
+     ],
+     "affordances": [
+      "look",
+      "open",
+      "knock"
+     ]
+    },
+    "gilt_globe": {
+     "names": [
+      "gilt globe"
+     ],
+     "affordances": [
+      "look",
+      "turn",
+      "touch"
+     ]
+    },
+    "oaken_globe": {
+     "names": [
+      "oaken globe"
+     ],
+     "affordances": [
+      "look",
+      "turn",
+      "touch"
+     ]
+    },
+    "iron_globe": {
+     "names": [
+      "iron globe"
+     ],
+     "affordances": [
+      "look",
+      "turn",
+      "touch"
+     ]
+    },
+    "copper_globe": {
+     "names": [
+      "copper globe"
+     ],
+     "affordances": [
+      "look",
+      "turn",
+      "touch"
+     ]
+    },
+    "bone_globe": {
+     "names": [
+      "bone globe"
+     ],
+     "affordances": [
+      "look",
+      "turn",
+      "touch"
+     ]
+    },
+    "ivory_globe": {
+     "names": [
+      "ivory globe"
+     ],
+     "affordances": [
+      "look",
+      "turn",
+      "touch"
+     ]
+    },
+    "silver_globe": {
+     "names": [
+      "silver globe"
+     ],
+     "affordances": [
+      "look",
+      "turn",
+      "touch"
+     ]
+    },
+    "glass_globe": {
+     "names": [
+      "glass globe"
+     ],
+     "affordances": [
+      "look",
+      "turn",
+      "touch"
+     ]
+    },
+    "clay_globe": {
+     "names": [
+      "clay globe"
+     ],
+     "affordances": [
+      "look",
+      "turn",
+      "touch"
+     ]
+    },
+    "jade_globe": {
+     "names": [
+      "jade globe"
+     ],
+     "affordances": [
+      "look",
+      "turn",
+      "touch"
+     ]
+    },
+    "tin_globe": {
+     "names": [
+      "tin globe"
+     ],
+     "affordances": [
+      "look",
+      "turn",
+      "touch"
+     ]
+    },
+    "ebony_globe": {
+     "names": [
+      "ebony globe"
+     ],
+     "affordances": [
+      "look",
+      "turn",
+      "touch"
+     ]
+    },
+    "marble_globe": {
+     "names": [
+      "marble globe"
+     ],
+     "affordances": [
+      "look",
+      "turn",
+      "touch"
+     ]
+    },
+    "bronze_globe": {
+     "names": [
+      "bronze globe"
+     ],
+     "affordances": [
+      "look",
+      "turn",
+      "touch"
+     ]
+    },
+    "slate_globe": {
+     "names": [
+      "slate globe"
+     ],
+     "affordances": [
+      "look",
+      "turn",
+      "touch"
+     ]
+    },
+    "amber_globe": {
+     "names": [
+      "amber globe"
+     ],
+     "affordances": [
+      "look",
+      "turn",
+      "touch"
+     ]
+    },
+    "pewter_globe": {
+     "names": [
+      "pewter globe"
+     ],
+     "affordances": [
+      "look",
+      "turn",
+      "touch"
+     ]
+    },
+    "cedar_globe": {
+     "names": [
+      "cedar globe"
+     ],
+     "affordances": [
+      "look",
+      "turn",
+      "touch"
+     ]
+    },
+    "granite_globe": {
+     "names": [
+      "granite globe"
+     ],
+     "affordances": [
+      "look",
+      "turn",
+      "touch"
+     ]
+    },
+    "coral_globe": {
+     "names": [
+      "coral globe"
+     ],
+     "affordances": [
+      "look",
+      "turn",
+      "touch"
+     ]
+    },
+    "gilt_throne": {
+     "names": [
+      "gilt throne"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "touch"
+     ]
+    },
+    "oaken_throne": {
+     "names": [
+      "oaken throne"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "touch"
+     ]
+    },
+    "iron_throne": {
+     "names": [
+      "iron throne"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "touch"
+     ]
+    },
+    "copper_throne": {
+     "names": [
+      "copper throne"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "touch"
+     ]
+    },
+    "bone_throne": {
+     "names": [
+      "bone throne"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "touch"
+     ]
+    },
+    "ivory_throne": {
+     "names": [
+      "ivory throne"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "touch"
+     ]
+    },
+    "silver_throne": {
+     "names": [
+      "silver throne"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "touch"
+     ]
+    },
+    "glass_throne": {
+     "names": [
+      "glass throne"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "touch"
+     ]
+    },
+    "clay_throne": {
+     "names": [
+      "clay throne"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "touch"
+     ]
+    },
+    "jade_throne": {
+     "names": [
+      "jade throne"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "touch"
+     ]
+    },
+    "tin_throne": {
+     "names": [
+      "tin throne"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "touch"
+     ]
+    },
+    "ebony_throne": {
+     "names": [
+      "ebony throne"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "touch"
+     ]
+    },
+    "marble_throne": {
+     "names": [
+      "marble throne"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "touch"
+     ]
+    },
+    "bronze_throne": {
+     "names": [
+      "bronze throne"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "touch"
+     ]
+    },
+    "slate_throne": {
+     "names": [
+      "slate throne"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "touch"
+     ]
+    },
+    "amber_throne": {
+     "names": [
+      "amber throne"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "touch"
+     ]
+    },
+    "pewter_throne": {
+     "names": [
+      "pewter throne"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "touch"
+     ]
+    },
+    "cedar_throne": {
+     "names": [
+      "cedar throne"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "touch"
+     ]
+    },
+    "granite_throne": {
+     "names": [
+      "granite throne"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "touch"
+     ]
+    },
+    "coral_throne": {
+     "names": [
+      "coral throne"
+     ],
+     "affordances": [
+      "look",
+      "sit",
+      "touch"
+     ]
+    },
+    "gilt_totem": {
+     "names": [
+      "gilt totem"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "pray_at"
+     ]
+    },
+    "oaken_totem": {
+     "names": [
+      "oaken totem"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "pray_at"
+     ]
+    },
+    "iron_totem": {
+     "names": [
+      "iron totem"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "pray_at"
+     ]
+    },
+    "copper_totem": {
+     "names": [
+      "copper totem"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "pray_at"
+     ]
+    },
+    "bone_totem": {
+     "names": [
+      "bone totem"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "pray_at"
+     ]
+    },
+    "ivory_totem": {
+     "names": [
+      "ivory totem"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "pray_at"
+     ]
+    },
+    "silver_totem": {
+     "names": [
+      "silver totem"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "pray_at"
+     ]
+    },
+    "glass_totem": {
+     "names": [
+      "glass totem"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "pray_at"
+     ]
+    },
+    "clay_totem": {
+     "names": [
+      "clay totem"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "pray_at"
+     ]
+    },
+    "jade_totem": {
+     "names": [
+      "jade totem"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "pray_at"
+     ]
+    },
+    "tin_totem": {
+     "names": [
+      "tin totem"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "pray_at"
+     ]
+    },
+    "ebony_totem": {
+     "names": [
+      "ebony totem"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "pray_at"
+     ]
+    },
+    "marble_totem": {
+     "names": [
+      "marble totem"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "pray_at"
+     ]
+    },
+    "bronze_totem": {
+     "names": [
+      "bronze totem"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "pray_at"
+     ]
+    },
+    "slate_totem": {
+     "names": [
+      "slate totem"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "pray_at"
+     ]
+    },
+    "amber_totem": {
+     "names": [
+      "amber totem"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "pray_at"
+     ]
+    },
+    "pewter_totem": {
+     "names": [
+      "pewter totem"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "pray_at"
+     ]
+    },
+    "cedar_totem": {
+     "names": [
+      "cedar totem"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "pray_at"
+     ]
+    },
+    "granite_totem": {
+     "names": [
+      "granite totem"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "pray_at"
+     ]
+    },
+    "coral_totem": {
+     "names": [
+      "coral totem"
+     ],
+     "affordances": [
+      "look",
+      "touch",
+      "pray_at"
+     ]
+    },
+    "gilt_chain": {
+     "names": [
+      "gilt chain"
+     ],
+     "affordances": [
+      "look",
+      "pull",
+      "listen"
+     ]
+    },
+    "oaken_chain": {
+     "names": [
+      "oaken chain"
+     ],
+     "affordances": [
+      "look",
+      "pull",
+      "listen"
+     ]
+    },
+    "iron_chain": {
+     "names": [
+      "iron chain"
+     ],
+     "affordances": [
+      "look",
+      "pull",
+      "listen"
+     ]
+    },
+    "copper_chain": {
+     "names": [
+      "copper chain"
+     ],
+     "affordances": [
+      "look",
+      "pull",
+      "listen"
+     ]
+    },
+    "bone_chain": {
+     "names": [
+      "bone chain"
+     ],
+     "affordances": [
+      "look",
+      "pull",
+      "listen"
+     ]
+    },
+    "ivory_chain": {
+     "names": [
+      "ivory chain"
+     ],
+     "affordances": [
+      "look",
+      "pull",
+      "listen"
+     ]
+    },
+    "silver_chain": {
+     "names": [
+      "silver chain"
+     ],
+     "affordances": [
+      "look",
+      "pull",
+      "listen"
+     ]
+    },
+    "glass_chain": {
+     "names": [
+      "glass chain"
+     ],
+     "affordances": [
+      "look",
+      "pull",
+      "listen"
+     ]
+    },
+    "clay_chain": {
+     "names": [
+      "clay chain"
+     ],
+     "affordances": [
+      "look",
+      "pull",
+      "listen"
+     ]
+    },
+    "jade_chain": {
+     "names": [
+      "jade chain"
+     ],
+     "affordances": [
+      "look",
+      "pull",
+      "listen"
+     ]
+    }
+   },
+   "verbs": {
+    "pour": [
+     "pour",
+     "tip out",
+     "empty"
+    ],
+    "pull": [
+     "pull",
+     "tug",
+     "yank"
+    ],
+    "ring": [
+     "ring",
+     "toll",
+     "chime"
+    ],
+    "read": [
+     "read",
+     "peruse"
+    ],
+    "pray_at": [
+     "pray at",
+     "kneel before",
+     "pray to"
+    ],
+    "tie": [
+     "tie",
+     "knot",
+     "fasten"
+    ],
+    "cut": [
+     "cut",
+     "slice",
+     "saw through"
+    ],
+    "knock": [
+     "rap on",
+     "bang on",
+     "hammer at"
+    ],
+    "break_": [
+     "shatter",
+     "crack"
+    ],
+    "wipe": [
+     "wipe",
+     "clean",
+     "dust off"
+    ],
+    "use": [
+     "use",
+     "operate",
+     "make use of"
+    ],
+    "turn": [
+     "turn",
+     "rotate",
+     "spin"
+    ],
+    "dig": [
+     "dig",
+     "dig up",
+     "excavate"
+    ],
+    "wave": [
+     "wave at",
+     "wave to"
+    ],
+    "drink": [
+     "drink",
+     "sip",
+     "gulp"
+    ],
+    "wear": [
+     "wear",
+     "put on",
+     "don"
+    ],
+    "carve": [
+     "carve",
+     "whittle",
+     "engrave"
+    ],
+    "hide": [
+     "hide behind",
+     "crouch behind"
+    ],
+    "water": [
+     "water",
+     "sprinkle"
+    ],
+    "feed": [
+     "feed"
+    ],
+    "unlock": [
+     "unlock",
+     "pick the lock of"
+    ]
+   },
+   "intents": {
+    "bribe": [
+     "here's some coin if you look the other way",
+     "a little something for your trouble"
+    ],
+    "apologise": [
+     "sorry",
+     "my apologies",
+     "forgive me"
+    ],
+    "bargain": [
+     "can we make a deal",
+     "what's your price",
+     "let's haggle"
+    ],
+    "confess": [
+     "I have to confess",
+     "it was me",
+     "I admit it"
+    ],
+    "ask_directions": [
+     "which way to the surface",
+     "how do I get out",
+     "where does this lead"
+    ],
+    "ask_name": [
+     "what's your name",
+     "who are you",
+     "what are you called"
+    ],
+    "boast": [
+     "I'm the best there is",
+     "I've slain dragons",
+     "nobody's better than me"
+    ],
+    "warn": [
+     "watch out",
+     "be careful",
+     "something's coming"
+    ],
+    "gossip": [
+     "did you hear",
+     "word is",
+     "rumour has it"
+    ],
+    "recruit": [
+     "join me",
+     "come with me",
+     "I could use your help on the road"
+    ],
+    "pray": [
+     "I pray",
+     "gods help me",
+     "may the saints guide us"
+    ],
+    "sing": [
+     "sing",
+     "hum a tune"
+    ],
+    "tell_joke": [
+     "tell a joke",
+     "here's a funny one"
+    ],
+    "comfort": [
+     "there there",
+     "it'll be all right",
+     "you're not alone"
+    ],
+    "challenge": [
+     "fight me",
+     "I challenge you",
+     "let's duel"
+    ],
+    "swear_oath": [
+     "I swear",
+     "on my honour",
+     "I vow"
+    ],
+    "lie": [
+     "I'm a royal inspector",
+     "the king sent me",
+     "trust me, I'm a mason too"
+    ],
+    "ask_price": [
+     "how much",
+     "what does it cost",
+     "what's that worth"
+    ],
+    "trade": [
+     "want to trade",
+     "swap you",
+     "I'll exchange"
+    ],
+    "ask_advice": [
+     "what should I do",
+     "any advice",
+     "what would you do"
+    ],
+    "forgive": [
+     "I forgive you",
+     "no hard feelings",
+     "it's forgotten"
+    ],
+    "beg": [
+     "please, I beg you",
+     "have mercy",
+     "I'm begging"
+    ],
+    "blame": [
+     "it's your fault",
+     "you did this",
+     "this is on you"
+    ],
+    "flatter": [
+     "you look well",
+     "what a fine figure"
+    ],
+    "mock": [
+     "ha, look at you",
+     "how sad"
+    ],
+    "intimidate": [
+     "you'd better listen",
+     "don't make me angry"
+    ],
+    "persuade": [
+     "think about it",
+     "hear me out"
+    ],
+    "deceive": [
+     "nothing to see here",
+     "I was never here"
+    ],
+    "console": [
+     "I'm sorry for your loss",
+     "that must be hard"
+    ],
+    "ask_history": [
+     "what happened here",
+     "how old is this place"
+    ],
+    "ask_quest": [
+     "any quests",
+     "anything that needs doing out there"
+    ],
+    "report": [
+     "I found it",
+     "it's done out there"
+    ],
+    "ask_rumour": [
+     "heard anything strange",
+     "any rumours"
+    ],
+    "propose_alliance": [
+     "let's work together",
+     "we should team up"
+    ],
+    "declare_war": [
+     "this means war",
+     "you're my enemy now"
+    ],
+    "surrender": [
+     "I give up",
+     "you win"
+    ],
+    "bless": [
+     "bless you",
+     "be at peace"
+    ],
+    "curse": [
+     "curse you",
+     "may you rot"
+    ],
+    "invite": [
+     "come along",
+     "join us at the fire"
+    ],
+    "ask_help": [
+     "help me",
+     "I need a hand"
+    ],
+    "offer_gift": [
+     "this is for you",
+     "a gift"
+    ],
+    "demand": [
+     "give it to me now",
+     "hand it over"
+    ],
+    "negotiate": [
+     "meet me halfway",
+     "let's talk terms"
+    ],
+    "taunt": [
+     "come and get me",
+     "is that all"
+    ],
+    "reassure": [
+     "don't worry",
+     "you're safe"
+    ],
+    "question_motive": [
+     "why do you care",
+     "what's in it for you"
+    ],
+    "ask_feelings": [
+     "how do you feel",
+     "are you lonely"
+    ],
+    "share_secret": [
+     "can you keep a secret",
+     "between us"
+    ]
+   },
+   "topics": {
+    "iron_league": [
+     "iron league"
+    ],
+    "salt_traders": [
+     "salt traders"
+    ],
+    "river_folk": [
+     "river folk"
+    ],
+    "crown": [
+     "crown"
+    ],
+    "temple_of_dawn": [
+     "temple of dawn"
+    ],
+    "night_market": [
+     "night market"
+    ],
+    "old_quarry": [
+     "old quarry"
+    ],
+    "harbour": [
+     "harbour"
+    ],
+    "watch": [
+     "watch"
+    ],
+    "thieves_cant": [
+     "thieves cant"
+    ],
+    "plague_years": [
+     "plague years"
+    ],
+    "northern_clans": [
+     "northern clans"
+    ],
+    "copper_mine": [
+     "copper mine"
+    ],
+    "bridge_toll": [
+     "bridge toll"
+    ],
+    "lighthouse": [
+     "lighthouse"
+    ],
+    "orphanage": [
+     "orphanage"
+    ],
+    "the_flood": [
+     "the flood"
+    ],
+    "wizards_tower": [
+     "wizards tower"
+    ],
+    "tannery": [
+     "tannery"
+    ],
+    "glassblowers": [
+     "glassblowers"
+    ],
+    "border_fort": [
+     "border fort"
+    ],
+    "pilgrims": [
+     "pilgrims"
+    ],
+    "silk_road": [
+     "silk road"
+    ],
+    "ferrymen": [
+     "ferrymen"
+    ],
+    "old_king": [
+     "old king"
+    ],
+    "the_war": [
+     "the war"
+    ],
+    "mercenaries": [
+     "mercenaries"
+    ],
+    "weavers": [
+     "weavers"
+    ],
+    "scribes": [
+     "scribes"
+    ],
+    "alchemists": [
+     "alchemists"
+    ],
+    "the_moor": [
+     "the moor"
+    ],
+    "witch_of_the_fen": [
+     "witch of the fen"
+    ],
+    "hunters_lodge": [
+     "hunters lodge"
+    ],
+    "the_lottery": [
+     "the lottery"
+    ],
+    "the_famine": [
+     "the famine"
+    ],
+    "dragon_bones": [
+     "dragon bones"
+    ],
+    "sky_temple": [
+     "sky temple"
+    ],
+    "undercity": [
+     "undercity"
+    ],
+    "bell_tower": [
+     "bell tower"
+    ],
+    "the_harvest": [
+     "the harvest"
+    ],
+    "tax_collectors": [
+     "tax collectors"
+    ],
+    "the_duel": [
+     "the duel"
+    ],
+    "lost_heir": [
+     "lost heir"
+    ],
+    "smugglers": [
+     "smugglers"
+    ],
+    "beekeepers": [
+     "beekeepers"
+    ],
+    "the_comet": [
+     "the comet"
+    ],
+    "stonecutters": [
+     "stonecutters"
+    ],
+    "the_mint": [
+     "the mint"
+    ],
+    "river_spirits": [
+     "river spirits"
+    ],
+    "gravediggers": [
+     "gravediggers"
+    ],
+    "the_fair": [
+     "the fair"
+    ],
+    "shipwrights": [
+     "shipwrights"
+    ],
+    "the_prophecy": [
+     "the prophecy"
+    ],
+    "brewers": [
+     "brewers"
+    ],
+    "the_census": [
+     "the census"
+    ],
+    "highwaymen": [
+     "highwaymen"
+    ],
+    "the_eclipse": [
+     "the eclipse"
+    ],
+    "falconers": [
+     "falconers"
+    ],
+    "the_quarantine": [
+     "the quarantine"
+    ],
+    "coal_barons": [
+     "coal barons"
+    ],
+    "the_treaty": [
+     "the treaty"
+    ],
+    "dyers": [
+     "dyers"
+    ],
+    "the_old_road": [
+     "the old road"
+    ],
+    "mapmakers": [
+     "mapmakers"
+    ],
+    "the_siege": [
+     "the siege"
+    ],
+    "chandlers": [
+     "chandlers"
+    ],
+    "the_drought": [
+     "the drought"
+    ],
+    "bards": [
+     "bards"
+    ],
+    "the_exile": [
+     "the exile"
+    ],
+    "rope_makers": [
+     "rope makers"
+    ],
+    "the_uprising": [
+     "the uprising"
+    ],
+    "fishwives": [
+     "fishwives"
+    ],
+    "the_great_fire": [
+     "the great fire"
+    ],
+    "cartographers": [
+     "cartographers"
+    ],
+    "the_ghost_ship": [
+     "the ghost ship"
+    ],
+    "minstrels": [
+     "minstrels"
+    ],
+    "the_blood_moon": [
+     "the blood moon"
+    ],
+    "tinkers": [
+     "tinkers"
+    ],
+    "the_white_tower": [
+     "the white tower"
+    ],
+    "cobblers": [
+     "cobblers"
+    ],
+    "the_long_winter": [
+     "the long winter"
+    ],
+    "jesters": [
+     "jesters"
+    ],
+    "the_sunken_city": [
+     "the sunken city"
+    ],
+    "farriers": [
+     "farriers"
+    ],
+    "the_iron_crown": [
+     "the iron crown"
+    ],
+    "potters": [
+     "potters"
+    ],
+    "ashen_order": [
+     "ashen order"
+    ],
+    "gilded_order": [
+     "gilded order"
+    ],
+    "silent_order": [
+     "silent order"
+    ],
+    "iron_order": [
+     "iron order"
+    ],
+    "crimson_order": [
+     "crimson order"
+    ],
+    "hollow_order": [
+     "hollow order"
+    ],
+    "verdant_order": [
+     "verdant order"
+    ],
+    "pale_order": [
+     "pale order"
+    ],
+    "thorned_order": [
+     "thorned order"
+    ],
+    "sunken_order": [
+     "sunken order"
+    ],
+    "golden_order": [
+     "golden order"
+    ],
+    "grey_order": [
+     "grey order"
+    ],
+    "howling_order": [
+     "howling order"
+    ],
+    "bright_order": [
+     "bright order"
+    ],
+    "shrouded_order": [
+     "shrouded order"
+    ],
+    "wandering_order": [
+     "wandering order"
+    ],
+    "starlit_order": [
+     "starlit order"
+    ],
+    "broken_order": [
+     "broken order"
+    ],
+    "hidden_order": [
+     "hidden order"
+    ],
+    "burning_order": [
+     "burning order"
+    ],
+    "ashen_covenant": [
+     "ashen covenant"
+    ],
+    "gilded_covenant": [
+     "gilded covenant"
+    ],
+    "silent_covenant": [
+     "silent covenant"
+    ],
+    "iron_covenant": [
+     "iron covenant"
+    ],
+    "crimson_covenant": [
+     "crimson covenant"
+    ],
+    "hollow_covenant": [
+     "hollow covenant"
+    ],
+    "verdant_covenant": [
+     "verdant covenant"
+    ],
+    "pale_covenant": [
+     "pale covenant"
+    ],
+    "thorned_covenant": [
+     "thorned covenant"
+    ],
+    "sunken_covenant": [
+     "sunken covenant"
+    ],
+    "golden_covenant": [
+     "golden covenant"
+    ],
+    "grey_covenant": [
+     "grey covenant"
+    ],
+    "howling_covenant": [
+     "howling covenant"
+    ],
+    "bright_covenant": [
+     "bright covenant"
+    ],
+    "shrouded_covenant": [
+     "shrouded covenant"
+    ],
+    "wandering_covenant": [
+     "wandering covenant"
+    ],
+    "starlit_covenant": [
+     "starlit covenant"
+    ],
+    "broken_covenant": [
+     "broken covenant"
+    ],
+    "hidden_covenant": [
+     "hidden covenant"
+    ],
+    "burning_covenant": [
+     "burning covenant"
+    ],
+    "ashen_circle": [
+     "ashen circle"
+    ],
+    "gilded_circle": [
+     "gilded circle"
+    ],
+    "silent_circle": [
+     "silent circle"
+    ],
+    "iron_circle": [
+     "iron circle"
+    ],
+    "crimson_circle": [
+     "crimson circle"
+    ],
+    "hollow_circle": [
+     "hollow circle"
+    ],
+    "verdant_circle": [
+     "verdant circle"
+    ],
+    "pale_circle": [
+     "pale circle"
+    ],
+    "thorned_circle": [
+     "thorned circle"
+    ],
+    "sunken_circle": [
+     "sunken circle"
+    ],
+    "golden_circle": [
+     "golden circle"
+    ],
+    "grey_circle": [
+     "grey circle"
+    ],
+    "howling_circle": [
+     "howling circle"
+    ],
+    "bright_circle": [
+     "bright circle"
+    ],
+    "shrouded_circle": [
+     "shrouded circle"
+    ],
+    "wandering_circle": [
+     "wandering circle"
+    ],
+    "starlit_circle": [
+     "starlit circle"
+    ],
+    "broken_circle": [
+     "broken circle"
+    ],
+    "hidden_circle": [
+     "hidden circle"
+    ],
+    "burning_circle": [
+     "burning circle"
+    ],
+    "ashen_company": [
+     "ashen company"
+    ],
+    "gilded_company": [
+     "gilded company"
+    ],
+    "silent_company": [
+     "silent company"
+    ],
+    "iron_company": [
+     "iron company"
+    ],
+    "crimson_company": [
+     "crimson company"
+    ],
+    "hollow_company": [
+     "hollow company"
+    ],
+    "verdant_company": [
+     "verdant company"
+    ],
+    "pale_company": [
+     "pale company"
+    ],
+    "thorned_company": [
+     "thorned company"
+    ],
+    "sunken_company": [
+     "sunken company"
+    ],
+    "golden_company": [
+     "golden company"
+    ],
+    "grey_company": [
+     "grey company"
+    ],
+    "howling_company": [
+     "howling company"
+    ],
+    "bright_company": [
+     "bright company"
+    ],
+    "shrouded_company": [
+     "shrouded company"
+    ],
+    "wandering_company": [
+     "wandering company"
+    ],
+    "starlit_company": [
+     "starlit company"
+    ],
+    "broken_company": [
+     "broken company"
+    ],
+    "hidden_company": [
+     "hidden company"
+    ],
+    "burning_company": [
+     "burning company"
+    ],
+    "ashen_brotherhood": [
+     "ashen brotherhood"
+    ],
+    "gilded_brotherhood": [
+     "gilded brotherhood"
+    ],
+    "silent_brotherhood": [
+     "silent brotherhood"
+    ],
+    "iron_brotherhood": [
+     "iron brotherhood"
+    ],
+    "crimson_brotherhood": [
+     "crimson brotherhood"
+    ],
+    "hollow_brotherhood": [
+     "hollow brotherhood"
+    ],
+    "verdant_brotherhood": [
+     "verdant brotherhood"
+    ],
+    "pale_brotherhood": [
+     "pale brotherhood"
+    ],
+    "thorned_brotherhood": [
+     "thorned brotherhood"
+    ],
+    "sunken_brotherhood": [
+     "sunken brotherhood"
+    ],
+    "golden_brotherhood": [
+     "golden brotherhood"
+    ],
+    "grey_brotherhood": [
+     "grey brotherhood"
+    ],
+    "howling_brotherhood": [
+     "howling brotherhood"
+    ],
+    "bright_brotherhood": [
+     "bright brotherhood"
+    ],
+    "shrouded_brotherhood": [
+     "shrouded brotherhood"
+    ],
+    "wandering_brotherhood": [
+     "wandering brotherhood"
+    ],
+    "starlit_brotherhood": [
+     "starlit brotherhood"
+    ],
+    "broken_brotherhood": [
+     "broken brotherhood"
+    ],
+    "hidden_brotherhood": [
+     "hidden brotherhood"
+    ],
+    "burning_brotherhood": [
+     "burning brotherhood"
+    ],
+    "ashen_sisterhood": [
+     "ashen sisterhood"
+    ],
+    "gilded_sisterhood": [
+     "gilded sisterhood"
+    ],
+    "silent_sisterhood": [
+     "silent sisterhood"
+    ],
+    "iron_sisterhood": [
+     "iron sisterhood"
+    ],
+    "crimson_sisterhood": [
+     "crimson sisterhood"
+    ],
+    "hollow_sisterhood": [
+     "hollow sisterhood"
+    ],
+    "verdant_sisterhood": [
+     "verdant sisterhood"
+    ],
+    "pale_sisterhood": [
+     "pale sisterhood"
+    ],
+    "thorned_sisterhood": [
+     "thorned sisterhood"
+    ],
+    "sunken_sisterhood": [
+     "sunken sisterhood"
+    ],
+    "golden_sisterhood": [
+     "golden sisterhood"
+    ],
+    "grey_sisterhood": [
+     "grey sisterhood"
+    ],
+    "howling_sisterhood": [
+     "howling sisterhood"
+    ],
+    "bright_sisterhood": [
+     "bright sisterhood"
+    ],
+    "shrouded_sisterhood": [
+     "shrouded sisterhood"
+    ],
+    "wandering_sisterhood": [
+     "wandering sisterhood"
+    ],
+    "starlit_sisterhood": [
+     "starlit sisterhood"
+    ],
+    "broken_sisterhood": [
+     "broken sisterhood"
+    ],
+    "hidden_sisterhood": [
+     "hidden sisterhood"
+    ],
+    "burning_sisterhood": [
+     "burning sisterhood"
+    ],
+    "ashen_lodge": [
+     "ashen lodge"
+    ],
+    "gilded_lodge": [
+     "gilded lodge"
+    ],
+    "silent_lodge": [
+     "silent lodge"
+    ],
+    "iron_lodge": [
+     "iron lodge"
+    ],
+    "crimson_lodge": [
+     "crimson lodge"
+    ],
+    "hollow_lodge": [
+     "hollow lodge"
+    ],
+    "verdant_lodge": [
+     "verdant lodge"
+    ],
+    "pale_lodge": [
+     "pale lodge"
+    ],
+    "thorned_lodge": [
+     "thorned lodge"
+    ],
+    "sunken_lodge": [
+     "sunken lodge"
+    ],
+    "golden_lodge": [
+     "golden lodge"
+    ],
+    "grey_lodge": [
+     "grey lodge"
+    ],
+    "howling_lodge": [
+     "howling lodge"
+    ],
+    "bright_lodge": [
+     "bright lodge"
+    ],
+    "shrouded_lodge": [
+     "shrouded lodge"
+    ],
+    "wandering_lodge": [
+     "wandering lodge"
+    ],
+    "starlit_lodge": [
+     "starlit lodge"
+    ],
+    "broken_lodge": [
+     "broken lodge"
+    ],
+    "hidden_lodge": [
+     "hidden lodge"
+    ],
+    "burning_lodge": [
+     "burning lodge"
+    ],
+    "ashen_pact": [
+     "ashen pact"
+    ],
+    "gilded_pact": [
+     "gilded pact"
+    ],
+    "silent_pact": [
+     "silent pact"
+    ],
+    "iron_pact": [
+     "iron pact"
+    ],
+    "crimson_pact": [
+     "crimson pact"
+    ],
+    "hollow_pact": [
+     "hollow pact"
+    ],
+    "verdant_pact": [
+     "verdant pact"
+    ],
+    "pale_pact": [
+     "pale pact"
+    ],
+    "thorned_pact": [
+     "thorned pact"
+    ],
+    "sunken_pact": [
+     "sunken pact"
+    ],
+    "golden_pact": [
+     "golden pact"
+    ],
+    "grey_pact": [
+     "grey pact"
+    ],
+    "howling_pact": [
+     "howling pact"
+    ],
+    "bright_pact": [
+     "bright pact"
+    ],
+    "shrouded_pact": [
+     "shrouded pact"
+    ],
+    "wandering_pact": [
+     "wandering pact"
+    ],
+    "starlit_pact": [
+     "starlit pact"
+    ],
+    "broken_pact": [
+     "broken pact"
+    ],
+    "hidden_pact": [
+     "hidden pact"
+    ],
+    "burning_pact": [
+     "burning pact"
+    ],
+    "ashen_court": [
+     "ashen court"
+    ],
+    "gilded_court": [
+     "gilded court"
+    ],
+    "silent_court": [
+     "silent court"
+    ],
+    "iron_court": [
+     "iron court"
+    ],
+    "crimson_court": [
+     "crimson court"
+    ],
+    "hollow_court": [
+     "hollow court"
+    ],
+    "verdant_court": [
+     "verdant court"
+    ],
+    "pale_court": [
+     "pale court"
+    ],
+    "thorned_court": [
+     "thorned court"
+    ],
+    "sunken_court": [
+     "sunken court"
+    ],
+    "golden_court": [
+     "golden court"
+    ],
+    "grey_court": [
+     "grey court"
+    ],
+    "howling_court": [
+     "howling court"
+    ],
+    "bright_court": [
+     "bright court"
+    ],
+    "shrouded_court": [
+     "shrouded court"
+    ],
+    "wandering_court": [
+     "wandering court"
+    ],
+    "starlit_court": [
+     "starlit court"
+    ],
+    "broken_court": [
+     "broken court"
+    ],
+    "hidden_court": [
+     "hidden court"
+    ],
+    "burning_court": [
+     "burning court"
+    ],
+    "ashen_guard": [
+     "ashen guard"
+    ],
+    "gilded_guard": [
+     "gilded guard"
+    ],
+    "silent_guard": [
+     "silent guard"
+    ],
+    "iron_guard": [
+     "iron guard"
+    ],
+    "crimson_guard": [
+     "crimson guard"
+    ],
+    "hollow_guard": [
+     "hollow guard"
+    ],
+    "verdant_guard": [
+     "verdant guard"
+    ],
+    "pale_guard": [
+     "pale guard"
+    ],
+    "thorned_guard": [
+     "thorned guard"
+    ],
+    "sunken_guard": [
+     "sunken guard"
+    ],
+    "golden_guard": [
+     "golden guard"
+    ],
+    "grey_guard": [
+     "grey guard"
+    ],
+    "howling_guard": [
+     "howling guard"
+    ],
+    "bright_guard": [
+     "bright guard"
+    ],
+    "shrouded_guard": [
+     "shrouded guard"
+    ],
+    "wandering_guard": [
+     "wandering guard"
+    ],
+    "starlit_guard": [
+     "starlit guard"
+    ],
+    "broken_guard": [
+     "broken guard"
+    ],
+    "hidden_guard": [
+     "hidden guard"
+    ],
+    "burning_guard": [
+     "burning guard"
+    ]
+   },
+   "items": {
+    "coins": [
+     "coin",
+     "coins",
+     "gold"
+    ],
+    "rope_coil": [
+     "rope"
+    ],
+    "key": [
+     "key"
+    ],
+    "torch": [
+     "torch"
+    ],
+    "bread": [
+     "bread",
+     "loaf"
+    ],
+    "letter": [
+     "letter",
+     "note"
+    ],
+    "knife": [
+     "knife",
+     "dagger"
+    ],
+    "ale": [
+     "ale",
+     "beer"
+    ],
+    "ring": [
+     "ring"
+    ],
+    "cloak": [
+     "cloak"
+    ],
+    "chalk": [
+     "chalk"
+    ],
+    "trowel": [
+     "trowel"
+    ],
+    "lockpick": [
+     "lockpick"
+    ],
+    "herbs": [
+     "herbs"
+    ],
+    "salt": [
+     "salt"
+    ],
+    "bandage": [
+     "bandage"
+    ],
+    "flute": [
+     "flute"
+    ],
+    "dice": [
+     "dice"
+    ],
+    "whetstone": [
+     "whetstone"
+    ],
+    "quill": [
+     "quill"
+    ]
+   },
+   "axes": [
+    "honesty",
+    "kindness",
+    "respect",
+    "lawfulness",
+    "piety",
+    "courage",
+    "generosity",
+    "loyalty",
+    "humility",
+    "patience",
+    "mercy",
+    "pride",
+    "greed",
+    "faith",
+    "cunning",
+    "honour",
+    "zeal",
+    "candour",
+    "temperance",
+    "fairness"
    ]
   }
  }

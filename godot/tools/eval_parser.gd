@@ -3,7 +3,7 @@ extends SceneTree
 ##
 ##   Godot --headless --path godot -s res://tools/eval_parser.gd -- [--tier rules|model|cascade]
 ##       [--model http://127.0.0.1:8091] [--golden res://content/ghost/golden.json] [--out file.json]
-##       [--only kind] [--limit n] [--confirm] [--no-cache] [--examples k] [--full-frames] [--no-examples] [--scale 1-4 [--stance-pass 1]] [--timeout ms] [--narrow 1]
+##       [--only kind] [--limit n] [--confirm] [--no-cache] [--examples k] [--full-frames] [--no-examples] [--scale 1-4 [--stance-pass 1]] [--timeout ms] [--narrow 1] [--short 1] [--sparse 1]
 ##
 ## --confirm: model readings the game would check first ("Do you mean to threaten him?") count as
 ## asked back, not as answers (status "confirm").
@@ -20,6 +20,7 @@ const FIELDS := ["route", "act", "object", "object2", "item", "quantity", "negat
 
 static var stance_axes: Array = []  # --stance-pass: axes scored by a second call
 static var stance_calls := 0
+static var stances := {}  # line -> stance, written to --out
 
 
 func _init() -> void:
@@ -41,6 +42,8 @@ func _init() -> void:
 		bench.model.fixed_examples = not args.has("no-examples")
 		bench.model.timeout_ms = int(args.get("timeout", bench.model.timeout_ms))
 		bench.narrow = args.has("narrow")
+		bench.model.short_prompt = args.has("short")
+		bench.model.sparse_stance = args.has("sparse")
 	if args.has("scale"):  # the scale test: a bigger world for the model (content/ghost/scale-world.json)
 		var world = JSON.parse_string(FileAccess.get_file_as_string("res://content/ghost/scale-world.json"))
 		bench.scale_extra = world["levels"][str(args["scale"])].duplicate()
@@ -48,6 +51,8 @@ func _init() -> void:
 			stance_axes = bench.scale_extra["axes"]
 			bench.scale_extra["axes"] = []
 	var report := evaluate(bench, rows, tier, args.has("confirm"))
+	if not stances.is_empty():
+		report["stances"] = stances
 	if bench.model != null:
 		report["model"] = bench.model.model_name
 		report["model_failures"] = bench.model.failures
@@ -78,6 +83,8 @@ static func evaluate(bench, rows: Array, tier: String, confirm: bool = false) ->
 		if stance_axes.size() > 0 and frame["status"] == "ok" and (frame["route"] == "talk" or frame["act"] in ["attack", "throw", "take", "give"]):
 			frame["stance"] = bench.model.stance(row["text"], frame, stance_axes)  # the second, short call
 			stance_calls += 1
+		if frame.has("stance"):
+			stances[row["text"]] = frame["stance"]  # kept for comparing stance modes (missed axes)
 		times.append((Time.get_ticks_usec() - t0) / 1000.0)
 		if confirm and bench.confirm_question(frame) != "":
 			frame["status"] = "confirm"

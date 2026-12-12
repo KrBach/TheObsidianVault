@@ -186,4 +186,36 @@ func test_narrowing_keeps_what_the_line_names() -> void:
 	eq(n["things"].keys(), ["barrel"])
 	check(n["topics"].has("river_folk"), str(n["topics"].keys()))
 	check(n["intents"].size() > 30, "talk acts stay whole")
-	eq(b.narrowed(b.model_context(), "kick it")["things"].size(), b.model_context()["things"].size(), "a pronoun keeps all")
+	eq(b.narrowed(b.model_context(), "kick it")["things"].size(), 0, "in a big world a pronoun adds nothing")
+	eq(Bench.new("res://content/ghost", "").narrowed(Bench.new("res://content/ghost", "").model_context(), "kick it")["things"].size(), 7, "in the cellar it keeps all")
+
+
+func test_the_short_prompt_lists_only_what_is_near() -> void:
+	var b := Bench.new("res://content/ghost", "")
+	b.use_model("http://127.0.0.1:1")
+	var world = JSON.parse_string(FileAccess.get_file_as_string("res://content/ghost/scale-world.json"))
+	b.scale_extra = world["levels"]["6"]
+	b.model.short_prompt = true
+	var c: Dictionary = b.model_context()
+	var r: Dictionary = b.model.request("kick the barrel", c)
+	var sys: String = r["messages"][0]["content"]
+	check(not "lantern" in sys, "no things in the cached core")
+	var last = JSON.parse_string(r["messages"][-1]["content"])
+	eq(last["things_near"].keys(), ["barrel"])
+	eq(r["messages"][0]["content"], b.model.request("ask about the ashen order", c)["messages"][0]["content"], "the core is the same for every line")
+	var schema_things: Array = r["response_format"]["json_schema"]["schema"]["anyOf"][0]["properties"]["object"]["enum"]
+	eq(schema_things, ["barrel", "none"])
+
+
+func test_a_sparse_stance_fills_in_the_rest() -> void:
+	var b := Bench.new("res://content/ghost", "")
+	var world = JSON.parse_string(FileAccess.get_file_as_string("res://content/ghost/scale-world.json"))
+	b.scale_extra = world["levels"]["4"]
+	var m := ModelTier.new()
+	m.sparse_stance = true
+	var c: Dictionary = b.model_context()
+	eq(m.schema(c)["anyOf"][1]["properties"]["stance"]["type"], "array")
+	var f: Dictionary = m.check({"route": "talk", "act": "threaten", "stance": [{"axis": "kindness", "value": -1}]}, c)
+	eq(f["stance"]["kindness"], -1)
+	eq(f["stance"]["honesty"], 0)
+	eq(f["stance"].size(), 10)
