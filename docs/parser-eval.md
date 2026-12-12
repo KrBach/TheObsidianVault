@@ -251,10 +251,11 @@ A second wording (threats, insults, help and the like touch axes) at level 4:
 | Every axis scored (dense) | 93.3% / 4 | 4.7 s | reference: 59 non-zero on 41 lines | 19 of 19 | - |
 | Sparse, "usually none" | 93.3% / 4 | 2.0 s | 4 of 59 (7%) | - | 0 |
 | Sparse, reworded | 93.3% / 4 | 1.9 s | 16 of 59 (27%) | 13 of 19 (68%) | 11 |
+| No axes in the reading; a second call scores all axes for talk, attack, throw, take and give (`--stance-pass 1`) | 93.3% / 4 | 3.5 s | 34 of 59 (58%) | 13 of 19 (68%) | 42 |
 
 The full scores aren't ground truth either: they mark about three axes on a moral line where the sparse
 list names one or two. So the trade-off is real but not settled. For the reputation ledgers, a full score
-costs about 3 s more per line at level 4 and about 6 s more at level 6. A middle way to test next: a
+costs about 3 s more per line at level 4 and about 6 s more at level 6. The two-call mode is the middle way measured so far: it scores 60 lines (most of them not moral), so it adds axes the full scores leave at 0 as often as it agrees. A middle way still to test: a
 fixed, short set of axes per kind of act (from the game's own design), or the second-call stance run only
 for social or moral acts, with the main reading kept sparse. Axis truth labels would be needed to
 measure either properly.
