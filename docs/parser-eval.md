@@ -255,7 +255,24 @@ A second wording (threats, insults, help and the like touch axes) at level 4:
 
 The full scores aren't ground truth either: they mark about three axes on a moral line where the sparse
 list names one or two. So the trade-off is real but not settled. For the reputation ledgers, a full score
-costs about 3 s more per line at level 4 and about 6 s more at level 6. The two-call mode is the middle way measured so far: it scores 60 lines (most of them not moral), so it adds axes the full scores leave at 0 as often as it agrees. A middle way still to test: a
+costs about 3 s more per line at level 4 and about 6 s more at level 6. **Gated stance (`--sparse 1 --gate 1`):** the sparse reading first, then the full second call only when
+that list names an axis or the act is attack or throw. Against the full scores:
+
+| Level | Wait p50 / p95 | Second calls | Full scores matched | Moral lines left with no stance |
+|---|---|---|---|---|
+| 4 | 1.5 / 7.2 s | 21 of 104 | 32 of 59 (54%) | 6 of 19 |
+| 6 | 2.2 / 11.3 s | 20 of 104 | 35 of 87 (40%) | 8 of 19 |
+| 6, every axis | 8.4 / 12.2 s | - | reference | - |
+| 6, sparse only | 2.3 s | - | 12 of 87 (14%) | 5 of 19 |
+
+The gate misses greetings, offers and praise ("hiya", "can I be of use?", "solid craftsmanship"),
+which the full scores read as kindness or respect. It also misses attacks the reading files under another
+verb ("lay into the wall"). It is fast on most lines, but it isn't reliable for reputation. **For
+reputation at scale, score every axis** (the most reliable mode, 8.4 s at level 6 on the Air). The
+gated mode is a fallback for slow machines: open its gate for every talk act and every forceful verb
+(for example, from a verb table in the game), not for the model's own sparse list.
+
+The two-call mode is the middle way measured so far: it scores 60 lines (most of them not moral), so it adds axes the full scores leave at 0 as often as it agrees. A middle way still to test: a
 fixed, short set of axes per kind of act (from the game's own design), or the second-call stance run only
 for social or moral acts, with the main reading kept sparse. Axis truth labels would be needed to
 measure either properly.
