@@ -279,6 +279,14 @@ measure either properly.
 
 ### Hard big-world lines, four cascade fixes, and hand-set stance labels (#215)
 
+**How to read these numbers.** Kristian, 12 Dec: "It's ok to be testing a worst case unoptimised
+scenario. In game, we wouldn't want to have more than 5s delay, but in game we will have many vectors of
+optimisation. When we conclude testing under poor conditions, we can start designing for end state. That
+requires me to start setting a morality system down in stone etc." So:
+- The in-game budget is **at most 5 s per line**.
+- These tests are deliberately worst case and unoptimised, so waits above 5 s here are expected.
+- Designing for the end state waits until the morality system is settled.
+
 **Recommendation (12 Dec, MacBook Air M2, Q4_K_M):**
 
 | World | Model | Why | Trade-off |
